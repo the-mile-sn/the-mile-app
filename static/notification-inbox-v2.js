@@ -91,7 +91,7 @@ window.tmNotificationInbox = (() => {
    svg.append(path);remove.append(svg);
    const card=make("article","tm-notification-item");
    const button=make("button","tm-notification-open");
-   button.type="button";button.setAttribute("aria-expanded","false");
+   button.type="button";button.setAttribute("aria-expanded","false");button.setAttribute("aria-keyshortcuts","ArrowLeft");
    const copy=make("span","tm-notification-copy");
    card.classList.toggle("is-unread",!item.read_at);
    copy.append(make("strong","",item.title),make("span","tm-notification-body",item.body),make("small","",new Date(item.created_at*1000).toLocaleDateString(language()==="en"?"en-GB":"pt-PT")));
@@ -128,7 +128,7 @@ window.tmNotificationInbox = (() => {
      if(Math.abs(dx)<=Math.abs(dy)*1.35){gesture=null;return;}
      if(!open&&dx>0){gesture=null;return;}
      gesture.axis="x";
-     card.setPointerCapture?.(event.pointerId);
+     // Touch pointers already have implicit capture on their original target.
      closeOther(controller);
      row.classList.add("is-revealed");
     }
