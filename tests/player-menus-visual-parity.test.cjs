@@ -50,14 +50,12 @@ test("Recipes category geometry and title follow the approved visual guide",()=>
  assert.match(guide,/Receitas individuais — decisão 20\/11/);
 });
 
-test("Alterar menu (28/11): only category menus from today onwards open the category sheet",()=>{
+test("Alterar menu (28/11): category and free-text menus from today onwards open the sheet",()=>{
  const fragment=js.slice(js.indexOf("async function menusView()"),js.indexOf("function menuWeekKicker("));
- assert.match(fragment,/const changeable=menu\?\.kind==="category"&&key>=todayKey;/);
  assert.match(fragment,/row\.onclick=\(\)=>openMenuCategorySheet\(\{menu,meal,tone,date:d,key\}\)/);
  assert.match(fragment,/if\(menu\?\.changed_by_player\)/);
  assert.match(js,/const PLAYER_MENU_CATEGORIES=\["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix"\];/);
  assert.match(js,/await api\("\/api\/v2\/player\/menus\/category",\{method:"PUT"/);
- assert.match(js,/local_date:iso\(new Date\(\)\)/);
  assert.match(js,/if\(path\.startsWith\("\/api\/v2\/player\/menus\?"\)\)overviewReadCache\.delete\(path\)/);
  assert.match(css,/\.consumption-sheet\.menu-change-sheet\{top:auto;/);
 });
@@ -71,4 +69,12 @@ test("Menus (28/11): coloured cards with a photo or a Hugeicons category icon on
  assert.match(js,/const key=!menu\?"StatusIcon":/);
  assert.match(css,/#menus \.menu-week-row\{min-height:76px!important;padding:10px 14px!important;border-radius:13px!important;background:var\(--menu-bg\)!important\}/);
  assert.match(css,/#menus \.menu-week-thumb\{width:56px;height:56px;border-radius:12px;background:transparent\}/);
+});
+
+test("Alterar menu (28/11): free-text menus can change too, to a category or to the player's own text",()=>{
+ assert.match(js,/const changeable=\(menu\?\.kind==="category"\|\|menu\?\.kind==="text"\)&&key>=todayKey;/);
+ assert.match(js,/textInput\.maxLength=200;/);
+ assert.match(js,/\{menu_date:key,meal,kind:"text",value:textInput\.value\.trim\(\),local_date:iso\(new Date\(\)\)\}/);
+ assert.match(js,/\{menu_date:key,meal,kind:"category",value:selected,local_date:iso\(new Date\(\)\)\}/);
+ assert.match(css,/\.menu-change-sheet \.menu-change-text textarea\{/);
 });

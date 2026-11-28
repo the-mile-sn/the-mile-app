@@ -21,6 +21,7 @@ class PlayerMenuCategoryChangeTests(unittest.TestCase):
             INSERT INTO v2_weekly_menus VALUES('a1','2026-11-29','dinner','text','Estágio',NULL);
         """)
         changes.initialize(self.c)
+        changes.initialize(self.c)  # idempotent, including the original_kind column
 
     def value(self, day, meal):
         return self.c.execute("SELECT value FROM v2_weekly_menus WHERE athlete_id='a1' AND menu_date=? AND meal=?",
@@ -47,10 +48,34 @@ class PlayerMenuCategoryChangeTests(unittest.TestCase):
             changes.change_category(self.c, "a1", "u1", "2026-11-27", "dinner", "Peixe magro", "2026-11-28")
         self.assertEqual(self.value("2026-11-27", "dinner"), "Carne branca")
 
-    def test_only_category_menus_and_known_categories(self):
-        for meal in ("lunch", "dinner"):
-            with self.assertRaisesRegex(ValueError, "menu_not_category"):
-                changes.change_category(self.c, "a1", "u1", "2026-11-29", meal, "Peixe magro", "2026-11-28")
+    def test_free_text_becomes_a_category_and_keeps_original(self):
+        changes.change_category(self.c, "a1", "u1", "2026-11-29", "dinner", "Peixe magro", "2026-11-28")
+        row = self.c.execute("SELECT kind,value FROM v2_weekly_menus WHERE menu_date='2026-11-29' AND meal='dinner'").fetchone()
+        self.assertEqual((row["kind"], row["value"]), ("category", "Peixe magro"))
+        change = self.c.execute("SELECT original_value,original_kind FROM v2_player_menu_changes").fetchone()
+        self.assertEqual((change["original_value"], change["original_kind"]), ("Estágio", "text"))
+        # A later swap keeps the original free text as the reference.
+        changes.change_category(self.c, "a1", "u1", "2026-11-29", "dinner", "Mix", "2026-11-28")
+        change = self.c.execute("SELECT original_value,original_kind,new_value FROM v2_player_menu_changes").fetchone()
+        self.assertEqual((change["original_value"], change["original_kind"], change["new_value"]), ("Estágio", "text", "Mix"))
+
+    def test_player_can_write_own_text_and_back(self):
+        saved = changes.change_category(self.c, "a1", "u1", "2026-11-28", "dinner", "  Sushi com arroz  ", "2026-11-28", "text")
+        self.assertEqual((saved["kind"], saved["value"]), ("text", "Sushi com arroz"))
+        row = self.c.execute("SELECT kind,value FROM v2_weekly_menus WHERE menu_date='2026-11-28' AND meal='dinner'").fetchone()
+        self.assertEqual((row["kind"], row["value"]), ("text", "Sushi com arroz"))
+        menus = changes.annotate(self.c, "a1", [{"menu_date": "2026-11-28", "meal": "dinner", "kind": "text", "value": "Sushi com arroz"}])
+        self.assertTrue(menus[0]["changed_by_player"])
+        with self.assertRaisesRegex(ValueError, "invalid_menu_text"):
+            changes.change_category(self.c, "a1", "u1", "2026-11-28", "dinner", "x" * 201, "2026-11-28", "text")
+        with self.assertRaisesRegex(ValueError, "invalid_menu_kind"):
+            changes.change_category(self.c, "a1", "u1", "2026-11-28", "dinner", "Lasanha", "2026-11-28", "dish")
+        changes.change_category(self.c, "a1", "u1", "2026-11-28", "dinner", "Carne branca", "2026-11-28")
+        self.assertIsNone(self.c.execute("SELECT 1 FROM v2_player_menu_changes").fetchone())
+
+    def test_only_category_or_text_menus_and_known_categories(self):
+        with self.assertRaisesRegex(ValueError, "menu_not_category"):
+            changes.change_category(self.c, "a1", "u1", "2026-11-29", "lunch", "Peixe magro", "2026-11-28")
         with self.assertRaisesRegex(ValueError, "menu_not_category"):
             changes.change_category(self.c, "a1", "u1", "2026-11-30", "lunch", "Peixe magro", "2026-11-28")
         with self.assertRaisesRegex(ValueError, "invalid_menu_category"):
