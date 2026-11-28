@@ -2275,6 +2275,17 @@ def application(env, start_response):
                 if not user:
                     return respond(200, {'user': None, 'csrf': None})
                 if user['role'] == 'player':
+                    if SITE_ROLE in ('player','both') and not preview_session:
+                        # Optional invitation scheduling must never block access.
+                        c.execute("SAVEPOINT notification_first_access")
+                        try:
+                            from notification_activation_v2 import record_first_access
+                            record_first_access(c,user_id=user['id'],now=now)
+                        except Exception:
+                            c.execute("ROLLBACK TO SAVEPOINT notification_first_access")
+                            logging.warning("Notification first-access scheduling unavailable")
+                        finally:
+                            c.execute("RELEASE SAVEPOINT notification_first_access")
                     data = player_dict(user)
                     data['weight_form_url'] = WEIGHT_FORM_M if user['sex'] == 'M' else WEIGHT_FORM_F if user['sex'] == 'F' else ''
                     data['game_form_url'] = GAME_FORM
@@ -2543,8 +2554,20 @@ def application(env, start_response):
                 try:
                     if method=='GET':
                         device=(parse_qs(env.get('QUERY_STRING','')).get('device') or [''])[0]
-                        return respond(200,{**activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now),
-                                            'publicKey':public_key})
+                        current=activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now)
+                        eligible=True
+                        if user['role']=='player':
+                            eligible=False
+                            c.execute("SAVEPOINT notification_prompt_schedule")
+                            try:
+                                activation.record_first_access(c,user_id=user['id'],now=now)
+                                eligible=activation.prompt_eligible(c,user_id=user['id'],now=now)
+                            except Exception:
+                                c.execute("ROLLBACK TO SAVEPOINT notification_prompt_schedule")
+                                logging.warning("Notification prompt scheduling unavailable")
+                            finally:
+                                c.execute("RELEASE SAVEPOINT notification_prompt_schedule")
+                        return respond(200,{**current,'promptEligible':eligible,'publicKey':public_key})
                     if method=='POST':
                         body=read_json(env)
                         if not isinstance(body,dict):raise Problem(400,'invalid_request')

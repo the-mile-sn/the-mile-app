@@ -114,7 +114,11 @@ window.tmNotificationActivation=(()=>{
   if(message||Notification.permission==="denied")profile.append(make("p","tm-notification-activation-caption",caption));
  }
  function showPrompt(){
-  if(!ctx||!state||state.prompted||promptedHere||state.active||Notification.permission==="denied"||!ctx.active()||document.hidden)return;
+  if(!ctx||!state||state.prompted||promptedHere||state.active||Notification.permission==="denied"||!ctx.active())return;
+  if(ctx.audience!=="chef"&&(state.promptEligible!==true||document.hidden)){
+   temporaryClosed=true;leftForeground=!!document.hidden;return;
+  }
+  if(document.hidden)return;
   promptedHere=true;
   const d=make("dialog","tm-notification-activation-dialog");
   d.setAttribute("aria-labelledby","tm-notification-activation-title");
@@ -161,6 +165,7 @@ window.tmNotificationActivation=(()=>{
     temporaryClosed=false;leftForeground=false;paintProfile();return;
    }
    if(document.hidden){leftForeground=true;return;}
+   if(data.promptEligible!==true)return;
    temporaryClosed=false;promptedHere=false;
    showPrompt();
   }catch(_){/* Keep the app usable; retry only after another leave/return. */}

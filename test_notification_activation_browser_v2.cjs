@@ -19,7 +19,7 @@ class Element{
  querySelectorAll(selector){const result=[];for(const c of this.children){if(selector==='button'&&c.tagName==='button'||selector.startsWith('.')&&c.className.split(' ').includes(selector.slice(1)))result.push(c);result.push(...c.querySelectorAll(selector));}return result;}
  querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
 }
-async function setup({missing=false,matching=false,active=true,prompted=true,audience,permission='granted'}={}){
+async function setup({missing=false,matching=false,active=true,prompted=true,promptEligible=true,audience,permission='granted'}={}){
  const next=Uint8Array.of(4,1,2),previous=Uint8Array.of(4,3,4);
  const body=new Element('body'),panel=new Element('section');
  const calls=[];let unsubscribe=0,subscribe=0;
@@ -30,7 +30,7 @@ async function setup({missing=false,matching=false,active=true,prompted=true,aud
   async subscribe(options){subscribe++;assert.deepEqual(Array.from(options.applicationServerKey),Array.from(next));subscription={options:{applicationServerKey:next.buffer},toJSON(){return {endpoint:'synthetic-new'};}};return subscription;}
  };
  const window={PushManager:function(){},scrollTo(){}};
- const events={};let server={active,prompted},reads=0;
+ const events={};let server={active,prompted,promptEligible},reads=0;
  const document={createElement:t=>new Element(t),body,documentElement:new Element('html'),hidden:false,addEventListener:(name,fn)=>{events[name]=fn;}};
  const ctx={window,Notification:{permission},navigator:{serviceWorker:{async getRegistration(){return {active:true,pushManager};}}},
   document,localStorage:{getItem:()=> 'a'.repeat(32)},
@@ -45,7 +45,7 @@ async function setup({missing=false,matching=false,active=true,prompted=true,aud
  await controller.mount(panel);
  return {calls,counts:()=>({unsubscribe,subscribe}),button:()=>panel.querySelector('.tm-notification-switch'),
   dialog:()=>body.querySelector('.tm-notification-activation-dialog'),reads:()=>reads,
-  setServer:v=>{server=v;},visibility:async hidden=>{document.hidden=hidden;await events.visibilitychange();},
+  setServer:v=>{server={...server,...v};},visibility:async hidden=>{document.hidden=hidden;await events.visibilitychange();},
   mount:()=>controller.mount(panel),reset:()=>controller.reset()};
 }
 test('existing compatible subscription stays enabled without writing or subscribing',async()=>{
@@ -122,4 +122,30 @@ test('reset invalidates temporary state and chef retains original invite',async(
  assert.equal(t.dialog(),null);assert.deepEqual(t.calls,[]);
  const chef=await setup({active:false,prompted:false,missing:true,audience:'chef'});
  assert.ok(chef.dialog());assert.equal(chef.dialog().querySelector('.tm-notification-sheet-close'),null);
+});
+
+test('new player sees no invite until eligible and returns to the app',async()=>{
+ const t=await setup({active:false,prompted:false,promptEligible:false,missing:true});
+ assert.equal(t.dialog(),null);
+ assert.equal(t.button().disabled,false);
+ await t.mount();await t.visibility(false);
+ assert.equal(t.dialog(),null);assert.equal(t.reads(),1);
+ await t.visibility(true);await t.visibility(false);
+ assert.equal(t.dialog(),null);
+ t.setServer({promptEligible:true});
+ await t.mount();assert.equal(t.dialog(),null);
+ await t.visibility(true);await t.visibility(false);
+ assert.ok(t.dialog());assert.deepEqual(t.calls,[]);
+});
+test('manual activation before eligibility suppresses future invitations',async()=>{
+ const t=await setup({active:false,prompted:false,promptEligible:false,missing:true});
+ await t.button().onclick();
+ assert.equal(t.calls[0].action,'activate');
+ t.setServer({promptEligible:true});
+ await t.visibility(true);await t.visibility(false);
+ assert.equal(t.dialog(),null);
+});
+test('chef is unaffected by player eligibility',async()=>{
+ const t=await setup({active:false,prompted:false,promptEligible:false,missing:true,audience:'chef'});
+ assert.ok(t.dialog());
 });
