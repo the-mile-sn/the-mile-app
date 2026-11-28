@@ -72,9 +72,15 @@ test("Menus (28/11): coloured cards with a photo or a Hugeicons category icon on
 });
 
 test("Alterar menu (28/11): free-text menus can change too, to a category or to the player's own text",()=>{
- assert.match(js,/const changeable=\(menu\?\.kind==="category"\|\|menu\?\.kind==="text"\)&&key>=todayKey;/);
  assert.match(js,/textInput\.maxLength=200;/);
  assert.match(js,/\{menu_date:key,meal,kind:"text",value:textInput\.value\.trim\(\),local_date:iso\(new Date\(\)\)\}/);
  assert.match(js,/\{menu_date:key,meal,kind:"category",value:selected,local_date:iso\(new Date\(\)\)\}/);
  assert.match(css,/\.menu-change-sheet \.menu-change-text textarea\{/);
+});
+
+test("Adicionar menu (28/11): a meal with no menu, from today onwards, opens the same sheet to add one",()=>{
+ assert.match(js,/const changeable=\(!menu\|\|menu\.kind==="category"\|\|menu\.kind==="text"\)&&key>=todayKey;/);
+ assert.match(js,/hint\.textContent=menu\?playerText\("Alterar","Change"\):playerText\("Adicionar menu","Add menu"\);/);
+ assert.match(js,/const titleText=\(adding\?playerText\("Adicionar ","Add "\):playerText\("Alterar ","Change "\)\)\+mealLabel;/);
+ assert.match(js,/PLAYER_MENU_CATEGORIES\.includes\(selected\)&&!\(menu\.kind==="category"&&selected===menu\.value\)/);
 });

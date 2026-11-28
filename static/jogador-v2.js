@@ -3426,7 +3426,8 @@ async function menusView(){
    const tone=color&&color!=="none"?color:null;
    const dish=menu?.kind==="dish"?(menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value)):null;
    // Category and free-text menus can be changed by the player from today onwards (28/11).
-   const changeable=(menu?.kind==="category"||menu?.kind==="text")&&key>=todayKey;
+   // No menu yet: the player can add one, from today onwards (28/11, «Adicionar menu»).
+   const changeable=(!menu||menu.kind==="category"||menu.kind==="text")&&key>=todayKey;
    const row=document.createElement(dish||changeable?"button":"div");
    if(dish||changeable)row.type="button";
    row.className="menu-week-row "+(tone?"tone-"+tone:"tone-neutral")+(menu?"":" is-unassigned");
@@ -3451,14 +3452,17 @@ async function menusView(){
    }
    if(menu?.changed_by_player){
     const tag=document.createElement("span");tag.className="menu-week-changed";
-    tag.textContent=playerText("Alterado por ti","Changed by you");
+    tag.textContent=menu.added_by_player?playerText("Adicionado por ti","Added by you"):playerText("Alterado por ti","Changed by you");
     text.append(tag);
    }
    row.append(media,text);
    if(changeable){
-    const hint=document.createElement("span");hint.className="menu-week-change-hint";hint.textContent=playerText("Alterar","Change");
+    const hint=document.createElement("span");hint.className="menu-week-change-hint";
+    hint.textContent=menu?playerText("Alterar","Change"):playerText("Adicionar menu","Add menu");
     row.append(hint);
-    row.setAttribute("aria-label",playerText("Alterar ","Change ")+names[meal].toLocaleLowerCase(playerDateLocale())+" · "+playerMenuCategoryLabel(menu));
+    row.setAttribute("aria-label",menu
+     ?playerText("Alterar ","Change ")+names[meal].toLocaleLowerCase(playerDateLocale())+" · "+playerMenuCategoryLabel(menu)
+     :playerText("Adicionar menu ao ","Add a menu to ")+names[meal].toLocaleLowerCase(playerDateLocale()));
     row.onclick=()=>openMenuCategorySheet({menu,meal,tone,date:d,key});
    }
    if(dish){
@@ -3597,7 +3601,9 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
  const sheet=document.createElement("section");sheet.className="consumption-sheet menu-change-sheet";
  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");
  const mealLabel=names[meal].toLocaleLowerCase(playerDateLocale());
- const titleText=playerText("Alterar ","Change ")+mealLabel;
+ const adding=!menu;
+ menu=menu||{kind:"none",value:""};
+ const titleText=(adding?playerText("Adicionar ","Add "):playerText("Alterar ","Change "))+mealLabel;
  sheet.setAttribute("aria-label",titleText);
  const grabber=document.createElement("div");grabber.className="consumption-sheet-grabber";grabber.setAttribute("aria-hidden","true");
  const head=document.createElement("div");head.className="consumption-sheet-head";
@@ -3624,7 +3630,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
  textWrap.append(textInput);
  const changed=()=>selected===TEXT
   ?(textInput.value.trim().length>0&&!(menu.kind==="text"&&textInput.value.trim()===menu.value.trim()))
-  :!(menu.kind==="category"&&selected===menu.value);
+  :PLAYER_MENU_CATEGORIES.includes(selected)&&!(menu.kind==="category"&&selected===menu.value);
  const paint=()=>{
   for(const option of list.children){const on=option.dataset.value===selected;option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);}
   textWrap.hidden=selected!==TEXT;
@@ -3681,7 +3687,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
    for(const path of [...overviewReadCache.keys()])if(path.startsWith("/api/v2/player/menus?"))overviewReadCache.delete(path);
    closeMenuCategorySheet();
    if(tab==="menus")await menusView();
-   consumptionSheetToast(playerText("Menu alterado","Menu changed"));
+   consumptionSheetToast(adding?playerText("Menu adicionado","Menu added"):playerText("Menu alterado","Menu changed"));
   }catch(err){
    if(err.stale||epoch!==playerSessionEpoch)return;
    save.textContent=playerText("Guardar","Save");cancel.disabled=false;save.disabled=!changed();

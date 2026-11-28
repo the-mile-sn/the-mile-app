@@ -43,7 +43,7 @@ assert call("/api/v2/player/menus/category","PUT",{"menu_date":"2030-01-07","mea
 status,data=call("/api/v2/player/menus/category","PUT",{"menu_date":"2030-01-07","meal":"dinner","value":"Peixe magro"})
 assert status==200 and data["menu"]["value"]=="Peixe magro",(status,data)
 assert call("/api/v2/player/menus/category","PUT",{"menu_date":"2020-01-07","meal":"dinner","value":"Peixe magro"})[0]==400
-assert call("/api/v2/player/menus/category","PUT",{"menu_date":"2030-01-08","meal":"dinner","value":"Peixe magro"})[0]==404
+assert call("/api/v2/player/menus/category","PUT",{"menu_date":"2030-01-08","meal":"dinner","value":"Peixe magro"})[0]==200
 status,data=call("/api/v2/player/menus?start=2030-01-06&end=2030-01-12")
 menu=[m for m in data["menus"] if m["meal"]=="dinner"][0]
 assert status==200 and menu["value"]=="Peixe magro" and menu["changed_by_player"] and menu["original_value"]=="Carne branca",(status,data)
