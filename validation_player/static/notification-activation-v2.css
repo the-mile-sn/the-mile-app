@@ -35,3 +35,14 @@ html.tm-notification-sheet-locked body{position:fixed!important;top:var(--tm-not
 .tm-notification-switch:disabled{opacity:.5;cursor:default}
 .tm-notification-activation-caption{text-align:left}
 @media(prefers-reduced-motion:reduce){.tm-notification-switch:before{transition:none}}
+
+/* Player invitation: a temporary-close control does not alter sheet geometry. */
+.tm-notification-activation-dialog .tm-notification-sheet-close{
+ position:absolute;top:10px;right:12px;display:grid;place-items:center;
+ appearance:none;width:44px;height:44px;padding:10px;margin:0;border:0;
+ border-radius:10px;background:transparent;color:#aaaab3;box-shadow:none;
+ cursor:pointer;-webkit-tap-highlight-color:transparent
+}
+.tm-notification-sheet-close svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tm-notification-sheet-close:focus-visible{outline:2px solid #aaaab3;outline-offset:2px}
+.tm-notification-sheet-close:disabled{opacity:.5;cursor:default}
