@@ -672,20 +672,27 @@ function playerSessionScreen(message,retry=false){
  $("login-panel").hidden=true;
  $("player-panel").hidden=true;
 }
+let playerSessionVisualReady=Promise.resolve();
 function playerSessionReady(animated=false){
  const loading=$("player-session-loading");
  if(animated&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
   loading.classList.add("is-leaving");
-  let finished=false;
+  let finished=false,settle;
+  const epoch=playerSessionEpoch;
+  playerSessionVisualReady=new Promise(resolve=>{settle=resolve;});
   const finish=()=>{
-   if(finished||!loading.classList.contains("is-leaving"))return;
-   finished=true;loading.hidden=true;loading.classList.remove("is-leaving");resetPlayerLoadingPhoto();
+   if(finished)return;
+   finished=true;
+   if(epoch===playerSessionEpoch&&loading.classList.contains("is-leaving")){
+    loading.hidden=true;loading.classList.remove("is-leaving");resetPlayerLoadingPhoto();
+   }
+   settle();
   };
   loading.addEventListener("transitionend",event=>{if(event.target===loading)finish();},{once:true});
   // Safari can suspend CSS transitions when its installed PWA changes state.
   setTimeout(finish,450);
   // The animation is purely visual and does not wait for an artificial loading period.
- }else{loading.hidden=true;loading.classList.remove("is-leaving");resetPlayerLoadingPhoto();}
+ }else{loading.hidden=true;loading.classList.remove("is-leaving");resetPlayerLoadingPhoto();playerSessionVisualReady=Promise.resolve();}
 }
 async function session(){
  resetPlayerLoadingPhoto();
@@ -778,12 +785,17 @@ async function session(){
    active:()=>epoch===playerSessionEpoch&&!!me&&!$("player-panel").hidden,
    request:(path,method,body)=>api(path,method==="GET"?{}:{method,headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:JSON.stringify(body)})
   });
-  window.tmNotificationActivation?.start({
-   language:()=>playerUiLanguage,
-   active:()=>epoch===playerSessionEpoch&&!!me&&!$("player-panel").hidden,
-   request:(path,method,body)=>api(path,method==="GET"?{}:{method,
-    headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:JSON.stringify(body)})
-  });
+  // Do not overlap the invite's slide-up with the initial loading fade.
+  // Two frames allow the underlying player screen to paint first.
+  playerSessionVisualReady.then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(epoch!==playerSessionEpoch||!me||$("player-panel").hidden||!$("player-session-loading").hidden)return;
+   window.tmNotificationActivation?.start({
+    language:()=>playerUiLanguage,
+    active:()=>epoch===playerSessionEpoch&&!!me&&!$("player-panel").hidden,
+    request:(path,method,body)=>api(path,method==="GET"?{}:{method,
+     headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:JSON.stringify(body)})
+   });
+  })));
   const id=window.tmNotificationInbox?.consumePendingId();if(id)await openPlayerNotificationLink(id);
  }
 }
