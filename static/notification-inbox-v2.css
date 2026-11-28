@@ -29,3 +29,12 @@
 
 /* Push target tint only; unread marker remains independent. */
 .tm-notification-list .tm-notification-item.is-push-target{background:#313136}
+
+/* Recipient-only swipe action; vertical scrolling and the existing edge-back gesture stay available. */
+.tm-notification-swipe{position:relative;overflow:hidden;border-radius:13px;isolation:isolate}
+.tm-notification-swipe .tm-notification-item{position:relative;z-index:1;touch-action:pan-y;transition:transform 180ms cubic-bezier(.2,.8,.2,1);will-change:transform}
+.tm-notification-swipe .tm-notification-item.is-dragging{transition:none}
+.tm-notification-delete{position:absolute;inset:0 0 0 auto;width:66px;border:0;border-radius:13px;background:#a63e46;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;visibility:hidden}
+.tm-notification-swipe.is-revealed .tm-notification-delete{visibility:visible}
+.tm-notification-delete:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+@media(prefers-reduced-motion:reduce){.tm-notification-swipe .tm-notification-item{transition:none}}
