@@ -285,15 +285,16 @@
   if(!Array.isArray(data.items)||!data.items.length)throw Error("templates");
   status.textContent="";
   const form=make("form","tm-notify-template-form");
-  const selector=make("select");selector.setAttribute("aria-label","Modelo de notificação");
-  for(const item of data.items)selector.append(new Option(item.label,item.id));
-  const label=make("label","tm-work-field");label.append(make("span","","Tipo de notificação"),selector);
+  const selector=make("select");selector.id="tm-notify-template-kind";selector.setAttribute("aria-label","Modelo de notificação");
+  for(const item of data.items)selector.append(new Option(({game:"Formulário pós-jogo",weight:"Peso em jejum"})[item.id]||item.label,item.id));
+  const label=make("div","tm-work-field");label.append(make("span","","Tipo de notificação"),selector);
   const fields=make("div","tm-notify-template-form");
   const feedback=make("p","tm-chat-empty");feedback.setAttribute("role","status");
   const actions=make("div","tm-work-dialog-actions");
   const save=make("button","tm-work-save","Guardar e aprovar textos");save.type="submit";
   actions.append(save);form.append(label,fields,make("p","tm-chat-empty","Os textos podem aparecer nas notificações push após confirmação no envio. Não incluas dados clínicos ou privados."),feedback,actions);
   list.append(form);
+  window.tmRefreshAdminSelect?.(selector);
   let current=null,inputs={};
   function populate(){
    current=data.items.find(item=>item.id===selector.value);
@@ -364,28 +365,45 @@
     historyRecipient.replaceChildren(new Option("Alterações recentes",""));
     for(const player of data.players||[])historyRecipient.append(new Option(player.name,player.recipient_id));
     historyRecipient.value=chosen||"";
+    window.tmRefreshAdminSelect?.(historyRecipient);
    }
-   if(!data.items?.length){list.append(make("p","tm-chat-empty","Sem resultados."));return;}
-   if(data.manual_selection)status.textContent="Os menus sem alteração confirmada estão identificados como seleção manual.";
+   if(!data.items?.length){list.append(make("p","tm-chat-empty",historical?(chosen?"Sem conteúdos elegíveis por notificar.":"Sem alterações recentes."):"Sem resultados."));return;}
+   const menuGroups=new Map();
    for(const item of data.items){
-    const row=make("div","tm-chat-inbox-row");
+    const row=make(type==="history"?"div":"label","tm-chat-inbox-row");
     const details=make("div","tm-chat-inbox-details");
-    details.append(make("strong","",item.name));
+    let destinationList=list;
+    if(type==="menu"){
+     if(!menuGroups.has(item.recipient_id)){
+      const group=make("section","tm-notify-menu-group");
+      group.append(make("h3","",item.name));
+      if(item.role)group.append(make("p","tm-notify-menu-role",item.role==="chef"?"Chef":"Jogador"));
+      list.append(group);menuGroups.set(item.recipient_id,group);
+     }
+     destinationList=menuGroups.get(item.recipient_id);
+    }else details.append(make("strong","",item.name));
     if(type==="history"){
      row.dataset.notificationId=item.id;
      const time=new Date(item.created_at*1000).toLocaleString("pt-PT");
-     details.append(make("span","",item.title+" · "+time),
-       make("span","",item.sender_name+" · "+(item.read_at?"Lida":"Por ler")+" · Push: "+item.push_status));
+     details.append(make("span","",item.title+" · "+time),make("span","",item.sender_name));
+     const meta=make("div","tm-notify-row-meta");
+     meta.append(make("span","tm-notify-pill"+(item.read_at?" is-new":""),item.read_at?"Lida":"Por ler"));
+     const pushLabel=({accepted:"Push aceite",not_subscribed:"Sem subscrição",not_attempted:"Push não enviada",failed:"Falha no push",unknown:"Push por confirmar"})[item.push_status]||"Push por confirmar";
+     meta.append(make("span","tm-notify-pill"+(item.push_status==="accepted"?" is-new":""),pushLabel));
+     details.append(meta);
     }else{
      const label=item.label||item.match_date||item.last_weigh_date||item.role||"";
-     if(label)details.append(make("span","",dateLabel(label)));
-     if(type==="custom"&&item.language)details.append(make("span","",item.language==="en-GB"?"Inglês":"Português"));
+     const meta=make("div","tm-notify-row-meta");
+     if(label)meta.append(make("span","",dateLabel(label)));
+     if(type==="custom"&&item.language)meta.append(make("span","",item.language==="en-GB"?"Inglês":"Português"));
      if(type==="menu"||type==="document"||type==="assessment"){
-      if(item.change_kind)details.append(make("span","",({new:"Novo",updated:"Atualizado",available:"Novo"})[item.change_kind]||"Seleção manual"));
-      else if(type==="menu")details.append(make("span","","Seleção manual"));
+      const change=item.change_kind;
+      const state=change==="updated"?"is-updated":change?"is-new":"";
+      if(change||type==="menu")meta.append(make("span","tm-notify-pill "+state,({new:"Novo",updated:"Atualizado",available:"Novo"})[change]||"Seleção manual"));
      }
+     if(meta.childElementCount)details.append(meta);
      const select=make("input");select.type="checkbox";
-     select.setAttribute("aria-label","Selecionar "+item.name);
+     select.setAttribute("aria-label","Selecionar "+item.name+(label?" · "+dateLabel(label):""));
      select.addEventListener("change",()=>{
       if(select.checked){
        for(const other of list.querySelectorAll("input[type=checkbox]")){
@@ -398,7 +416,7 @@
      select.dataset.recipientId=item.recipient_id;
      row.append(select);
     }
-    row.append(details);list.append(row);
+    row.append(details);destinationList.append(row);
     if(type!=="history")recipientDetails.set(item,details);
    }
    if(type==="history"&&recentFocusId){
@@ -410,7 +428,7 @@
  }
  function setTab(next){
   if(sending)return;
-  tab=next;historyRecipient.value="";
+  tab=next;historyRecipient.value="";window.tmRefreshAdminSelect?.(historyRecipient);
   if(next!=="history")recentFocusId=null;
   for(const b of tabs){const on=b.dataset.notifyPreviewTab===next;b.classList.toggle("is-selected",on);b.setAttribute("aria-pressed",String(on));}
   load();
@@ -423,7 +441,7 @@
   generation++;recentFocusId=null;refreshRecent();translatedSource=null;reviewNeeded=false;translationStatus.textContent="";resetSelection();recipientDetails.clear();list.replaceChildren();status.textContent="";
   for(const lang of ["pt","en"]){$("tm-notify-title-"+lang).value="";$("tm-notify-body-"+lang).value="";}
  });
- kind.addEventListener("change",()=>{historyRecipient.value="";load();});
+ kind.addEventListener("change",()=>{historyRecipient.value="";window.tmRefreshAdminSelect?.(historyRecipient);load();});
  historyRecipient.addEventListener("change",load);
  prepareButton.addEventListener("click",confirmSelection);
  menuChange.addEventListener("change",clearConfirmation);

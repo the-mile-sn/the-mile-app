@@ -20,6 +20,10 @@ jobs:
       - run: python -m py_compile migrate_notifications_v2.py notification_vapid_check.py visual_validation_keys.py visual_validation_wsgi.py
       - run: python -m unittest discover -p 'test_notification_*_v2.py' -v
       - run: node --test test_notification_translation_v2.cjs
+      - run: |
+          node --check static/admin-notifications-preview.js
+          node --check static/tm-select.js
+          node --test tests/admin-notification-visual-contract.test.cjs
       - working-directory: validation_player
         run: python -m unittest discover -p 'test_notification_*_v2.py' -v
       - working-directory: validation_player

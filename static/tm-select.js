@@ -1,6 +1,6 @@
 /* The Mile Select — only dropdown implementation for the admin. */
 (()=>{'use strict';
-const IDS=['tm-players-access','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields'];
+const IDS=['tm-players-access','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
 const instances=new Map();
 function setup(select){
  if(select.id==='dish-category-filter'&&select.closest('#dish-filter-parking'))return;
@@ -17,7 +17,7 @@ function setup(select){
  const legacy=select.closest('.tm-two-line-select');if(legacy){legacy.classList.add('tm-select-legacy-preserved');legacy.append(shell);shell.append(select,trigger,panel);shell.classList.add('tm-select-preserve-field');}else{select.parentNode.insertBefore(shell,select);shell.append(select,trigger,panel)}
  select.classList.add('tm-select-native');select.style.setProperty('display','none','important');select.style.setProperty('position','absolute','important');select.style.setProperty('width','0px','important');select.style.setProperty('height','0px','important');
  if(['library-player-filter','library-type-filter'].includes(select.id)){shell.classList.add('tm-select-plan-filter');trigger.setAttribute('data-caption',select.id==='library-player-filter'?'Jogador':'Tipo de plano')}
- const state={select,shell,trigger,label,panel,list,search:null};
+ const state={select,shell,trigger,label,panel,list,search:null,notification:!!select.closest('#tm-notify-preview-dialog')};
  instances.set(select,state);
  trigger.setAttribute('aria-label',select.getAttribute('aria-label')||select.labels?.[0]?.textContent?.trim()||'Selecionar opção');
  const close=()=>{panel.hidden=true;trigger.setAttribute('aria-expanded','false');shell.classList.remove('tm-select-open')};
@@ -50,10 +50,10 @@ function setup(select){
    input.placeholder='Pesquisar...';
    input.setAttribute('aria-label','Pesquisar opções');
    input.autocomplete='off';
-   if(category){
+   if(category||state.notification){
     // CSP blocks dynamically injected style elements. Use the served stylesheet.
     input.inputMode='search';
-    input.classList.add('tm-select-category-search');
+    if(category)input.classList.add('tm-select-category-search');
     panel.insertBefore(input,list);
    }else{
     panel.insertBefore(input,list);
@@ -74,16 +74,17 @@ function setup(select){
  };
  trigger.addEventListener('click',()=>panel.hidden?open():close());
  trigger.addEventListener('keydown',e=>{if(['ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();open()}});
- shell.addEventListener('keydown',e=>{if(e.key==='Escape'){close();trigger.focus()}});
+ shell.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.notification&&!panel.hidden){e.preventDefault();e.stopPropagation()}close();trigger.focus()}});
  state.render=render;
  select.addEventListener('change',render);
  select.addEventListener('tm-refresh-select',render);
  const observer=new MutationObserver(()=>{if(!select.isConnected){observer.disconnect();instances.delete(select);return}render()});
+ state.observer=observer;
  observer.observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected','label','value']});
  render();
 }
 window.tmRefreshAdminSelect=select=>{if(!instances.has(select)&&IDS.includes(select.id))setup(select);instances.get(select)?.render();};
-function init(){IDS.forEach(id=>{const s=document.getElementById(id);if(s&&s.tagName==='SELECT')setup(s)})}
+function init(){instances.forEach((state,select)=>{if(state.notification&&!select.isConnected){state.observer?.disconnect();instances.delete(select)}});IDS.forEach(id=>{const s=document.getElementById(id);if(s&&s.tagName==='SELECT')setup(s)})}
 document.addEventListener('pointerdown',e=>{instances.forEach(v=>{if(!v.shell.contains(e.target)){v.panel.hidden=true;v.trigger.setAttribute('aria-expanded','false');v.shell.classList.remove('tm-select-open')}})});
 document.addEventListener('DOMContentLoaded',()=>{init();const root=document.getElementById('admin-workspace')||document.body;let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;init()})}).observe(root,{childList:true,subtree:true})});
 if(document.readyState!=='loading')init();
