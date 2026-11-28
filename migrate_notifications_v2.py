@@ -19,7 +19,7 @@ COLUMNS = {
     "v2_notification_template_sources": {"template_key","title","body","updated_at","updated_by"},
     "v2_notification_content_changes": {"recipient_id","kind","target_id","content_version","change_kind","changed_at"},
     "v2_manual_notifications": {"id","request_id","recipient_id","sender_id","kind","language","title","body",
-                               "target_id","content_version","created_at","read_at","push_status"},
+                               "target_id","content_version","created_at","read_at","dismissed_at","push_status"},
     "v2_notification_activation": {"user_id","prompted_at"},
     "v2_notification_devices": {"device_id","user_id","session_token","endpoint","p256dh","auth","created_at"},
 }
