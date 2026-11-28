@@ -3557,9 +3557,9 @@ function openMenuDishPage({dish,menu,meal,tone,date,classification}){
   img.onerror=()=>hero.remove();
   img.src=src;
  });
+ // The pill names only the meal (28/11): no dot and no colour name; the pill keeps the plan colours.
  const pill=document.createElement("span");pill.className="menu-dish-pill "+(tone?"tone-"+tone:"tone-neutral");
- if(tone){const dot=document.createElement("span");dot.className="menu-week-dot";pill.append(dot);}
- pill.append(document.createTextNode(names[meal]+(tone&&colorNames[tone]?" · "+colorNames[tone]:"")));
+ pill.textContent=names[meal];
  const title=document.createElement("h2");title.className="menu-dish-title";title.textContent=playerMenuCategoryLabel(menu);
  let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"long"});
  when=when.charAt(0).toUpperCase()+when.slice(1);
@@ -3605,7 +3605,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
  const title=document.createElement("strong");title.textContent=titleText;
  let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"short"}).replace(".","");
  when=when.charAt(0).toUpperCase()+when.slice(1);
- const small=document.createElement("small");small.textContent=when+(tone&&colorNames[tone]?" · "+colorNames[tone]:"");
+ const small=document.createElement("small");small.textContent=when;
  titles.append(title,small);
  const save=document.createElement("button");save.type="button";save.className="consumption-sheet-save";save.textContent=playerText("Guardar","Save");save.disabled=true;
  head.append(cancel,titles,save);
