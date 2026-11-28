@@ -3420,7 +3420,7 @@ def application(env, start_response):
                 selections=body.get('selections')
                 public_copy_confirmed=body.get('public_copy_confirmed',False)
                 if not isinstance(public_copy_confirmed,bool):raise Problem(400,'invalid_public_copy_confirmation')
-                allowed=dispatch.allowed_recipients()
+                allowed=dispatch.allowed_recipients(c)
                 if (not isinstance(request_id,str) or not re.fullmatch(r'[a-zA-Z0-9-]{32,64}',request_id)
                         or not isinstance(confirmed,str) or not re.fullmatch(r'[a-f0-9]{64}',confirmed)
                         or not isinstance(selections,list) or not 1<=len(selections)<=10
@@ -3428,6 +3428,10 @@ def application(env, start_response):
                                or s['recipient_id'] not in allowed for s in selections)):
                     raise Problem(400,'invalid_pilot_selection')
                 dispatch.lock_manual(c)
+                # Recheck eligibility after taking the manual-send lock.
+                allowed=dispatch.allowed_recipients(c)
+                if any(s['recipient_id'] not in allowed for s in selections):
+                    raise Problem(400,'invalid_pilot_selection')
                 previous=c.execute("""SELECT id,sender_id,recipient_id,target_id,content_version AS version,
                     kind,language,title,body,push_status FROM v2_manual_notifications
                     WHERE request_id=? ORDER BY recipient_id""",(request_id,)).fetchall()
@@ -3486,8 +3490,9 @@ def application(env, start_response):
                 except TypeError:
                     raise Problem(400,'notification_selection_invalid_or_changed')
                 import notification_dispatch_v2 as dispatch
+                allowed=dispatch.allowed_recipients(c) if dispatch.enabled() else set()
                 send_allowed=dispatch.enabled() and 1<=len(rows)<=10 and all(
-                    r['recipient_id'] in dispatch.allowed_recipients() for r in rows)
+                    r['recipient_id'] in allowed for r in rows)
                 return respond(200,{'items':rows,'read_only':not send_allowed,
                     'confirmation':dispatch.confirmation_digest(rows) if send_allowed else None})
             # Read-only notification preview, disabled unless explicitly configured.
