@@ -769,7 +769,10 @@ function appendChefMenuDish(host,item,emptyLabel){
   ?chefDishCategoryLabel(original)
   :item?.kind==="text"&&lang==="en"&&original.trim()==="Estágio"
    ?"Training camp":original;
- wrap.append(node("div",item?"chef-dish-name":"chef-dish-pending",display));
+ const nameEl=node("div",item?"chef-dish-name":"chef-dish-pending",display);
+ // Menus (28/11): a category the player swapped shows who changed it.
+ if(item?.changed_by_player)nameEl.append(node("span","chef-menu-player-change",lang==="pt"?"Alterado pelo jogador":"Changed by the player"));
+ wrap.append(nameEl);
  const photo=chefMenuPhoto(item);if(photo)wrap.append(photo);
  host.append(wrap);
 }

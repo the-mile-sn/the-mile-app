@@ -308,7 +308,7 @@ function revokePlayerView(){
  effectiveScenarioColorsByDay={};scenarioNutritionPreviewByDay={};scenarioNutritionParityByDay={};
  assessmentRecords=[];assessmentFields={};assessmentAverages=[];assessmentGroup="resumo";
  weeklyContext=null;weeklySelection=null;menuSelectedDate=null;dishIndex=[];
- tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active","menus-active");closeMenuDishPage(false);$("menus-kicker").textContent="";closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
+ tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active","menus-active");closeMenuDishPage(false);closeMenuCategorySheet();$("menus-kicker").textContent="";closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
  for(const id of ["day-details","week-strip","weekly-view","plan-detail","menu-days","assessment-measurements","progress-kicker","post-match-form-area"]){
   const el=$(id);if(el)el.replaceChildren();
  }
@@ -825,7 +825,7 @@ async function show(t){
  const direction=oldIndex<newIndex?1:-1;
  const animateTransition=oldIndex!==newIndex&&oldIndex>=0;
  tab=t;document.body.classList.toggle("profile-active",t==="profile");document.body.classList.toggle("overview-active",t==="overview");document.body.classList.toggle("progress-active",t==="assessments");document.body.classList.toggle("menus-active",t==="menus");
- closeMenuDishPage(false);
+ closeMenuDishPage(false);closeMenuCategorySheet();
  for(const key of ["overview","plans","assessments","menus","profile"])$(key).hidden=key!==(t==="assessments"?"plans":t);
  window.themileRecipes?.syncHeaderBack?.();
  for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-pressed",String(b.dataset.tab===t));
@@ -3419,8 +3419,10 @@ async function menusView(){
    const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:rowClass?.meals?.[meal])):null;
    const tone=color&&color!=="none"?color:null;
    const dish=menu?.kind==="dish"?(menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value)):null;
-   const row=document.createElement(dish?"button":"div");
-   if(dish)row.type="button";
+   // Category menus can be swapped by the player from today onwards (28/11).
+   const changeable=menu?.kind==="category"&&key>=todayKey;
+   const row=document.createElement(dish||changeable?"button":"div");
+   if(dish||changeable)row.type="button";
    row.className="menu-week-row "+(tone?"tone-"+tone:"tone-neutral")+(menu?"":" is-unassigned");
    row.dataset.meal=meal;
    const media=document.createElement("span");media.className="menu-week-thumb";media.setAttribute("aria-hidden","true");
@@ -3440,7 +3442,18 @@ async function menusView(){
     tag.append(menuBookIcon(),document.createTextNode(recipes>1?playerText(recipes+" receitas",recipes+" recipes"):playerText("Receita","Recipe")));
     text.append(tag);
    }
+   if(menu?.changed_by_player){
+    const tag=document.createElement("span");tag.className="menu-week-changed";
+    tag.textContent=playerText("Alterado por ti","Changed by you");
+    text.append(tag);
+   }
    row.append(media,text);
+   if(changeable){
+    const hint=document.createElement("span");hint.className="menu-week-change-hint";hint.textContent=playerText("Alterar","Change");
+    row.append(hint);
+    row.setAttribute("aria-label",playerText("Alterar ","Change ")+names[meal].toLocaleLowerCase(playerDateLocale())+" · "+playerMenuCategoryLabel(menu));
+    row.onclick=()=>openMenuCategorySheet({menu,meal,tone,date:d,key});
+   }
    if(dish){
     const chevron=document.createElement("span");chevron.className="menu-week-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="›";
     row.append(chevron);
@@ -3527,6 +3540,90 @@ function openMenuDishPage({dish,menu,meal,tone,date,classification}){
  page.hidden=false;
  $("menus").classList.add("menu-dish-open");
  window.scrollTo({top:0,behavior:"instant"});
+}
+/* Alterar menu (28/11): a category menu can be swapped for another backoffice
+   category, from the player's today onwards. It replaces the planned menu
+   (chefs and the backoffice see it). Same sheet family as «Editar consumo». */
+const PLAYER_MENU_CATEGORIES=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix"];
+var menuCategorySheet=null;
+function closeMenuCategorySheet(){
+ const st=menuCategorySheet;if(!st)return;menuCategorySheet=null;
+ document.removeEventListener("keydown",st.onKey);
+ st.sheet.classList.remove("is-open");st.backdrop.classList.remove("is-open");
+ setTimeout(()=>{st.sheet.remove();st.backdrop.remove();},270);
+ st.previous?.focus?.();
+}
+function openMenuCategorySheet({menu,meal,tone,date,key}){
+ closeMenuCategorySheet();
+ const previous=document.activeElement;
+ const backdrop=document.createElement("div");backdrop.className="consumption-sheet-backdrop";
+ const sheet=document.createElement("section");sheet.className="consumption-sheet menu-change-sheet";
+ sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");
+ const mealLabel=names[meal].toLocaleLowerCase(playerDateLocale());
+ const titleText=playerText("Alterar ","Change ")+mealLabel;
+ sheet.setAttribute("aria-label",titleText);
+ const grabber=document.createElement("div");grabber.className="consumption-sheet-grabber";grabber.setAttribute("aria-hidden","true");
+ const head=document.createElement("div");head.className="consumption-sheet-head";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="consumption-sheet-cancel";cancel.textContent=playerText("Cancelar","Cancel");
+ const titles=document.createElement("div");titles.className="consumption-sheet-titles";
+ const title=document.createElement("strong");title.textContent=titleText;
+ let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"short"}).replace(".","");
+ when=when.charAt(0).toUpperCase()+when.slice(1);
+ const small=document.createElement("small");small.textContent=when+(tone&&colorNames[tone]?" · "+colorNames[tone]:"");
+ titles.append(title,small);
+ const save=document.createElement("button");save.type="button";save.className="consumption-sheet-save";save.textContent=playerText("Guardar","Save");save.disabled=true;
+ head.append(cancel,titles,save);
+ const body=document.createElement("div");body.className="consumption-sheet-body";
+ const list=document.createElement("div");list.className="menu-change-list";list.setAttribute("role","radiogroup");list.setAttribute("aria-label",titleText);
+ let selected=menu.value;
+ const error=document.createElement("p");error.className="menu-change-error";error.setAttribute("role","alert");error.hidden=true;
+ const paint=()=>{
+  for(const option of list.children){const on=option.dataset.value===selected;option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);}
+  save.disabled=selected===menu.value;
+ };
+ for(const value of PLAYER_MENU_CATEGORIES){
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=value;option.setAttribute("role","radio");
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerMenuCategoryLabel({kind:"category",value});
+  option.append(label);
+  if(value===menu.value){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=value;error.hidden=true;paint();};
+  list.append(option);
+ }
+ body.append(list,error);
+ sheet.append(grabber,head,body);
+ const onKey=e=>{if(e.key==="Escape")closeMenuCategorySheet();};
+ document.addEventListener("keydown",onKey);
+ cancel.onclick=closeMenuCategorySheet;backdrop.onclick=closeMenuCategorySheet;
+ save.onclick=async()=>{
+  if(save.disabled)return;
+  const epoch=playerSessionEpoch;
+  save.disabled=true;cancel.disabled=true;save.textContent=playerText("A guardar…","Saving…");
+  try{
+   await api("/api/v2/player/menus/category",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
+    body:JSON.stringify({menu_date:key,meal,value:selected,local_date:iso(new Date())})});
+   if(epoch!==playerSessionEpoch)return;
+   // The new category must show in Menus and on Início straight away.
+   overviewSnapshot=null;
+   for(const path of [...overviewReadCache.keys()])if(path.startsWith("/api/v2/player/menus?"))overviewReadCache.delete(path);
+   closeMenuCategorySheet();
+   if(tab==="menus")await menusView();
+   consumptionSheetToast(playerText("Menu alterado","Menu changed"));
+  }catch(err){
+   if(err.stale||epoch!==playerSessionEpoch)return;
+   save.textContent=playerText("Guardar","Save");cancel.disabled=false;save.disabled=selected===menu.value;
+   error.textContent=err.message==="menu_change_closed"
+    ?playerText("Este dia já passou e o menu já não pode ser alterado.","This day has passed and the menu can no longer be changed.")
+    :playerText("Não foi possível alterar o menu. Tenta novamente.","Could not change the menu. Please try again.");
+   error.hidden=false;
+  }
+ };
+ paint();
+ document.body.append(backdrop,sheet);
+ menuCategorySheet={sheet,backdrop,onKey,previous};
+ requestAnimationFrame(()=>{backdrop.classList.add("is-open");sheet.classList.add("is-open");cancel.focus({preventScroll:true});});
 }
 function menuWeekKicker(start,end){
  const sameMonth=start.getMonth()===end.getMonth();

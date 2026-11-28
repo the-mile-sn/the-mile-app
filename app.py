@@ -14,6 +14,7 @@ import re
 import secrets
 import sqlite3
 import microcycles_v2
+import player_menu_changes_v2
 import chef_accounts_v2
 import player_language_v2
 import chef_collaboration_v2
@@ -292,6 +293,7 @@ def initialize():
             c.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username) WHERE username IS NOT NULL')
         chef_accounts_v2.enable_role(c)
         microcycles_v2.initialize(c)
+        player_menu_changes_v2.initialize(c)
         chef_accounts_v2.initialize(c)
         player_language_v2.initialize(c)
         chef_collaboration_v2.initialize(c)
@@ -1485,6 +1487,7 @@ def application(env, start_response):
                         items=chef_collaboration_v2.list_menus(c,aid,(query.get('start') or [''])[0],(query.get('end') or [''])[0])
                     except (ValueError,TypeError):
                         raise Problem(400,'invalid_menu_range')
+                    player_menu_changes_v2.annotate(c,aid,items)
                     items=app_content_i18n_v2.localise_dish_menus(
                         c,items,language=athlete['language'])
                     return respond(200,{'menus':items})
@@ -2099,6 +2102,23 @@ def application(env, start_response):
                     matches=c.execute("SELECT "+selected+" FROM v2_food_library WHERE active=1 AND lower(display_name) LIKE ? ORDER BY display_name LIMIT 30", ('%'+search.lower()+'%',)).fetchall()
                 return respond(200, {'foods': [{**{k: f[k] for k in ('id','display_name','variant','kcal','protein_g','carbs_g','fat_g')}, 'note': (f[note_column] or '') if note_column else ''} for f in matches]})
 
+            # Menus (28/11): the player may swap a *category* menu for another
+            # category, from their own today onwards. Replaces the planned menu.
+            if path == '/api/v2/player/menus/category' and method == 'PUT':
+                if not user: raise Problem(401, 'unauthorized')
+                if user['role'] != 'player': raise Problem(403, 'forbidden')
+                link = c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?", (user['id'],)).fetchone()
+                if not link: raise Problem(404, 'player_not_linked')
+                body = read_json(env)
+                today = (client_local_day(body.get('local_date')) or datetime.now(ZoneInfo('Europe/Lisbon')).date()).isoformat()
+                try:
+                    saved = player_menu_changes_v2.change_category(
+                        c, link['athlete_id'], user['id'], body.get('menu_date'),
+                        body.get('meal'), body.get('value'), today)
+                except ValueError as exc:
+                    code = str(exc)
+                    raise Problem(404 if code == 'menu_not_category' else 400, code)
+                return respond(200, {'menu': saved})
             # V2 player access: self-only, no athlete id supplied by the client.
             # Accounts are not linked or activated by this read-only endpoint.
             if path in ('/api/v2/player/calendar', '/api/v2/player/menus') and method == 'GET':
@@ -2121,6 +2141,7 @@ def application(env, start_response):
                             key=(menu['menu_date'],menu['meal'])
                             base=class_meals.get(class_by_day.get(menu['menu_date']) or 'Geral',{}).get(menu['meal'])
                             menu['effective_color']=effective.get(menu['menu_date'],{}).get(menu['meal'],{}).get('color')
+                        player_menu_changes_v2.annotate(c,link['athlete_id'],menus)
                         menus=app_content_i18n_v2.localise_dish_menus(
                             c,menus,language=player_language_v2.presentation_language(
                                 c,user['id']))
