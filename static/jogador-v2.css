@@ -5839,3 +5839,25 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus .menu-week-day-head{position:sticky;top:0;z-index:2;background:#0d0d10}
 #menus #menu-days{padding-top:2px}
 @media (prefers-reduced-motion:reduce){#menus .menu-past-chevron,#menus .menus-today{transition:none}}
+
+/* ===== Menus — cartões coloridos com imagem à esquerda (28/11, canvas «Cartões coloridos, sempre alinhados») =====
+   Each meal is its own card in the plan colour (raio 13, mín. 76 px). Every card starts with a 56 px image:
+   the dish photo (no background behind it) or, for categories/presets, a Hugeicons icon in a circle.
+   «Almoço» 13/400 in the plan ink; the menu 16/500 in white. Replaces the 3 px bar. */
+#menus .menu-week-list{gap:8px;border-radius:0;background:transparent;overflow:visible}
+#menus .menu-week-row{min-height:76px!important;padding:10px 14px!important;border-radius:13px!important;background:var(--menu-bg)!important}
+#menus .menu-week-row.tone-neutral{background:rgba(255,255,255,.045)!important}
+#menus .menu-week-row+.menu-week-row{border-top:0!important}
+#menus .menu-week-row:not(button){min-height:76px!important}
+#menus button.menu-week-row:active{background:var(--menu-bg)!important;filter:brightness(1.12)}
+#menus .menu-week-bar{display:none}
+#menus .menu-week-thumb{width:56px;height:56px;border-radius:12px;background:transparent}
+#menus .menu-week-thumb img{object-fit:contain}
+#menus .menu-week-thumb.is-loading,#menus .menu-week-thumb.is-unavailable{border-radius:50%;background:rgba(0,0,0,.22)}
+#menus .menu-week-thumb.is-icon{border-radius:50%;background:rgba(0,0,0,.22);color:var(--menu-ink)}
+#menus .menu-week-thumb .menu-category-icon{display:inline-flex;width:24px;height:24px}
+#menus .menu-week-name{color:#f4f4f7}
+#menus .menu-week-row.is-unassigned .menu-week-name{color:#aaaab4}
+#menus .menu-week-recipe,#menus .menu-week-changed{color:rgba(255,255,255,.72)}
+#menus .menu-week-row:not(.tone-neutral) .menu-week-change-hint{color:rgba(255,255,255,.72);text-decoration-color:rgba(255,255,255,.35)}
+#menus .menu-week-row:not(.tone-neutral) .menu-week-chevron{color:rgba(255,255,255,.45)}
