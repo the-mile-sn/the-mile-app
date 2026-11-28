@@ -61,3 +61,14 @@ test("Alterar menu (28/11): only category menus from today onwards open the cate
  assert.match(js,/if\(path\.startsWith\("\/api\/v2\/player\/menus\?"\)\)overviewReadCache\.delete\(path\)/);
  assert.match(css,/\.consumption-sheet\.menu-change-sheet\{top:auto;/);
 });
+
+test("Menus (28/11): coloured cards with a photo or a Hugeicons category icon on the left",()=>{
+ for(const [category,icon] of [["Carne branca","DrumstickIcon"],["Carne vermelha","BeefIcon"],["Peixe magro","FishSymbolIcon"],["Peixe gordo","FishIcon"],["Livre","VictoryFinger01Icon"],["Pós-jogo","FootballPitchIcon"],["Mix","ShuffleIcon"],["Estágio","Dish01Icon"]]){
+  assert.ok(js.includes('"'+category+'":"'+icon+'"'),category);
+ }
+ for(const icon of ["DrumstickIcon","BeefIcon","FishSymbolIcon","FishIcon","VictoryFinger01Icon","ShuffleIcon","Dish01Icon","StatusIcon"])
+  assert.ok(js.includes('hugeiconsOfficial["'+icon+'"]='),icon);
+ assert.match(js,/const key=!menu\?"StatusIcon":/);
+ assert.match(css,/#menus \.menu-week-row\{min-height:76px!important;padding:10px 14px!important;border-radius:13px!important;background:var\(--menu-bg\)!important\}/);
+ assert.match(css,/#menus \.menu-week-thumb\{width:56px;height:56px;border-radius:12px;background:transparent\}/);
+});
