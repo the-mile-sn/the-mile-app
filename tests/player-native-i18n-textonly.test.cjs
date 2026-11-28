@@ -129,9 +129,9 @@ test("Menu categories are translated at every player display only, leaving sourc
     "Daily meal menu category uses display translation");
   assert.ok(source.includes('name.textContent=menu?playerMenuCategoryLabel(menu):playerText("Menu por atribuir","Menu not assigned")'),
     "Menus tab category uses display translation");
-  assert.ok(source.includes('const dish=menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value);'),
+  assert.ok(source.includes('(menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value))'),
     "Dish canonical name resolution stays unchanged");
-  assert.ok(source.includes('if(menu?.kind==="dish")'),
+  assert.ok(source.includes('menu?.kind==="dish"?'),
     "Dish photos and recipe interactions remain gated on dish kind");
 });
 
