@@ -89,7 +89,9 @@ def prepare(c, *, authorised_athlete_ids, kind, selections, now, custom_copy=Non
                 change = item.get("change_kind") or (menu_change if kind == "menu" else None)
                 if change not in ("new","updated","available"):
                     raise ValueError("missing_content_change")
-                key += "_" + change
+                # Explicit historical selections use the same new-content
+                # copy; preserve provenance and duplicate prevention.
+                key += "_" + ("new" if change == "available" else change)
             title, body = render_template(key,locale,first_name=item.get("first_name"),c=c)
         if not 1<=len(title)<=120 or not 1<=len(body)<=1000:
             raise ValueError("invalid_message_length")

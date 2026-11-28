@@ -37,7 +37,10 @@ class NotificationCentralTests(unittest.TestCase):
 
     def test_canonical_source_and_review_candidates(self):
         rows=sources.rows_for(self.c,"notification")
+        self.assertEqual(len(rows),9)
         self.assertEqual(len(rows),len(TEMPLATES))
+        self.assertNotIn("document_available",TEMPLATES)
+        self.assertNotIn("assessment_available",TEMPLATES)
         for row in rows:
             fields=sources.fields_for("notification",row)
             self.assertEqual([f["field_path"] for f in fields],["title","body"])
