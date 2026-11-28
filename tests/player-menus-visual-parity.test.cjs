@@ -50,3 +50,15 @@ test("Recipes category geometry and title follow the approved visual guide",()=>
  assert.match(guide,/listas de Receitas partilham agora/);
  assert.match(guide,/Receitas individuais — decisão 20\/11/);
 });
+
+test("Alterar menu (28/11): only category menus from today onwards open the category sheet",()=>{
+ const fragment=js.slice(js.indexOf("async function menusView()"),js.indexOf("function menuWeekKicker("));
+ assert.match(fragment,/const changeable=menu\?\.kind==="category"&&key>=todayKey;/);
+ assert.match(fragment,/row\.onclick=\(\)=>openMenuCategorySheet\(\{menu,meal,tone,date:d,key\}\)/);
+ assert.match(fragment,/if\(menu\?\.changed_by_player\)/);
+ assert.match(js,/const PLAYER_MENU_CATEGORIES=\["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix"\];/);
+ assert.match(js,/await api\("\/api\/v2\/player\/menus\/category",\{method:"PUT"/);
+ assert.match(js,/local_date:iso\(new Date\(\)\)/);
+ assert.match(js,/if\(path\.startsWith\("\/api\/v2\/player\/menus\?"\)\)overviewReadCache\.delete\(path\)/);
+ assert.match(css,/\.consumption-sheet\.menu-change-sheet\{top:auto;/);
+});

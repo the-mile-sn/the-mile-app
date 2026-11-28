@@ -5795,3 +5795,26 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus .menu-dish-recipe:active{background:#dcdce0!important}
 #menus .menu-dish-recipe .menu-book-icon{width:18px;height:18px}
 @media (prefers-reduced-motion:reduce){#menus button.menu-week-row{transition:none}}
+
+/* ===== Menus — alterar categoria (28/11) =====
+   Category rows (today onwards) show «Alterar» and open a sheet with the backoffice
+   categories. Same sheet family as «Editar consumo», sized to its content. */
+#menus .menu-week-change-hint{flex:none;font-size:14px;font-weight:500;color:#aaaab4;padding-left:4px}
+#menus .menu-week-changed{margin-top:2px;font-size:12px;color:#aaaab4}
+.consumption-sheet.menu-change-sheet{top:auto;max-height:calc(100% - max(48px,calc(env(safe-area-inset-top,0px) + 12px)))}
+.menu-change-sheet .menu-change-list{display:flex;flex-direction:column;margin:6px 0 0;border-radius:16px;background:rgba(255,255,255,.045);overflow:hidden}
+.menu-change-sheet .menu-change-option{
+ appearance:none!important;display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;min-height:52px!important;
+ margin:0!important;padding:0 16px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ color:#f4f4f7!important;font:inherit!important;font-size:16px!important;text-align:left!important;cursor:pointer;
+}
+.menu-change-sheet .menu-change-option+.menu-change-option{border-top:1px solid rgba(255,255,255,.08)!important}
+.menu-change-sheet .menu-change-option:active{background:rgba(255,255,255,.06)!important}
+.menu-change-sheet .menu-change-option:focus-visible{outline:2px solid #f4f4f7;outline-offset:-2px}
+.menu-change-sheet .menu-change-label{flex:1 1 auto;min-width:0}
+.menu-change-sheet .menu-change-current{flex:none;font-size:13px;color:#aaaab4}
+.menu-change-sheet .menu-change-check{flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#17171b;background:#f3f3f5;visibility:hidden}
+.menu-change-sheet .menu-change-check svg{width:15px;height:15px}
+.menu-change-sheet .menu-change-option.is-selected .menu-change-check{visibility:visible}
+.menu-change-sheet .menu-change-error{margin:12px 2px 0;font-size:14px;color:#ff9c97}
+.menu-change-sheet .menu-change-error[hidden]{display:none}
