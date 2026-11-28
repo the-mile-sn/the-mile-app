@@ -17,12 +17,22 @@ def lock_manual(c):
     else:
         c.execute("UPDATE v2_manual_notifications SET id=id WHERE 1=0")
 
-def allowed_recipients():
+def pilot_recipients():
     return {x.strip() for x in os.environ.get("MILE_NOTIFICATIONS_TEST_RECIPIENT_IDS","").split(",") if x.strip()}
+
+def allowed_recipients(c):
+    allowed=pilot_recipients()
+    if os.environ.get("MILE_NOTIFICATIONS_ALL_PLAYERS","")=="1":
+        # Active, linked, non-archived players only. Chefs remain pilot-scoped.
+        allowed.update(r["id"] for r in c.execute("""SELECT DISTINCT u.id FROM users u
+            JOIN v2_player_links l ON l.user_id=u.id
+            JOIN v2_athletes a ON a.id=l.athlete_id
+            WHERE u.role='player' AND u.active=1 AND a.archived_at IS NULL""").fetchall())
+    return allowed
 
 def enabled():
     return (os.environ.get("MILE_NOTIFICATIONS_SEND")=="1"
-            and bool(allowed_recipients()))
+            and (bool(pilot_recipients()) or os.environ.get("MILE_NOTIFICATIONS_ALL_PLAYERS","")=="1"))
 
 def transport():
     from pywebpush import webpush, WebPushException
@@ -66,7 +76,7 @@ def dispatch(c,ids,send,*,deadline_seconds=8,public_copy_confirmed=False):
         if not row:
             continue
         uid=row["recipient_id"]
-        if uid not in allowed_recipients():
+        if uid not in allowed_recipients(c):
             continue
         claimed=c.execute("""UPDATE v2_manual_notifications SET push_status='unknown'
             WHERE id=? AND push_status='not_attempted'""",(nid,)).rowcount

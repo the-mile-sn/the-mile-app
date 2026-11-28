@@ -3,7 +3,7 @@ import base64
 import sqlite3
 import unittest
 from unittest.mock import patch
-from notification_activation_v2 import initialize,state,acknowledge,activate,deactivate,pilot_allowed
+from notification_activation_v2 import initialize,state,acknowledge,activate,deactivate,pilot_allowed,recipient_allowed
 
 
 def key(raw):
@@ -44,6 +44,20 @@ class ActivationTests(unittest.TestCase):
             self.assertTrue(pilot_allowed("chef"))
             self.assertFalse(pilot_allowed("p2"))
             self.assertFalse(pilot_allowed(None))
+
+    def test_general_player_access_is_explicit_and_chef_scope_unchanged(self):
+        for flag in ("","0","true"):
+            with patch.dict("os.environ",{"MILE_NOTIFICATIONS_ALL_PLAYERS":flag,"MILE_NOTIFICATIONS_TEST_RECIPIENT_IDS":"chef"}):
+                self.assertFalse(recipient_allowed("p","player"))
+                self.assertTrue(recipient_allowed("chef","chef"))
+        with patch.dict("os.environ",{"MILE_NOTIFICATIONS_ALL_PLAYERS":"1","MILE_NOTIFICATIONS_TEST_RECIPIENT_IDS":"chef"}):
+            self.assertTrue(recipient_allowed("p","player"))
+            self.assertTrue(recipient_allowed("chef","chef"))
+            self.assertFalse(recipient_allowed("another-chef","chef"))
+            self.assertFalse(recipient_allowed("admin","admin"))
+            self.assertFalse(recipient_allowed("chef","admin"))
+            self.assertFalse(recipient_allowed(None,"player"))
+            self.assertFalse(recipient_allowed("","player"))
 
     def test_account_deletion_clears_own_activation_only(self):
         self.enable()
