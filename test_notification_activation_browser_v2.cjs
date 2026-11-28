@@ -6,7 +6,11 @@ const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'static/notification-activation-v2.js'),'utf8');
 class Element{
- constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.isConnected=true;this.hidden=false;this.textContent='';}
+ constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.isConnected=true;this.hidden=false;this.textContent='';this.events={};this.style={setProperty(){},removeProperty(){}};this.classList={add(){},remove(){}};}
+ addEventListener(name,fn){this.events[name]=fn;}
+ showModal(){this.open=true;}
+ close(){this.open=false;}
+ focus(){}
  append(...children){for(const child of children){child.parent=this;this.children.push(child);}}
  prepend(child){child.parent=this;this.children.unshift(child);}
  replaceChildren(){this.children=[];}
@@ -15,7 +19,7 @@ class Element{
  querySelectorAll(selector){const result=[];for(const c of this.children){if(selector==='button'&&c.tagName==='button'||selector.startsWith('.')&&c.className.split(' ').includes(selector.slice(1)))result.push(c);result.push(...c.querySelectorAll(selector));}return result;}
  querySelector(selector){return this.querySelectorAll(selector)[0]||null;}
 }
-async function setup({missing=false,matching=false,active=true}={}){
+async function setup({missing=false,matching=false,active=true,prompted=true,audience,permission='granted'}={}){
  const next=Uint8Array.of(4,1,2),previous=Uint8Array.of(4,3,4);
  const body=new Element('body'),panel=new Element('section');
  const calls=[];let unsubscribe=0,subscribe=0;
@@ -26,18 +30,23 @@ async function setup({missing=false,matching=false,active=true}={}){
   async subscribe(options){subscribe++;assert.deepEqual(Array.from(options.applicationServerKey),Array.from(next));subscription={options:{applicationServerKey:next.buffer},toJSON(){return {endpoint:'synthetic-new'};}};return subscription;}
  };
  const window={PushManager:function(){},scrollTo(){}};
- const ctx={window,Notification:{permission:'granted'},navigator:{serviceWorker:{async getRegistration(){return {active:true,pushManager};}}},
-  document:{createElement:t=>new Element(t),body},localStorage:{getItem:()=> 'a'.repeat(32)},
+ const events={};let server={active,prompted},reads=0;
+ const document={createElement:t=>new Element(t),body,documentElement:new Element('html'),hidden:false,addEventListener:(name,fn)=>{events[name]=fn;}};
+ const ctx={window,Notification:{permission},navigator:{serviceWorker:{async getRegistration(){return {active:true,pushManager};}}},
+  document,localStorage:{getItem:()=> 'a'.repeat(32)},
   atob,Uint8Array,Array};
  vm.runInNewContext(source,ctx);
  const controller=window.tmNotificationActivation;
- await controller.start({active:()=>true,language:()=>'en',request:async(url,method,data)=>{
-  if(method==='GET')return {active,prompted:true,publicKey:Buffer.from(next).toString('base64url')};
+ await controller.start({audience,active:()=>true,language:()=>'en',request:async(url,method,data)=>{
+  if(method==='GET'){reads++;return {...server,publicKey:Buffer.from(next).toString('base64url')};}
   calls.push(data);
-  return {active:data.action==='activate',prompted:true};
+  server={active:data.action==='activate',prompted:true};return server;
  }});
  await controller.mount(panel);
- return {calls,counts:()=>({unsubscribe,subscribe}),button:()=>panel.querySelector('.tm-notification-switch')};
+ return {calls,counts:()=>({unsubscribe,subscribe}),button:()=>panel.querySelector('.tm-notification-switch'),
+  dialog:()=>body.querySelector('.tm-notification-activation-dialog'),reads:()=>reads,
+  setServer:v=>{server=v;},visibility:async hidden=>{document.hidden=hidden;await events.visibilitychange();},
+  mount:()=>controller.mount(panel),reset:()=>controller.reset()};
 }
 test('existing compatible subscription stays enabled without writing or subscribing',async()=>{
  const t=await setup({matching:true});
@@ -72,4 +81,45 @@ test('turning off compatible push does not unsubscribe browser or touch legacy',
  assert.equal(t.calls[0].action,'deactivate');
  assert.deepEqual(t.counts(),{unsubscribe:0,subscribe:0});
  assert.equal(t.button().attributes['aria-checked'],'false');
+});
+
+test('X only closes temporarily and rearms after an actual background-return cycle',async()=>{
+ const t=await setup({active:false,prompted:false,missing:true});
+ assert.ok(t.dialog());
+ t.dialog().querySelector('.tm-notification-sheet-close').onclick();
+ assert.equal(t.dialog(),null);
+ await t.mount();await t.visibility(false);
+ assert.equal(t.dialog(),null);assert.equal(t.reads(),1);
+ await t.visibility(true);assert.equal(t.dialog(),null);
+ await t.visibility(false);assert.ok(t.dialog());assert.equal(t.reads(),2);
+ await t.visibility(false);assert.equal(t.reads(),2);
+ assert.deepEqual(t.calls,[]);assert.deepEqual(t.counts(),{unsubscribe:0,subscribe:0});
+});
+test('a durable answer on another device blocks the invitation on resume',async()=>{
+ const t=await setup({active:false,prompted:false,missing:true});
+ t.dialog().querySelector('.tm-notification-sheet-close').onclick();
+ t.setServer({active:false,prompted:true});
+ await t.visibility(true);await t.visibility(false);
+ assert.equal(t.dialog(),null);assert.deepEqual(t.calls,[]);
+});
+test('previously acknowledged players never see the invitation',async()=>{
+ const t=await setup({active:false,prompted:true,missing:true});
+ await t.visibility(true);await t.visibility(false);
+ assert.equal(t.dialog(),null);assert.deepEqual(t.calls,[]);
+});
+test('Not now still acknowledges once, even after X and return',async()=>{
+ const t=await setup({active:false,prompted:false,missing:true});
+ t.dialog().querySelector('.tm-notification-sheet-close').onclick();
+ await t.visibility(true);await t.visibility(false);
+ await t.dialog().querySelectorAll('button').find(b=>b.textContent==='Not now').onclick();
+ await t.visibility(true);await t.visibility(false);
+ assert.equal(t.dialog(),null);assert.deepEqual(t.calls.map(c=>c.action),['acknowledge']);
+});
+test('reset invalidates temporary state and chef retains original invite',async()=>{
+ const t=await setup({active:false,prompted:false,missing:true});
+ t.dialog().querySelector('.tm-notification-sheet-close').onclick();
+ t.reset();await t.visibility(true);await t.visibility(false);
+ assert.equal(t.dialog(),null);assert.deepEqual(t.calls,[]);
+ const chef=await setup({active:false,prompted:false,missing:true,audience:'chef'});
+ assert.ok(chef.dialog());assert.equal(chef.dialog().querySelector('.tm-notification-sheet-close'),null);
 });

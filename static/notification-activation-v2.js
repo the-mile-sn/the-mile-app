@@ -22,6 +22,8 @@ window.tmNotificationActivation=(()=>{
  const supported=()=>typeof Notification!=="undefined"&&"serviceWorker" in navigator&&"PushManager" in window;
  const valid=(token)=>token===generation&&!!ctx&&ctx.active();
  let lockedScroll=null,browserReady=null,replacementKey=null;
+ // A temporary close is in-memory only, and is rearmed by leaving the foreground.
+ let temporaryClosed=false,leftForeground=false,resuming=false;
  function lockBackground(){
   if(lockedScroll!==null)return;
   lockedScroll=window.scrollY||0;
@@ -43,6 +45,7 @@ window.tmNotificationActivation=(()=>{
  }
  function reset(){
   generation++;closePrompt();profile?.remove();profile=null;ctx=null;state=null;loading=null;busy=false;promptedHere=false;browserReady=null;replacementKey=null;
+  temporaryClosed=false;leftForeground=false;resuming=false;
  }
  function decode(value){
   const s=value.replace(/-/g,"+").replace(/_/g,"/");
@@ -111,7 +114,7 @@ window.tmNotificationActivation=(()=>{
   if(message||Notification.permission==="denied")profile.append(make("p","tm-notification-activation-caption",caption));
  }
  function showPrompt(){
-  if(!ctx||!state||state.prompted||promptedHere||state.active||Notification.permission==="denied"||!ctx.active())return;
+  if(!ctx||!state||state.prompted||promptedHere||state.active||Notification.permission==="denied"||!ctx.active()||document.hidden)return;
   promptedHere=true;
   const d=make("dialog","tm-notification-activation-dialog");
   d.setAttribute("aria-labelledby","tm-notification-activation-title");
@@ -126,10 +129,44 @@ window.tmNotificationActivation=(()=>{
   actions.append(yes,no);d.append(icon,title,body,actions,feedback);
   yes.onclick=()=>change(true);
   no.onclick=()=>dismiss();
-  d.addEventListener("cancel",e=>{e.preventDefault();dismiss();});
+  if(ctx.audience!=="chef"){
+   const close=make("button","tm-notification-sheet-close");close.type="button";
+   close.setAttribute("aria-label",t("Fechar temporariamente","Close temporarily"));
+   close.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+   close.onclick=()=>closeTemporarily();
+   d.append(close);
+  }
+  d.addEventListener("cancel",e=>{e.preventDefault();if(ctx?.audience==="chef")dismiss();else closeTemporarily();});
   document.body.append(d);dialog=d;
   try{lockBackground();d.showModal();title.focus({preventScroll:true});}catch(_){closePrompt();}
  }
+ function closeTemporarily(){
+  if(!ctx||busy||!dialog)return;
+  temporaryClosed=true;leftForeground=false;
+  replacementKey=null;closePrompt();
+ }
+ async function onVisibility(){
+  if(!ctx||ctx.audience==="chef"||!temporaryClosed||!ctx.active())return;
+  if(document.hidden){leftForeground=true;return;}
+  if(!leftForeground||busy||resuming)return;
+  const token=generation;
+  resuming=true;leftForeground=false;
+  try{
+   // Another device may have answered the invite. Recheck the durable decision.
+   const data=await ctx.request(path+"?device="+encodeURIComponent(ctx.device),"GET");
+   if(!valid(token)||!temporaryClosed)return;
+   if(typeof data.publicKey!=="string"||!data.publicKey)return;
+   state=data;
+   if(data.prompted||data.active||Notification.permission==="denied"){
+    temporaryClosed=false;leftForeground=false;paintProfile();return;
+   }
+   if(document.hidden){leftForeground=true;return;}
+   temporaryClosed=false;promptedHere=false;
+   showPrompt();
+  }catch(_){/* Keep the app usable; retry only after another leave/return. */}
+  finally{if(valid(token))resuming=false;}
+ }
+ document.addEventListener("visibilitychange",onVisibility);
  async function dismiss(){
   if(!ctx||busy)return;
   const token=generation;
