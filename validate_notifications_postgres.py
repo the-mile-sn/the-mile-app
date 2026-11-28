@@ -133,6 +133,24 @@ class PostgreSQLTests(unittest.TestCase):
         self.assertFalse(activation.state(self.c,user_id="chef",device="a"*32,session_token="renewed",now=103)["active"])
         self.assertTrue(activation.state(self.c,user_id="chef",device="a"*32,session_token="renewed",now=103)["prompted"])
 
+    def test_dismiss_is_owner_only_and_preserves_history(self):
+        args=dict(authorised_athlete_ids=["a"],kind="custom",
+                  selections=[{"recipient_id":"p"},{"recipient_id":"chef"}],now=self.now,
+                  custom_copy={"pt-PT":{"title":"Aviso","body":"Mensagem"},
+                               "en-GB":{"title":"Notice","body":"Message"}})
+        manual.record_manual(self.c,**args,sender_id="admin",request_id="dismiss-check")
+        self.c.commit()
+        nid=inbox.inbox(self.c,"p")[0]["id"]
+        self.assertFalse(inbox.dismiss(self.c,recipient_id="chef",notification_id=nid,now=101))
+        self.assertTrue(inbox.dismiss(self.c,recipient_id="p",notification_id=nid,now=102))
+        self.c.commit()
+        self.assertEqual(inbox.inbox(self.c,"p"),[])
+        self.assertEqual(inbox.unread_count(self.c,"p"),0)
+        self.assertEqual(inbox.unread_count(self.c,"chef"),1)
+        self.assertIsNone(inbox.open_notification(self.c,recipient_id="p",notification_id=nid,now=103))
+        row=self.c.execute("SELECT read_at,dismissed_at FROM v2_manual_notifications WHERE id=?",(nid,)).fetchone()
+        self.assertEqual((row["read_at"],row["dismissed_at"]),(None,102))
+
     def test_edit_bilingual_template_and_future_send(self):
         from notification_templates_v2 import editable_template, save_template, render_template
         old=editable_template(self.c,"weight")

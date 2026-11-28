@@ -2590,6 +2590,12 @@ def application(env, start_response):
                         notification_inbox_v2.mark_all_read(c,user['id'],now)
                         c.commit()
                         return respond(200,{'unread_count':notification_inbox_v2.unread_count(c,user['id'])})
+                    if body.get('action')=='dismiss':
+                        if set(body)!={'action','id'}:raise Problem(400,'invalid_request')
+                        if not notification_inbox_v2.dismiss(c,recipient_id=user['id'],notification_id=body.get('id'),now=now):
+                            raise Problem(404,'not_found')
+                        c.commit()
+                        return respond(200,{'unread_count':notification_inbox_v2.unread_count(c,user['id'])})
                     item=notification_inbox_v2.open_notification(c,recipient_id=user['id'],
                         notification_id=body.get('id'),now=now)
                     if not item:raise Problem(404,'not_found')

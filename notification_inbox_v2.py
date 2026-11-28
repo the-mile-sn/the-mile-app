@@ -9,9 +9,26 @@ import re
 def inbox(c, recipient_id):
     return [dict(row) for row in c.execute("""
         SELECT id,title,body,kind,language,target_id,created_at,read_at
-        FROM v2_manual_notifications WHERE recipient_id=?
+        FROM v2_manual_notifications WHERE recipient_id=? AND dismissed_at IS NULL
         ORDER BY created_at DESC,id DESC LIMIT 150
     """,(recipient_id,)).fetchall()]
+
+
+def unread_count(c, recipient_id):
+    return int(c.execute("SELECT COUNT(*) AS n FROM v2_manual_notifications WHERE recipient_id=? AND read_at IS NULL AND dismissed_at IS NULL",(recipient_id,)).fetchone()["n"])
+
+
+def mark_all_read(c, recipient_id, now):
+    c.execute("UPDATE v2_manual_notifications SET read_at=? WHERE recipient_id=? AND read_at IS NULL AND dismissed_at IS NULL",(now,recipient_id))
+
+
+def dismiss(c, *, recipient_id, notification_id, now):
+    """Hide a notification only from its owner's inbox; preserve audit/read state."""
+    if not isinstance(notification_id,str) or not re.fullmatch(r"[0-9a-f]{32}",notification_id):
+        return False
+    return c.execute("""UPDATE v2_manual_notifications
+        SET dismissed_at=COALESCE(dismissed_at,?)
+        WHERE id=? AND recipient_id=?""",(now,notification_id,recipient_id)).rowcount==1
 
 
 def open_notification(c, *, recipient_id, notification_id, now):
@@ -22,7 +39,7 @@ def open_notification(c, *, recipient_id, notification_id, now):
         return None
     row=c.execute("""
         SELECT id,title,body,kind,language,target_id,created_at,read_at
-        FROM v2_manual_notifications WHERE id=? AND recipient_id=?
+        FROM v2_manual_notifications WHERE id=? AND recipient_id=? AND dismissed_at IS NULL
     """,(notification_id,recipient_id)).fetchone()
     return dict(row) if row else None
 

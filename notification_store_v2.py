@@ -36,6 +36,7 @@ SCHEMA = (
         content_version TEXT,
         created_at BIGINT NOT NULL,
         read_at BIGINT,
+        dismissed_at BIGINT,
         push_status TEXT NOT NULL DEFAULT 'not_attempted'
             CHECK(push_status IN ('not_attempted','not_subscribed','accepted','failed','unknown')),
         UNIQUE(request_id, recipient_id),
@@ -71,7 +72,7 @@ def mark_read(c, *, notification_id, recipient_id, now):
     """
     result = c.execute(
         """UPDATE v2_manual_notifications SET read_at=COALESCE(read_at,?)
-           WHERE id=? AND recipient_id=?""",
+           WHERE id=? AND recipient_id=? AND dismissed_at IS NULL""",
         (now, notification_id, recipient_id),
     )
     return result.rowcount == 1
