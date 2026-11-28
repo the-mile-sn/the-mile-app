@@ -200,7 +200,7 @@ test("Menus dish page has its own back button, registered for the edge swipe",()
  const player=fs.readFileSync("static/jogador-v2.js","utf8");
  assert.match(player,/const PLAYER_BACK_SELECTORS=\["#menu-dish-page:not\(\[hidden\]\) \.menu-dish-back"/);
  assert.match(player,/back\.onclick=\(\)=>closeMenuDishPage\(true\)/);
- assert.match(playerCss,/#player-panel #menus\.menu-dish-open :is\(\.menus-heading,#menus-recipe-switch,#menu-week-strip,#menu-days,#menu-loading\)\{display:none!important\}/);
+ assert.match(playerCss,/#player-panel #menus\.menu-dish-open :is\(\.menus-heading,#menus-recipe-switch,#menu-days,#menu-loading\)\{display:none!important\}/);
 });
 test("swipe is captured from the outer gutter, preserves vertical scrolling, and returns quickly",()=>{
  assert.match(js,/document\.addEventListener\("touchstart"/);
