@@ -5716,3 +5716,82 @@ body.consumption-sheet-open #tabs{visibility:hidden!important}
 #overview .consumption-editor .consumption-alternative-option{display:flex!important;align-items:center!important;gap:12px!important;text-align:left!important}
 #overview .consumption-editor .consumption-alternative-option .consumption-alternative-name{flex:1;min-width:0}
 #overview .consumption-editor .consumption-alternative-option .consumption-color-chevron{flex:none;display:flex;opacity:.6}
+
+/* ===== Menus — título e lista da semana (28/11, proposta B aprovada no canvas) =====
+   Topo como Início e Progresso: semana (14/500 #aaaab4) + «Menus» (32/720), sem logótipo.
+   Cada refeição é uma linha (miniatura 56 px, refeição com ponto de cor, prato, «Receita»).
+   Um prato abre a sua página: fotografia (ampliar), etiqueta da cor, «Ver receita(s)». */
+body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidden]) .player-top{display:none!important}
+#menus .menus-heading{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 2px 14px;margin:0}
+#menus .menus-kicker{margin:0;min-height:18px;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:#aaaab4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#menus .menus-title{margin:0;font-size:32px;font-weight:720;line-height:1.1;color:#f4f4f7}
+#menus:has(#menu-content[hidden]) .menus-kicker{visibility:hidden}
+#menus:has(>#menus-recipe-switch[hidden]) .menus-heading{display:none}
+#player-panel #menus.menu-dish-open :is(.menus-heading,#menus-recipe-switch,#menu-week-strip,#menu-days,#menu-loading){display:none!important}
+/* Week strip: the two meal colours replace the classification under each number. */
+#menu-week-strip .week-day .day-classification{display:none!important}
+#menu-week-strip .menu-day-dots{display:flex;justify-content:center;gap:3px;height:6px;margin-top:4px}
+#menu-week-strip .menu-day-dot{width:5px;height:5px;border-radius:50%;background:var(--menu-ink,#3a3a40)}
+#menu-week-strip .menu-day-dot.tone-neutral{background:#3a3a40}
+/* Tones: the same pairs as the plan medals. */
+#menus .tone-orange{--menu-bg:#54281B;--menu-ink:#FFA078}
+#menus .tone-yellow{--menu-bg:#493713;--menu-ink:#FFD76F}
+#menus .tone-blue{--menu-bg:#193F60;--menu-ink:#8DD0FF}
+#menus .tone-green{--menu-bg:#174631;--menu-ink:#77E3A4}
+#menus .tone-vp{--menu-bg:#10251A;--menu-ink:#4E996B}
+#menus .tone-red{--menu-bg:#5A1F22;--menu-ink:#FF9C97}
+#menus .tone-neutral{--menu-bg:#202024;--menu-ink:#aaaab4}
+#menus .menu-week-day{margin:0;padding:0;border:0;background:none;scroll-margin-top:12px}
+#menus .menu-week-day-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 6px 8px}
+#menus .menu-week-day-head h3{margin:0;font-size:14px;font-weight:600;line-height:1.3;color:#aaaab4}
+#menus .menu-week-day.is-today .menu-week-day-head h3{color:#f4f4f7}
+#menus .menu-week-day-class{flex:none;font-size:14px;font-weight:500;color:#aaaab4}
+#menus .menu-week-list{display:flex;flex-direction:column;border-radius:16px;background:rgba(255,255,255,.045);overflow:hidden}
+#menus .menu-week-row{
+ appearance:none!important;display:flex!important;align-items:center!important;gap:12px!important;width:100%!important;min-height:76px!important;
+ margin:0!important;padding:10px 12px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ color:#f4f4f7!important;font:inherit!important;text-align:left!important;-webkit-tap-highlight-color:transparent;
+}
+#menus .menu-week-row+.menu-week-row{border-top:1px solid rgba(255,255,255,.08)!important}
+#menus button.menu-week-row{cursor:pointer;transition:background-color .15s ease}
+#menus button.menu-week-row:active{background:rgba(255,255,255,.06)!important}
+#menus button.menu-week-row:focus-visible{outline:2px solid #f4f4f7;outline-offset:-2px}
+#menus .menu-week-thumb{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:12px;overflow:hidden;background:var(--menu-bg);color:var(--menu-ink)}
+#menus .menu-week-thumb .mile-icon{width:22px;height:22px;display:inline-flex}
+#menus .menu-week-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#menus .menu-week-thumb.is-loading,#menus .menu-week-thumb.is-unavailable{background:#29292E}
+#menus .menu-week-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+#menus .menu-week-meal{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;line-height:1.25;color:var(--menu-ink)}
+#menus .menu-week-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--menu-ink)}
+#menus .menu-week-name{font-size:16px;font-weight:500;line-height:1.25;color:#f4f4f7;overflow-wrap:anywhere}
+#menus .menu-week-name.is-free-text{white-space:pre-line}
+#menus .menu-week-row.is-unassigned .menu-week-name{font-weight:400;color:#aaaab4}
+#menus .menu-week-recipe{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;color:#aaaab4}
+#menus .menu-book-icon{display:inline-flex;width:13px;height:13px;flex:none}
+#menus .menu-week-chevron{flex:none;font-size:22px;line-height:1;color:#6c6c74;margin-left:2px}
+/* Dish page */
+#menus .menu-dish-page{display:flex;flex-direction:column;gap:14px;padding:14px 0 0}
+#menus .menu-dish-page[hidden]{display:none}
+#menus .menu-dish-back{display:flex!important;align-items:center!important;justify-content:center!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;padding:0 0 3px!important;margin:0!important;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.06)!important;color:#ededf0!important;box-shadow:none!important}
+#menus .menu-dish-back span{font-size:30px;font-weight:400;line-height:1}
+#menus .menu-dish-back:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+#menus .menu-dish-hero{
+ appearance:none!important;position:relative;display:block!important;width:100%!important;height:clamp(220px,64vw,300px)!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:18px!important;overflow:hidden;background:#29292E!important;cursor:zoom-in;
+}
+#menus .menu-dish-hero img{display:block;width:100%;height:100%;object-fit:cover}
+#menus .menu-dish-hero.is-loading{cursor:default}
+#menus .menu-dish-zoom{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,.55);color:#fff}
+#menus .menu-dish-zoom svg{width:17px;height:17px}
+#menus .menu-dish-info{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:4px 2px 0}
+#menus .menu-dish-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:999px;background:var(--menu-bg);color:var(--menu-ink);font-size:13px;font-weight:600}
+#menus .menu-dish-title{margin:2px 0 0;font-size:28px;font-weight:720;line-height:1.15;color:#f4f4f7}
+#menus .menu-dish-sub{margin:0;font-size:15px;color:#aaaab4}
+#menus .menu-dish-recipe{
+ appearance:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:100%!important;
+ height:48px!important;margin:12px 0 0!important;padding:0 16px!important;border:0!important;border-radius:13px!important;
+ background:#f3f3f5!important;color:#17171b!important;box-shadow:none!important;font:inherit!important;font-size:16px!important;font-weight:600!important;
+}
+#menus .menu-dish-recipe:active{background:#dcdce0!important}
+#menus .menu-dish-recipe .menu-book-icon{width:18px;height:18px}
+@media (prefers-reduced-motion:reduce){#menus button.menu-week-row{transition:none}}

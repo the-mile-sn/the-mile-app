@@ -20,19 +20,19 @@ test("Início and Menus calendar geometry share the same CSS selectors",()=>{
  assert.match(js,/selectMenuDay\(key\);animateCalendarSelection\(strip,key\)/);
 });
 
-test("Unassigned menus render without manufactured data; assigned categories, dishes and free text remain supported",()=>{
+test("Menus week list (28/11): unassigned, category, dish and free text rows; dish rows open the dish page",()=>{
  const fragment=js.slice(js.indexOf("async function menusView()"),js.indexOf("function error(e)"));
- assert.match(fragment,/const isUnassigned=!menu/);
- assert.match(fragment,/menu-entry--unassigned/);
+ assert.match(fragment,/\(menu\?"":" is-unassigned"\)/);
  assert.match(fragment,/menu\?playerMenuCategoryLabel\(menu\):playerText\("Menu por atribuir","Menu not assigned"\)/);
- assert.match(fragment,/if\(menu\?\.kind==="dish"\)/);
  assert.match(js,/function playerMenuCategoryLabel\(menu\)/);
- assert.match(fragment,/if\(menu\?\.kind==="text"\)/);
- assert.match(fragment,/if\(menu\?\.kind==="dish"\)/);
- assert.match(fragment,/dish-photo-frame/);
- assert.match(fragment,/menu-view-recipe/);
- assert.match(css,/#menus \.day-menu \.menu-entry--unassigned\{/);
- assert.match(css,/min-height:61px!important/);
+ assert.match(fragment,/if\(menu\?\.kind==="text"\)name\.classList\.add\("is-free-text"\)/);
+ assert.match(fragment,/menu\?\.kind==="dish"\?/);
+ assert.match(fragment,/row\.onclick=\(\)=>openMenuDishPage\(/);
+ assert.match(fragment,/function openMenuDishPage\(/);
+ assert.match(css,/#menus \.menu-week-row\{[^}]*min-height:76px!important/s);
+ assert.match(css,/#menus \.menu-week-name\.is-free-text\{white-space:pre-line\}/);
+ assert.match(css,/body\.menus-active:has\(#player-panel:not\(\[hidden\]\)\):has\(#recipe-header-back\[hidden\]\) \.player-top\{display:none!important\}/);
+ assert.match(html,/<header class="menus-heading"><p id="menus-kicker" class="menus-kicker"><\/p><h2 class="menus-title">Menus<\/h2><\/header>/);
 });
 
 test("Recipes category geometry and title follow the approved visual guide",()=>{

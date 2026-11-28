@@ -5,6 +5,7 @@ const fs=require("node:fs");
 const js=fs.readFileSync("static/player-recipes.js","utf8");
 const css=fs.readFileSync("static/player-recipes.css","utf8");
 const html=fs.readFileSync("static/jogador-v2.html","utf8");
+const playerCss=fs.readFileSync("static/jogador-v2.css","utf8");
 
 test("segment is reserved for the main Menus and Recipes views",()=>{
  assert.match(js,/const secondary=\["list","detail","dish","dish-detail"\]\.includes\(screen\.kind\)/);
@@ -143,18 +144,19 @@ test("hero replaces the previous inline photo offset without altering recipe bod
  assert.match(js,/ingredientList\(ingredients,recipe\.sections\)/);
  assert.match(js,/sectionTitle\(tr\("Preparação","Method"\),"preparation"\)/);
 });
-test("menu dish photos always open the same zoom, independent of recipes",()=>{
+test("menu dish page photo always opens the same zoom, independent of recipes",()=>{
  const player=fs.readFileSync("static/jogador-v2.js","utf8");
  assert.match(player,/const activate=\(\)=>openDishPhoto\(src,photo.alt\)/);
  assert.doesNotMatch(player,/recipeCount>0&&window\.themileRecipes/);
- assert.match(player,/photo\.setAttribute\("aria-label","Ampliar fotografia: "\+photo.alt\)/);
+ assert.match(player,/hero\.onclick=\(\)=>openDishPhoto\(src,menu\.value\)/);
+ assert.match(player,/playerText\("Ampliar fotografia: ","Enlarge photo: "\)/);
 });
 test("only dishes with linked recipes get a separate recipe action",()=>{
  const player=fs.readFileSync("static/jogador-v2.js","utf8");
- assert.match(player,/if\(Number\(dish\.recipe_count\|\|0\)>0\)/);
- assert.match(player,/recipeAction\.textContent=Number\(dish\.recipe_count\|\|0\)>1\?playerText\("Ver receitas","View recipes"\):playerText\("Ver receita","View recipe"\)/);
+ assert.match(player,/const recipes=Number\(dish\.recipe_count\|\|0\);\s*if\(recipes>0\)\{/);
+ assert.match(player,/recipes>1\?playerText\("Ver receitas","View recipes"\):playerText\("Ver receita","View recipe"\)/);
  assert.match(player,/window\.themileRecipes\.openDish\(dish.id,menu.value\)/);
- assert.match(player,/dish-photo-zoom/);
+ assert.match(player,/menu-dish-zoom/);
 });
 
 test("zoom icon remains a rounded square and gets softer translucent fill",()=>{
@@ -174,14 +176,11 @@ test("menu recipe action is slightly smaller, separated and provides pressed fee
  assert.match(html,/player-recipes\.css\?v=[^"\s]+/);
 });
 
-test("menu recipe pressed state is applied on initial touch and survives until navigation",()=>{
+test("Menus (28/11): dish rows and the recipe button give pressed feedback without delaying navigation",()=>{
  const player=fs.readFileSync("static/jogador-v2.js","utf8");
- assert.match(player,/recipeAction\.addEventListener\("pointerdown",press\)/);
- assert.match(player,/recipeAction\.addEventListener\("touchstart",press,\{passive:true\}\)/);
- assert.match(player,/recipeAction\.classList\.add\("is-pressed"\)/);
- assert.match(player,/window\.setTimeout\(\(\)=>\{/);
- assert.match(css,/#menus \.menu-entry-body \.menu-view-recipe\.is-pressed\{/);
- assert.match(css,/#menus \.menu-entry-body \.dish-photo-zoom\{\s*border:0!important;/);
+ assert.match(playerCss,/#menus button\.menu-week-row:active\{background:rgba\(255,255,255,\.06\)!important\}/);
+ assert.match(playerCss,/#menus \.menu-dish-recipe:active\{background:#dcdce0!important\}/);
+ assert.match(player,/action\.onclick=\(\)=>\{if\(window\.themileRecipes\)window\.themileRecipes\.openDish\(dish\.id,menu\.value\);\};/);
  assert.match(html,/jogador-v2\.js\?v=[^"\s]+/);
 });
 
@@ -197,13 +196,11 @@ test("recipe subpages support left-edge swipe and horizontal page transitions",(
  assert.match(html,/player-recipes\.js\?v=[^"\s]+/);
 });
 
-test("menu CTA cleans pressed state before showing a subpage; resting state has no border",()=>{
+test("Menus dish page has its own back button, registered for the edge swipe",()=>{
  const player=fs.readFileSync("static/jogador-v2.js","utf8");
- assert.match(player,/const clearPress=\(\)=>\{recipeAction\.classList\.remove\("is-pressed"\);recipeAction\.blur\(\);\}/);
- assert.match(player,/recipeAction\.dataset\.navigating="false"/);
- assert.match(css,/border:0!important;/);
- assert.match(css,/background:rgba\(255,255,255,\.105\)/);
- assert.match(css,/background:rgba\(255,255,255,\.25\)!important/);
+ assert.match(player,/const PLAYER_BACK_SELECTORS=\["#menu-dish-page:not\(\[hidden\]\) \.menu-dish-back"/);
+ assert.match(player,/back\.onclick=\(\)=>closeMenuDishPage\(true\)/);
+ assert.match(playerCss,/#player-panel #menus\.menu-dish-open :is\(\.menus-heading,#menus-recipe-switch,#menu-week-strip,#menu-days,#menu-loading\)\{display:none!important\}/);
 });
 test("swipe is captured from the outer gutter, preserves vertical scrolling, and returns quickly",()=>{
  assert.match(js,/document\.addEventListener\("touchstart"/);
