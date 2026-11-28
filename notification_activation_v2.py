@@ -38,6 +38,14 @@ def pilot_allowed(user_id):
     return isinstance(user_id,str) and user_id in allowed
 
 
+def recipient_allowed(user_id, role):
+    """Roll out only to players, with existing active-account/link checks in the API."""
+    if not isinstance(user_id,str) or not user_id or role not in ("player","chef"):
+        return False
+    return pilot_allowed(user_id) or (
+        role=="player" and os.environ.get("MILE_NOTIFICATIONS_ALL_PLAYERS","")=="1")
+
+
 def device_id(value):
     if not isinstance(value,str) or not re.fullmatch(r"[a-zA-Z0-9-]{32,64}",value):
         raise ValueError("invalid_device")
