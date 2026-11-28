@@ -84,7 +84,7 @@ test("all player calendars use horizontal swipe navigation without arrow control
  assert.match(source,/function enableWeekSwipe\(element,onShift\)/);
  assert.match(source,/Math\.abs\(dx\)<55\|\|Math\.abs\(dx\)<Math\.abs\(dy\)\*1\.4/);
  assert.match(source,/enableOverviewDaySwipe\(\$\("overview"\)\)/);
- assert.match(source,/enableWeekSwipe\(\$\("menu-week-strip"\),offset=>/);
+ assert.match(source,/enableWeekSwipe\(\$\("menu-days"\),offset=>menusGoToWeek\(offset<0\?-1:1\)\)/);
  assert.doesNotMatch(source,/className="week-arrow"/);
  assert.doesNotMatch(source,/className="weekly-date-nav"/);
  assert.doesNotMatch(html,/id="menu-prev"|id="menu-next"/);
@@ -93,7 +93,8 @@ test("all player calendars use horizontal swipe navigation without arrow control
 test("week navigation always selects Sunday backward and Monday forward",()=>{
  assert.match(source,/function swipeWeekBoundary\(current,offset\)/);
  assert.match(source,/start\.setDate\(start\.getDate\(\)\+\(offset<0\?-1:7\)\)/);
- assert.match(source,/enableWeekSwipe\(\$\("menu-week-strip"\),offset=>\{menuWeek=swipeWeekBoundary\(menuWeek,offset\)/);
+ // Menus (28/11): ‹ › and the list swipe move one whole week; «Hoje» returns to today.
+ assert.match(source,/function menusGoToWeek\(offset\)\{\s*const next=new Date\(monday\(menuWeek\)\);next\.setDate\(next\.getDate\(\)\+offset\*7\);/);
  assert.match(source,/menuSelectedDate=iso\(menuWeek\)/);
  assert.match(source,/function shiftOverviewDay\(offset\)/);
  assert.match(source,/next\.setDate\(next\.getDate\(\)\+offset\)/);

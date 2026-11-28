@@ -5722,17 +5722,13 @@ body.consumption-sheet-open #tabs{visibility:hidden!important}
    Cada refeição é uma linha (miniatura 56 px, refeição com ponto de cor, prato, «Receita»).
    Um prato abre a sua página: fotografia (ampliar), etiqueta da cor, «Ver receita(s)». */
 body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidden]) .player-top{display:none!important}
-#menus .menus-heading{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 2px 14px;margin:0}
+#menus .menus-heading{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px 2px 14px;margin:0}
+#menus .menus-heading-text{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0}
 #menus .menus-kicker{margin:0;min-height:18px;font-size:14px;font-weight:500;letter-spacing:0;text-transform:none;color:#aaaab4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #menus .menus-title{margin:0;font-size:32px;font-weight:720;line-height:1.1;color:#f4f4f7}
 #menus:has(#menu-content[hidden]) .menus-kicker{visibility:hidden}
 #menus:has(>#menus-recipe-switch[hidden]) .menus-heading{display:none}
-#player-panel #menus.menu-dish-open :is(.menus-heading,#menus-recipe-switch,#menu-week-strip,#menu-days,#menu-loading){display:none!important}
-/* Week strip: the two meal colours replace the classification under each number. */
-#menu-week-strip .week-day .day-classification{display:none!important}
-#menu-week-strip .menu-day-dots{display:flex;justify-content:center;gap:3px;height:6px;margin-top:4px}
-#menu-week-strip .menu-day-dot{width:5px;height:5px;border-radius:50%;background:var(--menu-ink,#3a3a40)}
-#menu-week-strip .menu-day-dot.tone-neutral{background:#3a3a40}
+#player-panel #menus.menu-dish-open :is(.menus-heading,#menus-recipe-switch,#menu-days,#menu-loading){display:none!important}
 /* Tones: the same pairs as the plan medals. */
 #menus .tone-orange{--menu-bg:#54281B;--menu-ink:#FFA078}
 #menus .tone-yellow{--menu-bg:#493713;--menu-ink:#FFD76F}
@@ -5757,15 +5753,11 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus button.menu-week-row:active{background:rgba(255,255,255,.06)!important}
 #menus button.menu-week-row:focus-visible{outline:2px solid #f4f4f7;outline-offset:-2px}
 #menus .menu-week-thumb{position:relative;flex:none;display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:12px;overflow:hidden;background:var(--menu-bg);color:var(--menu-ink)}
-#menus .menu-week-thumb .mile-icon{width:22px;height:22px;display:inline-flex}
 #menus .menu-week-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 #menus .menu-week-thumb.is-loading,#menus .menu-week-thumb.is-unavailable{background:#29292E}
 #menus .menu-week-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
-#menus .menu-week-meal{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;line-height:1.25;color:var(--menu-ink)}
 #menus .menu-week-dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--menu-ink)}
-#menus .menu-week-name{font-size:16px;font-weight:500;line-height:1.25;color:#f4f4f7;overflow-wrap:anywhere}
 #menus .menu-week-name.is-free-text{white-space:pre-line}
-#menus .menu-week-row.is-unassigned .menu-week-name{font-weight:400;color:#aaaab4}
 #menus .menu-week-recipe{display:inline-flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;color:#aaaab4}
 #menus .menu-book-icon{display:inline-flex;width:13px;height:13px;flex:none}
 #menus .menu-week-chevron{flex:none;font-size:22px;line-height:1;color:#6c6c74;margin-left:2px}
@@ -5799,7 +5791,6 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 /* ===== Menus — alterar categoria (28/11) =====
    Category rows (today onwards) show «Alterar» and open a sheet with the backoffice
    categories. Same sheet family as «Editar consumo», sized to its content. */
-#menus .menu-week-change-hint{flex:none;font-size:14px;font-weight:500;color:#aaaab4;padding-left:4px}
 #menus .menu-week-changed{margin-top:2px;font-size:12px;color:#aaaab4}
 .consumption-sheet.menu-change-sheet{top:auto;max-height:calc(100% - max(48px,calc(env(safe-area-inset-top,0px) + 12px)))}
 .menu-change-sheet .menu-change-list{display:flex;flex-direction:column;margin:6px 0 0;border-radius:16px;background:rgba(255,255,255,.045);overflow:hidden}
@@ -5818,3 +5809,33 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 .menu-change-sheet .menu-change-option.is-selected .menu-change-check{visibility:visible}
 .menu-change-sheet .menu-change-error{margin:12px 2px 0;font-size:14px;color:#ff9c97}
 .menu-change-sheet .menu-change-error[hidden]{display:none}
+
+/* ===== Menus — barra vertical, ‹ Hoje › e dias passados recolhidos (28/11, canvas «Lista com barra vertical» e «Sem a fila de dias») =====
+   No dot and no icon tile: a 3 px bar in the plan colour; «Almoço» 13/400 and the menu 16/500, both in the plan colour.
+   The 7-day strip is gone: ‹ Hoje › beside the title (same family as the top selectors). */
+#menus .menu-week-bar{flex:none;align-self:stretch;width:3px;min-height:40px;border-radius:2px;background:var(--menu-ink)}
+#menus .menu-week-row.tone-neutral .menu-week-bar{background:#55555b}
+#menus .menu-week-row:not(button){min-height:62px!important}
+#menus .menu-week-meal{font-size:13px;font-weight:400;line-height:1.25;color:var(--menu-ink)}
+#menus .menu-week-name{font-size:16px;font-weight:500;line-height:1.25;color:var(--menu-ink);overflow-wrap:anywhere}
+#menus .menu-week-row.is-unassigned .menu-week-name{font-weight:400}
+#menus .menu-week-change-hint{flex:none;padding-left:4px;font-size:13px;font-weight:400;color:#aaaab4;text-decoration:underline;text-decoration-color:rgba(170,170,180,.5);text-underline-offset:3px}
+#menus .menus-week-nav{flex:none;display:flex;align-items:center;height:38px;margin:0 0 3px;padding:0 2px;border-radius:999px;background:#202024}
+#menus .menus-week-arrow{appearance:none!important;display:flex!important;align-items:center!important;justify-content:center!important;width:40px!important;min-width:40px!important;height:36px!important;min-height:36px!important;margin:0!important;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:#f4f4f7!important}
+#menus .menus-week-arrow svg{width:18px;height:18px}
+#menus .menus-week-arrow:active{background:rgba(255,255,255,.08)!important}
+#menus .menus-today{appearance:none!important;height:30px!important;min-height:30px!important;margin:0!important;padding:0 12px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:#aaaab4!important;font:inherit!important;font-size:14px!important;font-weight:600!important;transition:background-color .2s ease,color .2s ease}
+#menus .menus-today.is-away{background:#f3f3f5!important;color:#17171b!important}
+#menus :is(.menus-week-arrow,.menus-today):focus-visible{outline:2px solid #f4f4f7;outline-offset:2px}
+#menus:has(#menu-content[hidden]) .menus-week-nav{visibility:hidden}
+#menus .menu-past-toggle{appearance:none!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-height:48px!important;margin:16px 0 0!important;padding:0 14px!important;border:0!important;border-radius:16px!important;background:rgba(255,255,255,.045)!important;box-shadow:none!important;color:#aaaab4!important;font:inherit!important;font-size:14px!important;font-weight:500!important;text-align:left!important}
+#menus .menu-past-toggle:active{background:rgba(255,255,255,.07)!important}
+#menus .menu-past-chevron{display:flex;width:16px;height:16px;transition:transform .2s ease}
+#menus .menu-past-chevron svg{width:16px;height:16px}
+#menus .menu-past-toggle[aria-expanded="true"] .menu-past-chevron{transform:rotate(180deg)}
+#menus .menu-past-days[hidden]{display:none}
+#menus .menu-past-days .menu-week-day{opacity:.6}
+/* Day heading stays at the top while its day scrolls by. */
+#menus .menu-week-day-head{position:sticky;top:0;z-index:2;background:#0d0d10}
+#menus #menu-days{padding-top:2px}
+@media (prefers-reduced-motion:reduce){#menus .menu-past-chevron,#menus .menus-today{transition:none}}

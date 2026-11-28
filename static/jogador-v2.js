@@ -16,6 +16,7 @@ const playerTextBindings=[
   ["#tabs [data-tab='menus'] > span:last-child","Menus","Menus"],
   ["#tabs [data-tab='profile'] > span:last-child","Perfil","Profile"],
   ["#menus-recipe-switch [data-menu-mode='recipes']","Receitas","Recipes"],
+  ["#menus-today","Hoje","Today"],
   ["#player-panel .welcome p","Planeamento nutricional","Nutrition planning"],
   ["#profile-main .profile-plan-detail:first-child > span","Plano de acompanhamento","Support plan"],
   ["#profile-main .profile-renewal-detail > span","Data de renovação","Renewal date"],
@@ -119,6 +120,8 @@ function applyPlayerNativeLanguage(language){
   const label=playerText("Progresso","Progress");
   assessments.setAttribute("aria-label",label);assessments.title=label;
  }
+ document.querySelector("#menus-prev-week")?.setAttribute("aria-label",playerText("Semana anterior","Previous week"));
+ document.querySelector("#menus-next-week")?.setAttribute("aria-label",playerText("Semana seguinte","Next week"));
 }
 let playerSessionEpoch=0;
 let playerLanguageSaving=false;
@@ -200,7 +203,7 @@ function enableWeekSwipe(element,onShift){
  },{passive:false});
 }
 // Day-by-day navigation for the full Planning content area, in both views.
-// The menus week strip keeps its independent, existing week gesture.
+// Menus keeps its own week gesture on the week list (‹ › do the same).
 // A clear directional cue only in Daily mode. Weekly selection remains instant.
 let pendingDailySwipeDirection=0,dailySwipeEntryAnimation=null;
 // True while the Peso em jejum screen covers Início: day swipes are ignored there.
@@ -307,14 +310,12 @@ function revokePlayerView(){
  calendarEvents=[];periMeals=[];publishedMealChoices={};dayColorOverrides={};supplementsByDay={};playerPostMatchRecords=[];
  effectiveScenarioColorsByDay={};scenarioNutritionPreviewByDay={};scenarioNutritionParityByDay={};
  assessmentRecords=[];assessmentFields={};assessmentAverages=[];assessmentGroup="resumo";
- weeklyContext=null;weeklySelection=null;menuSelectedDate=null;dishIndex=[];
+ weeklyContext=null;weeklySelection=null;menuSelectedDate=null;menuPastOpenWeek=null;dishIndex=[];
  tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active","menus-active");closeMenuDishPage(false);closeMenuCategorySheet();$("menus-kicker").textContent="";closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
  for(const id of ["day-details","week-strip","weekly-view","plan-detail","menu-days","assessment-measurements","progress-kicker","post-match-form-area"]){
   const el=$(id);if(el)el.replaceChildren();
  }
- document.querySelectorAll("#menu-week-strip .week-day").forEach(el=>el.remove());
   mileLastCalendarSelectionByStrip.delete($("week-strip"));
-  mileLastCalendarSelectionByStrip.delete($("menu-week-strip"));
  resetProfileSubpage();
  for(const id of ["profile-photo","header-player-photo"]){const image=$(id);image.hidden=true;image.removeAttribute("src");image.onload=null;image.onerror=null;}
  $("profile-photo-initials").hidden=false;$("avatar-initials").hidden=false;
@@ -2289,6 +2290,8 @@ async function openDailyMealInMenus(dateKey,meal){
  if(Number.isNaN(selectedDay.getTime()))return;
  menuWeek=selectedDay;
  menuSelectedDate=dateKey;
+ // A past day of this week is folded: open the fold so the meal can be shown.
+ if(dateKey<iso(new Date()))menuPastOpenWeek=iso(monday(selectedDay));
  // Reuse the actual Menus selector action: this also closes old recipe
  // subpages without changing navigation or recipe permissions.
  document.querySelector('#menus-recipe-switch [data-menu-mode="menus"]')?.click();
@@ -3346,7 +3349,6 @@ async function menusView(){
  if(pending){
   $("menu-loading").hidden=false;$("menu-days").hidden=true;
   $("menu-loading-week").textContent=start.toLocaleDateString(playerDateLocale(),{day:"numeric",month:"short"})+" – "+end.toLocaleDateString(playerDateLocale(),{day:"numeric",month:"short"});
-  $("menu-week-strip").querySelectorAll(".week-day").forEach(el=>el.remove());
  }
  let m,c,dishResponse;
  try{
@@ -3368,38 +3370,33 @@ async function menusView(){
  for(const dish of dishes)dishNameCounts.set(dish.name_pt,(dishNameCounts.get(dish.name_pt)||0)+1);
  const uniqueDishByName=new Map(dishes.filter(d=>dishNameCounts.get(d.name_pt)===1).map(d=>[d.name_pt,d]));
  $("menus-kicker").textContent=menuWeekKicker(start,end);
- const strip=$("menu-week-strip");strip.querySelectorAll(".week-day").forEach(el=>el.remove());
  const todayKey=iso(new Date()),isCurrentWeek=todayKey>=iso(start)&&todayKey<=iso(end);
  if(!menuSelectedDate||menuSelectedDate<iso(start)||menuSelectedDate>iso(end))menuSelectedDate=isCurrentWeek?todayKey:iso(start);
- const selectMenuDay=key=>{
-  menuSelectedDate=key;
-  strip.querySelectorAll(".week-day").forEach(el=>{const active=el.dataset.date===key;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
-  document.querySelectorAll("#menu-days .menu-week-day").forEach(el=>el.classList.toggle("is-selected",el.dataset.date===key));
- };
- for(let i=0;i<7;i++){
-  const dt=new Date(start);dt.setDate(start.getDate()+i);
-  const key=iso(dt),classification=c.days.find(x=>x.date===key)?.classification||"Geral";
-  const button=document.createElement("button");button.type="button";button.className="week-day"+(key===menuSelectedDate?" selected":"")+(key===todayKey?" today":"");button.dataset.date=key;
-  button.setAttribute("aria-pressed",String(key===menuSelectedDate));
-  button.setAttribute("aria-label",dt.toLocaleDateString(playerDateLocale(),{weekday:"long",day:"numeric",month:"long"})+" · "+playerClassification(classification));
-  for(const [cls,value] of [["weekday",dt.toLocaleDateString(playerDateLocale(),{weekday:"short"}).replace(".","").replace(/^./,letter=>letter.toLocaleUpperCase(playerDateLocale()))],["day-number",String(dt.getDate())],["day-classification",playerClassification(classification)]]){
-   const span=document.createElement("span");span.className=cls;span.textContent=value;button.append(span);
-  }
-  // Meal colours of the day (Almoço, Jantar) replace the classification under the number.
-  const dots=document.createElement("span");dots.className="menu-day-dots";dots.setAttribute("aria-hidden","true");
-  const stripClass=c.classifications.find(x=>x.name===classification);
-  for(const meal of ["lunch","dinner"]){
-   const menu=m.menus.find(x=>x.menu_date===key&&x.meal===meal);
-   const override=(c.meal_color_overrides||[]).find(x=>x.meal_date===key&&x.meal===meal);
-   const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:stripClass?.meals?.[meal])):null;
-   const dot=document.createElement("span");dot.className="menu-day-dot "+(color&&color!=="none"?"tone-"+color:"tone-neutral");dots.append(dot);
-  }
-  button.append(dots);
-  button.onclick=()=>{selectMenuDay(key);animateCalendarSelection(strip,key);document.querySelector("#menu-days .menu-week-day[data-date=\""+key+"\"]")?.scrollIntoView({behavior:"smooth",block:"start"});};
-  strip.append(button);
- }
- animateCalendarSelection(strip,menuSelectedDate);
+ // «Hoje» lights up away from the current week (28/11).
+ $("menus-today").classList.toggle("is-away",!isCurrentWeek);
+ // In the current week, days before today are folded into one row (28/11).
+ let pastCount=0;
+ if(isCurrentWeek)for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(iso(d)<todayKey)pastCount++;}
+ const pastOpen=menuPastOpenWeek===startKey;
  const root=$("menu-days");const fragment=document.createDocumentFragment();
+ const pastGroup=document.createElement("div");pastGroup.className="menu-past-days";pastGroup.id="menu-past-days";pastGroup.hidden=!pastOpen;
+ if(pastCount){
+  const first=new Date(start),last=new Date(start);last.setDate(start.getDate()+pastCount-1);
+  const dayName=x=>{const t=x.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"");return t.charAt(0).toUpperCase()+t.slice(1);};
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="menu-past-toggle";
+  toggle.setAttribute("aria-controls","menu-past-days");toggle.setAttribute("aria-expanded",String(pastOpen));
+  const label=document.createElement("span");
+  const range=pastCount===1?dayName(first):dayName(first)+playerText(" a "," to ")+dayName(last).toLocaleLowerCase(playerDateLocale());
+  label.textContent=range+" · "+(pastCount===1?playerText("1 dia anterior","1 earlier day"):playerText(pastCount+" dias anteriores",pastCount+" earlier days"));
+  const chevron=document.createElement("span");chevron.className="menu-past-chevron";chevron.setAttribute("aria-hidden","true");
+  chevron.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  toggle.append(label,chevron);
+  toggle.onclick=()=>{
+   const open=pastGroup.hidden;pastGroup.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+   menuPastOpenWeek=open?startKey:null;
+  };
+  fragment.append(toggle,pastGroup);
+ }
  for(let i=0;i<7;i++){
   const d=new Date(start);d.setDate(start.getDate()+i);
   const key=iso(d),dayClass=c.days.find(x=>x.date===key),classification=playerClassification(dayClass?.classification||"Geral");
@@ -3425,13 +3422,13 @@ async function menusView(){
    if(dish||changeable)row.type="button";
    row.className="menu-week-row "+(tone?"tone-"+tone:"tone-neutral")+(menu?"":" is-unassigned");
    row.dataset.meal=meal;
-   const media=document.createElement("span");media.className="menu-week-thumb";media.setAttribute("aria-hidden","true");
-   if(dish){media.classList.add("is-loading");loadMenuThumb(media,dish.id,epoch);}
-   else media.append(mealIcon(mealIconMap[meal]));
+   // A 3 px bar in the plan colour; only dishes keep a photo (28/11).
+   const bar=document.createElement("span");bar.className="menu-week-bar";bar.setAttribute("aria-hidden","true");
+   let media=null;
+   if(dish){media=document.createElement("span");media.className="menu-week-thumb is-loading";media.setAttribute("aria-hidden","true");loadMenuThumb(media,dish.id,epoch);}
    const text=document.createElement("span");text.className="menu-week-text";
    const mealLine=document.createElement("span");mealLine.className="menu-week-meal";
-   if(tone){const dot=document.createElement("span");dot.className="menu-week-dot";mealLine.append(dot);}
-   mealLine.append(document.createTextNode(names[meal]));
+   mealLine.textContent=names[meal];
    const name=document.createElement("span");name.className="menu-week-name";
    name.textContent=menu?playerMenuCategoryLabel(menu):playerText("Menu por atribuir","Menu not assigned");
    if(menu?.kind==="text")name.classList.add("is-free-text");
@@ -3447,7 +3444,7 @@ async function menusView(){
     tag.textContent=playerText("Alterado por ti","Changed by you");
     text.append(tag);
    }
-   row.append(media,text);
+   row.append(bar);if(media)row.append(media);row.append(text);
    if(changeable){
     const hint=document.createElement("span");hint.className="menu-week-change-hint";hint.textContent=playerText("Alterar","Change");
     row.append(hint);
@@ -3462,7 +3459,8 @@ async function menusView(){
    }
    list.append(row);
   }
-  section.append(head,list);fragment.append(section);
+  section.append(head,list);
+  if(i<pastCount)pastGroup.append(section);else fragment.append(section);
  }
  if(renderToken===menuRenderToken){
   root.replaceChildren(fragment);
@@ -3488,7 +3486,24 @@ function loadMenuThumb(frame,dishId,epoch){
   img.src=src;
  });
 }
-let menuDishReturnScroll=0;
+var menuDishReturnScroll=0,menuPastOpenWeek=null;
+/* ‹ Hoje › in the Menus heading replaces the 7-day strip (28/11). */
+function menusGoToWeek(offset){
+ const next=new Date(monday(menuWeek));next.setDate(next.getDate()+offset*7);
+ menuWeek=next;menuSelectedDate=null;menuPastOpenWeek=null;
+ window.scrollTo({top:0,behavior:"instant"});
+ menusView().catch(error);
+}
+async function menusGoToToday(){
+ const todayKey=iso(new Date());
+ if(iso(monday(menuWeek))!==iso(monday(new Date()))){
+  menuWeek=new Date();menuSelectedDate=todayKey;menuPastOpenWeek=null;
+  await menusView();
+ }
+ const target=document.querySelector('#menu-days .menu-week-day[data-date="'+todayKey+'"]');
+ if(target)target.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",block:"start"});
+ else window.scrollTo({top:0,behavior:"instant"});
+}
 function closeMenuDishPage(restore=true){
  const page=$("menu-dish-page");
  if(!page||page.hidden)return;
@@ -3631,7 +3646,7 @@ function menuWeekKicker(start,end){
  return sameMonth?start.getDate()+" – "+end.getDate()+" "+month(end):start.getDate()+" "+month(start)+" – "+end.getDate()+" "+month(end);
 }
 function error(e){if(e.stale||e.status===401)return;$("status").textContent=e.message||String(e);}
-$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-week-strip"),offset=>{menuWeek=swipeWeekBoundary(menuWeek,offset);menuSelectedDate=iso(menuWeek);menusView().catch(error);});enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
+$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
 for(const button of document.querySelectorAll("#profile-language-selector button[data-language]")){
  button.onclick=()=>updatePlayerLanguageChoice(button.dataset.language);
 }

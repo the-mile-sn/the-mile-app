@@ -11,7 +11,9 @@ function setup({initialTab="overview",reducedMotion=false,mealPresent=true}={}){
  const stats={selections:0,shown:[],selectors:[],focused:null,scroll:null,frame:null};
  const fragment=js.slice(start,end);
  const factory=new Function("stats","initialTab","reducedMotion","mealPresent",`
-  let tab=initialTab,menuWeek=null,menuSelectedDate=null;
+  let tab=initialTab,menuWeek=null,menuSelectedDate=null,menuPastOpenWeek=null;
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  function monday(d){const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
   const document={querySelector(selector){
    stats.selectors.push(selector);
    if(selector.startsWith("#menus-recipe-switch"))return {click(){stats.selections++;}};

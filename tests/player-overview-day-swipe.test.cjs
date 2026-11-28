@@ -115,7 +115,7 @@ test("Exclude multi-finger gestures, edge gestures, controls and nested horizont
 });
 test("Only the overview owns its day swipe; Menus preserves independent week navigation",()=>{
  assert.equal((source.match(/enableOverviewDaySwipe\(\$\("overview"\)\)/g)||[]).length,1);
- assert.ok(source.includes('enableWeekSwipe($("menu-week-strip")'));
+ assert.ok(source.includes('enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));'));
  assert.ok(!source.includes("enableWeekSwipe(root,offset=>"));
  assert.ok(!source.includes("enableWeekSwipe(strip,offset=>"));
  assert.ok(source.includes('if(isWeek){pendingDailySwipeDirection=0;renderWeekly(mon,r,weekMenus.menus||[],weekWeights.weights_by_date||{});return;}'));

@@ -8,16 +8,15 @@ const js=fs.readFileSync("static/jogador-v2.js","utf8");
 const html=fs.readFileSync("static/jogador-v2.html","utf8");
 const guide=fs.readFileSync("docs/GUIA_VISUAL_APP_JOGADORES.md","utf8");
 
-test("Início and Menus calendar geometry share the same CSS selectors",()=>{
- assert.match(css,/:is\(#week-strip,#menu-week-strip\)\.week\{/);
- assert.match(css,/:is\(#week-strip,#menu-week-strip\) \.week-day\.selected/);
- assert.match(css,/:is\(#week-strip,#menu-week-strip\) \.week-day \.day-number/);
- assert.doesNotMatch(css,/#menu-week-strip\.week\{/);
- assert.doesNotMatch(css,/#menu-week-strip \.week-day\{/);
+test("Menus (28/11): no 7-day strip; ‹ Hoje › beside the title and past days folded",()=>{
+ assert.doesNotMatch(html,/id="menu-week-strip"/);
+ assert.match(html,/<div class="menus-week-nav" role="group" aria-label="Semana"><button type="button" id="menus-prev-week"/);
+ assert.match(html,/<button type="button" id="menus-today" class="menus-today">Hoje<\/button>/);
+ assert.match(js,/\$\("menus-today"\)\.classList\.toggle\("is-away",!isCurrentWeek\)/);
+ assert.match(js,/if\(i<pastCount\)pastGroup\.append\(section\);else fragment\.append\(section\);/);
+ assert.match(css,/#menus \.menus-today\.is-away\{background:#f3f3f5!important;color:#17171b!important\}/);
+ assert.match(css,/#menus \.menu-week-day-head\{position:sticky;top:0;/);
  assert.match(css,/#player-panel #menus #menus-recipe-switch\{[^}]*margin-bottom:10px!important/s);
- assert.match(js,/const mileLastCalendarSelectionByStrip=new WeakMap\(\)/);
- assert.match(js,/animateCalendarSelection\(strip,menuSelectedDate\)/);
- assert.match(js,/selectMenuDay\(key\);animateCalendarSelection\(strip,key\)/);
 });
 
 test("Menus week list (28/11): unassigned, category, dish and free text rows; dish rows open the dish page",()=>{
@@ -32,7 +31,7 @@ test("Menus week list (28/11): unassigned, category, dish and free text rows; di
  assert.match(css,/#menus \.menu-week-row\{[^}]*min-height:76px!important/s);
  assert.match(css,/#menus \.menu-week-name\.is-free-text\{white-space:pre-line\}/);
  assert.match(css,/body\.menus-active:has\(#player-panel:not\(\[hidden\]\)\):has\(#recipe-header-back\[hidden\]\) \.player-top\{display:none!important\}/);
- assert.match(html,/<header class="menus-heading"><p id="menus-kicker" class="menus-kicker"><\/p><h2 class="menus-title">Menus<\/h2><\/header>/);
+ assert.match(html,/<header class="menus-heading"><div class="menus-heading-text"><p id="menus-kicker" class="menus-kicker"><\/p><h2 class="menus-title">Menus<\/h2><\/div>/);
 });
 
 test("Recipes category geometry and title follow the approved visual guide",()=>{
