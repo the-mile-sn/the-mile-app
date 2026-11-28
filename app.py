@@ -2114,7 +2114,8 @@ def application(env, start_response):
                 try:
                     saved = player_menu_changes_v2.change_category(
                         c, link['athlete_id'], user['id'], body.get('menu_date'),
-                        body.get('meal'), body.get('value'), today)
+                        body.get('meal'), body.get('value'), today,
+                        body.get('kind') or 'category')
                 except ValueError as exc:
                     code = str(exc)
                     raise Problem(404 if code == 'menu_not_category' else 400, code)

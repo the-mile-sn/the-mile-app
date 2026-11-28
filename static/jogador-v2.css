@@ -5861,3 +5861,13 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus .menu-week-recipe,#menus .menu-week-changed{color:rgba(255,255,255,.72)}
 #menus .menu-week-row:not(.tone-neutral) .menu-week-change-hint{color:rgba(255,255,255,.72);text-decoration-color:rgba(255,255,255,.35)}
 #menus .menu-week-row:not(.tone-neutral) .menu-week-chevron{color:rgba(255,255,255,.45)}
+
+/* Alterar menu — texto livre (28/11): a «Texto livre» option opens a 2-line field under the list. */
+.menu-change-sheet .menu-change-text{display:block;margin:10px 0 0}
+.menu-change-sheet .menu-change-text[hidden]{display:none}
+.menu-change-sheet .menu-change-text textarea{
+ display:block;width:100%;box-sizing:border-box;min-height:64px;margin:0;padding:12px 14px;border:0;border-radius:13px;
+ background:rgba(255,255,255,.08);color:#f4f4f7;font:inherit;font-size:16px;line-height:1.35;resize:none;
+}
+.menu-change-sheet .menu-change-text textarea::placeholder{color:#8a8a93}
+.menu-change-sheet .menu-change-text textarea:focus{outline:2px solid rgba(255,255,255,.5);outline-offset:0}

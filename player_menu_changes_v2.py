@@ -5,8 +5,10 @@ swap it for another category from the backoffice list. The change replaces the
 planned menu, so chefs and the backoffice see the new category straight away.
 
 Rules (decided 28/11):
-- only menus that already exist with kind='category' can be changed; dishes,
-  free text and unassigned meals are never touched;
+- only menus that already exist as a category or as free text (e.g. "Estágio")
+  can be changed (free text since 28/11); dishes and unassigned meals are never
+  touched. The player picks a category or writes their own free text (max. 200
+  characters), both since 28/11;
 - only from the player's own "today" (device day) onwards: past days are locked;
 - the target must be one of the backoffice categories.
 
@@ -31,10 +33,19 @@ def initialize(c):
         changed_at BIGINT NOT NULL,
         PRIMARY KEY (athlete_id, menu_date, meal)
     )""")
+    # Free text can be swapped too (28/11): remember the original kind to restore it.
+    from microcycles_v2 import _table_columns
+    if "original_kind" not in _table_columns(c, "v2_player_menu_changes"):
+        c.execute("ALTER TABLE v2_player_menu_changes ADD COLUMN original_kind TEXT NOT NULL DEFAULT 'category'")
 
 
-def change_category(c, athlete_id, user_id, menu_date, meal, value, today):
-    """Replace a category menu. Returns the saved menu or raises ValueError(code)."""
+TEXT_MAX = 200
+
+
+def change_category(c, athlete_id, user_id, menu_date, meal, value, today, kind="category"):
+    """Replace a category/free-text menu with a category or the player's own text.
+
+    Returns the saved menu or raises ValueError(code)."""
     from calendar_v2 import parse_day
     try:
         day = parse_day(menu_date).isoformat()
@@ -42,40 +53,47 @@ def change_category(c, athlete_id, user_id, menu_date, meal, value, today):
         raise ValueError("invalid_menu_date")
     if meal not in ("lunch", "dinner"):
         raise ValueError("invalid_meal")
-    if not isinstance(value, str) or value.strip() not in CATEGORIES:
-        raise ValueError("invalid_menu_category")
+    if kind not in ("category", "text"):
+        raise ValueError("invalid_menu_kind")
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("invalid_menu_category" if kind == "category" else "invalid_menu_text")
     value = value.strip()
+    if kind == "category" and value not in CATEGORIES:
+        raise ValueError("invalid_menu_category")
+    if kind == "text" and len(value) > TEXT_MAX:
+        raise ValueError("invalid_menu_text")
     if day < today:
         raise ValueError("menu_change_closed")
     row = c.execute("""SELECT kind,value FROM v2_weekly_menus
         WHERE athlete_id=? AND menu_date=? AND meal=?""",
                     (athlete_id, day, meal)).fetchone()
-    if not row or row["kind"] != "category":
+    if not row or row["kind"] not in ("category", "text"):
         raise ValueError("menu_not_category")
-    current = row["value"]
-    if current != value:
-        previous = c.execute("""SELECT original_value FROM v2_player_menu_changes
+    current, current_kind = row["value"], row["kind"]
+    if current_kind != kind or current != value:
+        previous = c.execute("""SELECT original_value,original_kind FROM v2_player_menu_changes
             WHERE athlete_id=? AND menu_date=? AND meal=?""",
                              (athlete_id, day, meal)).fetchone()
         original = previous["original_value"] if previous else current
-        c.execute("""UPDATE v2_weekly_menus SET value=? WHERE athlete_id=?
-            AND menu_date=? AND meal=? AND kind='category'""",
-                  (value, athlete_id, day, meal))
-        if value == original:
+        original_kind = previous["original_kind"] if previous else current_kind
+        c.execute("""UPDATE v2_weekly_menus SET kind=?,value=? WHERE athlete_id=?
+            AND menu_date=? AND meal=? AND kind IN ('category','text')""",
+                  (kind, value, athlete_id, day, meal))
+        if value == original and original_kind == kind:
             # Back to what was planned: no longer a player change.
             c.execute("""DELETE FROM v2_player_menu_changes
                 WHERE athlete_id=? AND menu_date=? AND meal=?""",
                       (athlete_id, day, meal))
         else:
             c.execute("""INSERT INTO v2_player_menu_changes(athlete_id,menu_date,
-                meal,original_value,new_value,changed_by,changed_at)
-                VALUES(?,?,?,?,?,?,?) ON CONFLICT(athlete_id,menu_date,meal)
+                meal,original_value,new_value,changed_by,changed_at,original_kind)
+                VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(athlete_id,menu_date,meal)
                 DO UPDATE SET new_value=excluded.new_value,
                 changed_by=excluded.changed_by,changed_at=excluded.changed_at""",
                       (athlete_id, day, meal, original, value, user_id,
-                       int(time.time() * 1000)))
+                       int(time.time() * 1000), original_kind))
         c.commit()
-    return {"menu_date": day, "meal": meal, "kind": "category", "value": value}
+    return {"menu_date": day, "meal": meal, "kind": kind, "value": value}
 
 
 def annotate(c, athlete_id, menus):
@@ -92,7 +110,7 @@ def annotate(c, athlete_id, menus):
         change = changes.get((menu["menu_date"], menu["meal"]))
         # Valid only while the menu still holds the player's category; any later
         # backoffice/chef write (other category, dish or text) silently wins.
-        if change and menu.get("kind") == "category" and menu.get("value") == change["new_value"]:
+        if change and menu.get("kind") in ("category", "text") and menu.get("value") == change["new_value"]:
             menu["changed_by_player"] = True
             menu["original_value"] = change["original_value"]
     return menus

@@ -3425,8 +3425,8 @@ async function menusView(){
    const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:rowClass?.meals?.[meal])):null;
    const tone=color&&color!=="none"?color:null;
    const dish=menu?.kind==="dish"?(menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value)):null;
-   // Category menus can be swapped by the player from today onwards (28/11).
-   const changeable=menu?.kind==="category"&&key>=todayKey;
+   // Category and free-text menus can be changed by the player from today onwards (28/11).
+   const changeable=(menu?.kind==="category"||menu?.kind==="text")&&key>=todayKey;
    const row=document.createElement(dish||changeable?"button":"div");
    if(dish||changeable)row.type="button";
    row.className="menu-week-row "+(tone?"tone-"+tone:"tone-neutral")+(menu?"":" is-unassigned");
@@ -3577,14 +3577,15 @@ function openMenuDishPage({dish,menu,meal,tone,date,classification}){
  $("menus").classList.add("menu-dish-open");
  window.scrollTo({top:0,behavior:"instant"});
 }
-/* Alterar menu (28/11): a category menu can be swapped for another backoffice
-   category, from the player's today onwards. It replaces the planned menu
-   (chefs and the backoffice see it). Same sheet family as «Editar consumo». */
+/* Alterar menu (28/11): a category or free-text menu can be swapped for a backoffice
+   category or for the player's own text, from the player's today onwards. It replaces
+   the planned menu (chefs and the backoffice see it). Same sheet family as «Editar consumo». */
 const PLAYER_MENU_CATEGORIES=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix"];
 var menuCategorySheet=null;
 function closeMenuCategorySheet(){
  const st=menuCategorySheet;if(!st)return;menuCategorySheet=null;
  document.removeEventListener("keydown",st.onKey);
+ window.visualViewport?.removeEventListener("resize",st.onViewport);window.visualViewport?.removeEventListener("scroll",st.onViewport);
  st.sheet.classList.remove("is-open");st.backdrop.classList.remove("is-open");
  setTimeout(()=>{st.sheet.remove();st.backdrop.remove();},270);
  st.previous?.focus?.();
@@ -3611,27 +3612,59 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
  head.append(cancel,titles,save);
  const body=document.createElement("div");body.className="consumption-sheet-body";
  const list=document.createElement("div");list.className="menu-change-list";list.setAttribute("role","radiogroup");list.setAttribute("aria-label",titleText);
- let selected=menu.value;
+ const TEXT="\u0000text";
+ let selected=menu.kind==="text"?TEXT:menu.value;
  const error=document.createElement("p");error.className="menu-change-error";error.setAttribute("role","alert");error.hidden=true;
+ // Free text: the player's own words (max. 200), shown under the «Texto livre» option.
+ const textWrap=document.createElement("label");textWrap.className="menu-change-text";
+ const textInput=document.createElement("textarea");textInput.maxLength=200;textInput.rows=2;
+ textInput.placeholder=playerText("Escreve o teu menu","Write your menu");
+ textInput.setAttribute("aria-label",playerText("Texto livre","Free text"));
+ if(menu.kind==="text")textInput.value=menu.value;
+ textWrap.append(textInput);
+ const changed=()=>selected===TEXT
+  ?(textInput.value.trim().length>0&&!(menu.kind==="text"&&textInput.value.trim()===menu.value.trim()))
+  :!(menu.kind==="category"&&selected===menu.value);
  const paint=()=>{
   for(const option of list.children){const on=option.dataset.value===selected;option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);}
-  save.disabled=selected===menu.value;
+  textWrap.hidden=selected!==TEXT;
+  save.disabled=!changed();
  };
+ textInput.addEventListener("input",()=>{error.hidden=true;paint();});
  for(const value of PLAYER_MENU_CATEGORIES){
   const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=value;option.setAttribute("role","radio");
   const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerMenuCategoryLabel({kind:"category",value});
   option.append(label);
-  if(value===menu.value){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  if(menu.kind==="category"&&value===menu.value){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
   const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
   check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
   option.append(check);
   option.onclick=()=>{selected=value;error.hidden=true;paint();};
   list.append(option);
  }
- body.append(list,error);
+ {
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=TEXT;option.setAttribute("role","radio");
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerText("Texto livre","Free text");
+  option.append(label);
+  if(menu.kind==="text"){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=TEXT;error.hidden=true;paint();textInput.focus({preventScroll:false});};
+  list.append(option);
+ }
+ body.append(list,textWrap,error);
  sheet.append(grabber,head,body);
  const onKey=e=>{if(e.key==="Escape")closeMenuCategorySheet();};
  document.addEventListener("keydown",onKey);
+ // iPhone keyboard: keep the sheet (and the free-text field) above it.
+ const onViewport=()=>{
+  const vv=window.visualViewport;if(!vv)return;
+  const covered=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  sheet.style.bottom=covered?covered+"px":"";
+  if(covered&&document.activeElement===textInput)textInput.scrollIntoView({block:"nearest"});
+ };
+ window.visualViewport?.addEventListener("resize",onViewport);window.visualViewport?.addEventListener("scroll",onViewport);
  cancel.onclick=closeMenuCategorySheet;backdrop.onclick=closeMenuCategorySheet;
  save.onclick=async()=>{
   if(save.disabled)return;
@@ -3639,7 +3672,9 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
   save.disabled=true;cancel.disabled=true;save.textContent=playerText("A guardar…","Saving…");
   try{
    await api("/api/v2/player/menus/category",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
-    body:JSON.stringify({menu_date:key,meal,value:selected,local_date:iso(new Date())})});
+    body:JSON.stringify(selected===TEXT
+     ?{menu_date:key,meal,kind:"text",value:textInput.value.trim(),local_date:iso(new Date())}
+     :{menu_date:key,meal,kind:"category",value:selected,local_date:iso(new Date())})});
    if(epoch!==playerSessionEpoch)return;
    // The new category must show in Menus and on Início straight away.
    overviewSnapshot=null;
@@ -3649,7 +3684,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
    consumptionSheetToast(playerText("Menu alterado","Menu changed"));
   }catch(err){
    if(err.stale||epoch!==playerSessionEpoch)return;
-   save.textContent=playerText("Guardar","Save");cancel.disabled=false;save.disabled=selected===menu.value;
+   save.textContent=playerText("Guardar","Save");cancel.disabled=false;save.disabled=!changed();
    error.textContent=err.message==="menu_change_closed"
     ?playerText("Este dia já passou e o menu já não pode ser alterado.","This day has passed and the menu can no longer be changed.")
     :playerText("Não foi possível alterar o menu. Tenta novamente.","Could not change the menu. Please try again.");
@@ -3658,7 +3693,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
  };
  paint();
  document.body.append(backdrop,sheet);
- menuCategorySheet={sheet,backdrop,onKey,previous};
+ menuCategorySheet={sheet,backdrop,onKey,onViewport,previous};
  requestAnimationFrame(()=>{backdrop.classList.add("is-open");sheet.classList.add("is-open");cancel.focus({preventScroll:true});});
 }
 function menuWeekKicker(start,end){
