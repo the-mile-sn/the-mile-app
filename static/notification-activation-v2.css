@@ -46,3 +46,8 @@ html.tm-notification-sheet-locked body{position:fixed!important;top:var(--tm-not
 .tm-notification-sheet-close svg{width:20px;height:20px;display:block;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tm-notification-sheet-close:focus-visible{outline:2px solid #aaaab3;outline-offset:2px}
 .tm-notification-sheet-close:disabled{opacity:.5;cursor:default}
+
+/* Player sheet: a slightly longer rise, without changing layout or reduced-motion behavior. */
+@media(prefers-reduced-motion:no-preference){
+ .tm-notification-activation-dialog[open]:has(.tm-notification-sheet-close){animation:tm-notification-sheet-in 460ms cubic-bezier(.22,.7,.2,1) both}
+}
