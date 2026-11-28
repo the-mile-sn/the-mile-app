@@ -43,6 +43,17 @@ class PlayerMenuCategoryChangeTests(unittest.TestCase):
         changes.change_category(self.c, "a1", "u1", "2026-11-28", "dinner", "Carne branca", "2026-11-28")
         self.assertIsNone(self.c.execute("SELECT 1 FROM v2_player_menu_changes").fetchone())
 
+    def test_player_adds_a_menu_where_there_was_none(self):
+        changes.change_category(self.c, "a1", "u1", "2026-11-30", "lunch", "Peixe magro", "2026-11-28")
+        row = self.c.execute("SELECT kind,value FROM v2_weekly_menus WHERE menu_date='2026-11-30' AND meal='lunch'").fetchone()
+        self.assertEqual((row["kind"], row["value"]), ("category", "Peixe magro"))
+        menus = changes.annotate(self.c, "a1", [{"menu_date": "2026-11-30", "meal": "lunch", "kind": "category", "value": "Peixe magro"}])
+        self.assertTrue(menus[0]["added_by_player"])
+        changes.change_category(self.c, "a1", "u1", "2026-11-30", "dinner", "Jantar fora", "2026-11-28", "text")
+        self.assertEqual(self.value("2026-11-30", "dinner"), "Jantar fora")
+        with self.assertRaisesRegex(ValueError, "menu_change_closed"):
+            changes.change_category(self.c, "a1", "u1", "2026-11-26", "lunch", "Mix", "2026-11-28")
+
     def test_past_days_are_locked(self):
         with self.assertRaisesRegex(ValueError, "menu_change_closed"):
             changes.change_category(self.c, "a1", "u1", "2026-11-27", "dinner", "Peixe magro", "2026-11-28")
@@ -77,7 +88,7 @@ class PlayerMenuCategoryChangeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "menu_not_category"):
             changes.change_category(self.c, "a1", "u1", "2026-11-29", "lunch", "Peixe magro", "2026-11-28")
         with self.assertRaisesRegex(ValueError, "menu_not_category"):
-            changes.change_category(self.c, "a1", "u1", "2026-11-30", "lunch", "Peixe magro", "2026-11-28")
+            changes.change_category(self.c, "zz", "u1", "2026-11-30", "lunch", "Peixe magro", "2026-11-28")
         with self.assertRaisesRegex(ValueError, "invalid_menu_category"):
             changes.change_category(self.c, "a1", "u1", "2026-11-28", "dinner", "Sushi", "2026-11-28")
         self.assertEqual(self.value("2026-11-29", "lunch"), "Lasanha")
