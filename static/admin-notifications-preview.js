@@ -286,7 +286,7 @@
   status.textContent="";
   const form=make("form","tm-notify-template-form");
   const selector=make("select");selector.id="tm-notify-template-kind";selector.setAttribute("aria-label","Modelo de notificação");
-  for(const item of data.items)selector.append(new Option(item.label,item.id));
+  for(const item of data.items)selector.append(new Option(({game:"Formulário pós-jogo",weight:"Peso em jejum"})[item.id]||item.label,item.id));
   const label=make("div","tm-work-field");label.append(make("span","","Tipo de notificação"),selector);
   const fields=make("div","tm-notify-template-form");
   const feedback=make("p","tm-chat-empty");feedback.setAttribute("role","status");
@@ -385,8 +385,12 @@
     if(type==="history"){
      row.dataset.notificationId=item.id;
      const time=new Date(item.created_at*1000).toLocaleString("pt-PT");
-     details.append(make("span","",item.title+" · "+time),
-       make("span","",item.sender_name+" · "+(item.read_at?"Lida":"Por ler")+" · Push: "+item.push_status));
+     details.append(make("span","",item.title+" · "+time),make("span","",item.sender_name));
+     const meta=make("div","tm-notify-row-meta");
+     meta.append(make("span","tm-notify-pill"+(item.read_at?" is-new":""),item.read_at?"Lida":"Por ler"));
+     const pushLabel=({accepted:"Push aceite",not_subscribed:"Sem subscrição",not_attempted:"Push não enviada",failed:"Falha no push",unknown:"Push por confirmar"})[item.push_status]||"Push por confirmar";
+     meta.append(make("span","tm-notify-pill"+(item.push_status==="accepted"?" is-new":""),pushLabel));
+     details.append(meta);
     }else{
      const label=item.label||item.match_date||item.last_weigh_date||item.role||"";
      const meta=make("div","tm-notify-row-meta");
