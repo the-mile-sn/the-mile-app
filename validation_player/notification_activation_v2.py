@@ -8,7 +8,13 @@ import os
 import re
 from urllib.parse import urlsplit
 
+PROMPT_DELAY_SECONDS = 72 * 60 * 60
+
 SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS v2_notification_prompt_schedule (
+        user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+        eligible_at BIGINT NOT NULL
+    )""",
     """CREATE TABLE IF NOT EXISTS v2_notification_activation (
         user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
         prompted_at BIGINT NOT NULL
@@ -61,6 +67,25 @@ def state(c, *, user_id, device, session_token, now):
                        WHERE d.user_id=? AND d.device_id=? AND s.token=? AND s.expires>?""",
                        (user_id,device,session_token,now)).fetchone()
     return {"prompted":bool(prompted),"active":bool(active)}
+
+
+def record_first_access(c, *, user_id, now):
+    """Set the deadline once, only for an authenticated, linked player."""
+    if c.execute("SELECT 1 FROM v2_notification_prompt_schedule WHERE user_id=?",
+                 (user_id,)).fetchone():
+        return
+    c.execute("""INSERT INTO v2_notification_prompt_schedule(user_id,eligible_at)
+                 SELECT l.user_id,? FROM v2_player_links l
+                 JOIN v2_athletes a ON a.id=l.athlete_id
+                 JOIN users u ON u.id=l.user_id
+                 WHERE l.user_id=? AND a.archived_at IS NULL AND u.role='player' AND u.active=1
+                 ON CONFLICT(user_id) DO NOTHING""",
+              (now+PROMPT_DELAY_SECONDS,user_id))
+
+
+def prompt_eligible(c, *, user_id, now):
+    return bool(c.execute("""SELECT 1 FROM v2_notification_prompt_schedule
+                             WHERE user_id=? AND eligible_at<=?""",(user_id,now)).fetchone())
 
 
 def acknowledge(c, *, user_id, now):
