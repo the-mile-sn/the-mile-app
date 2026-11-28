@@ -381,7 +381,7 @@
      if(label)details.append(make("span","",dateLabel(label)));
      if(type==="custom"&&item.language)details.append(make("span","",item.language==="en-GB"?"Inglês":"Português"));
      if(type==="menu"||type==="document"||type==="assessment"){
-      if(item.change_kind)details.append(make("span","",({new:"Novo",updated:"Atualizado",available:"Disponível"})[item.change_kind]||"Seleção manual"));
+      if(item.change_kind)details.append(make("span","",({new:"Novo",updated:"Atualizado",available:"Novo"})[item.change_kind]||"Seleção manual"));
       else if(type==="menu")details.append(make("span","","Seleção manual"));
      }
      const select=make("input");select.type="checkbox";

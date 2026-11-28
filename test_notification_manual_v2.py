@@ -83,7 +83,7 @@ class ManualNotificationTests(unittest.TestCase):
             prepare(self.c,**args,selections=[selected])
         selected["manual"]=True
         rows=prepare(self.c,**args,selections=[selected])
-        self.assertEqual(rows[0]["title"],"Documento disponível")
+        self.assertEqual(rows[0]["title"],"Novo documento")
         self.c.execute("UPDATE documents SET title='Changed' WHERE id='d'")
         with self.assertRaisesRegex(ValueError,"selection_no_longer_eligible"):
             prepare(self.c,**args,selections=[selected])
@@ -97,6 +97,7 @@ class ManualNotificationTests(unittest.TestCase):
         self.assertEqual({i["target_id"] for i in data["items"]},{"s"})
         item=data["items"][0]
         selected={"recipient_id":"p","target_id":"s","version":item["version"],"manual":True}
+        self.assertEqual(prepare(self.c,**args,selections=[selected])[0]["title"],"Nova avaliação")
         result=record_manual(self.c,**args,sender_id="admin",request_id="history1",selections=[selected])
         self.assertEqual(len(result["recorded_ids"]),1)
         self.assertEqual(preview(self.c,**args,historical_recipient="p")["items"],[])
