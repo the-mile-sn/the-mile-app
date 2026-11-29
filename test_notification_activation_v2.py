@@ -3,7 +3,7 @@ import base64
 import sqlite3
 import unittest
 from unittest.mock import patch
-from notification_activation_v2 import initialize,state,acknowledge,activate,deactivate,pilot_allowed,recipient_allowed
+from notification_activation_v2 import initialize,state,acknowledge,activate,deactivate,pilot_allowed,recipient_allowed,record_first_access,prompt_eligible,PROMPT_DELAY_SECONDS
 
 
 def key(raw):
@@ -19,8 +19,12 @@ class ActivationTests(unittest.TestCase):
     def setUp(self):
         self.c=sqlite3.connect(":memory:")
         self.c.execute("PRAGMA foreign_keys=ON")
-        self.c.execute("CREATE TABLE users(id TEXT PRIMARY KEY)")
-        self.c.executemany("INSERT INTO users VALUES(?)",[("p",),("chef",)])
+        self.c.execute("CREATE TABLE users(id TEXT PRIMARY KEY,role TEXT,active INTEGER)")
+        self.c.executemany("INSERT INTO users VALUES(?,?,?)",[("p","player",1),("chef","chef",1),("new","player",1),("inactive","player",0),("archived","player",1),("unlinked","player",1)])
+        self.c.execute("CREATE TABLE v2_athletes(id TEXT PRIMARY KEY,archived_at BIGINT)")
+        self.c.executemany("INSERT INTO v2_athletes VALUES(?,?)",[("a",None),("b",100)])
+        self.c.execute("CREATE TABLE v2_player_links(user_id TEXT PRIMARY KEY,athlete_id TEXT)")
+        self.c.executemany("INSERT INTO v2_player_links VALUES(?,?)",[("p","a"),("new","a"),("inactive","a"),("archived","b")])
         self.c.execute("CREATE TABLE sessions(token TEXT PRIMARY KEY,user_id TEXT,expires BIGINT)")
         self.c.executemany("INSERT INTO sessions VALUES(?,?,?)",[("p-session","p",1000),("chef-session","chef",1000)])
         initialize(self.c)
@@ -35,6 +39,30 @@ class ActivationTests(unittest.TestCase):
     def enable(self,user="p",device=None,subscription=None):
         activate(self.c,user_id=user,device=device or self.device,
                  subscription=subscription if subscription is not None else self.subscription,session_token=user+"-session",now=100)
+
+    def test_first_access_starts_72_hours_once_and_is_account_specific(self):
+        self.assertFalse(prompt_eligible(self.c,user_id="p",now=100))
+        record_first_access(self.c,user_id="p",now=100)
+        record_first_access(self.c,user_id="p",now=200)
+        deadline=100+PROMPT_DELAY_SECONDS
+        self.assertFalse(prompt_eligible(self.c,user_id="p",now=deadline-1))
+        self.assertTrue(prompt_eligible(self.c,user_id="p",now=deadline))
+        self.assertFalse(prompt_eligible(self.c,user_id="new",now=deadline))
+        self.assertEqual(self.current(),{"prompted":False,"active":False})
+
+    def test_first_access_never_schedules_chef_inactive_archived_unlinked(self):
+        for user in ("chef","inactive","archived","unlinked"):
+            record_first_access(self.c,user_id=user,now=100)
+            self.assertFalse(prompt_eligible(self.c,user_id=user,now=100+PROMPT_DELAY_SECONDS))
+
+    def test_manual_activation_is_available_before_deadline_and_ack_is_preserved(self):
+        record_first_access(self.c,user_id="p",now=100)
+        self.assertFalse(prompt_eligible(self.c,user_id="p",now=100))
+        self.enable()
+        self.assertTrue(self.current()["prompted"])
+        self.assertTrue(self.current()["active"])
+        record_first_access(self.c,user_id="p",now=200)
+        self.assertTrue(self.current()["prompted"])
 
     def test_pilot_is_fail_closed_and_exact(self):
         with patch.dict("os.environ",{"MILE_NOTIFICATIONS_TEST_RECIPIENT_IDS":""}):
