@@ -199,3 +199,13 @@ Aplica-se a **todas** as vistas (App de Jogadores, App de Chefs e Backoffice/Alv
 Exemplos com cartão de 13 px (cartões de refeição): padding 4 → 9 px; padding 6 → 7 px; padding 8 a 13 → 6,5 px; padding ≥ 26 → raio próprio.
 
 **Implementação:** `static/tm-nested-corners.js`, carregado em todas as páginas, mede a posição real de cada elemento e aplica a regra canto a canto, incluindo conteúdo dinâmico (cartões abertos/fechados, folhas, listas). Só ajusta elementos que já têm cantos arredondados (nunca arredonda o que é quadrado) e ignora pills e círculos. Novos componentes ficam automaticamente conformes; não é preciso calcular raios interiores à mão no CSS.
+
+## Transições entre ecrãs — aprovado a 29/11/2026
+
+O elemento tocado transforma-se no ecrã seguinte; a interface nunca "salta" de um ecrã para outro. Implementação em `static/player-motion.js` (`window.tmMotion`), só visual.
+
+1. **Cartão → ecrã inteiro:** o ecrã novo cresce a partir do cartão tocado e, ao voltar, encolhe até ao mesmo cartão. Aplica-se a: widget Semana → vista semanal; widget Peso e mosaico Peso do Progresso → Peso em jejum; widget Planos → página do plano; mosaicos e linhas de Pregas/Perímetros → página da medida.
+2. **Recolhido → completo:** as folhas de baixo (Editar consumo, Alterar/Adicionar menu) crescem a partir do cartão da refeição em vez de subirem sem ligação. Fechar mantém o deslizar para baixo.
+3. **Grelha → página:** nos Menus, a fotografia do prato voa da linha até ao topo da página do prato.
+
+**Movimento:** curva `cubic-bezier(.32,.72,0,1)` (mola do iOS), 440 ms ao abrir, ~370 ms ao voltar. **Reduzir movimento** ativo no iPhone → só um fade curto. Sem Web Animations → muda como antes. O gesto de voltar a partir da margem não repete a animação.
