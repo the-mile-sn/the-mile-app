@@ -58,7 +58,7 @@
   const name=make("strong","",item.chef_name||"Chef");
   const context=make("span","",pending?"Por atribuir":item.unread_count?item.unread_count+" por ler":"");
   const details=make("div","tm-chat-inbox-details");
-  details.append(name);if(context.textContent)details.append(context);
+  details.append(name);if(item.athlete_name)details.append(make("span","",item.athlete_name));if(context.textContent)details.append(context);
   const action=make("button","",pending?"Atribuir-me":"Abrir");
   action.type="button";
   action.addEventListener("click",async()=>{
@@ -68,7 +68,7 @@
      await json("/api/v2/admin/chat/assign","POST",
       {conversation_id:item.id,staff_id:actor.id});
      await refresh();
-    }else await openThread(item);
+    }else {await json("/api/v2/admin/chat/open","POST",{conversation_id:item.id});await openThread(item);}
    }catch(_e){showError("Não foi possível abrir esta conversa.");}
    finally{action.disabled=false;}
   });
@@ -79,7 +79,7 @@
   list.replaceChildren();
   const owned=make("div","tm-chat-inbox-rows");
   if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas atribuídas."));
-  for(const item of recent.slice(0,12))owned.append(conversationRow(item,false));
+  for(const item of recent)owned.append(conversationRow(item,false));
   list.append(owned);
   if(data.pending?.length){
    const caption=make("p","tm-chat-inbox-subtitle","Conversas por atribuir");
@@ -95,7 +95,7 @@
   loading=true;
   try{
    if(!await session())return;
-   const data=await json("/api/v2/admin/chat");
+   const data=await json("/api/v2/admin/chat?scope="+(window.tmDashboardClientScope?.()||"all"));
    paint(data);
   }catch(error){
    if(error.status===404){disabled=true;list.hidden=true;placeholder.hidden=false;}
@@ -159,6 +159,8 @@
  const observer=new MutationObserver(()=>{if(active())refresh();});
  observer.observe(workspace,{attributes:true,attributeFilter:["hidden"]});
  document.addEventListener("visibilitychange",()=>{if(active())refresh();});
+ document.addEventListener("tm:client-scope-changed",()=>refresh());
+ document.addEventListener("tm:care-team-updated",()=>refresh());
  window.setInterval(()=>{
   if(dialog.open&&selected&&active())updateThread().catch(()=>{});
   else refresh();
