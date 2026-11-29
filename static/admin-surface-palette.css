@@ -4236,11 +4236,11 @@ html[data-admin-theme] #tm-plan-page #plan-editor .actions :is(#save-plan,#assig
 /* Nutrition-accent ink: chromatic, contrast-safe lettering on coloured
    headers/selects. Shared by Modelo and Microciclos, in both admin themes. */
 html[data-admin-theme] #admin-workspace{
- --tm-nutrition-ink-yellow:#65480c;
- --tm-nutrition-ink-orange:#5f300e;
- --tm-nutrition-ink-blue:#103650;
- --tm-nutrition-ink-green:#164b32;
- --tm-nutrition-ink-vp:#bde6cd;
+ --tm-nutrition-ink-yellow:#4D3C00;
+ --tm-nutrition-ink-orange:#4D2909;
+ --tm-nutrition-ink-blue:#02203E;
+ --tm-nutrition-ink-green:#17411E;
+ --tm-nutrition-ink-vp:#003C19;
 }
 
 /* PLANEAMENTO > MODELO — microcycle rows as subcards, mobile native accordions.
@@ -4464,11 +4464,11 @@ html[data-admin-theme] #matrix .model-mobile-list{display:none!important}
  html[data-admin-theme] #matrix .model-mobile-swatch{
   height:6px;min-width:0;border-radius:6px;background:var(--tm-ui-field-on-subcard);
  }
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="yellow"]{background:#e9c95b}
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="orange"]{background:#e6a66c}
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="blue"]{background:#85b5e5}
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="green"]{background:#92cfa4}
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="vp"]{background:#28543e}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="yellow"]{background:#FFC800}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="orange"]{background:#FF8A1F}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="blue"]{background:#0A84FF}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="green"]{background:#4CD964}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="vp"]{background:#00C853}
  html[data-admin-theme] #matrix .model-mobile-fields{
   display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;
   padding:18px 14px 15px;min-width:0;
@@ -4668,19 +4668,19 @@ html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[
  border:1px solid var(--tm-scenario-empty-outline)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="yellow"]{
- background:#e9c95b!important;color:var(--tm-nutrition-ink-yellow)!important;
+ background:#FFC800!important;color:var(--tm-nutrition-ink-yellow)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="orange"]{
- background:#e6a66c!important;color:var(--tm-nutrition-ink-orange)!important;
+ background:#FF8A1F!important;color:var(--tm-nutrition-ink-orange)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="blue"]{
- background:#85b5e5!important;color:var(--tm-nutrition-ink-blue)!important;
+ background:#0A84FF!important;color:var(--tm-nutrition-ink-blue)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="green"]{
- background:#92cfa4!important;color:var(--tm-nutrition-ink-green)!important;
+ background:#4CD964!important;color:var(--tm-nutrition-ink-green)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="vp"]{
- background:#28543e!important;color:var(--tm-nutrition-ink-vp)!important;
+ background:#00C853!important;color:var(--tm-nutrition-ink-vp)!important;
 }
 html[data-admin-theme] #scenario-editor .scenario-color-select:focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px!important;
@@ -5302,32 +5302,32 @@ html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal{
  border-radius:18px!important;background:var(--tm-meal-bg)!important;
  color:var(--tm-meal-fg)!important;
 }
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{--tm-meal-bg:#513c12;--tm-meal-fg:#ffdb77;--tm-meal-inner:#634d20}
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{--tm-meal-bg:#53351c;--tm-meal-fg:#ffca95;--tm-meal-inner:#67482b}
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{--tm-meal-bg:#203e54;--tm-meal-fg:#a8d8fb;--tm-meal-inner:#30536b}
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#234535;--tm-meal-fg:#a7e1b9;--tm-meal-inner:#355942}
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#28543e;--tm-meal-fg:#bde6cd;--tm-meal-inner:#3c6750}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{--tm-meal-bg:#fff0bb;--tm-meal-fg:#725313;--tm-meal-inner:#fff9e7}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{--tm-meal-bg:#ffdfc3;--tm-meal-fg:#804717;--tm-meal-inner:#fff3e8}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{--tm-meal-bg:#dceeff;--tm-meal-fg:#24577d;--tm-meal-inner:#f1f8ff}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#d9f1e2;--tm-meal-fg:#245e40;--tm-meal-inner:#eef9f2}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#d8e9de;--tm-meal-fg:#24513a;--tm-meal-inner:#eef7f0}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{--tm-meal-bg:#392F0D;--tm-meal-fg:#FFDB59;--tm-meal-inner:#4C3E0C}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{--tm-meal-bg:#392413;--tm-meal-fg:#FFB36D;--tm-meal-inner:#4C2E14}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{--tm-meal-bg:#0C2745;--tm-meal-fg:#78BBFF;--tm-meal-inner:#0C3158}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#1C3E24;--tm-meal-fg:#8BE69A;--tm-meal-inner:#214E2B}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#094D27;--tm-meal-fg:#59DB8F;--tm-meal-inner:#085C2C}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{--tm-meal-bg:#FFF4CC;--tm-meal-fg:#735A00;--tm-meal-inner:#FFFAE8}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{--tm-meal-bg:#FFE8D2;--tm-meal-fg:#733E0E;--tm-meal-inner:#FFF5EB}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{--tm-meal-bg:#CEE6FF;--tm-meal-fg:#043B73;--tm-meal-inner:#E9F4FF}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#DBF7E0;--tm-meal-fg:#22622D;--tm-meal-inner:#EFFBF1}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#B8F0CF;--tm-meal-fg:#005A25;--tm-meal-inner:#DFF8E9}
 /* Recover the original, more saturated microcycle meal accents from
    the approved calendar colour system, while keeping Planos inner surfaces. */
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{
- --tm-meal-accent:#e4c85d;--tm-meal-accent-ink:var(--tm-nutrition-ink-yellow);
+ --tm-meal-accent:#FFC800;--tm-meal-accent-ink:var(--tm-nutrition-ink-yellow);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{
- --tm-meal-accent:#e89448;--tm-meal-accent-ink:var(--tm-nutrition-ink-orange);
+ --tm-meal-accent:#FF8A1F;--tm-meal-accent-ink:var(--tm-nutrition-ink-orange);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{
- --tm-meal-accent:#63a7d8;--tm-meal-accent-ink:var(--tm-nutrition-ink-blue);
+ --tm-meal-accent:#0A84FF;--tm-meal-accent-ink:var(--tm-nutrition-ink-blue);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{
- --tm-meal-accent:#72c697;--tm-meal-accent-ink:var(--tm-nutrition-ink-green);
+ --tm-meal-accent:#4CD964;--tm-meal-accent-ink:var(--tm-nutrition-ink-green);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{
- --tm-meal-accent:#28543e;--tm-meal-accent-ink:var(--tm-nutrition-ink-vp);
+ --tm-meal-accent:#00C853;--tm-meal-accent-ink:var(--tm-nutrition-ink-vp);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meal .day-meal-header{
  background:var(--tm-meal-accent,transparent)!important;
@@ -5511,10 +5511,10 @@ html[data-admin-theme] #calendar-section .day-preview .calendar-wide-options{
  padding:14px!important;
 }
 html[data-admin-theme="dark"] #calendar-section .calendar-wide-options[data-palette="vp"]{
- --food-opt-bg:#28543e;--food-opt-fg:#bde6cd;--food-opt-inner:#3c6750;
+ --food-opt-bg:#094D27;--food-opt-fg:#59DB8F;--food-opt-inner:#085C2C;
 }
 html[data-admin-theme="light"] #calendar-section .calendar-wide-options[data-palette="vp"]{
- --food-opt-bg:#d8e9de;--food-opt-fg:#24513a;--food-opt-inner:#eef7f0;
+ --food-opt-bg:#B8F0CF;--food-opt-fg:#005A25;--food-opt-inner:#DFF8E9;
 }
 html[data-admin-theme] #calendar-section .day-preview .calendar-wide-options[data-palette]:not([data-palette=""]){
  background:var(--food-opt-bg,var(--tm-ui-subcard))!important;
@@ -6863,11 +6863,11 @@ html[data-admin-theme] #menus-panel .tm-menu-week-dot{
  width:8px;height:8px;border-radius:50%;flex:none;margin-top:3px;
  background:var(--tm-ui-muted);
 }
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="yellow"]{background:#e9c95b}
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="orange"]{background:#e6a66c}
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="blue"]{background:#85b5e5}
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="green"]{background:#92cfa4}
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="vp"]{background:#28543e}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="yellow"]{background:#FFC800}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="orange"]{background:#FF8A1F}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="blue"]{background:#0A84FF}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="green"]{background:#4CD964}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="vp"]{background:#00C853}
 html[data-admin-theme] #menus-panel .tm-menu-week-cell.is-empty .tm-menu-week-name{
  color:var(--tm-ui-muted)!important;
 }
@@ -7081,11 +7081,11 @@ html[data-admin-theme] #menus-panel .tm-menu-week-color-badge{
  border-radius:7px;background:var(--tm-menu-week-meal-color,transparent);
  border:1px solid transparent;
 }
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="yellow"]{--tm-menu-week-meal-color:#e9c95b}
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="orange"]{--tm-menu-week-meal-color:#e6a66c}
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="blue"]{--tm-menu-week-meal-color:#85b5e5}
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="green"]{--tm-menu-week-meal-color:#92cfa4}
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="vp"]{--tm-menu-week-meal-color:#28543e}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="yellow"]{--tm-menu-week-meal-color:#FFC800}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="orange"]{--tm-menu-week-meal-color:#FF8A1F}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="blue"]{--tm-menu-week-meal-color:#0A84FF}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="green"]{--tm-menu-week-meal-color:#4CD964}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="vp"]{--tm-menu-week-meal-color:#00C853}
 html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="none"] .tm-menu-week-color-badge{
  border-color:var(--tm-ui-divider)!important;
 }
