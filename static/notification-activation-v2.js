@@ -114,7 +114,11 @@ window.tmNotificationActivation=(()=>{
   if(message||Notification.permission==="denied")profile.append(make("p","tm-notification-activation-caption",caption));
  }
  function showPrompt(){
-  if(!ctx||!state||state.prompted||promptedHere||state.active||Notification.permission==="denied"||!ctx.active()||document.hidden)return;
+  if(!ctx||!state||state.prompted||promptedHere||state.active||Notification.permission==="denied"||!ctx.active())return;
+  if(ctx.audience!=="chef"&&(state.promptEligible!==true||document.hidden)){
+   temporaryClosed=true;leftForeground=!!document.hidden;return;
+  }
+  if(document.hidden)return;
   promptedHere=true;
   const d=make("dialog","tm-notification-activation-dialog");
   d.setAttribute("aria-labelledby","tm-notification-activation-title");
@@ -135,10 +139,63 @@ window.tmNotificationActivation=(()=>{
    close.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
    close.onclick=()=>closeTemporarily();
    d.append(close);
+   bindSwipeClose(d);
   }
   d.addEventListener("cancel",e=>{e.preventDefault();if(ctx?.audience==="chef")dismiss();else closeTemporarily();});
   document.body.append(d);dialog=d;
   try{lockBackground();d.showModal();title.focus({preventScroll:true});}catch(_){closePrompt();}
+ }
+ function bindSwipeClose(d){
+  // Native scrolling and tap targets remain available. Capture only downward
+  // single-finger gestures that start at the top of the sheet, outside buttons.
+  let gesture=null,settling=false;
+  const reduced=()=>window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+  function settle(close){
+   const distance=gesture?.distance||0;
+   gesture=null;
+   if(!distance)return;
+   const finish=()=>{
+    if(dialog!==d)return;
+    d.style.transform="";
+    settling=false;
+    if(close)closeTemporarily();
+   };
+   if(reduced()||typeof d.animate!=="function"){finish();return;}
+   settling=true;
+   const end=close?Math.max(d.offsetHeight,distance):0;
+   try{
+    const motion=d.animate([{transform:"translateY("+distance+"px)"},{transform:"translateY("+end+"px)"}],
+      {duration:close?180:160,easing:"cubic-bezier(.2,.7,.2,1)",fill:"forwards"});
+    motion.finished.then(()=>{motion.cancel();finish();},finish);
+   }catch(_){finish();}
+  }
+  d.addEventListener("touchstart",e=>{
+   if(settling||busy||dialog!==d||e.touches.length!==1||d.scrollTop>0||
+      e.target.closest?.("button,a,input,select,textarea,[role=button]"))return;
+   const p=e.touches[0];gesture={id:p.identifier,x:p.clientX,y:p.clientY,distance:0,dragging:false};
+  },{passive:true});
+  d.addEventListener("touchmove",e=>{
+   if(!gesture)return;
+   if(e.touches.length!==1||busy||dialog!==d){settle(false);return;}
+   const p=e.touches[0];
+   if(p.identifier!==gesture.id){settle(false);return;}
+   const x=p.clientX-gesture.x,y=p.clientY-gesture.y;
+   if(!gesture.dragging){
+    if(Math.max(Math.abs(x),Math.abs(y))<10)return;
+    if(y<=0||Math.abs(x)>=y||d.scrollTop>0||!e.cancelable){gesture=null;return;}
+    gesture.dragging=true;d.classList.add("tm-notification-sheet-dragged");
+   }
+   if(!e.cancelable){settle(false);return;}
+   e.preventDefault();
+   gesture.distance=Math.max(0,y);
+   d.style.transform="translateY("+gesture.distance+"px)";
+  },{passive:false});
+  d.addEventListener("touchend",e=>{
+   if(!gesture||!Array.from(e.changedTouches).some(p=>p.identifier===gesture.id))return;
+   const threshold=Math.min(120,Math.max(72,d.offsetHeight*.25));
+   settle(gesture.dragging&&gesture.distance>=threshold);
+  },{passive:true});
+  d.addEventListener("touchcancel",()=>settle(false),{passive:true});
  }
  function closeTemporarily(){
   if(!ctx||busy||!dialog)return;
@@ -161,6 +218,7 @@ window.tmNotificationActivation=(()=>{
     temporaryClosed=false;leftForeground=false;paintProfile();return;
    }
    if(document.hidden){leftForeground=true;return;}
+   if(data.promptEligible!==true)return;
    temporaryClosed=false;promptedHere=false;
    showPrompt();
   }catch(_){/* Keep the app usable; retry only after another leave/return. */}
