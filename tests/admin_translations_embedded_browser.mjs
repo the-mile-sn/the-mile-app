@@ -515,7 +515,8 @@ try{
     await edit.click();
     const planEditor=page.locator("#tm-plan-page #plan-editor");
     await planEditor.waitFor({state:"visible"});
-    await planEditor.locator("[data-toggle='0']").click();
+    // Desktop (29/11): a refeição abre pela coluna de refeições; em mobile pelo cartão.
+    await planEditor.locator("[data-rail-open='0']:visible, [data-toggle='0']:visible").first().click();
     const clinicalTitle=planEditor.locator("[data-option-title]");
     await clinicalTitle.fill("Título clínico por guardar");
     assert.equal(await page.locator("#plan-state-chip").getAttribute("data-state"),"dirty");
