@@ -3567,9 +3567,10 @@ def application(env, start_response):
                 week=(query.get('week') or [''])[0]
                 today=datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()
                 try:
-                    result=dashboard_v2.snapshot(c,week,today)
-                    if (query.get('scope') or ['all'])[0]=='mine':
-                        athlete_care_team_v2.filter_dashboard(result,athlete_care_team_v2.mine(c,user['id']))
+                    allowed=athlete_care_team_v2.mine(c,user['id']) if (query.get('scope') or ['all'])[0]=='mine' else None
+                    result=dashboard_v2.snapshot(c,week,today,athlete_ids=allowed)
+                    if allowed is not None:
+                        athlete_care_team_v2.filter_dashboard(result,allowed)
                 except ValueError:
                     raise Problem(400,'invalid_dashboard_week')
                 return respond(200,result)
