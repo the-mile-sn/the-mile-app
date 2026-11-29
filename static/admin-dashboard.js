@@ -1715,9 +1715,31 @@ function ensurePlanningOnlyView(){
  const basePpm=()=>window.matchMedia("(max-width:650px)").matches?1.05:1.3;
  const ppm=()=>basePpm()*timelineScale;
  function storeScale(){try{localStorage.setItem(scaleKey,String(timelineScale));}catch(_e){}}
+ function visibleTimeline(view){
+  return Boolean(view?.viewport.isConnected&&view.viewport.clientHeight>0&&view.viewport.clientWidth>0&&view.viewport.scrollHeight>view.viewport.clientHeight);
+ }
  function rememberTimeline(){
-  if(timelineView?.viewport.isConnected&&timelineDay===day)
+  if(timelineView?.positioned&&visibleTimeline(timelineView)&&timelineDay===day)
    timelineTop=timelineView.viewport.scrollTop/timelineView.ppm;
+ }
+ function resetTimelinePosition(){
+  timelineDay=null;timelineTop=null;
+ }
+ function positionTimeline(view,minute){
+  // A hidden dashboard has no scroll geometry. Never save its initial
+  // zero as a deliberate scroll position, or consume the requested anchor.
+  const attempt=()=>{
+   if(timelineView!==view||!view.viewport.isConnected){view.positionObserver?.disconnect();return;}
+   if(view.positioned||!visibleTimeline(view))return;
+   view.viewport.scrollTop=minute*view.ppm;
+   view.positioned=true;
+   view.positionObserver?.disconnect();
+  };
+  if(typeof ResizeObserver==="function"){
+   view.positionObserver=new ResizeObserver(attempt);
+   view.positionObserver.observe(view.viewport);
+  }
+  requestAnimationFrame(attempt);
  }
  function placeColumns(items,pixelsPerMinute){
   // Pack connected groups using the actual displayed height, including
@@ -1876,12 +1898,12 @@ function ensurePlanningOnlyView(){
   viewport.tabIndex=0;viewport.setAttribute("role","region");
   viewport.setAttribute("aria-label","Horas do dia, das 00:00 às 24:00");
   viewport.append(grid);holder.append(viewport);
-  const view={holder,viewport,lanes,minus,plus,ppm:ppm()};
+  const view={holder,viewport,lanes,minus,plus,ppm:ppm(),positioned:false};
   timelineView=view;
   const top=timelineDay===day&&timelineTop!==null?timelineTop:initialMinute;
   timelineDay=day;timelineTop=null;
   applyTimelineScale(view,timelineScale,0,top);
-  requestAnimationFrame(()=>{if(timelineView===view)viewport.scrollTop=top*view.ppm;});
+  positionTimeline(view,top);
   minus.addEventListener("click",()=>{applyTimelineScale(view,timelineScale/1.25);storeScale();});
   plus.addEventListener("click",()=>{applyTimelineScale(view,timelineScale*1.25);storeScale();});
   bindTimelinePinch(view);
@@ -1912,6 +1934,8 @@ function ensurePlanningOnlyView(){
   holder.style.removeProperty("--tm-db-activity-max-height");
   holder.removeAttribute("tabindex");
   holder.removeAttribute("aria-label");
+  timelineView?.positionObserver?.disconnect();
+  timelineView=null;
   holder.replaceChildren();
   holder.scrollTop=0;
   holder.setAttribute("aria-busy",String(loading));
@@ -1973,10 +1997,10 @@ function ensurePlanningOnlyView(){
   day=shift(day,1);load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
  $("tm-db-miniagenda-today").addEventListener("click",()=>{
-  timelineDay=null;timelineTop=null;day=today();load().catch(()=>{loading=false;failures=["a agenda"];paint();});
+  resetTimelinePosition();day=today();load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
  window.tmDashboardAgendaRefresh=(preserveDay=false)=>{
-  if(!preserveDay)day=today();
+  if(!preserveDay){resetTimelinePosition();day=today();}
   return load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  };
  paint();
