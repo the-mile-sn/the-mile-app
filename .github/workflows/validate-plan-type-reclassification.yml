@@ -1,0 +1,22 @@
+name: Validate plan type reclassification
+on:
+  pull_request:
+    paths:
+      - 'food_plan_drafts_v2.py'
+      - 'food_plan_publications_v2.py'
+      - 'app_translation_recovery_v2.py'
+      - 'static/create-plan.js'
+      - 'test_plan_type_reclassification_v2.py'
+      - '.github/workflows/validate-plan-type-reclassification.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_plan_type_reclassification_v2
+      - run: node --check static/create-plan.js
