@@ -39,6 +39,7 @@
  document.body.append(dialog);
  let actor=null,csrf="",selected=null,disabled=false,loading=false;
  let recent=[],draftKey=null;
+ let refreshQueued=false;
  const active=()=>!workspace.hidden && !document.hidden;
  async function json(path,method="GET",body){
   const response=await fetch(path,{method,credentials:"same-origin",
@@ -78,7 +79,7 @@
   recent=data.assigned||[];
   list.replaceChildren();
   const owned=make("div","tm-chat-inbox-rows");
-  if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas atribuídas."));
+  if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas."));
   for(const item of recent)owned.append(conversationRow(item,false));
   list.append(owned);
   if(data.pending?.length){
@@ -91,18 +92,21 @@
   list.hidden=false;placeholder.hidden=true;
  }
  async function refresh(){
-  if(!active()||loading||disabled)return;
+  if(!active()||disabled)return;
+  if(loading){refreshQueued=true;return;}
   loading=true;
   try{
    if(!await session())return;
-   const data=await json("/api/v2/admin/chat?scope="+(window.tmDashboardClientScope?.()||"all"));
-   paint(data);
+   const scope=window.tmDashboardClientScope?.()||"all";
+   const data=await json("/api/v2/admin/chat?scope="+scope);
+   if(scope===(window.tmDashboardClientScope?.()||"all"))paint(data);
+   else refreshQueued=true;
   }catch(error){
    if(error.status===404){disabled=true;list.hidden=true;placeholder.hidden=false;}
    else if(error.status===401||error.status===403){
     list.hidden=true;placeholder.hidden=false;
    }else if(!list.hidden){showError("Não foi possível atualizar o chat.");}
-  }finally{loading=false;}
+  }finally{loading=false;if(refreshQueued){refreshQueued=false;refresh();}}
  }
  async function updateThread(){
   if(!selected||!dialog.open)return;
