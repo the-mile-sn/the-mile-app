@@ -30,7 +30,7 @@
  let weekMonday,seq=0,cache=null;
  const dashboardScope=$("tm-db-client-scope");
  const rosterScope=$("tm-players-care-scope");
- let clientScope="all";
+ let clientScope="mine";
  window.tmDashboardClientScope=()=>clientScope;
  const playerScope=()=>rosterScope?.value==="mine"?"mine":"all";
  dashboardScope?.addEventListener("click",event=>{

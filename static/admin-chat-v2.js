@@ -14,7 +14,9 @@
  };
  const list=make("div","tm-chat-inbox");
  list.hidden=true;
- card.append(list);
+ const inboxFeedback=make("p","tm-chat-inbox-feedback");
+ inboxFeedback.setAttribute("role","status");
+ card.append(list,inboxFeedback);
  const dialog=make("dialog","tm-chat-dialog");
  dialog.setAttribute("aria-labelledby","tm-chat-dialog-title");
  const header=make("div","tm-chat-dialog-header");
@@ -55,28 +57,48 @@
   actor=data.user;csrf=data.csrf||"";return true;
  }
  function conversationRow(item,pending){
-  const row=make("div","tm-chat-inbox-row");
-  const name=make("strong","",item.chef_name||"Chef");
-  const context=make("span","",pending?"Por atribuir":item.unread_count?item.unread_count+" por ler":"");
-  const details=make("div","tm-chat-inbox-details");
-  details.append(name);if(item.athlete_name)details.append(make("span","",item.athlete_name));if(context.textContent)details.append(context);
-  const action=make("button","",pending?"Atribuir-me":"Abrir");
-  action.type="button";
-  action.addEventListener("click",async()=>{
-   action.disabled=true;
+  const row=make("button","tm-db-event tm-db-form-answer tm-chat-inbox-row");
+  row.type="button";
+  const chef=item.chef_name||"Chef";
+  const unread=Math.max(0,Number(item.unread_count)||0);
+  const icon=make("span","tm-db-form-icon");
+  icon.setAttribute("aria-hidden","true");
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");
+  svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.5");
+  svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");
+  svg.setAttribute("class","tm-hugeicon");
+  const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+  path.setAttribute("d","M20 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.5-.7L3 21l1.7-4.5A8.5 8.5 0 1 1 20 11.5Z");
+  svg.append(path);icon.append(svg);
+  const details=make("span","tm-db-form-details");
+  details.append(make("span","tm-db-form-player",chef));
+  if(item.athlete_name)details.append(make("small","tm-db-form-sub",item.athlete_name));
+  if(pending)details.append(make("small","tm-db-form-sub","Por atribuir"));
+  row.append(icon,details);
+  if(unread){
+   const marker=make("span","tm-chat-unread",String(unread));
+   marker.setAttribute("aria-hidden","true");row.append(marker);
+  }
+  row.setAttribute("aria-label",chef+(item.athlete_name?" · "+item.athlete_name:"")+(unread?" · "+unread+(unread===1?" mensagem por ler":" mensagens por ler"):""));
+  row.addEventListener("click",async()=>{
+   row.disabled=true;
    try{
     if(pending){
-     await json("/api/v2/admin/chat/assign","POST",
-      {conversation_id:item.id,staff_id:actor.id});
-     await refresh();
-    }else {await json("/api/v2/admin/chat/open","POST",{conversation_id:item.id});await openThread(item);}
-   }catch(_e){showError("Não foi possível abrir esta conversa.");}
-   finally{action.disabled=false;}
+     await json("/api/v2/admin/chat/assign","POST",{conversation_id:item.id,staff_id:actor.id});
+    }else{
+     await json("/api/v2/admin/chat/open","POST",{conversation_id:item.id});
+    }
+    await openThread(item);
+   }catch(_e){
+    inboxFeedback.textContent="Não foi possível abrir esta conversa.";
+   }finally{row.disabled=false;}
   });
-  row.append(details,action);return row;
+  return row;
  }
  function paint(data){
   recent=data.assigned||[];
+  inboxFeedback.textContent="";
   list.replaceChildren();
   const owned=make("div","tm-chat-inbox-rows");
   if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas."));
@@ -97,15 +119,15 @@
   loading=true;
   try{
    if(!await session())return;
-   const scope=window.tmDashboardClientScope?.()||"all";
+   const scope=window.tmDashboardClientScope?.()||"mine";
    const data=await json("/api/v2/admin/chat?scope="+scope);
-   if(scope===(window.tmDashboardClientScope?.()||"all"))paint(data);
+   if(scope===(window.tmDashboardClientScope?.()||"mine"))paint(data);
    else refreshQueued=true;
   }catch(error){
    if(error.status===404){disabled=true;list.hidden=true;placeholder.hidden=false;}
    else if(error.status===401||error.status===403){
     list.hidden=true;placeholder.hidden=false;
-   }else if(!list.hidden){showError("Não foi possível atualizar o chat.");}
+   }else if(!list.hidden){inboxFeedback.textContent="Não foi possível atualizar o chat.";}
   }finally{loading=false;if(refreshQueued){refreshQueued=false;refresh();}}
  }
  async function updateThread(){

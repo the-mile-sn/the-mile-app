@@ -4,19 +4,28 @@
  display:flex;flex-direction:column;gap:5px;max-height:226px;
  overflow-y:auto;overscroll-behavior:contain
 }
-#tm-dashboard .tm-chat-inbox-row{
- display:flex;align-items:center;justify-content:space-between;gap:8px;
- min-height:52px;padding:9px 11px;border-radius:10px;
- background:var(--tm-ui-search);color:var(--tm-ui-text)
+#tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row{
+ margin:0;flex-shrink:0;min-height:45px;scroll-snap-align:start;
+ background:transparent!important;color:var(--tm-ui-text);
+ cursor:pointer;justify-content:flex-start;
 }
-#tm-dashboard .tm-chat-inbox-details{
- display:flex;flex-direction:column;gap:3px;min-width:0
+@media(hover:hover){
+ #tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:hover:not(:disabled){background:var(--tm-ui-hover,var(--tm-ui-subcard))!important}
 }
-#tm-dashboard .tm-chat-inbox-details strong{
- font:600 13px/1.3 "Inter Tight",sans-serif;overflow:hidden;text-overflow:ellipsis
+#tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:focus-visible{outline:2px solid var(--tm-brand,#6e8db0);outline-offset:-2px}
+#tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:disabled{opacity:.55;cursor:default}
+#tm-dashboard .tm-chat-unread{
+ flex:none;display:inline-flex;align-items:center;justify-content:center;
+ min-width:20px;height:20px;padding:0 5px;border-radius:999px;
+ background:var(--tm-brand,#6e8db0);color:#fff;
+ font:600 11px/1 "Inter Tight",sans-serif;
 }
-#tm-dashboard .tm-chat-inbox-details span,
-#tm-dashboard .tm-chat-empty,#tm-dashboard .tm-chat-inbox-subtitle{
+#tm-dashboard .tm-chat-empty,#tm-dashboard .tm-chat-inbox-subtitle,#tm-dashboard .tm-chat-inbox-feedback{
+ color:var(--tm-ui-muted);font:400 12px/1.4 "Inter Tight",sans-serif
+}
+#tm-dashboard .tm-chat-inbox-feedback{margin:6px 0 0}
+#tm-dashboard .tm-chat-inbox-feedback:empty{display:none}
+#tm-dashboard .tm-chat-inbox-subtitle{
  color:var(--tm-ui-muted);font:400 12px/1.4 "Inter Tight",sans-serif
 }
 #tm-dashboard .tm-chat-inbox-row button{
@@ -57,7 +66,7 @@
 
 /* The dashboard's explicit flex display must respect the hidden attribute. */
 #tm-dashboard .tm-db-chat-placeholder[hidden],#tm-dashboard .tm-chat-inbox[hidden]{display:none!important}
-#tm-dashboard .tm-chat-inbox{margin-top:0}
+#tm-dashboard .tm-chat-inbox{margin-top:10px}
 
 /* Care team controls reuse the Backoffice surface palette. */
 .tm-care-select{font:500 13px/1.4 "Inter Tight",sans-serif;color:var(--tm-ui-text);background:var(--tm-ui-search);border:1px solid var(--tm-ui-border,transparent);border-radius:10px;min-height:38px;padding:8px 12px;max-width:100%}
@@ -65,8 +74,8 @@
 #tm-dashboard .tm-db-greeting{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center}
 #tm-dashboard .tm-db-greeting p{grid-column:1;grid-row:1}
 #tm-dashboard .tm-db-greeting h1{grid-column:1;grid-row:2;overflow-wrap:anywhere}
-#tm-dashboard .tm-db-care-scope{grid-column:2;grid-row:1 / 3;align-self:center;display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--tm-ui-search);max-width:100%}
-#tm-dashboard .tm-db-care-scope button{border:0;background:transparent;color:var(--tm-ui-muted);font:500 13px/1.2 "Inter Tight",sans-serif;border-radius:9px;min-height:34px;padding:7px 13px;cursor:pointer}
+#tm-dashboard .tm-db-care-scope{grid-column:2;grid-row:1 / 3;align-self:center;display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--tm-ui-search);max-width:100%}
+#tm-dashboard .tm-db-care-scope button{border:0;background:transparent;color:var(--tm-ui-muted);font:500 13px/1.2 "Inter Tight",sans-serif;border-radius:999px;min-height:34px;padding:7px 13px;cursor:pointer}
 #tm-dashboard .tm-db-care-scope button[aria-pressed="true"]{background:var(--tm-ui-card);color:var(--tm-ui-text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
 #tm-dashboard .tm-db-care-scope button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
 @media(max-width:480px){#tm-dashboard .tm-db-care-scope button{padding:7px 9px;font-size:12px}}
