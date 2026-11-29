@@ -173,8 +173,18 @@ def carry_forward_unchanged(c, draft_id, old_raw, new_raw):
     if not old_raw or not new_raw:
         return 0
     old_data, new_data = json.loads(old_raw), json.loads(new_raw)
-    for key in ("athlete_id", "player_id", "plan_type"):
+    for key in ("athlete_id", "player_id"):
         if old_data.get(key) != new_data.get(key):
+            return 0
+    if old_data.get("plan_type") != new_data.get("plan_type"):
+        # Daily plan reclassification is the same prescription only when every
+        # meal, option and clinical field is identical. Never carry approval
+        # across a peri-training or peri-match context.
+        daily_types = {"Plano geral", "Plano laranja", "Plano amarelo",
+                       "Plano azul", "Plano verde", "Plano verde preparação"}
+        if (old_data.get("plan_type") not in daily_types
+                or new_data.get("plan_type") not in daily_types
+                or old_data.get("meals") != new_data.get("meals")):
             return 0
     old_ref = plans._ref(draft_id, old_raw)
     new_ref = plans._ref(draft_id, new_raw)
