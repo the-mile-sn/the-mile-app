@@ -52,7 +52,8 @@ test("tasks are managed exclusively in Dashboard and opened in native dialogs",(
 test("quick-create task opens local popup without navigation or mandatory times",()=>{
  assert.match(dashboard,/id="tm-db-tasks-add"/);
  assert.match(work,/\$\("tm-db-tasks-add"\)\.addEventListener\("click",\(\)=>openTask\(\)\)/);
- assert.doesNotMatch(dashboard,/data-work-quick="task"/);
+ assert.match(dashboard,/data-work-quick="task"/);
+ assert.match(work,/data-work-quick=task.*openTask\(\)/);
  assert.doesNotMatch(work,/new:"task"|admin-appointments#tarefas/);
  assert.match(dashboard,/id="tm-work-task-date"/);
  assert.doesNotMatch(dashboard,/tm-work-task-start|tm-work-task-end/);

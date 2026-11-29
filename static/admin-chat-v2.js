@@ -2,10 +2,14 @@
 /* Progressive enhancement for Chef ↔ team chat. A disabled API leaves the
    existing approved Dashboard placeholder completely unchanged. */
 (()=>{
- const card=document.querySelector("#tm-dashboard .tm-db-today-chat");
+ const card=document.getElementById("tm-db-chat-drawer");
+ const trigger=document.getElementById("tm-db-chat-open"),badge=document.getElementById("tm-db-chat-unread");
  const placeholder=card?.querySelector(".tm-db-chat-placeholder");
  const workspace=document.getElementById("admin-workspace");
- if(!card||!placeholder||!workspace)return;
+ if(!card||!placeholder||!workspace||!trigger||!badge)return;
+ trigger.addEventListener("click",()=>{if(!card.open){card.showModal();refresh();}});
+ document.getElementById("tm-db-chat-close").addEventListener("click",()=>card.close());
+ card.addEventListener("click",e=>{if(e.target===card){const r=card.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)card.close();}});
  const make=(tag,cls,txt)=>{
   const n=document.createElement(tag);
   if(cls)n.className=cls;
@@ -68,9 +72,8 @@
   svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.5");
   svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");
   svg.setAttribute("class","tm-hugeicon");
-  const path=document.createElementNS("http://www.w3.org/2000/svg","path");
-  path.setAttribute("d","M20 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.5-.7L3 21l1.7-4.5A8.5 8.5 0 1 1 20 11.5Z");
-  svg.append(path);icon.append(svg);
+  for(const p of trigger.querySelectorAll("svg path"))svg.append(p.cloneNode(true));
+  icon.append(svg);
   const details=make("span","tm-db-form-details");
   details.append(make("span","tm-db-form-player",chef));
   if(item.athlete_name)details.append(make("small","tm-db-form-sub",item.athlete_name));
@@ -111,7 +114,10 @@
    for(const item of data.pending.slice(0,12))pendingList.append(conversationRow(item,true));
    list.append(pendingList);
   }
-  list.hidden=false;placeholder.hidden=true;
+  list.hidden=false;placeholder.hidden=true;trigger.hidden=false;
+  const count=[...recent,...(data.pending||[])].reduce((n,item)=>n+Math.max(0,Number(item.unread_count)||0),0);
+  badge.hidden=count===0;badge.textContent=count>99?"99+":String(count);
+  trigger.setAttribute("aria-label",count?"Mensagens · "+count+" por ler":"Mensagens");
  }
  async function refresh(){
   if(!active()||disabled)return;
@@ -124,9 +130,9 @@
    if(scope===(window.tmDashboardClientScope?.()||"mine"))paint(data);
    else refreshQueued=true;
   }catch(error){
-   if(error.status===404){disabled=true;list.hidden=true;placeholder.hidden=false;}
+   if(error.status===404){disabled=true;trigger.hidden=true;list.hidden=true;placeholder.hidden=false;}
    else if(error.status===401||error.status===403){
-    list.hidden=true;placeholder.hidden=false;
+    trigger.hidden=true;list.hidden=true;placeholder.hidden=false;
    }else if(!list.hidden){inboxFeedback.textContent="Não foi possível atualizar o chat.";}
   }finally{loading=false;if(refreshQueued){refreshQueued=false;refresh();}}
  }
@@ -184,6 +190,7 @@
  });
  const observer=new MutationObserver(()=>{if(active())refresh();});
  observer.observe(workspace,{attributes:true,attributeFilter:["hidden"]});
+ new MutationObserver(()=>{if(workspace.hidden){trigger.hidden=true;badge.hidden=true;if(dialog.open)dialog.close();if(card.open)card.close();disabled=false;}}).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
  document.addEventListener("visibilitychange",()=>{if(active())refresh();});
  document.addEventListener("tm:client-scope-changed",()=>refresh());
  document.addEventListener("tm:care-team-updated",()=>refresh());

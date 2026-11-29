@@ -39,10 +39,12 @@ test("two-line fields never have native white inner blocks and actions have appr
  assert.match(css,/var\(--tm-action-danger-bg\)!important/);
 });
 
-test("Tasks have their own add action and history popup has only list and segmented filters",()=>{
+test("Tasks use Today quick-create and history popup has only list and segmented filters",()=>{
  assert.match(html,/id="tm-db-tasks-add"/);
  assert.match(html,/id="tm-db-tasks-open"[^>]*>Ver todas<\/button>/);
- assert.doesNotMatch(html,/data-work-quick="task"|id="tm-work-new-task"/);
+ assert.match(html,/data-work-quick="task"/);
+ assert.doesNotMatch(html,/id="tm-work-new-task"/);
+ assert.match(js,/data-work-quick=task.*openTask\(\)/);
  assert.doesNotMatch(html,/Tarefas da equipa, com prazo opcional e sem horário de reserva/);
  assert.match(js,/\$\("tm-db-tasks-add"\)\.addEventListener\("click",\(\)=>openTask\(\)\)/);
  assert.match(js,/function setTaskFilter\(value\)/);

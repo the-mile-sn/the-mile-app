@@ -12,6 +12,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node --check static/admin-microcycles.js
-      - run: node --check static/admin-dashboard.js
-      - run: node --test tests/admin-assessments-forms-refresh.test.cjs tests/admin-clinical-navigation.test.cjs tests/admin-dashboard-timeline-scale.test.cjs
+      - run: node --check static/admin-dashboard.js && node --check static/admin-chat-v2.js && node --check static/admin-work.js && node --check static/admin-notifications-preview.js
+      - run: node --test tests/admin-assessments-forms-refresh.test.cjs tests/admin-clinical-navigation.test.cjs tests/admin-dashboard-timeline-scale.test.cjs tests/admin-home-layout.test.cjs
       - run: python -m unittest -v test_player_account_creation_v2

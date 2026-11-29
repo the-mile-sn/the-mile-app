@@ -1927,7 +1927,7 @@ function ensurePlanningOnlyView(){
   $("tm-db-miniagenda-next").setAttribute("aria-label","Dia seguinte a "+fullDate(day));
   $("tm-db-miniagenda-new").dataset.bookingHref=bookingsLink(day,true);
   $("tm-db-miniagenda-new").dataset.date=day;
-  $("tm-db-miniagenda-open").href=bookingsLink(day);
+
   const holder=$("tm-db-miniagenda-bookings");
   activityObserver?.disconnect();
   holder.classList.remove("is-scrollable");
@@ -1990,6 +1990,49 @@ function ensurePlanningOnlyView(){
   rows=merge(bookings,activity,internalEvents,clientBirthdays);loading=false;paint();
   window.tmDashboardWorkRefresh?.();
  }
+ // Month picker is local navigation, not a booking action.
+ const monthTrigger=$("tm-db-miniagenda-open");
+ const monthDialog=el("dialog","tm-db-month-picker");
+ monthDialog.setAttribute("aria-label","Escolher dia");
+ const monthHead=el("div","tm-db-month-head");
+ const monthPrev=el("button","","‹"),monthNext=el("button","","›"),monthTitle=el("strong");
+ monthPrev.type=monthNext.type="button";
+ monthPrev.setAttribute("aria-label","Mês anterior");monthNext.setAttribute("aria-label","Mês seguinte");
+ monthTitle.setAttribute("aria-live","polite");
+ monthHead.append(monthPrev,monthTitle,monthNext);
+ const monthGrid=el("div","tm-db-month-grid");
+ const monthToday=el("button","tm-db-month-today","Hoje");monthToday.type="button";
+ monthDialog.append(monthHead,monthGrid,monthToday);
+ $("tm-db-miniagenda").append(monthDialog);
+ const monthFormat=new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric",timeZone:"UTC"});
+ let shownMonth;
+ function monthStart(value){const d=toDate(value);d.setUTCDate(1);return d;}
+ function chooseDay(value){
+  resetTimelinePosition();day=value;monthDialog.close();
+  load().catch(()=>{loading=false;failures=["a agenda"];paint();});
+ }
+ function paintMonth(){
+  monthTitle.textContent=monthFormat.format(shownMonth);
+  monthGrid.replaceChildren();
+  for(const label of ["S","T","Q","Q","S","S","D"])monthGrid.append(el("span","tm-db-month-weekday",label));
+  const offset=(shownMonth.getUTCDay()+6)%7;
+  const count=new Date(Date.UTC(shownMonth.getUTCFullYear(),shownMonth.getUTCMonth()+1,0)).getUTCDate();
+  for(let i=0;i<offset;i++)monthGrid.append(el("span"));
+  for(let n=1;n<=count;n++){
+   const date=new Date(shownMonth);date.setUTCDate(n);
+   const iso=date.toISOString().slice(0,10);
+   const btn=el("button","",n);btn.type="button";
+   btn.setAttribute("aria-label",fullDate(iso));
+   btn.setAttribute("aria-pressed",String(iso===day));
+   if(iso===today())btn.setAttribute("aria-current","date");
+   btn.addEventListener("click",()=>chooseDay(iso));monthGrid.append(btn);
+  }
+ }
+ function changeMonth(delta){shownMonth.setUTCMonth(shownMonth.getUTCMonth()+delta);paintMonth();}
+ monthPrev.addEventListener("click",()=>changeMonth(-1));monthNext.addEventListener("click",()=>changeMonth(1));
+ monthToday.addEventListener("click",()=>chooseDay(today()));
+ monthTrigger.addEventListener("click",()=>{shownMonth=monthStart(day);paintMonth();if(!monthDialog.open)monthDialog.showModal();});
+ monthDialog.addEventListener("click",event=>{if(event.target===monthDialog){const r=monthDialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)monthDialog.close();}});
  $("tm-db-miniagenda-prev").addEventListener("click",()=>{
   day=shift(day,-1);load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
