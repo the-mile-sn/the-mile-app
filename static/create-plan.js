@@ -712,7 +712,7 @@ async function saveCurrentDraft(){
   await loadDrafts().catch(()=>status("Rascunho guardado. A lista não foi atualizada."));
   status("Rascunho guardado na base de dados.");return true;
  }catch(err){
-  saveBusy=false;persistenceError="Não foi possível guardar o rascunho: "+err.message;
+  saveBusy=false;persistenceError=({plan_type_exists:"Já existe um plano deste tipo para este jogador.",plan_type_has_timings:"Guarda primeiro a revisão dos timings de peri-jogo."})[err.message]||"Não foi possível guardar o rascunho: "+err.message;
   renderPersistence();status(persistenceError);return false;
  }
 }
