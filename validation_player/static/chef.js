@@ -48,10 +48,10 @@ const labels = {
     passwordFailed:"Could not change the password. Check your current password and try again."
   }
 };
-const tone = {orange:"#ea8a2b", yellow:"#dec34c", blue:"#6c9ad5", green:"#52ad78", vp:"#2d9768"};
+const tone = {red:"#FF453A", orange:"#FF8A1F", yellow:"#FFC800", blue:"#0A84FF", green:"#4CD964", vp:"#00C853"}; // palette 29/11 (strong)
 const colorText = {
-  pt:{orange:"Laranja", yellow:"Amarelo", blue:"Azul", green:"Verde", vp:"Verde preparação"},
-  en:{orange:"Orange", yellow:"Yellow", blue:"Blue", green:"Green", vp:"Preparation green"}
+  pt:{red:"Vermelho", orange:"Laranja", yellow:"Amarelo", blue:"Azul", green:"Verde", vp:"Verde preparação"},
+  en:{red:"Red", orange:"Orange", yellow:"Yellow", blue:"Blue", green:"Green", vp:"Preparation green"}
 };
 const mealOrder = ["breakfast","lunch","snack","dinner","supper"];
 const mealNames = {
