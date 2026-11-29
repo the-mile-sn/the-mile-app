@@ -28,7 +28,7 @@ jobs:
           html=Path('static/admin-microcycles.html').read_text()
           app=Path('app.py').read_text()
           assert '/admin-chat-v2.js?v=6' in html
-          assert '/admin-chat-v2.css?v=6' in html
+          assert '/admin-chat-v2.css?v=7' in html
           assert "'/admin-chat-v2.js': 'admin-chat-v2.js'" in app
           assert "'/admin-chat-v2.css': 'admin-chat-v2.css'" in app
           assert "os.environ.get('MILE_CHAT_API_ENABLED')!='1'" in app
