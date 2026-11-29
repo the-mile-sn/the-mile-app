@@ -12,7 +12,7 @@ class PlanTypeEditTests(unittest.TestCase):
             CREATE TABLE users(id TEXT PRIMARY KEY, role TEXT);
             CREATE TABLE v2_athletes(id TEXT PRIMARY KEY, name TEXT, archived_at INTEGER);
             CREATE TABLE v2_player_links(user_id TEXT, athlete_id TEXT);
-            CREATE TABLE v2_food_library(id TEXT PRIMARY KEY, active INTEGER);
+            CREATE TABLE v2_food_library(id TEXT PRIMARY KEY, active INTEGER, display_name TEXT);
             CREATE TABLE v2_plan_publications(id TEXT PRIMARY KEY);
             CREATE TABLE v2_food_plan_editor_publications(
                 draft_id TEXT PRIMARY KEY, athlete_id TEXT, plan_type TEXT,
@@ -21,7 +21,7 @@ class PlanTypeEditTests(unittest.TestCase):
             INSERT INTO users VALUES('p','player');
             INSERT INTO v2_athletes VALUES('a','Synthetic',NULL);
             INSERT INTO v2_player_links VALUES('p','a');
-            INSERT INTO v2_food_library VALUES('food',1);
+            INSERT INTO v2_food_library VALUES('food',1,'Food');
         """)
         drafts.initialize(self.c)
         self.plan={"name":"Synthetic","athlete_id":"a","player_id":"p",
@@ -61,6 +61,31 @@ class PlanTypeEditTests(unittest.TestCase):
         drafts.save(self.c,{**drafts.get(self.c,other),"plan_type":"Plano azul"})
         with self.assertRaisesRegex(ValueError,"plan_type_exists"):
             drafts.save(self.c,{**self.plan,"plan_type":"Plano amarelo"})
+
+    def test_unchanged_daily_translation_remains_approved(self):
+        import content_translations_v2 as store
+        import app_translation_plans_v2 as translations
+        store.initialize(self.c)
+        publications.publish(self.c,self.ident)
+        before=publications.publication_for_draft(self.c,self.ident)["snapshot_json"]
+        key={"entity_kind":"plan","entity_id":"pub:"+translations._ref(self.ident,before),
+             "field_path":"meals/0/options/0/title","source_text":"Example"}
+        store.submit(self.c,**key,translated_text="Sample",actor_id="admin")
+        store.approve(self.c,**key,reviewer_id="admin",
+                      expected_candidate_hash=translations._hash("Sample"))
+        drafts.save(self.c,{**drafts.get(self.c,self.ident),"plan_type":"Plano amarelo"})
+        publications.publish(self.c,self.ident)
+        after=publications.publication_for_draft(self.c,self.ident)["snapshot_json"]
+        row=translations._existing(self.c,translations._ref(self.ident,after))[key["field_path"]]
+        self.assertEqual((row["status"],row["translated_text"]),("approved","Sample"))
+        self.assertEqual(translations._existing(self.c,translations._ref(self.ident,before))[key["field_path"]]["status"],"approved")
+
+    def test_peri_match_timings_cannot_be_silently_removed(self):
+        timed={**self.plan,"plan_type":"Plano Peri-jogo","id":"","meals":[
+            {"name":"Intra jogo","options":[{"foods":[{"id":"food","grams":100,"timing":"half_time"}],"notes":[]}]}]}
+        ident=drafts.save(self.c,timed)
+        with self.assertRaisesRegex(ValueError,"plan_type_has_timings"):
+            drafts.save(self.c,{**drafts.get(self.c,ident),"plan_type":"Plano azul"})
 
 if __name__=="__main__":
     unittest.main()
