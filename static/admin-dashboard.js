@@ -1705,15 +1705,82 @@ function ensurePlanningOnlyView(){
   const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Lisbon",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));
   return Number(p.hour)*60+Number(p.minute);
  }
- function placeColumns(items){
-  // Side-by-side columns only for items that really overlap in time.
-  const ends=[];
+ // Only local presentation state; scale never changes event times or payloads.
+ const scaleKey="tm-admin-timeline-scale";
+ const minScale=.6,maxScale=2.2;
+ const clampScale=value=>Math.max(minScale,Math.min(maxScale,value));
+ let timelineScale=1;
+ try{const saved=Number(localStorage.getItem(scaleKey));if(saved>0&&Number.isFinite(saved))timelineScale=clampScale(saved);}catch(_e){}
+ let timelineView=null,timelineDay=null,timelineTop=null;
+ const basePpm=()=>window.matchMedia("(max-width:650px)").matches?1.05:1.3;
+ const ppm=()=>basePpm()*timelineScale;
+ function storeScale(){try{localStorage.setItem(scaleKey,String(timelineScale));}catch(_e){}}
+ function rememberTimeline(){
+  if(timelineView?.viewport.isConnected&&timelineDay===day)
+   timelineTop=timelineView.viewport.scrollTop/timelineView.ppm;
+ }
+ function placeColumns(items,pixelsPerMinute){
+  // Pack connected groups using the actual displayed height, including
+  // the minimum hit area of very short items. Keep columns consistent
+  // across a group so staggered cards cannot overlap horizontally.
+  let group=[],ends=[],groupEnd=-1;
+  const finish=()=>{for(const it of group)it.cols=ends.length;};
   for(const it of items){
+   const displayEnd=it.start+Math.max(it.end-it.start,28/pixelsPerMinute);
+   if(it.start>=groupEnd){finish();group=[];ends=[];groupEnd=-1;}
    let col=ends.findIndex(end=>end<=it.start);
-   if(col<0){col=ends.length;ends.push(it.end);}else ends[col]=it.end;
-   it.col=col;
+   if(col<0){col=ends.length;ends.push(displayEnd);}else ends[col]=displayEnd;
+   it.col=col;group.push(it);groupEnd=Math.max(groupEnd,displayEnd);
   }
-  for(const it of items)it.cols=Math.max(1,...items.filter(o=>o.start<it.end&&it.start<o.end).map(o=>o.col+1));
+  finish();
+ }
+ function applyTimelineScale(view,value,anchorY,anchorMinute){
+  if(!view||!view.viewport.isConnected)return;
+  const old=view.ppm;
+  const y=Number.isFinite(anchorY)?anchorY:view.viewport.clientHeight/2;
+  const minute=Number.isFinite(anchorMinute)?anchorMinute:(view.viewport.scrollTop+y)/old;
+  timelineScale=clampScale(value);view.ppm=ppm();
+  view.holder.style.setProperty("--tl-ppm",view.ppm+"px");
+  for(const items of Object.values(view.lanes)){
+   placeColumns(items,view.ppm);
+   for(const x of items){
+    x.slot.style.setProperty("--tl-col",String(x.col));
+    x.slot.style.setProperty("--tl-cols",String(x.cols));
+    x.slot.classList.toggle("is-narrow",x.cols>1);
+    x.slot.classList.toggle("is-compact",(x.end-x.start)*view.ppm<60);
+    x.slot.classList.toggle("is-tiny",(x.end-x.start)*view.ppm<43);
+   }
+  }
+  view.minus.disabled=timelineScale<=minScale+.001;
+  view.plus.disabled=timelineScale>=maxScale-.001;
+  view.viewport.scrollTop=Math.max(0,minute*view.ppm-y);
+ }
+ function bindTimelinePinch(view){
+  const viewport=view.viewport;
+  let pinch=null,blockClickUntil=0;
+  const distance=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  const center=t=>(t[0].clientY+t[1].clientY)/2-viewport.getBoundingClientRect().top;
+  viewport.addEventListener("touchstart",event=>{
+   if(event.touches.length!==2)return;
+   const d=distance(event.touches);if(d<8)return;
+   const y=center(event.touches);
+   pinch={distance:d,scale:timelineScale,minute:(viewport.scrollTop+y)/view.ppm};
+   if(event.cancelable)event.preventDefault();
+  },{passive:false});
+  viewport.addEventListener("touchmove",event=>{
+   if(!pinch||event.touches.length!==2)return;
+   if(event.cancelable)event.preventDefault();
+   applyTimelineScale(view,pinch.scale*distance(event.touches)/pinch.distance,center(event.touches),pinch.minute);
+  },{passive:false});
+  const finish=event=>{
+   if(!pinch||event.touches.length>=2)return;
+   pinch=null;blockClickUntil=Date.now()+350;storeScale();
+  };
+  viewport.addEventListener("touchend",finish);
+  viewport.addEventListener("touchcancel",finish);
+  viewport.addEventListener("click",event=>{
+   if(pinch||Date.now()<blockClickUntil){event.preventDefault();event.stopPropagation();}
+  },true);
  }
  function timeline(holder){
   const timed=[],allDay=[];
@@ -1726,14 +1793,10 @@ function ensurePlanningOnlyView(){
   }
   const lanes={agenda:timed.filter(x=>x.item.lane==="agenda"),players:timed.filter(x=>x.item.lane!=="agenda")};
   const counts={agenda:rows.filter(x=>x.lane==="agenda").length,players:rows.filter(x=>x.lane!=="agenda").length};
-  // Mostra o dia útil, sem horas vazias de sobra: desde o primeiro item (ou da
-  // hora atual, se ainda não houver nada) até ao último, com pelo menos 4 horas.
-  const isToday=day===today(),nowMin=lisbonMinutes();
-  let first=timed.length?Math.min(...timed.map(x=>x.start)):9*60;
-  let last=timed.length?Math.max(...timed.map(x=>x.end)):17*60;
-  if(isToday){first=Math.min(first,nowMin-30);last=Math.max(last,nowMin+30);}
-  first=Math.max(6*60,Math.floor(first/60)*60);
-  last=Math.min(24*60,Math.max(Math.ceil(last/60)*60,first+4*60));
+  // The entire civil day remains available, even without events.
+  const first=0,last=24*60;
+  const initialMinute=day===today()?Math.max(0,lisbonMinutes()-90):
+   timed.length?Math.max(0,Math.min(...timed.map(x=>x.start))-30):9*60;
   holder.classList.add("tm-db-timeline-host");
   holder.dataset.activeLane=activeLane;
   holder.style.setProperty("--tl-first",String(first));
@@ -1754,6 +1817,13 @@ function ensurePlanningOnlyView(){
    head.append(h);
   }
   holder.append(head);
+  const controls=el("div","tm-db-tl-scale");
+  controls.setAttribute("role","group");controls.setAttribute("aria-label","Escala horária");
+  const minus=el("button","","−"),plus=el("button","","+");
+  minus.type=plus.type="button";
+  minus.setAttribute("aria-label","Condensar horas");minus.title="Condensar horas";
+  plus.setAttribute("aria-label","Expandir horas");plus.title="Expandir horas";
+  controls.append(minus,plus);holder.append(controls);
   if(allDay.length){
    const strip=el("div","tm-db-tl-allday");
    strip.append(el("span","tm-db-tl-gutter","Dia todo"));
@@ -1766,7 +1836,7 @@ function ensurePlanningOnlyView(){
   }
   const grid=el("div","tm-db-tl-grid");
   const gutter=el("div","tm-db-tl-gutter tm-db-tl-hours");
-  for(let m=first;m<last;m+=60){
+  for(let m=first;m<=last;m+=60){
    const label=el("span","tm-db-tl-hour",String(m/60).padStart(2,"0")+":00");
    label.style.setProperty("--tl-at",String(m-first));
    gutter.append(label);
@@ -1775,7 +1845,7 @@ function ensurePlanningOnlyView(){
   for(const key of ["agenda","players"]){
    const lane=el("div","tm-db-tl-lane");lane.dataset.lane=key;
    const items=lanes[key].sort((a,b)=>a.start-b.start||a.end-b.end);
-   placeColumns(items);
+   placeColumns(items,ppm());
    for(const x of items){
     const slot=el("div","tm-db-tl-item");
     slot.style.setProperty("--tl-at",String(x.start-first));
@@ -1786,9 +1856,9 @@ function ensurePlanningOnlyView(){
     if(x.cols>1)slot.classList.add("is-narrow");
     const card=row(x.item);
     if(x.item.blocking)card.classList.add("is-blocking");
-    slot.append(card);lane.append(slot);
+    x.slot=slot;slot.append(card);lane.append(slot);
    }
-   if(!items.length&&!(key==="players"?allDay.length:0)){
+   if(!items.length&&!allDay.some(x=>x.lane===key)){
     lane.append(el("p","tm-db-tl-empty",key==="agenda"?"Sem marcações neste dia.":"Sem jogos ou acontecimentos neste dia."));
    }
    grid.append(lane);
@@ -1802,8 +1872,24 @@ function ensurePlanningOnlyView(){
     grid.append(line);
    }
   }
-  holder.append(grid);
+  const viewport=el("div","tm-db-tl-viewport");
+  viewport.tabIndex=0;viewport.setAttribute("role","region");
+  viewport.setAttribute("aria-label","Horas do dia, das 00:00 às 24:00");
+  viewport.append(grid);holder.append(viewport);
+  const view={holder,viewport,lanes,minus,plus,ppm:ppm()};
+  timelineView=view;
+  const top=timelineDay===day&&timelineTop!==null?timelineTop:initialMinute;
+  timelineDay=day;timelineTop=null;
+  applyTimelineScale(view,timelineScale,0,top);
+  requestAnimationFrame(()=>{if(timelineView===view)viewport.scrollTop=top*view.ppm;});
+  minus.addEventListener("click",()=>{applyTimelineScale(view,timelineScale/1.25);storeScale();});
+  plus.addEventListener("click",()=>{applyTimelineScale(view,timelineScale*1.25);storeScale();});
+  bindTimelinePinch(view);
  }
+ window.addEventListener("resize",()=>{
+  const view=timelineView;if(!view?.viewport.isConnected||Math.abs(view.ppm-ppm())<.001)return;
+  applyTimelineScale(view,timelineScale);
+ },{passive:true});
  document.querySelectorAll("#tm-db-miniagenda .tm-db-lane-tabs [data-lane]").forEach(tab=>{
   tab.addEventListener("click",()=>{
    activeLane=tab.dataset.lane;
@@ -1847,6 +1933,7 @@ function ensurePlanningOnlyView(){
   scheduleActivityMeasure();
  }
  async function load(){
+  rememberTimeline();
   const current=day,id=++sequence;loading=true;rows=[];failures=[];paint();
   const appointmentsQuery=new URLSearchParams({from:current,to:current,status:"scheduled"});
   const responses=await Promise.allSettled([
@@ -1886,7 +1973,7 @@ function ensurePlanningOnlyView(){
   day=shift(day,1);load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
  $("tm-db-miniagenda-today").addEventListener("click",()=>{
-  day=today();load().catch(()=>{loading=false;failures=["a agenda"];paint();});
+  timelineDay=null;timelineTop=null;day=today();load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
  window.tmDashboardAgendaRefresh=(preserveDay=false)=>{
   if(!preserveDay)day=today();
