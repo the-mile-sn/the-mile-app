@@ -148,24 +148,24 @@ test("kcal per kg and daily comparison percentages use whole units while macros 
  assert.match(source,/fmt\(total\[key\]\/weight,1\)\+" g\/kg"/);
 });
 
-test("approved palette B is shared by daily, weekly and plan meal views",()=>{
+test("palette 29/11 (carb scale) is shared by daily, weekly and plan meal views",()=>{
  const css=fs.readFileSync("static/jogador-v2.css","utf8");
- for(const [token,hex] of [["orange","#54281B"],["yellow","#493713"],["green","#174631"],["blue","#193F60"]]){
+ for(const [token,hex] of [["orange","#392413"],["yellow","#392F0D"],["green","#1C3E24"],["blue","#0C2745"]]){
   assert.match(css,new RegExp("--meal-"+token+":"+hex,"i"));
  }
- for(const [token,hex] of [["orange","#FFA078"],["yellow","#FFD76F"],["green","#77E3A4"],["blue","#8DD0FF"]]){
+ for(const [token,hex] of [["orange","#FFB36D"],["yellow","#FFDB59"],["green","#8BE69A"],["blue","#78BBFF"]]){
   assert.match(css,new RegExp("--meal-"+token+"-text:"+hex,"i"));
  }
  assert.match(css,/#weekly-view \.weekly-meal:is\(/);
  assert.match(css,/#plans #plan-detail \.plan-overview-meal:is\(/);
  assert.match(css,/#overview \.daily-meal:is\(/);
- for(const inner of ["#623324","#57451E","#24543E","#284D6C"])assert.ok(css.includes("--meal-inner:"+inner));
+ for(const inner of ["#4C2E14","#4C3E0C","#214E2B","#0C3158"])assert.ok(css.includes("--meal-inner:"+inner));
  assert.match(css,/\.weekly-event-card\.weekly-match-with-intra\{\s*background:#F2F2F4!important/);
 });
 
-test("tone-on-tone meal options keep palette B and remove harsh white option texts",()=>{
+test("tone-on-tone meal options keep the palette and remove harsh white option texts",()=>{
  const css=fs.readFileSync("static/jogador-v2.css","utf8");
- for(const hex of ["#623324","#57451E","#24543E","#284D6C"])assert.ok(css.includes(hex));
+ for(const hex of ["#4C2E14","#4C3E0C","#214E2B","#0C3158"])assert.ok(css.includes(hex));
  assert.match(css,/--option-label:color-mix/);
  assert.match(css,/--option-body:color-mix/);
  assert.match(css,/--option-divider:color-mix/);
