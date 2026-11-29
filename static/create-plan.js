@@ -201,12 +201,12 @@ function renderPersistence(){
  publish.classList.toggle("is-confirmed",false);
  // Guardar = guardar e publicar (29/11): um só botão, com confirmação no próprio botão.
  const needsPublish=dirty||!plan.id||display!=="published";
- save.textContent=saveBusy?"A guardar…":publishBusy?"A publicar…":save.dataset.confirming==="1"?"Confirmar: guardar e publicar":needsPublish?"Guardar":"Guardado";
+ save.textContent=saveBusy?"A guardar…":publishBusy?"A publicar…":save.dataset.confirming==="1"?"Confirmar: guardar e publicar":"Guardar";
  save.classList.toggle("is-confirming",save.dataset.confirming==="1");
  publish.hidden=true;
  publish.textContent=display==="published"?"Publicar":display==="pending"?"Publicar alterações":"Publicar plano";
  publish.title=display==="published"?"A versão atual já está publicada.":"";
- save.disabled=saveBusy||publishBusy||(!needsPublish&&!persistenceError);
+ save.disabled=saveBusy||publishBusy;save.dataset.upToDate=needsPublish?"0":"1";
  publish.disabled=saveBusy||publishBusy||dirty||display==="published";
 
 }
@@ -237,7 +237,7 @@ function draw(){
     (open?'<div class="option-toolbar"><div class="option-tabs">'+m.options.map((opt,oi)=>'<button class="'+(oi===option?"current":"")+'" data-option="'+oi+'"><span class="plan-option-number">Opção '+(oi+1)+'</span><span class="plan-option-card-name">'+esc(opt.title||"Sem nome da opção")+'</span>'+macro(sum(opt.foods),true)+'</button>').join("")+'<button type="button" id="add-option" class="plan-option-add" aria-label="Adicionar opção">+ Opção</button></div></div>'+
     '<div class="option-content">'+(pendingAlternatives(o.foods)?'<p style="color:#f5b85d;font-weight:650">⚠ Média provisória: existem alternativas sem quantidade definida.</p>':'')+'<div class="option-summary'+(tmMobileOptionLayout?' tm-option-summary-mobile':'')+'"><div class="option-heading"><strong>Opção '+(option+1)+'</strong><input class="option-title" data-option-title maxlength="160" placeholder="Título da opção · Ex.: Ovos com pão" value="'+esc(o.title||'')+'"></div>'+(tmMobileOptionLayout?'<div class="tm-option-macros-mobile">'+macro(sum(o.foods),true)+'</div>':macro(sum(o.foods),true))+'<span class="plan-more-wrap plan-option-more"><button type="button" class="plan-more-button" data-more-menu="option" aria-label="Ações da opção '+(option+1)+'" title="Ações da opção" aria-expanded="false">⋯</button><span class="plan-more-menu" data-more-panel="option" hidden><button type="button" data-duplicate-option>Duplicar opção</button><button id="delete-option" class="delete-inline plan-more-danger" type="button"><svg class="tm-plan-trash-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m5 4v7m5-7v7"/></svg><span>Apagar opção</span></button></span></span></div>'+
     '<div class="nutrition-list">'+displayOrder(o).map(item=>item.type==='note'?notes[item.index]:rows[item.index]).join('')+'</div></div>'+  
-    '<button type="button" class="plan-add-trigger" data-open-add>+ Adicionar alimento ou nota</button>'+
+    '<button type="button" class="plan-add-trigger plan-contrast" data-open-add>+ Adicionar alimento ou nota</button>'+
     '<div class="plan-add-backdrop" data-close-add></div><div class="plan-add-panel'+(planAddOpen?' is-open':'')+'" data-mode="'+planAddMode+'" role="group" aria-label="Adicionar à opção '+(option+1)+'">'+
     '<div class="plan-add-sheet-head"><button type="button" class="plan-add-cancel" data-close-add>Cancelar</button><div><strong>Adicionar</strong><small>'+esc(mealDisplayName(m))+' · Opção '+(option+1)+'</small></div><span></span></div>'+
     '<div class="plan-add-mode" role="tablist" aria-label="Tipo"><button type="button" role="tab" data-add-mode="food" aria-selected="'+(planAddMode==="food")+'">Alimento</button><button type="button" role="tab" data-add-mode="note" aria-selected="'+(planAddMode==="note")+'">Nota</button></div>'+
@@ -818,6 +818,7 @@ async function saveCurrentDraft(){
 let saveConfirmTimer=0;
 $("save-plan").onclick=async()=>{
  const save=$("save-plan");
+ if(save.dataset.upToDate==="1"&&!persistenceError){status("Está tudo guardado e publicado.");save.classList.add("tm-save-flash");setTimeout(()=>save.classList.remove("tm-save-flash"),900);return}
  if(save.dataset.confirming!=="1"){save.dataset.confirming="1";renderPersistence();clearTimeout(saveConfirmTimer);saveConfirmTimer=setTimeout(()=>{delete save.dataset.confirming;renderPersistence()},6000);return}
  clearTimeout(saveConfirmTimer);delete save.dataset.confirming;
  const saved=await saveCurrentDraft();if(!saved)return;
