@@ -80,7 +80,8 @@ test("Alterar menu (28/11): free-text menus can change too, to a category or to 
 
 test("Adicionar menu (28/11): a meal with no menu, from today onwards, opens the same sheet to add one",()=>{
  assert.match(js,/const changeable=\(!menu\|\|menu\.kind==="category"\|\|menu\.kind==="text"\)&&key>=todayKey;/);
- assert.match(js,/hint\.textContent=menu\?playerText\("Alterar","Change"\):playerText\("Adicionar menu","Add menu"\);/);
+ // 29/11: both actions are the same pencil (Treino card icon); the sheet title says replace or add.
+ assert.match(js,/hint\.className="menu-week-edit";hint\.setAttribute\("aria-hidden","true"\);\s*hint\.innerHTML=MENU_PENCIL_SVG;/);
  assert.match(js,/const titleText=\(adding\?playerText\("Adicionar ","Add "\):playerText\("Alterar ","Change "\)\)\+mealLabel;/);
  assert.match(js,/PLAYER_MENU_CATEGORIES\.includes\(selected\)&&!\(menu\.kind==="category"&&selected===menu\.value\)/);
 });
