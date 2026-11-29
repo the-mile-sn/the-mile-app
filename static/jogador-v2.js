@@ -2332,6 +2332,8 @@ function consumptionMealTitle(host){
 }
 function consumptionSheetSync(){
  const st=consumptionSheet;if(!st)return;
+ // Pickers (O que comeste? / cores / opções) use the short neutral iOS sheet; the editor keeps the meal colour.
+ st.sheet.classList.toggle('is-native-picker',!!st.body.querySelector('.consumption-native-picker'));
  const panelSave=st.body.querySelector('.consumption-editor .consumption-save');
  st.save.hidden=!panelSave;
  st.save.disabled=!panelSave||panelSave.disabled||!st.dirty;
@@ -2414,23 +2416,38 @@ function consumptionSheetMount(host){
  return body;
 }
 function isSkippedMealRecord(record){return !!record&&record.status==='none'&&!record.option_ref&&!!record.prescription?.skipped;}
-function consumptionBackButton(label,onClick){const b=document.createElement('button');b.type='button';b.className='consumption-color-back';b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';b.onclick=onClick;return b;}
-function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';return c;}
+function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';return c;}
+function consumptionCircleButton(kind,label,onClick){
+ const b=document.createElement('button');b.type='button';b.className='consumption-native-circle consumption-native-'+kind;b.setAttribute('aria-label',label);
+ b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+ b.onclick=onClick;return b;
+}
+function consumptionColourName(color){return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
+/* Native iOS-style header for the consumption pickers (29/11): ‹ in a grey circle on the left
+   (when there is a step to go back to), title + subtitle, × in a grey circle on the right. */
+function consumptionNativeHeader(panel,{title,subtitle='',onBack=null,align='center'}){
+ const header=document.createElement('div');header.className='consumption-native-header is-'+align;
+ const titles=document.createElement('div');titles.className='consumption-native-titles';
+ const strong=document.createElement('strong');strong.textContent=title;titles.append(strong);
+ if(subtitle){const small=document.createElement('span');small.textContent=subtitle;titles.append(small);}
+ const close=consumptionCircleButton('close',playerText('Fechar','Close'),()=>panel.remove());
+ if(align==='left')header.append(titles,close);
+ else header.append(onBack?consumptionCircleButton('back',playerText('Voltar','Back'),onBack):Object.assign(document.createElement('span'),{className:'consumption-native-spacer'}),titles,close);
+ panel.append(header);return header;
+}
+function consumptionPickerMealTitle(host){return consumptionSheet?.title||consumptionMealTitle(host);}
 /* «Editar consumo» at the bottom of the meal (29/11): only what no option covers —
    «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
-   Each option keeps its own «Editar consumo» and «Cumpri». */
+   Each option keeps its own «Editar consumo» and «Cumpri». Short neutral sheet, two capsules. */
 function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=null){
- const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-meal-menu';
- const header=document.createElement('div');header.className='consumption-color-header';
- const title=document.createElement('p');title.textContent=playerText('O que comeste?','What did you eat?');
- const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar','Close'));close.onclick=()=>panel.remove();
- header.append(title,close);panel.append(header);
- const other=document.createElement('button');other.type='button';other.className='consumption-alternative-option consumption-meal-menu-other';
- const otherName=document.createElement('span');otherName.className='consumption-alternative-name';otherName.textContent=playerText('Comi outra cor','I ate another colour');
- other.append(otherName,consumptionChevron());other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
- const skip=document.createElement('button');skip.type='button';skip.className='consumption-alternative-option consumption-meal-menu-skip';
- const skipName=document.createElement('span');skipName.className='consumption-alternative-name';skipName.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
- skip.append(consumptionActionIcon('MinusSignCircleIcon'),skipName);
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker consumption-meal-menu';
+ consumptionSheetMount(host).append(panel);
+ consumptionNativeHeader(panel,{title:consumptionPickerMealTitle(host),subtitle:playerText('O que comeste em vez do plano?','What did you eat instead of the plan?'),align:'left'});
+ const other=document.createElement('button');other.type='button';other.className='consumption-native-capsule is-primary consumption-meal-menu-other';
+ other.textContent=playerText('Comi outra cor','I ate another colour');
+ other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
+ const skip=document.createElement('button');skip.type='button';skip.className='consumption-native-capsule is-secondary consumption-meal-menu-skip';
+ skip.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
  const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
  skip.onclick=async()=>{
   if(previous&&!isSkippedMealRecord(previous)&&!window.confirm(playerText('Já existe um registo para esta refeição. Substituir por «Não comi»?','A record already exists for this meal. Replace it with «Didn\'t eat»?')))return;
@@ -2440,68 +2457,66 @@ function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=nu
    await refreshAfterConsumption(host,mealKey,'');
   }catch(e){skip.disabled=false;other.disabled=false;feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');error(e);}
  };
- const extra=document.createElement('div');extra.className='consumption-meal-menu-extra';extra.append(other,skip);
- panel.append(extra,feedback);
- consumptionSheetMount(host).append(panel);
+ const actions=document.createElement('div');actions.className='consumption-native-capsules';actions.append(other,skip);
+ panel.append(actions,feedback);
 }
 async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBack=null){
- const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker';
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar cores disponíveis…','Loading available colours…');panel.append(status);consumptionSheetMount(host).append(panel);
  try{
   const qs=new URLSearchParams({date:mealDate,meal:mealKey,event_id:eventId});
   const data=await api('/api/v2/player/consumption-options?'+qs);
   if(!panel.isConnected)return;
   panel.replaceChildren();
-  const header=document.createElement('div');header.className='consumption-color-header';const title=document.createElement('p');title.textContent=playerText('Que cor consumiste?','Which colour did you consume?');const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar seleção de cor','Close colour selection'));close.onclick=()=>panel.remove();if(onBack){const back=consumptionBackButton(playerText('Voltar','Back'),onBack);header.classList.add('has-back');header.append(back);}header.append(title,close);panel.append(header);panel.classList.add('consumption-color-picker');
+  consumptionNativeHeader(panel,{title:playerText('Que cor comeste?','Which colour did you eat?'),subtitle:consumptionPickerMealTitle(host),onBack});
   const colors=data.alternative_colors||[];
   if(!colors.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem outras cores com opções publicadas.','No other colours have published options.');panel.append(hint);}
   // Same medal as the Início «Planos» widget: one row per colour, highest carbohydrates first.
   const rank=c=>{const i=PLAN_ORDER.indexOf(c);return i<0?PLAN_ORDER.length:i;};
-  const list=document.createElement('div');list.className='consumption-color-list';
+  const list=document.createElement('div');list.className='consumption-native-list consumption-color-list';
   for(const color of [...colors].sort((a,b)=>rank(a)-rank(b))){
-   const label=playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;
+   const label=consumptionColourName(color);
    const carbs=PLAN_CARB_LEVEL[color]||0;
    const button=document.createElement('button');button.type='button';
-   button.className='consumption-color-option consumption-color-row consumption-color-'+color;
-   const text=document.createElement('span');text.className='consumption-color-text';
-   const name=document.createElement('span');name.className='consumption-color-name';name.textContent=label;text.append(name);
-   if(carbs){const sub=document.createElement('span');sub.className='consumption-color-sub';sub.textContent=playerText('Hidratos ','Carbohydrates ')+carbs+playerText(' de 4',' of 4');text.append(sub);}
-   const chevron=document.createElement('span');chevron.className='consumption-color-chevron';chevron.setAttribute('aria-hidden','true');chevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-   button.append(planBadge({tone:color,carbs}),text,chevron);
+   button.className='consumption-native-row consumption-color-row consumption-color-'+color;
+   const text=document.createElement('span');text.className='consumption-native-text';
+   const name=document.createElement('span');name.className='consumption-native-name';name.textContent=label;text.append(name);
+   if(carbs){const sub=document.createElement('span');sub.className='consumption-native-sub';sub.textContent=playerText('Hidratos ','Carbohydrates ')+carbs+playerText(' de 4',' of 4');text.append(sub);}
+   button.append(planBadge({tone:color,carbs}),text,consumptionChevron());
    button.setAttribute('aria-label',label+(carbs?playerText(', hidratos ',', carbohydrates ')+carbs+playerText(' de 4',' of 4'):''));
    button.onclick=()=>openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack);
    list.append(button);
   }
-  if(colors.length)panel.append(list);
+  if(colors.length){
+   panel.append(list);
+   const planned=data.planned_color||data.color;
+   if(planned){const note=document.createElement('p');note.className='consumption-native-footnote';note.textContent=playerText('Planeado: ','Planned: ')+consumptionColourName(planned)+playerText('. Escolhe a cor que comeste; a seguir escolhes a opção e as quantidades.','. Choose the colour you ate; next you pick the option and the amounts.');panel.append(note);}
+  }
  }catch(e){if(panel.isConnected){status.textContent=playerText('Não foi possível carregar as cores.','Could not load colours.');}error(e);}
 }
 
 async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack=null){
- const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker';
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar opções…','Loading options…');panel.append(status);consumptionSheetMount(host).append(panel);
  try{
   const qs=new URLSearchParams({date:mealDate,meal:mealKey,event_id:eventId,consumed_color:color});
   const data=await api('/api/v2/player/consumption-options?'+qs);
   if(!panel.isConnected)return;
   panel.replaceChildren();
-  const header=document.createElement('div');header.className='consumption-color-header';
-  const title=document.createElement('p');title.textContent=playerText('Qual foi a opção consumida?','Which option did you consume?');
-  const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar','Close'));close.onclick=()=>panel.remove();
-  // Back sits in the top-left corner (returns to the colours), × stays top-right.
-  const back=document.createElement('button');back.type='button';back.className='consumption-color-back';back.setAttribute('aria-label',playerText('Voltar às cores','Back to colours'));
-  back.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  back.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId,onBack);
-  header.classList.add('has-back');header.append(back,title,close);panel.append(header);
+  consumptionNativeHeader(panel,{title:playerText('Qual foi a opção?','Which option?'),subtitle:consumptionPickerMealTitle(host)+' · '+consumptionColourName(color),onBack:()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId,onBack)});
   const options=data.options||[];
-  if(!options.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem opções publicadas nesta cor.','No options published for this colour.');panel.append(hint);}
+  if(!options.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem opções publicadas nesta cor.','No options published for this colour.');panel.append(hint);return;}
+  const section=document.createElement('div');section.className='consumption-native-section';
+  section.append(planBadge({tone:color,carbs:PLAN_CARB_LEVEL[color]||0}),Object.assign(document.createElement('span'),{textContent:playerText('Opções ','Options · ')+consumptionColourName(color)}));
+  const list=document.createElement('div');list.className='consumption-native-list';
   options.forEach((option,index)=>{
-   const button=document.createElement('button');button.type='button';button.className='consumption-alternative-option';
-   const name=document.createElement('span');name.className='consumption-alternative-name';name.textContent=option.title||playerText('Opção ','Option ')+(index+1);
-   const chevron=document.createElement('span');chevron.className='consumption-color-chevron';chevron.setAttribute('aria-hidden','true');chevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-   button.append(name,chevron);
+   const button=document.createElement('button');button.type='button';button.className='consumption-native-row consumption-alternative-option';
+   const name=document.createElement('span');name.className='consumption-native-name';name.textContent=option.title||playerText('Opção ','Option ')+(index+1);
+   button.append(name,consumptionChevron());
    button.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,eventId,index,color);
-   panel.append(button);
+   list.append(button);
   });
+  panel.append(section,list);
  }catch(e){if(panel.isConnected)status.textContent=playerText('Não foi possível carregar as opções.','Could not load options.');error(e);}
 }
 
