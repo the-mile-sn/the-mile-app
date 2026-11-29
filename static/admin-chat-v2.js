@@ -56,9 +56,9 @@
  function conversationRow(item,pending){
   const row=make("div","tm-chat-inbox-row");
   const name=make("strong","",item.chef_name||"Chef");
-  const context=make("span","",pending?"Por atribuir":item.unread_count?item.unread_count+" por ler":"Abrir conversa");
+  const context=make("span","",pending?"Por atribuir":item.unread_count?item.unread_count+" por ler":"");
   const details=make("div","tm-chat-inbox-details");
-  details.append(name,context);
+  details.append(name);if(context.textContent)details.append(context);
   const action=make("button","",pending?"Atribuir-me":"Abrir");
   action.type="button";
   action.addEventListener("click",async()=>{
@@ -78,7 +78,7 @@
   recent=data.assigned||[];
   list.replaceChildren();
   const owned=make("div","tm-chat-inbox-rows");
-  if(!recent.length)owned.append(make("p","tm-chat-empty","Ainda não tens conversas atribuídas."));
+  if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas atribuídas."));
   for(const item of recent.slice(0,12))owned.append(conversationRow(item,false));
   list.append(owned);
   if(data.pending?.length){

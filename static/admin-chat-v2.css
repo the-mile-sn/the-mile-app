@@ -54,3 +54,7 @@
 .tm-chat-compose button:disabled{opacity:.45;cursor:default}
 .tm-chat-feedback{min-height:16px;margin:0;padding:0 14px 10px;font:400 11px/1.4 "Inter Tight",sans-serif}
 @media(prefers-reduced-motion:reduce){.tm-chat-dialog{scroll-behavior:auto}}
+
+/* The dashboard's explicit flex display must respect the hidden attribute. */
+#tm-dashboard .tm-db-chat-placeholder[hidden],#tm-dashboard .tm-chat-inbox[hidden]{display:none!important}
+#tm-dashboard .tm-chat-inbox{margin-top:0}
