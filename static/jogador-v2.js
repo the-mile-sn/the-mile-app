@@ -2419,7 +2419,7 @@ function consumptionChevron(){const c=document.createElement('span');c.className
 /* «Editar consumo» at the bottom of the meal (29/11): only what no option covers —
    «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
    Each option keeps its own «Editar consumo» and «Cumpri». */
-function openMealConsumptionMenu(host,mealDate,mealKey,color,options){
+function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=null){
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-meal-menu';
  const header=document.createElement('div');header.className='consumption-color-header';
  const title=document.createElement('p');title.textContent=playerText('O que comeste?','What did you eat?');
@@ -2427,13 +2427,12 @@ function openMealConsumptionMenu(host,mealDate,mealKey,color,options){
  header.append(title,close);panel.append(header);
  const other=document.createElement('button');other.type='button';other.className='consumption-alternative-option consumption-meal-menu-other';
  const otherName=document.createElement('span');otherName.className='consumption-alternative-name';otherName.textContent=playerText('Comi outra cor','I ate another colour');
- other.append(otherName,consumptionChevron());other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options));
+ other.append(otherName,consumptionChevron());other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
  const skip=document.createElement('button');skip.type='button';skip.className='consumption-alternative-option consumption-meal-menu-skip';
  const skipName=document.createElement('span');skipName.className='consumption-alternative-name';skipName.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
  skip.append(consumptionActionIcon('MinusSignCircleIcon'),skipName);
  const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
  skip.onclick=async()=>{
-  const previous=consumptionRecords.find(x=>x.meal_key===mealKey&&x.meal_date===mealDate&&!x.event_id);
   if(previous&&!isSkippedMealRecord(previous)&&!window.confirm(playerText('Já existe um registo para esta refeição. Substituir por «Não comi»?','A record already exists for this meal. Replace it with «Didn\'t eat»?')))return;
   skip.disabled=true;other.disabled=true;feedback.textContent='';
   try{
@@ -3218,7 +3217,7 @@ async function overview(){
     const optionCard=optionIndex>=0?cards[optionIndex]:null;
     const target=optionCard?.tagName==='DETAILS'?(optionCard.querySelector('.option-body')||optionCard):(optionCard||section);
     const skipped=isSkippedMealRecord(previous);
-    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor&&!skipped?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal],skipped,onEdit:skipped?()=>openMealConsumptionMenu(section,d,meal,color,options):null});
+    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor&&!skipped?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal],skipped,onEdit:skipped?()=>openMealConsumptionMenu(section,d,meal,color,options,previous):null});
     if(optionCard&&options.length===1)target.prepend(tags);else target.append(tags);
     if(optionCard?.tagName==='DETAILS'){
      // The check sits right after «Opção X», not floating in the middle of the card.
@@ -3256,7 +3255,7 @@ async function overview(){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
    change.textContent=playerText('Editar consumo','Edit consumption');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','m9 18 6-6-6-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar consumo de ','Edit consumption of ')+names[meal]);
    
-   change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options);
+   change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options,mealRecord);
    section.append(change);
   }
   attachSupplements(section,(supplementsByDay[d]||[]).filter(x=>(x.moment===meal||(meal==="lunch"&&x.moment==="lunch_or_dinner"))));
