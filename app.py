@@ -1877,7 +1877,10 @@ def application(env, start_response):
                 if method == 'GET':
                     return respond(200,{'drafts':food_plan_drafts_v2.list_drafts(c)})
                 try: ident=food_plan_drafts_v2.save(c,read_json(env))
-                except ValueError: raise Problem(400,'invalid_plan')
+                except ValueError as error:
+                    if str(error) in ('plan_type_exists','plan_type_has_timings'):
+                        raise Problem(409,str(error))
+                    raise Problem(400,'invalid_plan')
                 saved=c.execute('SELECT updated_at,content FROM v2_food_plan_drafts WHERE id=?',(ident,)).fetchone()
                 return respond(200,{'id':ident, 'updated_at':saved['updated_at'],
                     'publication':food_plan_publications_v2.state_for_draft(c,ident,saved['content'])})
