@@ -46,7 +46,7 @@
  dialog.setAttribute("aria-labelledby","tm-chat-dialog-title");
  const header=make("div","tm-chat-dialog-header");
  const title=make("h2","","Mensagens");
- title.id="tm-chat-dialog-title";
+ title.id="tm-chat-dialog-title";title.tabIndex=-1;title.setAttribute("autofocus","");
  const close=make("button","tm-chat-close");
  close.append(cardClose.querySelector("svg").cloneNode(true));
  close.type="button";close.setAttribute("aria-label","Fechar mensagens");
@@ -160,7 +160,9 @@
  }
  async function updateThread(){
   if(!selected||!dialog.open)return;
-  const result=await json("/api/v2/admin/chat/messages?conversation_id="+encodeURIComponent(selected.id));
+  const conversation=selected;
+  const result=await json("/api/v2/admin/chat/messages?conversation_id="+encodeURIComponent(conversation.id));
+  if(selected!==conversation||!dialog.open)return;
   thread.replaceChildren();
   for(const msg of result.messages||[]){
    const mine=msg.author_id===actor.id;
@@ -175,7 +177,7 @@
   // earlier incoming messages must not remain falsely unread.
   if(last){
    await json("/api/v2/admin/chat/read","POST",
-    {conversation_id:selected.id,message_id:last.id});
+    {conversation_id:conversation.id,message_id:last.id});
   }
  }
  async function openThread(item){
@@ -188,7 +190,7 @@
   try{await updateThread();}catch(_e){showError("Não foi possível carregar as mensagens.");}
  }
  close.addEventListener("click",()=>dialog.close());
- dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
+ dialog.addEventListener("click",event=>{if(!desktop.matches&&event.target===dialog)dialog.close();});
  dialog.addEventListener("close",()=>{selected=null;thread.replaceChildren();textarea.value="";draftKey=null;showError("");card.classList.remove("is-thread-open");dialog.classList.remove("is-inline-thread");document.body.append(dialog);if(card.open)cardClose.focus({preventScroll:true});refresh();});
  textarea.addEventListener("input",()=>{draftKey=null;send.disabled=!textarea.value.trim();});
  textarea.addEventListener("keydown",event=>{
