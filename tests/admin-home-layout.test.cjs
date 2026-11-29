@@ -29,3 +29,11 @@ test('shared scope remains applied to dashboard matrix and form submissions',()=
  assert.match(read('dashboard_v2.py'),/if athlete_ids is not None:/);
  assert.match(read('dashboard_v2.py'),/recent_scope=.*a.id IN/);
 });
+
+test('mobile zoom uses pinch only and desktop controls remain available',()=>{
+ const css=read('static/admin-surface-palette.css');
+ assert.match(css,/@media\(max-width:650px\)\{\s*#tm-dashboard \.tm-db-tl-viewport\{[^}]+\}\s*#tm-dashboard \.tm-db-tl-scale\{display:none!important\}/);
+ assert.match(js,/bindTimelinePinch\(view\)/);
+ assert.match(js,/minus.addEventListener\("click"/);
+ assert.match(js,/plus.addEventListener\("click"/);
+});
