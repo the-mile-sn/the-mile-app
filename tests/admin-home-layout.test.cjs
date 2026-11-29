@@ -37,3 +37,22 @@ test('mobile zoom uses pinch only and desktop controls remain available',()=>{
  assert.match(js,/minus.addEventListener\("click"/);
  assert.match(js,/plus.addEventListener\("click"/);
 });
+
+test('desktop inbox and conversations are non-modal and preserve the side-card footprint',()=>{
+ const css=read('static/admin-chat-v2.css');
+ assert.match(html,/id="tm-db-side-cards"/);
+ assert.match(chat,/if\(desktop.matches\)card.show\(\);else card.showModal\(\)/);
+ assert.match(chat,/sideCards.inert=open&&desktop.matches/);
+ assert.match(chat,/card.append\(dialog\)/);
+ assert.match(chat,/dialog.show\(\)/);
+ assert.match(css,/is-chat-open>\.tm-db-side-cards\{visibility:hidden;pointer-events:none\}/);
+ assert.match(html,/id="tm-db-chat-close"[^>]*><svg/);
+});
+test('mobile toolbar stays on a fixed row and desktop calendar aligns with side cards',()=>{
+ const css=read('static/admin-surface-palette.css');
+ assert.match(js,/tm-db-date-short/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) auto auto/);
+ assert.match(css,/\.tm-db-date-full\{display:none\}/);
+ assert.match(css,/@media\(min-width:1121px\)\{\s*#tm-dashboard \.tm-db-today-columns\{align-items:stretch\}/);
+ assert.match(css,/\.tm-db-tl-viewport\{flex:1 1 0;min-height:min\(540px,60dvh\);max-height:none\}/);
+});
