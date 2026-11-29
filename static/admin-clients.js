@@ -62,6 +62,8 @@
   function selectType(type){
     if(!validTypes.has(type))return;
     selected=type;
+    const scope=document.getElementById("tm-players-care-scope");
+    if(scope){scope.hidden=type!=="acompanhamento";if(type!=="acompanhamento"&&scope.value!=="all"){scope.value="all";scope.dispatchEvent(new Event("change"));}}
     selector.value=type;
     value.textContent=selector.options[selector.selectedIndex]?.textContent||"Todos";
     const isProfile=detailVisible();

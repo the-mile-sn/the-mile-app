@@ -58,3 +58,22 @@
 /* The dashboard's explicit flex display must respect the hidden attribute. */
 #tm-dashboard .tm-db-chat-placeholder[hidden],#tm-dashboard .tm-chat-inbox[hidden]{display:none!important}
 #tm-dashboard .tm-chat-inbox{margin-top:0}
+
+/* Care team controls reuse the Backoffice surface palette. */
+.tm-care-select{font:500 13px/1.4 "Inter Tight",sans-serif;color:var(--tm-ui-text);background:var(--tm-ui-search);border:1px solid var(--tm-ui-border,transparent);border-radius:10px;min-height:38px;padding:8px 12px;max-width:100%}
+.tm-care-select[hidden]{display:none!important}
+#tm-dashboard .tm-db-greeting{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:10px;align-items:center}
+#tm-dashboard .tm-db-greeting p{grid-column:1;grid-row:1}
+#tm-dashboard .tm-db-greeting h1{grid-column:1;grid-row:2;overflow-wrap:anywhere}
+#tm-dashboard .tm-db-care-scope{grid-column:2;grid-row:1 / 3;align-self:center;display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--tm-ui-search);max-width:100%}
+#tm-dashboard .tm-db-care-scope button{border:0;background:transparent;color:var(--tm-ui-muted);font:500 13px/1.2 "Inter Tight",sans-serif;border-radius:9px;min-height:34px;padding:7px 13px;cursor:pointer}
+#tm-dashboard .tm-db-care-scope button[aria-pressed="true"]{background:var(--tm-ui-card);color:var(--tm-ui-text);box-shadow:0 1px 3px rgba(0,0,0,.07)}
+#tm-dashboard .tm-db-care-scope button:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+@media(max-width:480px){#tm-dashboard .tm-db-care-scope button{padding:7px 9px;font-size:12px}}
+.tm-care-field{display:flex;flex-direction:column;gap:6px}
+.tm-care-field>span,.tm-care-caption{font:500 12px/1.4 "Inter Tight",sans-serif;color:var(--tm-ui-muted);margin:0}
+.tm-player-care-team .tm-player-language-default-body{display:flex;flex-direction:column;gap:9px}
+.tm-care-members{display:flex;flex-direction:column;gap:5px}
+.tm-care-member{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--tm-ui-search);color:var(--tm-ui-text)}
+.tm-care-member button{background:none;border:0;color:inherit;min-width:32px;min-height:32px;cursor:pointer}
+.tm-care-empty{margin:0;color:var(--tm-ui-muted);font-size:12px}

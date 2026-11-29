@@ -28,6 +28,28 @@
  function hugeIcon(kind,cls=""){const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.5");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");svg.setAttribute("class","tm-hugeicon "+cls);for(const path of iconPaths[kind]||[]){const el=document.createElementNS("http://www.w3.org/2000/svg","path");el.setAttribute("d",path);svg.append(el);}if(kind==="pitch"||kind==="cake"){const circle=document.createElementNS("http://www.w3.org/2000/svg","circle");circle.setAttribute("cx","12");circle.setAttribute("cy",kind==="cake"?"7.5":"12");circle.setAttribute("r","2");svg.append(circle);}return svg;}
 
  let weekMonday,seq=0,cache=null;
+ const dashboardScope=$("tm-db-client-scope");
+ const rosterScope=$("tm-players-care-scope");
+ let clientScope="all";
+ window.tmDashboardClientScope=()=>clientScope;
+ const playerScope=()=>rosterScope?.value==="mine"?"mine":"all";
+ dashboardScope?.addEventListener("click",event=>{
+  const button=event.target.closest("button[data-client-scope]");
+  if(!button||!dashboardScope.contains(button))return;
+  const next=button.dataset.clientScope;
+  if(!["all","mine"].includes(next)||next===clientScope)return;
+  clientScope=next;
+  for(const choice of dashboardScope.querySelectorAll("button[data-client-scope]")){
+   choice.setAttribute("aria-pressed",String(choice.dataset.clientScope===clientScope));
+  }
+  load().catch(showError);window.tmDashboardAgendaRefresh?.(true);
+  document.dispatchEvent(new Event("tm:client-scope-changed"));
+ });
+ rosterScope?.addEventListener("change",()=>loadPlayers().catch(e=>{$("tm-players-error").textContent="Não foi possível carregar os jogadores: "+e.message;}));
+ document.addEventListener("tm:care-team-updated",()=>{
+  if(!section.hidden){load().catch(showError);window.tmDashboardAgendaRefresh?.();}
+ });
+
  function dateParts(date){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Lisbon",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);const obj=Object.fromEntries(parts.map(x=>[x.type,x.value]));return obj.year+"-"+obj.month+"-"+obj.day;}
  function monday(dateString){const d=new Date(dateString+"T12:00:00Z");const day=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-day);return d.toISOString().slice(0,10);}
  function shifted(iso,delta){const d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+delta);return d.toISOString().slice(0,10);}
@@ -623,12 +645,74 @@ function ensurePlanningOnlyView(){
   catch(e){if(token===profileLoadToken)feedback.textContent="Erro: "+e.message;}
   finally{button.disabled=false;}
  });
+ function mountCareTeam(slot,athleteId,token){
+  if(!athleteId)return;
+  const section=el("section","tm-player-language-default tm-player-care-team");
+  const heading=el("div","tm-player-permissions-heading");
+  heading.append(el("h4","tm-player-permissions-title","Equipa de acompanhamento"));
+  const body=el("div","tm-player-language-default-body");
+  const feedback=el("p","tm-player-settings-feedback","A consultar…");feedback.setAttribute("role","status");
+  section.append(heading,body,feedback);slot.append(section);
+  const path="/api/v2/athletes/"+encodeURIComponent(athleteId)+"/care-team";
+  const current=()=>token===profileLoadToken&&section.isConnected&&playerProfile?.id===athleteId;
+  const paint=data=>{
+   if(!current())return;
+   body.replaceChildren();
+   let primary=data.primary_id||"",extras=[...(data.additional_ids||[])],busy=false;
+   const names=new Map([...(data.professionals||[]).map(p=>[p.id,p.name]),...(data.members||[]).map(p=>[p.staff_id,p.name+(p.active?"":" (inativo)")])]);
+   const label=el("label","tm-care-field");label.append(el("span","","Nutricionista responsável"));
+   const select=el("select","tm-care-select");select.setAttribute("aria-label","Nutricionista responsável");
+   select.append(new Option("Por atribuir",""));
+   for(const p of data.professionals||[])select.append(new Option(p.name,p.id));
+   if(primary&&!Array.from(select.options).some(o=>o.value===primary))select.append(new Option(names.get(primary)||"Profissional inativo",primary));
+   select.value=primary;label.append(select);
+   const extraLabel=el("p","tm-care-caption","Profissionais adicionais");
+   const extraList=el("div","tm-care-members");
+   const add=el("select","tm-care-select");add.setAttribute("aria-label","Adicionar profissional");
+   const actions=el("div","tm-player-language-default-actions");
+   const save=el("button","tm-player-settings-save","Guardar equipa");save.type="button";
+   actions.append(save);
+   const sync=()=>{
+    extraList.replaceChildren();
+    if(!extras.length)extraList.append(el("p","tm-care-empty","Sem profissionais adicionais"));
+    for(const id of extras){
+     const row=el("div","tm-care-member");row.append(el("span","",names.get(id)||"Profissional"));
+     const remove=el("button","","×");remove.type="button";remove.disabled=busy;
+     remove.setAttribute("aria-label","Remover "+(names.get(id)||"profissional"));
+     remove.onclick=()=>{extras=extras.filter(x=>x!==id);sync();};row.append(remove);extraList.append(row);
+    }
+    add.replaceChildren(new Option("Adicionar profissional…",""));
+    for(const p of data.professionals||[])if(p.id!==primary&&!extras.includes(p.id))add.append(new Option(p.name,p.id));
+    add.disabled=busy||!primary||add.options.length<2;
+    select.disabled=busy;
+    const changed=primary!==(data.primary_id||"")||JSON.stringify([...extras].sort())!==JSON.stringify([...(data.additional_ids||[])].sort());
+    save.disabled=busy||(!primary&&extras.length>0);save.hidden=!changed&&!busy;
+   };
+   select.onchange=()=>{primary=select.value;extras=extras.filter(id=>id!==primary);sync();};
+   add.onchange=()=>{if(add.value)extras.push(add.value);sync();};
+   save.onclick=async()=>{
+    if(busy)return;busy=true;sync();feedback.textContent="";
+    try{
+     const result=await request(path,{method:"PUT",body:JSON.stringify({primary_id:primary||null,additional_ids:extras,expected_primary_id:data.primary_id,expected_additional_ids:data.additional_ids})});
+     if(!current())return;
+     paint(result);feedback.textContent="Equipa guardada.";
+     document.dispatchEvent(new Event("tm:care-team-updated"));
+    }catch(e){if(current())feedback.textContent="Não foi possível guardar a equipa: "+e.message;}
+    finally{if(current()&&save.isConnected){busy=false;sync();}}
+   };
+   body.append(label,extraLabel,extraList,add,actions);feedback.textContent="";sync();
+  };
+  request(path).then(paint).catch(()=>{if(current())feedback.textContent="Não foi possível consultar a equipa.";});
+ }
  function displayPlayerProfile(){
   if(!playerProfile)return;
   const athlete={...playerProfile,...(playerDetails||{})},host=$("tm-players-profile-fields");host.replaceChildren();
   const settingsSlot=$("tm-players-settings-slot");
   settingsSlot.querySelector(".tm-player-permissions")?.remove();
   settingsSlot.querySelector(".tm-player-language-default")?.remove();
+  settingsSlot.querySelector(".tm-player-care-team")?.remove();
+  mountCareTeam(settingsSlot,athlete.id,profileLoadToken);
+
   const photoHost=$("tm-players-profile-photo");photoHost.replaceChildren();
   const accountId=playerDetails?.user_id;
   const avatar=el("span","tm-player-photo-placeholder",(athlete.name||"").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase());
@@ -1124,7 +1208,7 @@ function ensurePlanningOnlyView(){
     body.append(el("p","tm-p-empty","Nenhum acompanhamento corresponde aos filtros."));
  }
  async function loadPlayers(){
-  const data=await request("/api/v2/admin/players-overview");
+  const data=await request("/api/v2/admin/players-overview?scope="+playerScope());
   playersData=data.players||[];playersLoaded=true;
   if(selectedPlayerId!==null&&!playersData.some(player=>player.id===selectedPlayerId)){
    selectedPlayerId=null;playerSearchInput.value="";
@@ -1436,7 +1520,7 @@ function ensurePlanningOnlyView(){
   paintRows();
   host.append(chips,tools,list);
  }
- async function load(){const id=++seq;if(!weekMonday)weekMonday=monday(dateParts(new Date()));$("tm-db-error").textContent="";$("tm-db-recent").textContent="A consultar…";const res=await request("/api/v2/admin/dashboard?week="+encodeURIComponent(weekMonday));if(id!==seq)return;cache=res;renderTable(res);paintEvents(res);}
+ async function load(){const id=++seq;if(!weekMonday)weekMonday=monday(dateParts(new Date()));$("tm-db-error").textContent="";$("tm-db-recent").textContent="A consultar…";const res=await request("/api/v2/admin/dashboard?week="+encodeURIComponent(weekMonday)+"&scope="+window.tmDashboardClientScope());if(id!==seq)return;cache=res;renderTable(res);paintEvents(res);}
  $("tm-db-prev").addEventListener("click",()=>{weekMonday=shifted(weekMonday,-7);load().catch(showError);});
  $("tm-db-next").addEventListener("click",()=>{weekMonday=shifted(weekMonday,7);load().catch(showError);});
  $("tm-db-go-today").addEventListener("click",()=>{weekMonday=monday(dateParts(new Date()));load().catch(showError);});
@@ -1769,7 +1853,7 @@ function ensurePlanningOnlyView(){
    fetch("/api/v2/admin/appointments/bookings?"+appointmentsQuery,{
     credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}
    }).then(async res=>{if(!res.ok)throw Error("bookings");return res.json();}),
-   fetch("/api/v2/admin/dashboard/activity?date="+encodeURIComponent(current),{
+   fetch("/api/v2/admin/dashboard/activity?date="+encodeURIComponent(current)+"&scope="+(window.tmDashboardClientScope?.()||"all"),{
     credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}
    }).then(async res=>{if(!res.ok)throw Error("activity");return res.json();}),
    fetch("/api/v2/admin/work/events?"+new URLSearchParams({from:current,to:current}),{
@@ -1804,8 +1888,8 @@ function ensurePlanningOnlyView(){
  $("tm-db-miniagenda-today").addEventListener("click",()=>{
   day=today();load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
- window.tmDashboardAgendaRefresh=()=>{
-  day=today();
+ window.tmDashboardAgendaRefresh=(preserveDay=false)=>{
+  if(!preserveDay)day=today();
   return load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  };
  paint();

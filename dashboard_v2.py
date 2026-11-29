@@ -97,7 +97,7 @@ def day_activity(c, day):
             "birthdays": birthdays, "read_only": True}
 
 
-def snapshot(c, week, today):
+def snapshot(c, week, today, athlete_ids=None):
     first = calendar_v2.parse_day(week)
     current = calendar_v2.parse_day(today)
     if first.weekday() != 0 or abs((first - current).days) > 366:
@@ -105,6 +105,8 @@ def snapshot(c, week, today):
     last = first + timedelta(days=6)
     start_iso, end_iso = first.isoformat(), last.isoformat()
     players = microcycles_v2.list_athletes(c)
+    if athlete_ids is not None:
+        players=[p for p in players if p['id'] in athlete_ids]
     photos = {
         row["athlete_id"]: {"user_id": row["user_id"], "has_photo": bool(row["has_photo"])}
         for row in c.execute(
@@ -195,6 +197,13 @@ def snapshot(c, week, today):
     # submission from an administrator entering/correcting a monitoring record.
     # The timestamp is the latest PLAYER action, not an admin correction.
     cutoff = int((datetime.now(timezone.utc) - timedelta(days=7)).timestamp())
+    recent_scope=""
+    recent_params=[cutoff]
+    if athlete_ids is not None:
+        ids=sorted(athlete_ids)
+        recent_scope=(" AND a.id IN ("+",".join("?" for _ in ids)+")") if ids else " AND 1=0"
+        recent_params.extend(ids)
+
     recent = [
         {
             "athlete_id": r["athlete_id"], "name": r["name"],
@@ -209,11 +218,11 @@ def snapshot(c, week, today):
             "JOIN v2_match_events m ON m.id=r.match_id AND m.athlete_id=r.athlete_id "
             "JOIN v2_monitoring_audit aud ON aud.athlete_id=r.athlete_id "
             "AND aud.record_type='post_match' AND aud.record_id=r.id "
-            "JOIN users actor ON actor.id=aud.actor_id AND actor.role='player' "
-            "WHERE aud.created_at>=? "
+            "JOIN users actor ON actor.id=aud.actor_id AND actor.role='player' " +
+            ("WHERE aud.created_at>=? "+recent_scope+" ") +
             "GROUP BY a.id,a.name,m.match_date,r.id "
             "ORDER BY submitted_at DESC LIMIT 40",
-            (cutoff,)).fetchall()
+            tuple(recent_params)).fetchall()
     ]
     recent.extend([
         {
@@ -228,11 +237,11 @@ def snapshot(c, week, today):
             "JOIN v2_athletes a ON a.id=w.athlete_id "
             "JOIN v2_monitoring_audit aud ON aud.athlete_id=w.athlete_id "
             "AND aud.record_type='weight' AND aud.record_id=w.id "
-            "JOIN users actor ON actor.id=aud.actor_id AND actor.role='player' "
-            "WHERE aud.created_at>=? "
+            "JOIN users actor ON actor.id=aud.actor_id AND actor.role='player' " +
+            ("WHERE aud.created_at>=? "+recent_scope+" ") +
             "GROUP BY a.id,a.name,w.weigh_date,w.weight_kg,w.id "
             "ORDER BY submitted_at DESC LIMIT 40",
-            (cutoff,)).fetchall()
+            tuple(recent_params)).fetchall()
     ])
     recent.sort(key=lambda x: x["timestamp"], reverse=True)
     recent = recent[:8]

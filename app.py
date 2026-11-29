@@ -20,6 +20,7 @@ import microcycles_v2
 import chef_accounts_v2
 import chef_collaboration_v2
 import chat_admin_api_v2
+import athlete_care_team_v2
 import appointments_catalog_v2
 import appointments_availability_v2
 import appointments_bookings_v2
@@ -313,6 +314,7 @@ def initialize():
         appointments_bookings_v2.initialize(c)
         if SITE_ROLE != 'player':
             admin_work_v2.initialize(c)
+            athlete_care_team_v2.initialize(c)
         appointments_google_v2.initialize(c)
         appointments_checkout_v2.initialize(c)
         appointments_rules_v2.initialize(c)
@@ -2991,6 +2993,20 @@ def application(env, start_response):
                 return respond(200,image_data,'image/webp')
             # Admin sets only the INITIAL language; the player's own selection is separate.
             # This endpoint never edits v2_player_language_preferences or prescriptions.
+            if path.startswith('/api/v2/athletes/') and path.endswith('/care-team') and method in ('GET','PUT'):
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                parts=path.strip('/').split('/')
+                if len(parts)!=5: raise Problem(404,'not_found')
+                try:
+                    result=(athlete_care_team_v2.get(c,parts[3],user['id']) if method=='GET'
+                            else athlete_care_team_v2.save(c,parts[3],user['id'],read_json(env)))
+                    if method=='PUT': c.commit()
+                except LookupError: raise Problem(404,'not_found')
+                except PermissionError: raise Problem(403,'forbidden')
+                except ValueError as exc: raise Problem(400,str(exc))
+                except RuntimeError as exc: raise Problem(409,str(exc))
+                return respond(200,result)
             if path.startswith('/api/v2/athletes/') and path.endswith('/initial-language') and method in ('GET','PUT'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
@@ -3209,7 +3225,11 @@ def application(env, start_response):
                 if not user: raise Problem(401, 'unauthorized')
                 admin(user)
                 today=datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()
-                return respond(200,admin_players_v2.overview(c,today,access_valid))
+                result=admin_players_v2.overview(c,today,access_valid)
+                if (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
+                    allowed=athlete_care_team_v2.mine(c,user['id'])
+                    result['players']=[p for p in result['players'] if p['id'] in allowed]
+                return respond(200,result)
             # Chef chat is opt-in and NEVER initializes its schema on request.
             # Permission gates, CSRF and Origin checks run before this route.
             if path.startswith('/api/v2/admin/chat'):
@@ -3535,6 +3555,8 @@ def application(env, start_response):
                 selected=(parse_qs(env.get('QUERY_STRING','')).get('date') or [''])[0]
                 try:
                     result=dashboard_v2.day_activity(c,selected)
+                    if (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
+                        athlete_care_team_v2.filter_dashboard(result,athlete_care_team_v2.mine(c,user['id']),activity=True)
                 except ValueError:
                     raise Problem(400,'invalid_dashboard_date')
                 return respond(200,result)
@@ -3545,7 +3567,10 @@ def application(env, start_response):
                 week=(query.get('week') or [''])[0]
                 today=datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()
                 try:
-                    result=dashboard_v2.snapshot(c,week,today)
+                    allowed=athlete_care_team_v2.mine(c,user['id']) if (query.get('scope') or ['all'])[0]=='mine' else None
+                    result=dashboard_v2.snapshot(c,week,today,athlete_ids=allowed)
+                    if allowed is not None:
+                        athlete_care_team_v2.filter_dashboard(result,allowed)
                 except ValueError:
                     raise Problem(400,'invalid_dashboard_week')
                 return respond(200,result)

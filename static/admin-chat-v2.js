@@ -39,6 +39,7 @@
  document.body.append(dialog);
  let actor=null,csrf="",selected=null,disabled=false,loading=false;
  let recent=[],draftKey=null;
+ let refreshQueued=false;
  const active=()=>!workspace.hidden && !document.hidden;
  async function json(path,method="GET",body){
   const response=await fetch(path,{method,credentials:"same-origin",
@@ -58,7 +59,7 @@
   const name=make("strong","",item.chef_name||"Chef");
   const context=make("span","",pending?"Por atribuir":item.unread_count?item.unread_count+" por ler":"");
   const details=make("div","tm-chat-inbox-details");
-  details.append(name);if(context.textContent)details.append(context);
+  details.append(name);if(item.athlete_name)details.append(make("span","",item.athlete_name));if(context.textContent)details.append(context);
   const action=make("button","",pending?"Atribuir-me":"Abrir");
   action.type="button";
   action.addEventListener("click",async()=>{
@@ -68,7 +69,7 @@
      await json("/api/v2/admin/chat/assign","POST",
       {conversation_id:item.id,staff_id:actor.id});
      await refresh();
-    }else await openThread(item);
+    }else {await json("/api/v2/admin/chat/open","POST",{conversation_id:item.id});await openThread(item);}
    }catch(_e){showError("Não foi possível abrir esta conversa.");}
    finally{action.disabled=false;}
   });
@@ -78,8 +79,8 @@
   recent=data.assigned||[];
   list.replaceChildren();
   const owned=make("div","tm-chat-inbox-rows");
-  if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas atribuídas."));
-  for(const item of recent.slice(0,12))owned.append(conversationRow(item,false));
+  if(!recent.length)owned.append(make("p","tm-chat-empty","Sem conversas."));
+  for(const item of recent)owned.append(conversationRow(item,false));
   list.append(owned);
   if(data.pending?.length){
    const caption=make("p","tm-chat-inbox-subtitle","Conversas por atribuir");
@@ -91,18 +92,21 @@
   list.hidden=false;placeholder.hidden=true;
  }
  async function refresh(){
-  if(!active()||loading||disabled)return;
+  if(!active()||disabled)return;
+  if(loading){refreshQueued=true;return;}
   loading=true;
   try{
    if(!await session())return;
-   const data=await json("/api/v2/admin/chat");
-   paint(data);
+   const scope=window.tmDashboardClientScope?.()||"all";
+   const data=await json("/api/v2/admin/chat?scope="+scope);
+   if(scope===(window.tmDashboardClientScope?.()||"all"))paint(data);
+   else refreshQueued=true;
   }catch(error){
    if(error.status===404){disabled=true;list.hidden=true;placeholder.hidden=false;}
    else if(error.status===401||error.status===403){
     list.hidden=true;placeholder.hidden=false;
    }else if(!list.hidden){showError("Não foi possível atualizar o chat.");}
-  }finally{loading=false;}
+  }finally{loading=false;if(refreshQueued){refreshQueued=false;refresh();}}
  }
  async function updateThread(){
   if(!selected||!dialog.open)return;
@@ -159,6 +163,8 @@
  const observer=new MutationObserver(()=>{if(active())refresh();});
  observer.observe(workspace,{attributes:true,attributeFilter:["hidden"]});
  document.addEventListener("visibilitychange",()=>{if(active())refresh();});
+ document.addEventListener("tm:client-scope-changed",()=>refresh());
+ document.addEventListener("tm:care-team-updated",()=>refresh());
  window.setInterval(()=>{
   if(dialog.open&&selected&&active())updateThread().catch(()=>{});
   else refresh();
