@@ -260,7 +260,6 @@
    if(token!==dashRequest)return;
    const all=data.tasks||[];
    const pending=all.filter(item=>item.status==="open");
-   const count=$("tm-db-task-pending-count");if(count)count.textContent=pending.length?pending.length+" "+(pending.length===1?"pendente":"pendentes"):"";
    const nowSeconds=Date.now()/1000;
    const completed=all.filter(item=>item.status==="done" &&
     Number(item.completed_at)>0 &&
