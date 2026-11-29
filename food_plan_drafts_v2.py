@@ -188,7 +188,12 @@ def save(c, value):
     # already acquire a database write lock.
     if hasattr(c, "conn"):
         c.execute("SELECT id FROM v2_athletes WHERE id=? FOR UPDATE", (athlete_id,)).fetchone()
-    previous=get(c,ident)
+    previous_row=c.execute("SELECT content FROM v2_food_plan_drafts WHERE id=?", (ident,)).fetchone()
+    previous=json.loads(previous_row["content"]) if previous_row else None
+    if previous and not previous.get("athlete_id") and previous.get("player_id"):
+        previous_link=c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?", (previous["player_id"],)).fetchone()
+        if previous_link:
+            previous["athlete_id"]=previous_link["athlete_id"]
     if previous and previous.get("plan_type")!=value["plan_type"]:
         if previous.get("athlete_id")!=athlete_id:
             raise ValueError("player_athlete_mismatch")
@@ -199,7 +204,6 @@ def save(c, value):
         if any(d["id"]!=ident and d["athlete_id"]==athlete_id and d["plan_type"]==value["plan_type"]
                for d in list_drafts(c)):
             raise ValueError("plan_type_exists")
-        import food_plan_publications_v2
         if c.execute("SELECT draft_id FROM v2_food_plan_editor_publications WHERE athlete_id=? AND plan_type=? AND draft_id<>?",
                      (athlete_id,value["plan_type"],ident)).fetchone():
             raise ValueError("plan_type_exists")
