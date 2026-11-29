@@ -220,3 +220,19 @@ html[data-admin-theme="light"] #plan-editor#plan-editor #meals#meals#meals .plan
  #plan-editor#plan-editor #meals#meals>.plan-meal-rail{grid-column:1!important;grid-row:1 / span 50!important;align-self:start!important}
  #plan-editor#plan-editor #meals#meals>:not(.plan-meal-rail){grid-column:2!important;min-width:0!important}
 }
+/* Ajustes 29/11 (7) — mobile: ⋯ e seta alinhados com o nome, «+ Opção» centrado, sem espaço reservado
+   para ⠿ fora de Reordenar, mais espaço entre «+ Adicionar refeição» e as ações. */
+@media (max-width:1099px){
+ #plan-editor#plan-editor #meals#meals#meals>.meal>.meal-header{position:relative!important;padding-right:96px!important;grid-template-columns:minmax(0,1fr)!important}
+ #plan-editor#plan-editor #meals#meals#meals>.meal>.meal-header>.meal-toggle{position:absolute!important;right:0!important;top:-4px!important;margin:0!important}
+ #plan-editor#plan-editor #meals#meals#meals>.meal>.meal-header>.plan-meal-more{position:absolute!important;right:50px!important;top:0!important;transform:none!important}
+ #plan-editor#plan-editor #meals#meals#meals .option-tabs .plan-option-add{display:flex!important;align-items:center!important;justify-content:center!important;align-self:start!important;min-height:48px!important;height:auto!important;text-align:center!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-meal-inline{margin:12px 0 24px!important}
+}
+@media (max-width:830px){
+ #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row{grid-template-columns:0 minmax(0,1fr) auto!important;column-gap:0!important}
+ #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row>.drag-handle{display:none!important}
+ #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row>:not(.drag-handle){margin-left:0!important}
+}
+@media (max-width:830px){#plan-editor#plan-editor #meals#meals#meals .option-summary.tm-option-summary-mobile{padding-right:0!important}#plan-editor#plan-editor #meals#meals#meals .tm-option-summary-mobile>.option-heading{padding-right:0!important;width:100%!important}}
+#plan-editor#plan-editor #meals#meals#meals .tm-option-summary-mobile>.plan-option-more{top:-4px!important}
