@@ -184,6 +184,25 @@ def save(c, value):
     value["player_id"]=linked_user
     value["player_name"]=athlete["name"]
     value["name"]=value["player_name"]+" - "+value["plan_type"]
+    # Serialize type changes for this athlete on PostgreSQL; SQLite writes
+    # already acquire a database write lock.
+    if hasattr(c, "conn"):
+        c.execute("SELECT id FROM v2_athletes WHERE id=? FOR UPDATE", (athlete_id,)).fetchone()
+    previous=get(c,ident)
+    if previous and previous.get("plan_type")!=value["plan_type"]:
+        if previous.get("athlete_id")!=athlete_id:
+            raise ValueError("player_athlete_mismatch")
+        if previous.get("plan_type")=="Plano Peri-jogo" and value["plan_type"]!="Plano Peri-jogo":
+            if any(o.get("timing_groups") or any(f.get("timing") or f.get("timing_splits") for f in o["foods"])
+                   for m in previous["meals"] for o in m["options"]):
+                raise ValueError("plan_type_has_timings")
+        if any(d["id"]!=ident and d["athlete_id"]==athlete_id and d["plan_type"]==value["plan_type"]
+               for d in list_drafts(c)):
+            raise ValueError("plan_type_exists")
+        import food_plan_publications_v2
+        if c.execute("SELECT draft_id FROM v2_food_plan_editor_publications WHERE athlete_id=? AND plan_type=? AND draft_id<>?",
+                     (athlete_id,value["plan_type"],ident)).fetchone():
+            raise ValueError("plan_type_exists")
     now=int(time.time())
     if c.execute("SELECT id FROM v2_food_plan_drafts WHERE id=?",(ident,)).fetchone():
         c.execute("UPDATE v2_food_plan_drafts SET name=?,content=?,updated_at=? WHERE id=?",(value["name"],json.dumps(value),now,ident))
