@@ -135,12 +135,6 @@ body.plan-is-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ===== Ajustes 29/11 (2): títulos de opção alinhados, lápis junto ao nome, menu ⋯ único,
    escolha de refeição em janela, «+ Adicionar refeição» no fim da lista em mobile =====
    IDs repetidos aumentam a especificidade sem depender da ordem das outras folhas. */
-#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading{display:flex!important;flex-direction:row!important;align-items:baseline!important;justify-content:flex-start!important;gap:10px!important;text-align:left!important;min-width:0!important}
-#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>strong{display:inline!important;flex:none!important;margin:0!important;font-size:20px!important;font-weight:650!important;line-height:1.3!important;color:var(--pe-muted)!important;opacity:1!important;white-space:nowrap!important}
-#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>.option-title{flex:1 1 auto!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;font-size:20px!important;font-weight:650!important;line-height:1.3!important;text-align:left!important}
-@media (max-width:830px){
- #plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>strong,#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>.option-title{font-size:17px!important}
-}
 #plan-editor#plan-editor #meals#meals#meals .meal-heading-main{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}
 #plan-editor#plan-editor #meals#meals#meals .meal-heading-main>.meal-name{min-width:0}
 #plan-editor#plan-editor #meals#meals#meals .meal-header-actions{display:inline-flex!important;align-items:center!important;margin:0!important;gap:4px!important}
@@ -167,3 +161,25 @@ body.plan-meal-picker-open{overflow:hidden}
 }
 #plan-editor #save-plan#save-plan#save-plan#save-plan.is-confirming{width:auto!important;min-width:max-content!important;white-space:nowrap!important;padding-inline:18px!important;background:var(--tm-control-success-bg,rgba(67,148,94,.14))!important;color:var(--tm-control-success-ink,#9bd7ac)!important;border:1px solid var(--tm-control-success-border,rgba(99,174,123,.5))!important}
 #plan-editor #assign-player[hidden]{display:none!important}
+
+/* Ajustes 29/11 (4): «Opção N» numa linha (Regular, mais pequeno, cor secundária) e o título por baixo,
+   como as etiquetas sobre valor do guia; menus ⋯ no fim da linha da refeição e da linha da opção. */
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:flex-start!important;gap:2px!important;text-align:left!important;min-width:0!important}
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>strong{display:block!important;margin:0!important;font-size:13px!important;font-weight:400!important;line-height:1.3!important;color:var(--pe-muted)!important;opacity:1!important}
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>.option-title{width:100%!important;min-width:0!important;margin:0!important;padding:0!important;font-size:20px!important;font-weight:600!important;line-height:1.3!important;text-align:left!important}
+@media (max-width:830px){ #plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>.option-title{font-size:17px!important} }
+#plan-editor#plan-editor #meals#meals#meals .option-summary{position:relative!important;padding-right:52px!important}
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.plan-option-more{position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important}
+#plan-editor#plan-editor #meals#meals#meals .tm-option-summary-mobile>.plan-option-more{top:12px!important;transform:none!important}
+#plan-editor#plan-editor #meals#meals#meals .meal-header{position:relative!important;padding-right:52px!important}
+#plan-editor#plan-editor #meals#meals#meals .meal-header>.plan-meal-more{position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important;z-index:6}
+@media (max-width:1099px){
+ #plan-editor#plan-editor #meals#meals#meals .meal-header{padding-right:0!important}
+ #plan-editor#plan-editor #meals#meals#meals .meal-heading-main{padding-right:96px!important}
+ #plan-editor#plan-editor #meals#meals#meals .meal-header>.plan-meal-more{right:52px!important;top:2px!important;transform:none!important}
+}
+#plan-editor#plan-editor #meals#meals#meals .option-summary{z-index:30!important}
+#plan-editor#plan-editor #meals#meals#meals .meal-header{z-index:31!important}
+#plan-editor#plan-editor #meals#meals#meals .plan-more-menu{z-index:50!important}
+#plan-editor#plan-editor #meals#meals#meals .plan-more-menu button span{display:inline!important}
+#plan-editor#plan-editor #meals#meals#meals .tm-editor-meal,#plan-editor#plan-editor #meals#meals#meals .option-content,#plan-editor#plan-editor #meals#meals#meals .option-summary{overflow:visible!important}
