@@ -664,11 +664,23 @@ const renderPlanPreview=(preserveOpen=false)=>{
 };
 $("preview-back").onclick=()=>{resetPreviewLanguage();returnToPlanLibrary();};
 $("preview-edit").onclick=()=>{resetPreviewLanguage();showEntry("editor");};
-const switchExistingPlan=async(playerId,type)=>{const owner=players.find(p=>p.id===playerId);if(!owner){status("Seleciona um jogador válido.");draw();return}const match=plansForPlayer(playerId).find(d=>d.plan_type===type);if(match){try{await loadExistingPlan(match.id)}catch(err){status("Não foi possível mudar de plano: "+err.message)}return}
- if(!confirm("Ainda não existe "+type+" para "+owner.name+". Criar um novo rascunho separado, sem alterar o plano atual?")){draw();return}
- const initialMeal=type==="Plano Peri-treino"?"Pré treino":type==="Plano Peri-jogo"?"Pré jogo":"Pequeno almoço";
- plan={id:"",name:owner.name+" - "+type,player_id:owner.user_id||"",athlete_id:owner.athlete_id,player_name:owner.name,plan_type:type,meals:[]};savedSignature=null;publicationState={state:"draft",pending_changes:false};lastSavedAt=null;persistenceError="";active=-1;option=0;addMeal(initialMeal);syncPlanSelectors();status("Novo rascunho "+type+" criado no editor. Guarda-o para ficar disponível na biblioteca.");};
-$("plan-type").onchange=async e=>{const type=e.target.value;if(plan.id){await switchExistingPlan(players.find(p=>p.athlete_id===plan.athlete_id)?.id||plan.player_id,type);return}plan.plan_type=type;plan.name=plan.player_name&&plan.plan_type?plan.player_name+" - "+plan.plan_type:"Novo plano alimentar";renderPersistence()};
+$("plan-type").onchange=e=>{
+ const type=e.target.value;
+ if(saveBusy||publishBusy||(!type&&plan.id)){syncPlanSelectors();return;}
+ if(type===plan.plan_type)return;
+ const owner=players.find(p=>String(p.athlete_id)===String(plan.athlete_id));
+ const original=draftIndex.find(d=>String(d.id)===String(plan.id));
+ if(plan.id&&type!==original?.plan_type&&owner&&plansForPlayer(owner.id).some(d=>String(d.id)!==String(plan.id)&&d.plan_type===type)){
+  syncPlanSelectors();status("Já existe um plano deste tipo para este jogador.");alert("Já existe um plano deste tipo para este jogador. O plano atual não foi alterado.");return;
+ }
+ if(plan.plan_type==="Plano Peri-jogo"&&type!=="Plano Peri-jogo"&&plan.meals.some(m=>m.options.some(o=>o.timing_groups?.length||o.foods.some(f=>f.timing||f.timing_splits?.length)))){
+  syncPlanSelectors();status("Este plano contém timings de peri-jogo.");alert("Este plano contém timings específicos de peri-jogo. Revê-os antes de alterar o tipo para não perder informação.");return;
+ }
+ plan.plan_type=type;
+ plan.name=plan.player_name&&type?plan.player_name+" - "+type:"Novo plano alimentar";
+ persistenceError="";draw();syncPlanSelectors();
+ if(plan.id)status("Tipo de plano alterado. Guarda as alterações antes de publicar.");
+};
 $("plan-player").onchange=async e=>{const id=e.target.value;if(plan.id){const matches=plansForPlayer(id);if(!matches.length){status("Este jogador não tem planos guardados. Usa Pesquisar plano ou Criar novo.");draw();return}const target=matches.find(d=>d.plan_type===plan.plan_type)||matches[0];try{await loadExistingPlan(target.id)}catch(err){status("Não foi possível mudar de jogador: "+err.message)}return}const owner=players.find(p=>p.id===id);plan.player_id=owner?.user_id||"";plan.athlete_id=owner?.athlete_id||"";plan.player_name=owner?.name||"";plan.name=plan.player_name&&plan.plan_type?plan.player_name+" - "+plan.plan_type:"Novo plano alimentar";renderPersistence();ensurePlanReference()};
 $("draft-list").onchange=async e=>{if(!e.target.value)return;try{await loadExistingPlan(e.target.value)}catch(err){status("Não foi possível abrir o plano: "+err.message)}};
 async function saveCurrentDraft(){
