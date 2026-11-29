@@ -79,19 +79,26 @@ Manter as famílias cromáticas **e a correspondência real de cada categoria** 
 
 Todas seguem **a mesma geometria e opacidades da secção 2**; não usar os fundos sólidos antigos. O mapa exato nome de categoria → cor deve ser lido dos registos e da implementação antes de qualquer alteração de código.
 
-### 2.3. Cores dos planos nutricionais — preservadas
+### 2.3. Cores dos planos nutricionais — escala de hidratos (29/11)
 
-**Distinguir três papéis:** (1) a identidade cromática de uma classificação, (2) a sua *pill* translúcida conforme secção 2 e (3) o **card de refeição ou seletor nutricional preenchido**, que **não** deve ser tornado transparente. O tom dos cards muda entre temas para legibilidade, sem mudar a identidade do plano.
+**Fonte única partilhada com a app dos jogadores e a app de chefs** (Guia Visual da app, secção 4; aprovada no canvas «Paleta — atual vs proposta»). Vale para **qualquer sítio onde a cor de um plano apareça** no backoffice: etiquetas/pills, cards de refeição preenchidos, seletores, pontos e células da semana de Menus, calendário e pré-visualização de planos.
 
-| Plano | Tom identificador usado nas etiquetas | Fundo card claro / texto | Fundo card escuro / texto |
-|---|---|---|---|
-| Amarelo | `#D4B651` | `#FFF0BB` / `#725313` | `#513C12` / `#FFDB77` |
-| Laranja | `#D99555` | `#FFDFC3` / `#804717` | `#53351C` / `#FFCA95` |
-| Azul | `#6FA9DA` | `#DCEEFF` / `#24577D` | `#203E54` / `#A8D8FB` |
-| Verde | `#6EBC8D` | `#D9F1E2` / `#245E40` | `#234535` / `#A7E1B9` |
-| Verde preparação (VP) | `#28543E` | `#D8E9DE` / `#24513A` | `#28543E` / `#BDE6CD` |
+A cor identifica o plano pelo nome que a equipa usa e ordena os hidratos, do **Vermelho** (menos, ocasional) ao **Verde preparação** (mais). Cada cliente usa no máximo 5 cores. O Verde preparação é o verde **mais intenso**; no tema escuro, os fundos dos cards sobem de intensidade com os hidratos.
 
-A pill usa a variante de texto legível do tema da classificação, com fundo 7% e borda 12%. A cor do card preenchido e a cor do seletor seguem as paletas existentes e os seus tokens por contexto. **Peri-treino e Peri-jogo** conservam as suas regras cromáticas existentes: não criar um HEX novo sem validar os tokens implementados. Os planos VP devem manter verde profundo e não voltar ao verde claro legado no cabeçalho de detalhe do dia.
+**Distinguir três papéis:** (1) o **tom identificador** (forte: etiquetas, pontos, barras, amostras); (2) a **pill** translúcida conforme secção 2, gerada a partir do tom identificador; (3) o **card de refeição ou seletor preenchido**, que **não** é transparente e muda entre temas para legibilidade, sem mudar a identidade do plano.
+
+| Plano | Tom identificador | Card claro fundo / texto | Card escuro fundo / texto | Interior escuro |
+|---|---|---|---|---|
+| Vermelho (ocasional) | `#FF453A` | `#FFDAD8` / `#731F1A` | `#341617` / `#FF867F` | `#471A1A` |
+| Laranja | `#FF8A1F` | `#FFE8D2` / `#733E0E` | `#392413` / `#FFB36D` | `#4C2E14` |
+| Amarelo | `#FFC800` | `#FFF4CC` / `#735A00` | `#392F0D` / `#FFDB59` | `#4C3E0C` |
+| Azul | `#0A84FF` | `#CEE6FF` / `#043B73` | `#0C2745` / `#78BBFF` | `#0C3158` |
+| Verde | `#4CD964` | `#DBF7E0` / `#22622D` | `#1C3E24` / `#8BE69A` | `#214E2B` |
+| Verde preparação (VP) | `#00C853` | `#B8F0CF` / `#005A25` | `#094D27` / `#59DB8F` | `#085C2C` |
+
+Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-treino e Peri-jogo** conservam as suas regras próprias. Não criar outros HEX de planos.
+
+**Estado da implementação (29/11):** a app dos jogadores e a de chefs já usam esta paleta. No backoffice, os valores antigos continuam escritos diretamente em vários ficheiros CSS (`admin-surface-palette.css`, `admin-microcycles.css`, `admin-plans-native.css`, `create-plan.css`, `nutrition-theme.css`, `tm-design-system.css`). Próximo passo: centralizar em tokens `--tm-plan-*` e aplicar esta tabela, com revisão visual nos temas claro e escuro.
 
 ## 3. Botões, ações, ícones e formulários
 
