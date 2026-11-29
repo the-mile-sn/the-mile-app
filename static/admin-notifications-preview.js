@@ -3,7 +3,6 @@
 (()=>{
  const workspace=document.getElementById("admin-workspace");
  const card=document.getElementById("tm-notify-preview-card");
- const homeTrigger=document.getElementById("tm-db-notify-open");
  const dialog=document.getElementById("tm-notify-preview-dialog");
  if(!workspace||!card||!dialog)return;
  const $=id=>document.getElementById(id);
@@ -228,7 +227,7 @@
  let configRevision=0;
  async function check(){
   if(workspace.hidden){
-   configRevision++;recentRevision++;checked=false;checking=false;card.hidden=true;if(homeTrigger)homeTrigger.hidden=true;
+   configRevision++;recentRevision++;checked=false;checking=false;card.hidden=true;
    recentFocusId=null;recentObserver?.disconnect();resetRecentScroll();recent.replaceChildren();
    return;
   }
@@ -237,7 +236,7 @@
   try{
    const data=await request("config");
    if(rev!==configRevision||workspace.hidden)return;
-   checked=true;card.hidden=data.enabled!==true;if(homeTrigger)homeTrigger.hidden=card.hidden;
+   checked=true;card.hidden=data.enabled!==true;
    if(!card.hidden)refreshRecent();
   }catch(_){if(rev===configRevision)card.hidden=true;}
   finally{if(rev===configRevision)checking=false;}
@@ -400,7 +399,6 @@
   load();
  }
  open.addEventListener("click",()=>{dialog.showModal();setTab("history");});
- homeTrigger?.addEventListener("click",()=>{if(!card.hidden&&!dialog.open){dialog.showModal();setTab("history");}});
  $("tm-notify-add").addEventListener("click",()=>{dialog.showModal();setTab("new");});
  close.addEventListener("click",()=>{if(!sending)dialog.close();});
  dialog.addEventListener("cancel",e=>{if(sending)e.preventDefault();});
