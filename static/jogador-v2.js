@@ -1,5 +1,5 @@
 "use strict";
-const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"};
+const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"};
 // Native translations replace text only; never alter HTML/CSS or interactions.
 let playerUiLanguage="pt";
 const playerMealLanguages={
@@ -7,8 +7,8 @@ const playerMealLanguages={
   en:{breakfast:"Breakfast",lunch:"Lunch",snack:"Snack",dinner:"Dinner",supper:"Supper"}
 };
 const playerColourLanguages={
-  pt:{orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"},
-  en:{orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green"}
+  pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"},
+  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green"}
 };
 const playerTextBindings=[
   ["#tabs [data-tab='overview'] > span:last-child","Início","Home"],

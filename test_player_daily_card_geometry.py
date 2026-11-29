@@ -202,22 +202,22 @@ class DailyCardGeometryTests(unittest.TestCase):
         self.assertEqual(len(base), 1)
         self.assertIn("color:var(--consumption-option-ink,#18231d)!important", base[0])
         for key, background, ink in (
-            ("orange", "#e6ad7d", "#763500"),
-            ("yellow", "#e5c66b", "#614800"),
-            ("blue", "#a4c9e9", "#174F7B"),
-            ("green", "#a8dfc1", "#175E39"),
-            ("red", "#e9a6a3", "#78242A"),
-            ("vp", "var(--meal-vp)", "var(--meal-vp-text)"),
+            ("orange", "#FFBB7D", "#61340C"),
+            ("yellow", "#FFDF6B", "#614C00"),
+            ("blue", "#71B8FF", "#043261"),
+            ("green", "#97E9A5", "#1D5226"),
+            ("red", "#FF938D", "#611A16"),
+            ("vp", "#00C853", "#00411B"),
         ):
             with self.subTest(color=key):
                 rules = declarations("#overview .consumption-editor .consumption-color-" + key)
                 self.assertEqual(len(rules), 1)
                 self.assertIn("background:" + background + "!important", rules[0])
                 self.assertIn("--consumption-option-ink:" + ink, rules[0])
-        self.assertIn("--meal-vp:#10251A", CSS)
-        self.assertIn("--meal-vp-text:#4E996B", CSS)
+        self.assertIn("--meal-vp:#094D27", CSS)
+        self.assertIn("--meal-vp-text:#59DB8F", CSS)
         self.assertIn("Alterar cor", GUIDE)
-        self.assertIn("#A8DFC1", GUIDE)
+        self.assertIn("#97E9A5", GUIDE)
 
     def test_registered_actions_and_universal_food_search(self):
         from pathlib import Path

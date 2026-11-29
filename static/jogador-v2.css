@@ -1,4 +1,4 @@
-*{box-sizing:border-box}body{background:#0d0d10;color:#f4f4f7;font:16px system-ui,-apple-system,sans-serif;margin:0}.shell{max-width:960px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;padding:16px 0 28px}.brand{font-size:21px;font-weight:800;letter-spacing:.1em}.brand small{font-size:10px;color:#9a9aa4}.panel,.meal,.day-menu{background:#17171b;border:1px solid #393941;border-radius:16px;padding:20px;margin:12px 0}.welcome h1{margin:0}.welcome p,footer,.status,.hint{color:#a9a9b4}h2{font-size:20px}button,input{font:inherit}button{background:#27272d;border:1px solid #43434c;border-radius:12px;color:#fafafa;padding:11px 15px;cursor:pointer}button[aria-pressed=true],.selected{border-color:#ddd;background:#393940}label{display:block;margin:14px 0}input{display:block;margin-top:8px;width:100%;max-width:400px;padding:13px;color:white;background:#26262c;border:1px solid #474750;border-radius:10px}#tabs,.colors{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.date-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}.date-nav h2{font-size:17px;text-align:center}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:18px 0}.week button{padding:10px 2px;font-size:12px}.meal h3{margin:0 0 12px}.bar{height:9px;border-radius:7px;margin-bottom:12px}.orange{background:#e9944a}.yellow{background:#e5ca62}.blue{background:#6baed9}.green{background:#78c99b}.vp{background:#b2dcae}details{border-top:1px solid #38383f;padding:12px 0}summary{cursor:pointer}summary::marker{color:#aaa}.option{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.macro{display:inline-flex;gap:10px;flex-wrap:wrap;font-size:13px;justify-content:flex-end}.kcal{color:#9fc9af}.protein{color:#9bbbd6}.carbs{color:#d9b19b}.fat{color:#d9cb98}.foods{color:#b9b9c2;padding:8px 0;border-bottom:1px solid #303038}.menu-line{background:#24242a;padding:12px;border-radius:10px;margin:12px 0}.menu-line small{display:block;color:#aaa}.dish-img{width:96px;height:96px;object-fit:cover;border-radius:11px}.day-menu{display:grid;gap:14px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row .value{flex:1}.error{color:#f0b7b7}.status{margin:14px 0}@media(max-width:580px){.shell{padding:12px}.week button{font-size:10px;padding:10px 1px}.panel,.meal,.day-menu{padding:14px}.date-nav h2{font-size:14px}}
+*{box-sizing:border-box}body{background:#0d0d10;color:#f4f4f7;font:16px system-ui,-apple-system,sans-serif;margin:0}.shell{max-width:960px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;padding:16px 0 28px}.brand{font-size:21px;font-weight:800;letter-spacing:.1em}.brand small{font-size:10px;color:#9a9aa4}.panel,.meal,.day-menu{background:#17171b;border:1px solid #393941;border-radius:16px;padding:20px;margin:12px 0}.welcome h1{margin:0}.welcome p,footer,.status,.hint{color:#a9a9b4}h2{font-size:20px}button,input{font:inherit}button{background:#27272d;border:1px solid #43434c;border-radius:12px;color:#fafafa;padding:11px 15px;cursor:pointer}button[aria-pressed=true],.selected{border-color:#ddd;background:#393940}label{display:block;margin:14px 0}input{display:block;margin-top:8px;width:100%;max-width:400px;padding:13px;color:white;background:#26262c;border:1px solid #474750;border-radius:10px}#tabs,.colors{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.date-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}.date-nav h2{font-size:17px;text-align:center}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:18px 0}.week button{padding:10px 2px;font-size:12px}.meal h3{margin:0 0 12px}.bar{height:9px;border-radius:7px;margin-bottom:12px}.orange{background:#FF8A1F}.yellow{background:#FFC800}.blue{background:#0A84FF}.green{background:#4CD964}.vp{background:#00C853}.red{background:#FF453A}details{border-top:1px solid #38383f;padding:12px 0}summary{cursor:pointer}summary::marker{color:#aaa}.option{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.macro{display:inline-flex;gap:10px;flex-wrap:wrap;font-size:13px;justify-content:flex-end}.kcal{color:#9fc9af}.protein{color:#9bbbd6}.carbs{color:#d9b19b}.fat{color:#d9cb98}.foods{color:#b9b9c2;padding:8px 0;border-bottom:1px solid #303038}.menu-line{background:#24242a;padding:12px;border-radius:10px;margin:12px 0}.menu-line small{display:block;color:#aaa}.dish-img{width:96px;height:96px;object-fit:cover;border-radius:11px}.day-menu{display:grid;gap:14px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row .value{flex:1}.error{color:#f0b7b7}.status{margin:14px 0}@media(max-width:580px){.shell{padding:12px}.week button{font-size:10px;padding:10px 1px}.panel,.meal,.day-menu{padding:14px}.date-nav h2{font-size:14px}}
 .color-dot{display:inline-block;width:13px;height:13px;border-radius:50%;flex:none}.colors button{display:inline-flex;align-items:center;gap:9px}.expanded-option-macros{display:none}details[open] .expanded-option-macros{display:inline-flex}details summary .option{align-items:center}details summary .option>span:first-child{flex:1}.row .value{min-width:180px}.dish-img{flex:none}
 
 /* Mobile-first refinement of the authenticated player experience */
@@ -66,11 +66,12 @@ header{padding:10px 0 24px}
 @media(max-width:620px){.daily-color-strip{gap:4px}.daily-color-cell small{font-size:9px;letter-spacing:-.03em}.daily-color-bar{height:7px}.daily-meal>.daily-meal-head{padding:15px}.daily-meal>.daily-meal-head strong{font-size:17px}}
 
 /* Correct colored overview strips: the neutral base must not override assigned colors. */
-.daily-color-bar.orange,.daily-meal-indicator.orange{background:#e9944a}
-.daily-color-bar.yellow,.daily-meal-indicator.yellow{background:#e5ca62}
-.daily-color-bar.blue,.daily-meal-indicator.blue{background:#6baed9}
-.daily-color-bar.green,.daily-meal-indicator.green{background:#78c99b}
-.daily-color-bar.vp,.daily-meal-indicator.vp{background:#b2dcae}
+.daily-color-bar.orange,.daily-meal-indicator.orange{background:#FF8A1F}
+.daily-color-bar.yellow,.daily-meal-indicator.yellow{background:#FFC800}
+.daily-color-bar.blue,.daily-meal-indicator.blue{background:#0A84FF}
+.daily-color-bar.green,.daily-meal-indicator.green{background:#4CD964}
+.daily-color-bar.vp,.daily-meal-indicator.vp{background:#00C853}
+.daily-color-bar.red,.daily-meal-indicator.red{background:#FF453A}
 .daily-nutrition-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .daily-nutrition-card{background:#151519;border:1px solid #393940;border-radius:11px;padding:12px;min-width:0}
 .daily-nutrition-card small{display:block;color:#b2b2bb;margin-bottom:8px}
@@ -230,7 +231,7 @@ header{padding:10px 0 24px}
 }
 
 /* Consistent opaque, vibrant meal colors across player views */
-:root{--meal-orange:#78482e;--meal-yellow:#746028;--meal-blue:#285771;--meal-green:#296447;--meal-vp:#10251A}
+:root{--meal-orange:#4C2E14;--meal-yellow:#4C3E0C;--meal-blue:#0C3158;--meal-green:#214E2B;--meal-vp:#094D27}
 .daily-meal.tone-orange{--tint:var(--meal-orange)}
 .daily-meal.tone-yellow{--tint:var(--meal-yellow)}
 .daily-meal.tone-blue{--tint:var(--meal-blue)}
@@ -3616,14 +3617,14 @@ label.mile-floating-field > input.mile-floating-input:not(:placeholder-shown) + 
 /* Approved palette B: opaque deep plan surfaces and matching brighter labels.
    One set of tokens is shared by Daily, Weekly and Plans. */
 :root{
- --meal-orange:#54281B;--meal-yellow:#493713;--meal-green:#174631;--meal-blue:#193F60;
- --meal-orange-text:#FFA078;--meal-yellow-text:#FFD76F;
- --meal-green-text:#77E3A4;--meal-blue-text:#8DD0FF;
+ --meal-orange:#392413;--meal-yellow:#392F0D;--meal-green:#1C3E24;--meal-blue:#0C2745;
+ --meal-orange-text:#FFB36D;--meal-yellow-text:#FFDB59;
+ --meal-green-text:#8BE69A;--meal-blue-text:#78BBFF;
 }
-.tone-orange{--meal-ink:var(--meal-orange-text);--meal-inner:#623324}
-.tone-yellow{--meal-ink:var(--meal-yellow-text);--meal-inner:#57451E}
-.tone-green{--meal-ink:var(--meal-green-text);--meal-inner:#24543E}
-.tone-blue{--meal-ink:var(--meal-blue-text);--meal-inner:#284D6C}
+.tone-orange{--meal-ink:var(--meal-orange-text);--meal-inner:#4C2E14}
+.tone-yellow{--meal-ink:var(--meal-yellow-text);--meal-inner:#4C3E0C}
+.tone-green{--meal-ink:var(--meal-green-text);--meal-inner:#214E2B}
+.tone-blue{--meal-ink:var(--meal-blue-text);--meal-inner:#0C3158}
 /* Meal labels, kcal and arrows use the corresponding approved palette B ink. */
 #overview .daily-meal:is(.tone-orange,.tone-yellow,.tone-green,.tone-blue)>.daily-meal-head,
 #plans #plan-detail :is(.plan-meal,.plan-overview-meal):is(.tone-orange,.tone-yellow,.tone-green,.tone-blue)>.daily-meal-head,
@@ -3966,11 +3967,11 @@ body:has(#login-panel:not([hidden])) #login-panel{margin-top:38px!important}
 }
 
 
-/* VP (Verde Preparação): forest-green colours only. All geometry, typography,
-   meal definitions and the existing normal green palette remain unchanged. */
-:root{--meal-vp-text:#4E996B;--meal-vp-inner:#1B392A}
+/* VP (Verde Preparação): the most intense green of the carb scale (palette 29/11). All geometry,
+   typography and meal definitions remain unchanged. */
+:root{--meal-vp-text:#59DB8F;--meal-vp-inner:#085C2C}
 .tone-vp{--meal-ink:var(--meal-vp-text);--meal-inner:var(--meal-vp-inner)}
-.vp,.color-dot.vp,.daily-color-bar.vp,.daily-meal-indicator.vp{background:var(--meal-vp)}
+.vp,.color-dot.vp,.daily-color-bar.vp,.daily-meal-indicator.vp{background:var(--meal-vp-strong)}
 #overview .daily-meal.tone-vp,
 #plans #plan-detail :is(.plan-meal,.plan-overview-meal).tone-vp,
 #weekly-view .weekly-color-detail.tone-vp{
@@ -5204,12 +5205,12 @@ body:has(#player-session-loading:not([hidden])){background:#09090b!important}
  font-weight:600!important;min-height:46px!important;
  color:var(--consumption-option-ink,#18231d)!important;
 }
-#overview .consumption-editor .consumption-color-green{background:#a8dfc1!important;--consumption-option-ink:#175E39}
-#overview .consumption-editor .consumption-color-yellow{background:#e5c66b!important;--consumption-option-ink:#614800}
-#overview .consumption-editor .consumption-color-orange{background:#e6ad7d!important;--consumption-option-ink:#763500}
-#overview .consumption-editor .consumption-color-blue{background:#a4c9e9!important;--consumption-option-ink:#174F7B}
-#overview .consumption-editor .consumption-color-red{background:#e9a6a3!important;--consumption-option-ink:#78242A}
-#overview .consumption-editor .consumption-color-vp{background:var(--meal-vp)!important;--consumption-option-ink:var(--meal-vp-text)}
+#overview .consumption-editor .consumption-color-green{background:#97E9A5!important;--consumption-option-ink:#1D5226}
+#overview .consumption-editor .consumption-color-yellow{background:#FFDF6B!important;--consumption-option-ink:#614C00}
+#overview .consumption-editor .consumption-color-orange{background:#FFBB7D!important;--consumption-option-ink:#61340C}
+#overview .consumption-editor .consumption-color-blue{background:#71B8FF!important;--consumption-option-ink:#043261}
+#overview .consumption-editor .consumption-color-red{background:#FF938D!important;--consumption-option-ink:#611A16}
+#overview .consumption-editor .consumption-color-vp{background:#00C853!important;--consumption-option-ink:#00411B}
 #overview .consumption-editor .consumption-actions{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;align-items:stretch!important}
 #overview .consumption-editor .consumption-actions>button{width:100%!important;min-width:0!important;margin:0!important;padding:9px 5px!important;min-height:42px!important;font-size:clamp(11px,2.8vw,14px)!important}
 
@@ -5517,11 +5518,11 @@ body.overview-active:has(#player-panel:not([hidden])) .player-top{display:none!i
 .plan-badge svg{width:46%;height:46%;display:block}
 .plan-badge .mile-icon{width:42%;height:42%;display:block}
 .plan-badge rect.on{fill:currentColor}.plan-badge rect.off{fill:currentColor;fill-opacity:.22}
-.plan-badge.tone-orange{--plan-bg:#54281B;--plan-ink:#FFA078}
-.plan-badge.tone-yellow{--plan-bg:#493713;--plan-ink:#FFD76F}
-.plan-badge.tone-blue{--plan-bg:#193F60;--plan-ink:#8DD0FF}
-.plan-badge.tone-green{--plan-bg:#174631;--plan-ink:#77E3A4}
-.plan-badge.tone-vp{--plan-bg:#10251A;--plan-ink:#4E996B}
+.plan-badge.tone-orange{--plan-bg:#392413;--plan-ink:#FFB36D}
+.plan-badge.tone-yellow{--plan-bg:#392F0D;--plan-ink:#FFDB59}
+.plan-badge.tone-blue{--plan-bg:#0C2745;--plan-ink:#78BBFF}
+.plan-badge.tone-green{--plan-bg:#1C3E24;--plan-ink:#8BE69A}
+.plan-badge.tone-vp{--plan-bg:#094D27;--plan-ink:#59DB8F}
 .plan-badge.neutral{--plan-bg:#2b2c33;--plan-ink:#d9d9e0}
 /* Plan page (over Início): back, badge + name, daily totals, then the plan exactly as before. */
 #plans .plan-page-head{display:flex;flex-direction:column;gap:14px;margin:0 0 16px}
@@ -5692,7 +5693,7 @@ body.consumption-sheet-open #tabs{visibility:hidden!important}
 
 /* ===== Que cor consumiste? — lista com medalhas (26/11, proposta B) ===== */
 /* Same medal as the Início «Planos» widget; one grouped list, each row opens that colour's options. */
-.plan-badge.tone-red{--plan-bg:#5A1F22;--plan-ink:#FF9C97}
+.plan-badge.tone-red{--plan-bg:#341617;--plan-ink:#FF9C97}
 #overview .consumption-color-picker .consumption-color-list{display:flex;flex-direction:column;margin:14px 0 0;border-radius:16px;background:rgba(0,0,0,.18);overflow:hidden}
 #overview .consumption-editor .consumption-color-option.consumption-color-row{
  appearance:none!important;display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;
@@ -5730,12 +5731,12 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus:has(>#menus-recipe-switch[hidden]) .menus-heading{display:none}
 #player-panel #menus.menu-dish-open :is(.menus-heading,#menus-recipe-switch,#menu-days,#menu-loading){display:none!important}
 /* Tones: the same pairs as the plan medals. */
-#menus .tone-orange{--menu-bg:#54281B;--menu-ink:#FFA078}
-#menus .tone-yellow{--menu-bg:#493713;--menu-ink:#FFD76F}
-#menus .tone-blue{--menu-bg:#193F60;--menu-ink:#8DD0FF}
-#menus .tone-green{--menu-bg:#174631;--menu-ink:#77E3A4}
-#menus .tone-vp{--menu-bg:#10251A;--menu-ink:#4E996B}
-#menus .tone-red{--menu-bg:#5A1F22;--menu-ink:#FF9C97}
+#menus .tone-orange{--menu-bg:#392413;--menu-ink:#FFB36D}
+#menus .tone-yellow{--menu-bg:#392F0D;--menu-ink:#FFDB59}
+#menus .tone-blue{--menu-bg:#0C2745;--menu-ink:#78BBFF}
+#menus .tone-green{--menu-bg:#1C3E24;--menu-ink:#8BE69A}
+#menus .tone-vp{--menu-bg:#094D27;--menu-ink:#59DB8F}
+#menus .tone-red{--menu-bg:#341617;--menu-ink:#FF9C97}
 #menus .tone-neutral{--menu-bg:#202024;--menu-ink:#aaaab4}
 #menus .menu-week-day{margin:0;padding:0;border:0;background:none;scroll-margin-top:12px}
 #menus .menu-week-day-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 6px 8px}
@@ -5871,3 +5872,23 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 }
 .menu-change-sheet .menu-change-text textarea::placeholder{color:#8a8a93}
 .menu-change-sheet .menu-change-text textarea:focus{outline:2px solid rgba(255,255,255,.5);outline-offset:0}
+
+/* ===== Paleta dos planos — escala de hidratos (29/11, canvas «Paleta — atual vs proposta») =====
+   Vermelho (menos hidratos) → Laranja → Amarelo → Azul → Verde → Verde preparação (mais hidratos).
+   Each plan has four tokens: strong (solid identity: bars, squares, dots), text (labels on dark),
+   surface (card fill) and inner (nested surface). Surfaces get more intense as carbs rise. */
+:root{
+ --meal-red-strong:#FF453A;--meal-red:#341617;--meal-red-text:#FF867F;--meal-red-inner:#471A1A;
+ --meal-orange-strong:#FF8A1F;--meal-orange:#392413;--meal-orange-text:#FFB36D;--meal-orange-inner:#4C2E14;
+ --meal-yellow-strong:#FFC800;--meal-yellow:#392F0D;--meal-yellow-text:#FFDB59;--meal-yellow-inner:#4C3E0C;
+ --meal-blue-strong:#0A84FF;--meal-blue:#0C2745;--meal-blue-text:#78BBFF;--meal-blue-inner:#0C3158;
+ --meal-green-strong:#4CD964;--meal-green:#1C3E24;--meal-green-text:#8BE69A;--meal-green-inner:#214E2B;
+ --meal-vp-strong:#00C853;--meal-vp:#094D27;--meal-vp-text:#59DB8F;--meal-vp-inner:#085C2C;
+}
+.tone-red{--meal-strong:var(--meal-red-strong)}
+.tone-orange{--meal-strong:var(--meal-orange-strong)}
+.tone-yellow{--meal-strong:var(--meal-yellow-strong)}
+.tone-blue{--meal-strong:var(--meal-blue-strong)}
+.tone-green{--meal-strong:var(--meal-green-strong)}
+.tone-vp{--meal-strong:var(--meal-vp-strong)}
+.tone-red{--meal-ink:var(--meal-red-text);--meal-inner:var(--meal-red-inner)}
