@@ -26,3 +26,36 @@ test('full civil day and bounded viewport remain accessible',()=>{
  assert.match(js,/tm-admin-timeline-scale/);
  assert.match(css,/\.tm-db-tl-viewport\{\s*max-height:min\(540px,60dvh\)/);
 });
+
+test('hidden initial layout cannot save midnight and anchors once visible',()=>{
+ const frame=[],observers=[];
+ const source=js.slice(js.indexOf(' function visibleTimeline(view){'),js.indexOf(' function placeColumns('));
+ const ctx=vm.createContext({
+  timelineDay:'today',timelineTop:null,day:'today',timelineView:null,
+  requestAnimationFrame:fn=>frame.push(fn),
+  ResizeObserver:class{constructor(fn){this.fn=fn;observers.push(this);}observe(){}disconnect(){this.disconnected=true;}}
+ });
+ vm.runInContext(source,ctx);
+ const view={viewport:{isConnected:true,clientHeight:0,clientWidth:0,scrollHeight:0,scrollTop:0},ppm:1.05,positioned:false};
+ ctx.timelineView=view;
+ ctx.positionTimeline(view,840);
+ frame.shift()();
+ ctx.rememberTimeline();
+ assert.equal(ctx.timelineTop,null);
+ assert.equal(view.positioned,false);
+ Object.assign(view.viewport,{clientHeight:490,clientWidth:300,scrollHeight:1512});
+ observers[0].fn();
+ assert.equal(view.viewport.scrollTop,882);
+ assert.equal(view.positioned,true);
+ assert.equal(observers[0].disconnected,true);
+ view.viewport.scrollTop=0;
+ ctx.rememberTimeline();
+ assert.equal(ctx.timelineTop,0,'intentional navigation to midnight still preserved');
+ ctx.resetTimelinePosition();
+ ctx.rememberTimeline();
+ assert.equal(ctx.timelineTop,null,'reentry must use current hour, not previous scroll');
+});
+test('dashboard entry resets position, while scope refresh preserves it',()=>{
+ assert.match(js,/if\(!preserveDay\)\{resetTimelinePosition\(\);day=today\(\);\}/);
+ assert.match(js,/day===today\(\)\?Math\.max\(0,lisbonMinutes\(\)-90\)/);
+});
