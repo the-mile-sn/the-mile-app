@@ -5903,3 +5903,9 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus .tone-vp{--menu-strong:var(--meal-vp-strong)}
 #menus .tone-neutral{--menu-strong:#55555b}
 
+
+/* Menus — editar com o lápis (29/11): «Alterar» and «Adicionar menu» become the same pencil
+   used on the Treino card (Hugeicons, 18 px, stroke 1.5, 34 px circle). The whole row is the button. */
+#menus .menu-week-edit{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;color:rgba(255,255,255,.72)}
+#menus .menu-week-row.tone-neutral .menu-week-edit{color:#aaaab4}
+#menus .menu-week-edit svg{display:block;width:18px;height:18px}
