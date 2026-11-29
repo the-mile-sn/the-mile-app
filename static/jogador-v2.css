@@ -5969,3 +5969,9 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 .consumption-native-section{display:flex;align-items:center;gap:10px;margin:22px 16px -14px;font-size:13px;letter-spacing:.3px;text-transform:uppercase;color:rgba(235,235,245,.6)}
 #overview .consumption-sheet.is-native-picker .consumption-native-section .plan-badge{width:26px!important;height:26px!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--plan-ink) 33%,transparent)!important}
 .consumption-sheet.is-native-picker .consumption-feedback{margin:10px 4px 0;font-size:13px;color:#FF6961}
+
+/* ===== Etiquetas «Registado» / «Não consumido» alinhadas com o conteúdo (29/11) =====
+   Directly inside a meal card they were flush with the card edge; they now line up with the
+   option cards (several options) or with the content and «Cumpri» buttons (single option). */
+#overview #day-details .daily-meal > .consumption-actions--recorded{margin:18px 12px 0!important;width:calc(100% - 24px)!important}
+#overview #day-details .daily-meal:has(> .single-meal-option) > .consumption-actions--recorded{margin:18px 17px 0!important;width:calc(100% - 34px)!important}
