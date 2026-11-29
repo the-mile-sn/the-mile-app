@@ -181,3 +181,21 @@ A App de Chefs deve reutilizar a **identidade visual** dos jogadores nos compone
 
 ---
 **Rastreabilidade documental:** `The_Mile_Fase_A_Inventario_App_Atual(3).md`, `The_Mile_Fase_B_Registo_Decisoes_Corrigido(1).md`, continuidade P3 `Texto colado(20261119-161438).txt`, e `The_Mile_Guia_Visual_App_Jogadores_Consolidado_2026-11-19.md`. A FASE B inicial contém valores *observados* e propostas depois revogadas; as decisões P3 e posteriores prevalecem. Este documento é normativo para decisões aprovadas; os resultados técnicos só mudam de estado após validação.
+## Cantos aninhados (concêntricos) — regra aprovada a 29/11/2026
+
+Aplica-se a **todas** as vistas (App de Jogadores, App de Chefs e Backoffice/Alva) sempre que um elemento arredondado (botão, imagem, ícone, campo, cartão interior, segmento) está dentro de outro elemento arredondado com superfície visível (fundo, borda ou sombra).
+
+1. **Partilhar o centro:** raio interior = raio exterior − distância à aresta. Ex.: cartão 12 px com padding 4 px → elemento 8 px. A folga fica igual em toda a volta, incluindo no canto.
+2. **Contar a borda:** a distância mede-se a partir da aresta **exterior** do contentor, por isso a borda (mesmo de 1 px) também se subtrai: raio interior = exterior − borda − padding.
+3. **Exceção para espaçamentos grandes:** o raio interior nunca desce abaixo de **metade** do raio do contentor (nunca fica quadrado). A partir de uma distância igual ao raio do contentor, o elemento regressa gradualmente ao **seu próprio raio**, que recupera por completo quando a distância chega a **2×** o raio do contentor.
+
+| Distância à aresta (d), contentor de raio R | Raio interior |
+|---|---|
+| d ≤ R/2 | R − d |
+| R/2 < d ≤ R | R/2 |
+| R < d < 2R | transição linear de R/2 até ao raio próprio |
+| d ≥ 2R | raio próprio do elemento |
+
+Exemplos com cartão de 13 px (cartões de refeição): padding 4 → 9 px; padding 6 → 7 px; padding 8 a 13 → 6,5 px; padding ≥ 26 → raio próprio.
+
+**Implementação:** `static/tm-nested-corners.js`, carregado em todas as páginas, mede a posição real de cada elemento e aplica a regra canto a canto, incluindo conteúdo dinâmico (cartões abertos/fechados, folhas, listas). Só ajusta elementos que já têm cantos arredondados (nunca arredonda o que é quadrado) e ignora pills e círculos. Novos componentes ficam automaticamente conformes; não é preciso calcular raios interiores à mão no CSS.
