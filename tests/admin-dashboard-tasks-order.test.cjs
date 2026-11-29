@@ -7,19 +7,18 @@ const layout=fs.readFileSync("static/admin-microcycles.css","utf8");
 
 const dashboard=html.slice(html.indexOf('<section id="tm-dashboard"'),html.indexOf('<section class="tm-db-panel"><div class="tm-db-heading tm-db-week-heading"'));
 const side=dashboard.slice(dashboard.indexOf('<div class="tm-db-today-side">'));
-test("Today contains a task disclosure; forms remain in the right column and chat in its own dialog",()=>{
+test("Tasks, forms and notifications are separate side cards; chat has its own dialog",()=>{
  const main=dashboard.slice(dashboard.indexOf('<div class="tm-db-today-main"'),dashboard.indexOf('<div class="tm-db-today-side">'));
- assert.match(main,/<details class="tm-db-today-tasks tm-db-tasks-inline">/);
- assert.match(side,/<section class="tm-db-today-recent"/);
- assert.doesNotMatch(side,/<section class="tm-db-today-tasks"/);
+ assert.doesNotMatch(main,/class="tm-db-today-tasks"/);
+ const positions=['class="tm-db-today-tasks"','class="tm-db-today-recent"','id="tm-notify-preview-card"'].map(key=>side.indexOf(key));
+ assert.ok(positions.every((n,i)=>n>=0&&(i===0||n>positions[i-1])));
  assert.match(dashboard,/<dialog id="tm-db-chat-drawer"/);
  assert.match(layout,/#tm-dashboard \.tm-db-today-side\{\s*display:flex;flex-direction:column/);
 });
-test("New task is available in Today quick actions and Ver todas remains in the disclosure",()=>{
- const tasks=dashboard.slice(dashboard.indexOf('<details class="tm-db-today-tasks'),dashboard.indexOf('</details>'));
+test("Tasks retain their own add button, quick-create shortcut and history",()=>{
+ const tasks=side.slice(side.indexOf('<section class="tm-db-today-tasks"'),side.indexOf('<section class="tm-db-today-recent"'));
  assert.match(dashboard,/data-work-quick="task"/);
- assert.match(tasks,/<summary class="tm-db-tasks-summary"/);
- assert.match(tasks,/id="tm-db-task-pending-count"/);
+ assert.match(tasks,/id="tm-db-tasks-add"/);
  assert.match(tasks,/id="tm-db-tasks-list"/);
  assert.match(tasks,/id="tm-db-tasks-open"[^>]*>Ver todas<\/button>/);
  assert.ok(tasks.indexOf('id="tm-db-tasks-open"')>tasks.indexOf('id="tm-db-tasks-list"'));
@@ -31,7 +30,7 @@ test("no duplicate IDs, no altered functionality, no forced card height",()=>{
   assert.equal(matches.length,1,id+" must appear once");
  }
  assert.match(html,/admin-work\.css\?v=7/);
- assert.match(html,/admin-work\.js\?v=8/);
+ assert.match(html,/admin-work\.js\?v=9/);
  assert.doesNotMatch(css,/#tm-dashboard \.tm-db-today-tasks\{[^}]*min-height/);
 });
 
