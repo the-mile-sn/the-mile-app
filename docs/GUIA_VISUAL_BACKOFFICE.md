@@ -381,3 +381,4 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - **Apagar opção / refeição:** confirmação no próprio menu ⋯ (o botão passa a «Confirmar: apagar …»), sem janelas do browser.
 - **Notas do alimento:** sempre em cor neutra de baixo contraste (tokens do tema), em modo claro e escuro.
 - Título da coluna: «Refeições» (sem maiúsculas).
+- **Ajustes 29/11 (2):** «Opção N» e o título da opção na mesma linha e no mesmo tamanho; lápis de mudar o nome logo a seguir ao nome da refeição; um único menu ⋯ à direita dos separadores com Duplicar opção, Apagar opção e Apagar refeição; escolher a refeição a adicionar numa janela (folha de baixo em mobile), não no fundo da página; em mobile, «+ Adicionar refeição» é um botão no fim da lista de refeições (não fixo).

@@ -131,3 +131,30 @@ body.plan-is-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @media (max-width:830px){
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .nutrition-list .drag-handle{width:44px!important;height:48px!important;min-width:44px!important;margin-left:-6px!important;font-size:20px!important}
 }
+
+/* ===== Ajustes 29/11 (2): títulos de opção alinhados, lápis junto ao nome, menu ⋯ único,
+   escolha de refeição em janela, «+ Adicionar refeição» no fim da lista em mobile =====
+   IDs repetidos aumentam a especificidade sem depender da ordem das outras folhas. */
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading{display:flex!important;flex-direction:row!important;align-items:baseline!important;justify-content:flex-start!important;gap:10px!important;text-align:left!important;min-width:0!important}
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>strong{display:inline!important;flex:none!important;margin:0!important;font-size:20px!important;font-weight:650!important;line-height:1.3!important;color:var(--pe-muted)!important;opacity:1!important;white-space:nowrap!important}
+#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>.option-title{flex:1 1 auto!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;font-size:20px!important;font-weight:650!important;line-height:1.3!important;text-align:left!important}
+@media (max-width:830px){
+ #plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>strong,#plan-editor#plan-editor #meals#meals#meals .option-summary>.option-heading>.option-title{font-size:17px!important}
+}
+#plan-editor#plan-editor #meals#meals#meals .meal-heading-main{display:flex!important;flex-direction:row!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}
+#plan-editor#plan-editor #meals#meals#meals .meal-heading-main>.meal-name{min-width:0}
+#plan-editor#plan-editor #meals#meals#meals .meal-header-actions{display:inline-flex!important;align-items:center!important;margin:0!important;gap:4px!important}
+#plan-editor#plan-editor #meals#meals#meals .plan-add-meal-inline{display:none!important}
+@media (max-width:1099px){
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-meal-inline{display:block!important;width:100%;margin-top:10px;min-height:52px}
+ #plan-editor#plan-editor #meals#meals#meals.has-active-meal .plan-add-meal-inline{display:none!important}
+}
+#meal-picker#meal-picker:not([hidden]){position:fixed!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%)!important;z-index:1100!important;width:min(760px,calc(100vw - 32px))!important;max-height:min(80vh,640px)!important;overflow:auto!important;margin:0!important;padding:22px!important;border-radius:22px!important;background:var(--tm-shell-surface,#1b1d22)!important;color:var(--tm-shell-text,#f5f5f7)!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.5),0 24px 60px rgba(0,0,0,.45)!important;box-sizing:border-box!important}
+#meal-picker#meal-picker .meal-choices{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin-top:14px!important}
+#meal-picker#meal-picker #cancel-meal{display:inline-flex!important;align-items:center!important;justify-content:center!important;background:var(--tm-shell-surface-muted,#22252b)!important;color:var(--tm-shell-text,#f5f5f7)!important;border:0!important;font-size:20px!important;position:absolute!important;top:14px!important;right:14px!important;width:36px!important;height:36px!important;min-height:0!important;padding:0!important;border-radius:50%!important}
+@media (max-width:830px){
+ #meal-picker#meal-picker:not([hidden]){left:0!important;right:0!important;top:auto!important;bottom:0!important;transform:none!important;width:100%!important;max-height:80vh!important;border-radius:24px 24px 0 0!important;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px))!important}
+ #meal-picker#meal-picker .meal-choices{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #meal-picker#meal-picker .meal-choices button{min-height:48px!important}
+}
+body.plan-meal-picker-open{overflow:hidden}
