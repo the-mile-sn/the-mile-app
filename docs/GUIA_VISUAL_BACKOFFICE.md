@@ -349,3 +349,22 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 - **Três camadas no máximo**: fundo → card → item. Listas simples usam divisórias, não cards dentro de cards.
 - **Início**: data + «Bom dia/Boa tarde/Boa noite, Nome»; blocos assentam diretamente no fundo; «Hoje» é uma linha do tempo vertical com duas colunas, **Agenda** (marcações e reuniões, com agenda bloqueada às riscas) e **Jogadores** (jogos, aniversários, viagens), linha da hora atual e itens do dia todo no topo; no telemóvel um seletor Agenda | Jogadores. Microciclo semanal com a mesma leitura (classificação + pontos de cor das refeições), hoje em azul suave.
 - As cores fixas antigas iguais aos tokens anteriores foram substituídas pelos novos valores nos CSS do Admin; outras cores funcionais (planos, categorias, MD/Off, estados) ficam iguais.
+
+## Cantos aninhados (concêntricos) — regra aprovada a 29/11/2026
+
+Aplica-se a **todas** as vistas (App de Jogadores, App de Chefs e Backoffice/Alva) sempre que um elemento arredondado (botão, imagem, ícone, campo, cartão interior, segmento) está dentro de outro elemento arredondado com superfície visível (fundo, borda ou sombra).
+
+1. **Partilhar o centro:** raio interior = raio exterior − distância à aresta. Ex.: cartão 12 px com padding 4 px → elemento 8 px. A folga fica igual em toda a volta, incluindo no canto.
+2. **Contar a borda:** a distância mede-se a partir da aresta **exterior** do contentor, por isso a borda (mesmo de 1 px) também se subtrai: raio interior = exterior − borda − padding.
+3. **Exceção para espaçamentos grandes:** o raio interior nunca desce abaixo de **metade** do raio do contentor (nunca fica quadrado). A partir de uma distância igual ao raio do contentor, o elemento regressa gradualmente ao **seu próprio raio**, que recupera por completo quando a distância chega a **2×** o raio do contentor.
+
+| Distância à aresta (d), contentor de raio R | Raio interior |
+|---|---|
+| d ≤ R/2 | R − d |
+| R/2 < d ≤ R | R/2 |
+| R < d < 2R | transição linear de R/2 até ao raio próprio |
+| d ≥ 2R | raio próprio do elemento |
+
+Exemplos com cartão de 13 px: padding 4 → 9 px; padding 6 → 7 px; padding 8 a 13 → 6,5 px; padding ≥ 26 → raio próprio.
+
+**Implementação:** `static/tm-nested-corners.js`, carregado em todas as páginas, mede a posição real de cada elemento e aplica a regra canto a canto, incluindo conteúdo dinâmico (cartões abertos/fechados, folhas, listas). Só ajusta elementos que já têm cantos arredondados (nunca arredonda o que é quadrado) e ignora pills e círculos. Novos componentes ficam automaticamente conformes; não é preciso calcular raios interiores à mão no CSS.
