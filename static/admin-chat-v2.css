@@ -152,3 +152,5 @@ html[data-admin-theme] body #admin-workspace dialog.tm-db-home-drawer[open]{
  #tm-dashboard #tm-db-chat-drawer .is-inline-thread .tm-chat-feedback{padding:0 0 6px}
 }
 @media(max-width:650px){#tm-dashboard .tm-db-side-cards{gap:10px}}
+
+#tm-dashboard #tm-db-chat-title:focus,.tm-chat-dialog #tm-chat-dialog-title:focus{outline:none}
