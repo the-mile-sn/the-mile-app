@@ -5,7 +5,7 @@ const html=fs.readFileSync("static/admin-microcycles.html","utf8");
 const css=fs.readFileSync("static/admin-microcycles.css","utf8");
 const js=fs.readFileSync("static/admin-dashboard.js","utf8");
 
-test("subtle calendar shortcuts retain booking navigation and accessible names",()=>{
+test("calendar shortcuts retain quick booking and open the local month picker",()=>{
  for(const id of ["tm-db-miniagenda-new","tm-db-miniagenda-open"]){
   assert.match(html,new RegExp('id="'+id+'"[^>]*aria-label="'));
  }
@@ -13,7 +13,9 @@ test("subtle calendar shortcuts retain booking navigation and accessible names",
  assert.match(css,/border:0;border-radius:50%/);
  assert.match(css,/width:42px;height:42px;min-height:42px/);
  assert.match(js,/\$\("tm-db-miniagenda-new"\)\.dataset\.bookingHref=bookingsLink\(day,true\)/);
- assert.match(js,/\$\("tm-db-miniagenda-open"\)\.href=bookingsLink\(day\)/);
+ assert.match(js,/monthTrigger\.addEventListener\("click"/);
+ assert.match(js,/monthDialog\.showModal\(\)/);
+ assert.doesNotMatch(js,/\$\("tm-db-miniagenda-open"\)\.href=/);
 });
 
 test("scroll prompts only show for overflow, and can advance lists accessibly",()=>{
