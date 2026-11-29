@@ -12976,7 +12976,7 @@ html[data-admin-theme] #tm-dashboard .tm-db-none-dot{background:color-mix(in srg
 #tm-dashboard .tm-db-tl-item.is-tiny.is-narrow .tm-db-activity-meta{display:none!important}
 @media(max-width:650px){
  #tm-dashboard .tm-db-tl-viewport{max-height:min(490px,58dvh)}
- #tm-dashboard .tm-db-tl-scale{margin-bottom:8px}
+ #tm-dashboard .tm-db-tl-scale{display:none!important}
 }
 
 
