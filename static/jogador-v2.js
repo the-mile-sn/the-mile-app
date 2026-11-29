@@ -401,6 +401,10 @@ const mileSvgPaths={"coffee-03":"<path d=\"M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-
 function mealIcon(name){const el=document.createElement("span");el.className="mile-icon icon-"+name;el.setAttribute("aria-hidden","true");el.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(mileSvgPaths[name]||"")+'</svg>';if(hugeiconsOfficial){const raw=hugeiconsOfficial[hugeiconsNames[name]];if(Array.isArray(raw)){el.replaceChildren(iconToSvg(raw));el.dataset.official="true";}}return el;}
 const hugeiconsNames={"coffee-03":"Coffee03Icon","vegetarian-food":"VegetarianFoodIcon","restaurant-02":"Restaurant02Icon","moon-02":"Moon02Icon","football":"FootballIcon","football-pitch":"FootballPitchIcon","soft-drink-01":"SoftDrink01Icon","pill":"PillIcon","home-09":"Home09Icon","files-01":"Files01Icon","add-circle":"AddCircleIcon","menu-restaurant":"MenuRestaurantIcon","user-03":"User03Icon","key-01":"Key01Icon","door-01":"Door01Icon","chart-03":"Chart03Icon"};
 const hugeiconsOfficial={
+"MinusSignCircleIcon":[
+  ["circle", { cx: "12", cy: "12", r: "10", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M16 12H8", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+],
 "Coffee03Icon":[
   ["path", { d: "M17 11H18C18.9319 11 19.3978 11 19.7654 11.1522C20.2554 11.3552 20.6448 11.7446 20.8478 12.2346C21 12.6022 21 13.0681 21 14C21 14.9319 21 15.3978 20.8478 15.7654C20.6448 16.2554 20.2554 16.6448 19.7654 16.8478C19.3978 17 18.9319 17 18 17H17", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
   ["path", { d: "M15 9H5C4.05719 9 3.58579 9 3.29289 9.29289C3 9.58579 3 10.0572 3 11V14C3 16.8089 3 18.2134 3.67412 19.2223C3.96596 19.659 4.34096 20.034 4.77772 20.3259C5.78661 21 7.19108 21 10 21C12.8089 21 14.2134 21 15.2223 20.3259C15.659 20.034 16.034 19.659 16.3259 19.2223C17 18.2134 17 16.8089 17 14V11C17 10.0572 17 9.58579 16.7071 9.29289C16.4142 9 15.9428 9 15 9Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
@@ -526,13 +530,14 @@ async function refreshAfterConsumption(host,meal,eventId){
  }
  await overview();
 }
-function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false}){
+function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false,skipped=false,onEdit=null}){
  const actions=document.createElement('div');actions.className='consumption-actions consumption-actions--recorded';
  const registered=document.createElement('span');registered.className='action-pill action-pill--registered';
- consumptionActionLabel(registered,'CheckmarkCircle02Icon',playerText(' Registado',' Recorded'));registered.setAttribute('aria-label',playerText('Registado: ','Recorded: ')+description);
+ if(skipped){registered.classList.add('action-pill--skipped');consumptionActionLabel(registered,'MinusSignCircleIcon',playerText(' Não consumido',' Not eaten'));registered.setAttribute('aria-label',playerText('Não consumido: ','Not eaten: ')+description);}
+ else{consumptionActionLabel(registered,'CheckmarkCircle02Icon',playerText(' Registado',' Recorded'));registered.setAttribute('aria-label',playerText('Registado: ','Recorded: ')+description);}
  const edit=document.createElement('button');edit.type='button';edit.className='action-pill action-pill--secondary';
  consumptionActionLabel(edit,'Edit02Icon',playerText(' Editar',' Edit'));edit.setAttribute('aria-label',playerText('Editar ','Edit ')+description);
- edit.onclick=()=>openConsumptionEditor(host,date,meal,eventId,optionIndex,consumedColor,timing,optionRef,extraTiming);
+ edit.onclick=()=>onEdit?onEdit():openConsumptionEditor(host,date,meal,eventId,optionIndex,consumedColor,timing,optionRef,extraTiming);
  const undo=document.createElement('button');undo.type='button';undo.className='action-pill action-pill--secondary';
  consumptionActionLabel(undo,'UndoIcon',playerText(' Anular',' Undo'));undo.setAttribute('aria-label',playerText('Anular ','Undo ')+description);
  const feedback=document.createElement('p');feedback.className='consumption-feedback';
@@ -2408,7 +2413,45 @@ function consumptionSheetMount(host){
  requestAnimationFrame(()=>{sheet.classList.add('is-open');backdrop.classList.add('is-open');});
  return body;
 }
-async function openAlternativeColorPicker(host,mealDate,mealKey,eventId=''){
+function isSkippedMealRecord(record){return !!record&&record.status==='none'&&!record.option_ref&&!!record.prescription?.skipped;}
+function consumptionBackButton(label,onClick){const b=document.createElement('button');b.type='button';b.className='consumption-color-back';b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';b.onclick=onClick;return b;}
+function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';return c;}
+/* «Editar consumo» (29/11): one entry point per meal. The planned options, «Comi outra cor»
+   and «Não comi esta refeição» — the last one records the whole meal as not eaten, with no option. */
+function openMealConsumptionMenu(host,mealDate,mealKey,color,options){
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-meal-menu';
+ const header=document.createElement('div');header.className='consumption-color-header';
+ const title=document.createElement('p');title.textContent=playerText('O que comeste?','What did you eat?');
+ const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar','Close'));close.onclick=()=>panel.remove();
+ header.append(title,close);panel.append(header);
+ options.forEach((option,index)=>{
+  const button=document.createElement('button');button.type='button';button.className='consumption-alternative-option';
+  const name=document.createElement('span');name.className='consumption-alternative-name';name.textContent=option.title||playerText('Opção ','Option ')+(index+1);
+  button.append(name,consumptionChevron());
+  button.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,'',index);
+  panel.append(button);
+ });
+ const other=document.createElement('button');other.type='button';other.className='consumption-alternative-option consumption-meal-menu-other';
+ const otherName=document.createElement('span');otherName.className='consumption-alternative-name';otherName.textContent=playerText('Comi outra cor','I ate another colour');
+ other.append(otherName,consumptionChevron());other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options));
+ const skip=document.createElement('button');skip.type='button';skip.className='consumption-alternative-option consumption-meal-menu-skip';
+ const skipName=document.createElement('span');skipName.className='consumption-alternative-name';skipName.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
+ skip.append(consumptionActionIcon('MinusSignCircleIcon'),skipName);
+ const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+ skip.onclick=async()=>{
+  const previous=consumptionRecords.find(x=>x.meal_key===mealKey&&x.meal_date===mealDate&&!x.event_id);
+  if(previous&&!isSkippedMealRecord(previous)&&!window.confirm(playerText('Já existe um registo para esta refeição. Substituir por «Não comi»?','A record already exists for this meal. Replace it with «Didn\'t eat»?')))return;
+  skip.disabled=true;other.disabled=true;feedback.textContent='';
+  try{
+   await api('/api/v2/player/consumption-records',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':playerCsrf},body:JSON.stringify({date:mealDate,meal:mealKey,event_id:'',skipped:true,status:'none'})});
+   await refreshAfterConsumption(host,mealKey,'');
+  }catch(e){skip.disabled=false;other.disabled=false;feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');error(e);}
+ };
+ const extra=document.createElement('div');extra.className='consumption-meal-menu-extra';extra.append(other,skip);
+ panel.append(extra,feedback);
+ consumptionSheetMount(host).append(panel);
+}
+async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBack=null){
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar cores disponíveis…','Loading available colours…');panel.append(status);consumptionSheetMount(host).append(panel);
  try{
@@ -2416,7 +2459,7 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId=''){
   const data=await api('/api/v2/player/consumption-options?'+qs);
   if(!panel.isConnected)return;
   panel.replaceChildren();
-  const header=document.createElement('div');header.className='consumption-color-header';const title=document.createElement('p');title.textContent=playerText('Que cor consumiste?','Which colour did you consume?');const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar seleção de cor','Close colour selection'));close.onclick=()=>panel.remove();header.append(title,close);panel.append(header);panel.classList.add('consumption-color-picker');
+  const header=document.createElement('div');header.className='consumption-color-header';const title=document.createElement('p');title.textContent=playerText('Que cor consumiste?','Which colour did you consume?');const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar seleção de cor','Close colour selection'));close.onclick=()=>panel.remove();if(onBack){const back=consumptionBackButton(playerText('Voltar','Back'),onBack);header.classList.add('has-back');header.append(back);}header.append(title,close);panel.append(header);panel.classList.add('consumption-color-picker');
   const colors=data.alternative_colors||[];
   if(!colors.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem outras cores com opções publicadas.','No other colours have published options.');panel.append(hint);}
   // Same medal as the Início «Planos» widget: one row per colour, highest carbohydrates first.
@@ -2433,14 +2476,14 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId=''){
    const chevron=document.createElement('span');chevron.className='consumption-color-chevron';chevron.setAttribute('aria-hidden','true');chevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
    button.append(planBadge({tone:color,carbs}),text,chevron);
    button.setAttribute('aria-label',label+(carbs?playerText(', hidratos ',', carbohydrates ')+carbs+playerText(' de 4',' of 4'):''));
-   button.onclick=()=>openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color);
+   button.onclick=()=>openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack);
    list.append(button);
   }
   if(colors.length)panel.append(list);
  }catch(e){if(panel.isConnected){status.textContent=playerText('Não foi possível carregar as cores.','Could not load colours.');}error(e);}
 }
 
-async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color){
+async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack=null){
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar opções…','Loading options…');panel.append(status);consumptionSheetMount(host).append(panel);
  try{
@@ -2454,7 +2497,7 @@ async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color){
   // Back sits in the top-left corner (returns to the colours), × stays top-right.
   const back=document.createElement('button');back.type='button';back.className='consumption-color-back';back.setAttribute('aria-label',playerText('Voltar às cores','Back to colours'));
   back.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-  back.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId);
+  back.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId,onBack);
   header.classList.add('has-back');header.append(back,title,close);panel.append(header);
   const options=data.options||[];
   if(!options.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem opções publicadas nesta cor.','No options published for this colour.');panel.append(hint);}
@@ -3122,9 +3165,11 @@ async function overview(){
   const section=document.createElement("details");section.className="meal daily-meal"+(color?" tone-"+color:"");
   const head=document.createElement("summary");head.className="daily-meal-head tm-day-header";const title=document.createElement("strong");title.textContent=names[meal];head.append(title);decorateLabel(head,meal);
   if(color){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
-  if(consumptionEnabled&&consumptionRecords.some(record=>record.meal_key===meal&&record.meal_date===d&&!record.event_id)){
+  const mealRecord=consumptionEnabled?consumptionRecords.find(record=>record.meal_key===meal&&record.meal_date===d&&!record.event_id):null;
+  if(mealRecord){
    const badge=document.createElement('span');badge.className='meal-registered-badge meal-registered-meal-badge';
-   registeredMark(badge,playerText('Refeição registada','Meal recorded'));
+   if(isSkippedMealRecord(mealRecord)){badge.classList.add('is-skipped');badge.replaceChildren(consumptionActionIcon('MinusSignCircleIcon'));badge.setAttribute('role','img');const l=playerText('Refeição não consumida','Meal not eaten');badge.setAttribute('aria-label',l);badge.title=l;}
+   else registeredMark(badge,playerText('Refeição registada','Meal recorded'));
    head.append(badge);
   }
   section.append(head);
@@ -3178,7 +3223,8 @@ async function overview(){
     const optionIndex=otherColor?-1:options.findIndex(option=>option.option_ref===previous.option_ref);
     const optionCard=optionIndex>=0?cards[optionIndex]:null;
     const target=optionCard?.tagName==='DETAILS'?(optionCard.querySelector('.option-body')||optionCard):(optionCard||section);
-    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal]});
+    const skipped=isSkippedMealRecord(previous);
+    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor&&!skipped?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal],skipped,onEdit:skipped?()=>openMealConsumptionMenu(section,d,meal,color,options):null});
     if(optionCard&&options.length===1)target.prepend(tags);else target.append(tags);
     if(optionCard?.tagName==='DETAILS'){
      // The check sits right after «Opção X», not floating in the middle of the card.
@@ -3209,14 +3255,15 @@ async function overview(){
      }catch(e){feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');quick.disabled=false;edit.disabled=false;consumptionActionLabel(quick,'CheckmarkCircle02Icon',playerText(' Cumpri',' Done'));error(e);}
     };
     edit.onclick=()=>{edit.disabled=true;openConsumptionEditor(target,d,meal,'',i).finally(()=>{edit.disabled=false;});};
-    if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color)){actions.append(edit,quick);target.append(actions,feedback);}
+    // «Editar consumo» lives once, at the bottom of the meal; each option keeps only «Cumpri».
+    if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color&&!isSkippedMealRecord(previous))){actions.append(quick);target.append(actions,feedback);}
    });
   }
   if(consumptionEnabled&&color&&options.length){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
-   change.textContent=playerText('Alterar cor','Change colour');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','m9 18 6-6-6-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Registar consumo de outra cor','Record consumption with a different colour'));
+   change.textContent=playerText('Editar consumo','Edit consumption');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','m9 18 6-6-6-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar consumo de ','Edit consumption of ')+names[meal]);
    
-   change.onclick=()=>openAlternativeColorPicker(section,d,meal);
+   change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options);
    section.append(change);
   }
   attachSupplements(section,(supplementsByDay[d]||[]).filter(x=>(x.moment===meal||(meal==="lunch"&&x.moment==="lunch_or_dinner"))));

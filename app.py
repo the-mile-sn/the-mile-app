@@ -1984,6 +1984,24 @@ def application(env, start_response):
                     option_ref=body.get('option_ref')
                     timing=body.get('timing')
                     extra_timing=body.get('extra_timing') is True
+                    if body.get('skipped') is True:
+                        # «Não comi esta refeição»: a whole-meal record with no option.
+                        # Never tied to an option, a timing or a player-added moment.
+                        if timing is not None or extra_timing or option_ref is not None or meal_key == 'intra_match':
+                            raise ValueError('invalid_skipped_meal')
+                        if body.get('status') != 'none' or body.get('edits') not in (None, []) or body.get('additional') not in (None, []):
+                            raise ValueError('invalid_skipped_meal')
+                        consumption_records_v2.save_record(
+                            c, athlete_id=link['athlete_id'], meal_date=meal_date,
+                            meal_key=meal_key, event_id=event_id, status='none',
+                            option_ref=None, source_draft_id=source.get('draft_id'),
+                            prescription={'option': None, 'skipped': True,
+                                          'color': source.get('color'),
+                                          'planned_color': source.get('planned_color'),
+                                          'draft_id': source.get('draft_id')},
+                            consumed_foods=[],
+                            nutrition={k: 0 for k in consumption_records_v2.NUTRIENTS})
+                        return respond(200, {'saved': True, 'nutrition': {k: 0 for k in consumption_records_v2.NUTRIENTS}})
                     if extra_timing:
                         if meal_key != 'intra_match' or timing is None:
                             raise ValueError('invalid_extra_timing')
