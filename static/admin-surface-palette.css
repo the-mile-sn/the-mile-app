@@ -13001,3 +13001,29 @@ html[data-admin-theme] #tm-dashboard .tm-db-none-dot{background:color-mix(in srg
  #tm-dashboard .tm-db-lane-tabs:not([hidden]){border-radius:999px;padding:3px;gap:2px;margin:0 0 10px}
  #tm-dashboard .tm-db-lane-tabs button{border-radius:999px;min-height:32px}
 }
+
+
+/* Desktop aligns the calendar card to the natural side stack; mobile stays independent. */
+#tm-dashboard .tm-db-date-short{display:none}
+@media(min-width:1121px){
+ #tm-dashboard .tm-db-today-columns{align-items:stretch}
+ #tm-dashboard .tm-db-today-main{align-self:stretch}
+ #tm-dashboard .tm-db-activity-list.tm-db-timeline-host{display:flex!important;flex-direction:column;flex:1 1 auto;min-height:0}
+ #tm-dashboard .tm-db-tl-viewport{flex:1 1 0;min-height:min(540px,60dvh);max-height:none}
+}
+@media(max-width:650px){
+ #tm-dashboard .tm-db-miniagenda-toolbar{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;
+  align-items:center;gap:6px;flex-wrap:nowrap;margin-bottom:12px;
+ }
+ #tm-dashboard .tm-db-miniagenda-toolbar h3{align-self:center;min-width:0;font-size:16px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #tm-dashboard .tm-db-date-full{display:none}
+ #tm-dashboard .tm-db-date-short{display:inline}
+ #tm-dashboard .tm-db-miniagenda-controls{gap:0;border-radius:999px;padding:2px;flex:none}
+ #tm-dashboard .tm-db-miniagenda-controls button{min-width:28px;height:32px;padding:0 5px}
+ #tm-dashboard #tm-db-miniagenda-today{min-width:40px;font-size:12px}
+ #tm-dashboard .tm-db-miniagenda-controls svg{width:16px;height:16px}
+ #tm-dashboard .tm-db-miniagenda-actions{gap:5px;flex:none}
+ #tm-dashboard .tm-db-miniagenda-actions .tm-db-miniagenda-action{width:36px;height:36px;min-width:36px;min-height:36px}
+ #tm-dashboard .tm-db-miniagenda-actions .tm-db-miniagenda-action svg{width:20px;height:20px}
+}
