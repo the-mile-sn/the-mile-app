@@ -199,10 +199,14 @@ function renderPersistence(){
  time.textContent=!dirty&&plan.id&&lastSavedAt?"Guardado em "+savedStamp(lastSavedAt):"";
  save.classList.toggle("is-confirmed",false);
  publish.classList.toggle("is-confirmed",false);
- save.textContent=saveBusy?"A guardar…":!plan.id?"Guardar rascunho":dirty?"Guardar alterações":"Guardado";
+ // Guardar = guardar e publicar (29/11): um só botão, com confirmação no próprio botão.
+ const needsPublish=dirty||!plan.id||display!=="published";
+ save.textContent=saveBusy?"A guardar…":publishBusy?"A publicar…":save.dataset.confirming==="1"?"Confirmar: guardar e publicar":needsPublish?"Guardar":"Guardado";
+ save.classList.toggle("is-confirming",save.dataset.confirming==="1");
+ publish.hidden=true;
  publish.textContent=display==="published"?"Publicar":display==="pending"?"Publicar alterações":"Publicar plano";
  publish.title=display==="published"?"A versão atual já está publicada.":"";
- save.disabled=saveBusy||publishBusy||(!dirty&&!persistenceError);
+ save.disabled=saveBusy||publishBusy||(!needsPublish&&!persistenceError);
  publish.disabled=saveBusy||publishBusy||dirty||display==="published";
 
 }
@@ -224,7 +228,7 @@ function draw(){
   if(active>=plan.meals.length)active=plan.meals.length-1;
   $("meals").classList.toggle("has-active-meal",active>=0);
   const planRail='<nav class="plan-meal-rail" aria-label="Refeições do plano"><span class="plan-meal-rail-title">Refeições</span><div class="plan-meal-rail-list">'+plan.meals.map((m,mi)=>'<div class="plan-rail-item'+(mi===active?' is-active':'')+'" data-rail-index="'+mi+'"><button type="button" class="drag-handle" aria-label="Arrastar refeição para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button><button type="button" class="plan-rail-open" data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"><strong>'+esc(mealDisplayName(m))+'</strong><small>'+m.options.length+(m.options.length===1?' opção':' opções')+' · '+fmtKcal(average(m)[0])+' kcal</small></button></div>').join("")+'</div><button type="button" class="plan-add-meal" data-add-meal>+ Adicionar refeição</button></nav>';
-  const planBar=active>=0?'<div class="plan-mobile-bar"><button type="button" class="plan-add-trigger-bar" data-open-add>+ Adicionar alimento ou nota</button></div>':'';
+  const planBar='';
   $("meals").innerHTML=planRail+'<div class="plan-meal-stage">'+plan.meals.map((m,mi)=>{
     const open=mi===active,o=m.options[option]||m.options[0];
     const rows=(o?.foods||[]).map((f,fi)=>{const ref=foodById.get(f.id);return '<div class="nutrition-row food-row'+(f.alternative_to!=null?' alt-row':'')+'" data-row-type="food" data-row-index="'+fi+'"><button type="button" class="drag-handle" aria-label="Arrastar alimento para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button><div class="food-identity"><strong>'+(f.alternative_to!=null?'<span class="alternative-or">ou</span> ':'')+(f.grams==null?'<span style="color:#f5b85d;font-weight:800">⚠ Quantidade por definir</span> · ':fmt(f.grams)+'g ') +esc(f.kind==='supplement'?f.label:(ref?.display_name||'Alimento indisponível'))+'</strong>'+(editingFood===fi?'<span class="edit-quantity"><label>Gramas <input type="number" min="0.1" max="100000" step="any" value="'+(f.grams??"")+'" data-edit-grams="'+fi+'" aria-label="Nova quantidade em gramas"></label><label>Quantidade apresentada <input type="text" maxlength="100" value="'+esc(f.display_quantity||"")+'" data-display-quantity="'+fi+'" placeholder="Ex.: 1 Ovo"></label><label>Nome apresentado <input type="text" maxlength="160" value="'+esc(f.display_name||"")+'" data-display-name="'+fi+'" placeholder="Opcional"></label><button type="button" data-suggest-display="'+fi+'">Sugerir</button><button data-save-grams="'+fi+'" aria-label="Guardar alimento">Guardar</button><button data-cancel-grams aria-label="Cancelar edição">Cancelar</button></span>':'')+'</div><span class="food-reference-note">'+esc(ref?.notes||"")+'</span>'+macro(foodNutrients(f))+'<div class="food-actions"><button type="button" data-add-alternative="'+fi+'" class="edit-row" aria-label="Adicionar alternativa" title="Adicionar alternativa" style="width:32px;min-width:32px;padding:4px;display:inline-flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h12l-3-3m3 3-3 3M19 16H7l3-3m-3 3 3 3"/></svg></button><button class="edit-row" data-edit-food="'+fi+'" aria-label="Editar quantidade" title="Editar quantidade"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" data-hugeicons="PencilEdit01Icon"><path d="M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591"/><path d="M11 20H17"/></svg></button><button class="remove-row tm-plan-delete-action" data-remove="'+fi+'" aria-label="Remover alimento do plano" title="Remover alimento do plano"><svg class="tm-plan-trash-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m5 4v7m5-7v7"/></svg></button></div></div>'});
@@ -809,7 +813,15 @@ async function saveCurrentDraft(){
   renderPersistence();status(persistenceError);return false;
  }
 }
-$("save-plan").onclick=()=>saveCurrentDraft();
+// Um clique pede confirmação no próprio botão; o segundo guarda e publica (29/11).
+let saveConfirmTimer=0;
+$("save-plan").onclick=async()=>{
+ const save=$("save-plan");
+ if(save.dataset.confirming!=="1"){save.dataset.confirming="1";renderPersistence();clearTimeout(saveConfirmTimer);saveConfirmTimer=setTimeout(()=>{delete save.dataset.confirming;renderPersistence()},6000);return}
+ clearTimeout(saveConfirmTimer);delete save.dataset.confirming;
+ const saved=await saveCurrentDraft();if(!saved)return;
+ await publishCurrentPlan();
+};
 const pdfMealDialog=$("tm-pdf-meals-dialog");
 const pdfMealChoices=$("tm-pdf-meal-choices");
 const pdfMealSummary=$("tm-pdf-meal-summary");
@@ -884,15 +896,9 @@ pdfMealConfirm.onclick=async()=>{
 };
 
 
-$("assign-player").onclick=async()=>{
- if(!plan.id||planIsDirty()){
-  persistenceError="Guarda primeiro todas as alterações com «Guardar rascunho».";
-  renderPersistence();return;
- }
- if(publicationState?.state==="published"&&!publicationState.pending_changes)return;
- if(!confirm("Publicar «"+plan.name+"» no Planeamento e na app do jogador?\n\n"+
-  "Esta ação aprova os alimentos, quantidades e valores nutricionais guardados para o Planeamento e para o jogador.\n"+
-  "O jogador verá esta versão quando a app atualizar os dados."))return;
+async function publishCurrentPlan(){
+ if(!plan.id||planIsDirty()){persistenceError="Não foi possível guardar todas as alterações antes de publicar.";renderPersistence();return false;}
+ if(publicationState?.state==="published"&&!publicationState.pending_changes)return true;
  persistenceError="";publishBusy=true;renderPersistence();
  try{
   const csrf=(await request("/api/me")).csrf||"";
@@ -903,7 +909,7 @@ $("assign-player").onclick=async()=>{
   publicationState=result.publication;publishBusy=false;persistenceError="";
   renderPersistence();
   await loadDrafts().catch(()=>status("Plano publicado. A lista não foi atualizada."));
-  status("Plano publicado no Planeamento e disponível na app do jogador.");
+  status("Plano guardado e publicado no Planeamento e na app do jogador.");return true;
  }catch(err){
   publishBusy=false;
   const errors={
@@ -915,9 +921,10 @@ $("assign-player").onclick=async()=>{
    empty_option:"Existe uma opção vazia."
   };
   persistenceError=errors[err.message]||"Publicação não concluída: "+err.message;
-  renderPersistence();status(persistenceError);
+  renderPersistence();status(persistenceError);return false;
  }
-};
+}
+$("assign-player").onclick=()=>publishCurrentPlan();
 // On the main Backoffice, initialize only on entry, preserving editor state between tabs.
 let planModuleInitialized=false,planModuleActivation=null;
 async function activatePlanModule(){
