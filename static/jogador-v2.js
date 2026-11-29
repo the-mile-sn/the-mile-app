@@ -1095,8 +1095,10 @@ function openPlanPage(entry){
  host.prepend(head);
  detail.replaceChildren();planPhase=null;renderPlanContent(entry.key,detail);
  window.scrollTo({top:0});back.focus({preventScroll:true});
+ window.tmMotion?.enter($("plans"));
 }
 function closePlanPage(){
+ window.tmMotion?.exit($("plans"));
  const ret=planPageReturn;planPageReturn=null;
  document.body.classList.remove("plan-page-open");
  $("plans-prescriptions").querySelector(".plan-page-head")?.remove();$("plan-detail").replaceChildren();
@@ -1825,7 +1827,7 @@ function renderWeekWidget(row,date,calendar){
  const open=document.createElement("button");open.type="button";open.className="day-widget-action";
  open.setAttribute("aria-label",playerText("Abrir vista semanal","Open week view"));
  open.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
- open.onclick=()=>{weekReturnDay=date;overviewMode="week";weeklySelection=null;overview().catch(error);};
+ open.onclick=()=>{weekReturnDay=date;overviewMode="week";weeklySelection=null;const from=window.tmMotion?.capture(card);overview().then(()=>window.tmMotion?.enter($("weekly-view"),{snapshot:from,returnSelector:"#overview .day-week-widget"})).catch(error);};
  head.append(open);head.onclick=event=>{if(!event.target.closest("button"))open.click();};
  const entry=calendar?.days?.find(x=>x.date===date);
  const value=document.createElement("strong");value.className="day-widget-value";value.textContent=playerClassification(entry?.classification||"Geral");card.append(value);
@@ -1863,6 +1865,7 @@ async function openWeightDetail(date,editToday,host=$("overview")){
  if(!view){view=document.createElement("section");view.id="weight-detail";view.className="weight-detail";}
  if(view.parentNode!==host)host.append(view);
  const fromProgress=host.id==="plans-assessments";
+ const from=window.tmMotion?.capture(document.activeElement?.closest?.(".day-widget,.progress-tile")||null);
  host.classList.add("weight-detail-open");weightDetailOpen=true;view.hidden=false;window.scrollTo({top:0});
  const locale=playerDateLocale(),format=x=>Number(x).toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1});
  const female=String(me?.sex||"").toUpperCase()==="F";
@@ -1874,7 +1877,7 @@ async function openWeightDetail(date,editToday,host=$("overview")){
   const back=document.createElement("button");back.type="button";back.className="weight-detail-back";
   back.setAttribute("aria-label",fromProgress?playerText("Voltar ao Progresso","Back to Progress"):playerText("Voltar ao Início","Back to Home"));
   const backArrow=document.createElement("span");backArrow.setAttribute("aria-hidden","true");backArrow.textContent="‹";back.append(backArrow);
-  back.onclick=fromProgress?()=>{closeWeightDetail();const y=progressReturnY;requestAnimationFrame(()=>window.scrollTo({top:y}));}:()=>{closeWeightDetail();window.scrollTo({top:0});};
+  back.onclick=fromProgress?()=>{window.tmMotion?.exit(view);closeWeightDetail();const y=progressReturnY;requestAnimationFrame(()=>window.scrollTo({top:y}));}:()=>{window.tmMotion?.exit(view);closeWeightDetail();window.scrollTo({top:0});};
   const title=document.createElement("strong");title.textContent=playerText("Peso em jejum","Fasting weight");
   const edit=document.createElement("button");edit.type="button";edit.className="weight-detail-edit";edit.textContent=playerText("Editar","Edit");
   if(editToday)edit.onclick=()=>{closeWeightDetail();editToday();};else edit.hidden=true;
@@ -1955,7 +1958,10 @@ async function openWeightDetail(date,editToday,host=$("overview")){
    view.append(list);
   }
  };
- await render();
+ const first=render();
+ // Cartão → ecrã inteiro (29/11): o ecrã do peso cresce a partir do widget/mosaico tocado.
+ window.tmMotion?.enter(view,{snapshot:from||undefined,returnSelector:fromProgress?null:"#overview .day-weight-widget"});
+ await first;
 }
 function weightDetailScrub(svg,points,detail,{top,bottom}){
  if(!points.length)return;
@@ -2412,7 +2418,8 @@ function consumptionSheetMount(host){
   if(dy>120||(dy>40&&dy/Math.max(1,performance.now()-at)>.5))requestCloseConsumptionSheet();};
  for(const el of [grabber,head]){el.addEventListener('touchstart',startDrag,{passive:true});el.addEventListener('touchmove',moveDrag,{passive:false});el.addEventListener('touchend',endDrag,{passive:true});el.addEventListener('touchcancel',endDrag,{passive:true});}
  document.body.classList.add('consumption-sheet-open');
- requestAnimationFrame(()=>{sheet.classList.add('is-open');backdrop.classList.add('is-open');});
+ // Recolhido → completo (29/11): a folha cresce a partir do cartão da refeição.
+ requestAnimationFrame(()=>{if(!window.tmMotion?.sheet(sheet,backdrop,host)){sheet.classList.add('is-open');backdrop.classList.add('is-open');}});
  return body;
 }
 function isSkippedMealRecord(record){return !!record&&record.status==='none'&&!record.option_ref&&!!record.prescription?.skipped;}
@@ -3587,6 +3594,7 @@ async function menusGoToToday(){
 function closeMenuDishPage(restore=true){
  const page=$("menu-dish-page");
  if(!page||page.hidden)return;
+ if(restore)window.tmMotion?.exit(page);
  page.hidden=true;page.replaceChildren();
  $("menus").classList.remove("menu-dish-open");
  if(restore){const y=menuDishReturnScroll;window.requestAnimationFrame(()=>window.scrollTo({top:y,behavior:"instant"}));}
@@ -3635,6 +3643,8 @@ function openMenuDishPage({dish,menu,meal,tone,date,classification}){
  page.hidden=false;
  $("menus").classList.add("menu-dish-open");
  window.scrollTo({top:0,behavior:"instant"});
+ // Grelha → página (29/11): a fotografia voa da linha até ao topo da página do prato.
+ window.tmMotion?.enter(page,{imageTo:".menu-dish-hero"});
 }
 /* Alterar menu (28/11): a category or free-text menu can be swapped for a backoffice
    category or for the player's own text, from the player's today onwards. It replaces
@@ -3755,7 +3765,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
  paint();
  document.body.append(backdrop,sheet);
  menuCategorySheet={sheet,backdrop,onKey,onViewport,previous};
- requestAnimationFrame(()=>{backdrop.classList.add("is-open");sheet.classList.add("is-open");cancel.focus({preventScroll:true});});
+ requestAnimationFrame(()=>{if(!window.tmMotion?.sheet(sheet,backdrop,null)){backdrop.classList.add("is-open");sheet.classList.add("is-open");}cancel.focus({preventScroll:true});});
 }
 function menuWeekKicker(start,end){
  const sameMonth=start.getMonth()===end.getMonth();
@@ -3763,7 +3773,7 @@ function menuWeekKicker(start,end){
  return sameMonth?start.getDate()+" – "+end.getDate()+" "+month(end):start.getDate()+" "+month(start)+" – "+end.getDate()+" "+month(end);
 }
 function error(e){if(e.stale||e.status===401)return;$("status").textContent=e.message||String(e);}
-$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
+$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{window.tmMotion?.exit($("weekly-view"));const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
 for(const button of document.querySelectorAll("#profile-language-selector button[data-language]")){
  button.onclick=()=>updatePlayerLanguageChoice(button.dataset.language);
 }
@@ -4286,6 +4296,7 @@ function progressChartCard(key,unit,group){
  return card;
 }
 function openProgressPage(page){
+ const switching=!!progressPage; // ‹ › entre medidas: sem crescer a partir de um cartão
  if(!progressPage)progressReturnY=window.scrollY;
  progressPage={...page,group:assessmentGroup};
  const host=$("plans-assessments"),view=$("progress-page");host.classList.add("progress-page-open");view.hidden=false;view.replaceChildren();view.ontouchstart=view.ontouchend=null;
@@ -4339,9 +4350,11 @@ function openProgressPage(page){
   if(mapped)progressSkinfoldPager(view,key,progressPage.group);
  }
  window.scrollTo({top:0});back.focus({preventScroll:true});
+ if(!switching)window.tmMotion?.enter(view);
 }
 function closeProgressPage(restore=true){
  if(!progressPage)return;
+ if(restore)window.tmMotion?.exit($("progress-page"));
  progressPage=null;
  const view=$("progress-page");view.hidden=true;view.replaceChildren();$("plans-assessments").classList.remove("progress-page-open");
  if(restore){const y=progressReturnY;requestAnimationFrame(()=>window.scrollTo({top:y}));}
