@@ -221,7 +221,8 @@ test("Planos programmatic selection stays synchronized with the shared dropdown"
    const snapshot=await editor.locator("#"+id).evaluate(el=>({value:el.value,index:el.selectedIndex,option:el.options[el.selectedIndex]?.textContent,selectedOption:el.selectedOptions[0]?.textContent,display:el.closest(".tm-select-shell")?.querySelector(".tm-select-trigger .tm-select-value")?.textContent,refreshAvailable:typeof window.tmRefreshAdminSelect}));
    assert.equal(snapshot.display?.trim(),label,JSON.stringify(snapshot));
   }
-  await editor.locator('[data-toggle="0"]').click();
+  // Desktop (29/11): as refeições abrem pela coluna da esquerda; a primeira já vem aberta.
+  await editor.locator('[data-rail-open="0"]').click();
   await editor.locator("[data-option-title]").fill("Alteração por guardar");
   assert.equal(await editor.locator("#plan-type").inputValue(),"Plano amarelo");
   assert.equal(await editor.locator("#plan-player").inputValue(),"user-1");
