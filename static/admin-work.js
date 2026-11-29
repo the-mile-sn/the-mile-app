@@ -260,6 +260,7 @@
    if(token!==dashRequest)return;
    const all=data.tasks||[];
    const pending=all.filter(item=>item.status==="open");
+   const count=$("tm-db-task-pending-count");if(count)count.textContent=pending.length?pending.length+" "+(pending.length===1?"pendente":"pendentes"):"";
    const nowSeconds=Date.now()/1000;
    const completed=all.filter(item=>item.status==="done" &&
     Number(item.completed_at)>0 &&
@@ -350,13 +351,14 @@
    menu.addEventListener("keydown",e=>{
     if(!["ArrowDown","ArrowUp","Home","End"].includes(e.key))return;
     e.preventDefault();
-    const links=[...menu.querySelectorAll("a")];
+    const links=[...menu.querySelectorAll("[role=menuitem]")];
     const current=links.indexOf(document.activeElement);
     const next=e.key==="Home"?0:e.key==="End"?links.length-1:
      (current+(e.key==="ArrowDown"?1:-1)+links.length)%links.length;
     links[next]?.focus();
    });
    menu.querySelectorAll("a").forEach(link=>link.addEventListener("click",closeMenu));
+   menu.querySelector("[data-work-quick=task]")?.addEventListener("click",()=>{closeMenu();openTask();});
   }
   const dashObserver=new MutationObserver(()=>{
    if(!dashboard.hidden)refreshDashboardTasks();
