@@ -377,4 +377,7 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - **Tablet e mobile:** lista de refeições; ao abrir uma, ficam só as suas opções (refeição em foco). Barra fixa em baixo: «+ Refeição» (sem refeição aberta) ou «+ Adicionar alimento ou nota» (com refeição aberta).
 - **Botões:** um só botão principal, **Adicionar**, num painel com a escolha Alimento | Nota. «+ Opção» é um separador junto às opções. «Duplicar opção», «Apagar opção» e «Apagar refeição» ficam em menus ⋯.
 - **Folha «Adicionar» (mobile):** pesquisa com a nota do alimento em cada resultado (dose standard), nota destacada depois de escolher, botões −/+ de 10 g e atalhos de dose lidos da nota (ex.: «1 iogurte · 170 g»), que também preenchem a quantidade apresentada.
-- **Reordenar alimentos e notas:** arrastar ⠿ com rato ou dedo (ponteiro, não HTML5 drag), modo **Organizar** com setas ↑ ↓ de 44 px, e teclado (pega focada + ↑/↓). As alternativas movem-se com o alimento principal.
+- **Reordenar alimentos e notas:** só a pega ⠿ à esquerda (sem texto de ajuda nem modo Organizar). Arrastar com rato ou dedo: as outras linhas afastam-se em tempo real, a página rola perto das margens e há vibração ao pegar e ao mudar de lugar; no mobile a pega tem 44 × 48 px. Teclado: pega focada + ↑/↓. As alternativas movem-se com o alimento principal.
+- **Apagar opção / refeição:** confirmação no próprio menu ⋯ (o botão passa a «Confirmar: apagar …»), sem janelas do browser.
+- **Notas do alimento:** sempre em cor neutra de baixo contraste (tokens do tema), em modo claro e escuro.
+- Título da coluna: «Refeições» (sem maiúsculas).
