@@ -95,7 +95,6 @@
 #tm-dashboard .tm-db-home-icon[hidden],#tm-dashboard .tm-db-home-unread[hidden]{display:none!important}
 #tm-dashboard .tm-db-home-icon svg{width:21px;height:21px}
 #tm-dashboard .tm-db-home-unread{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:999px;background:var(--tm-brand,#6e8db0);color:white;font:600 10px/1 "Inter Tight",sans-serif}
-#tm-dashboard .tm-db-notify-legacy-card{display:none!important}
 #tm-dashboard .tm-db-chat-drawer:not([open]),#tm-dashboard #tm-db-chat-drawer:not([open]){display:none!important}
 #tm-dashboard #tm-db-chat-drawer{padding:22px!important}
 #tm-dashboard #tm-db-chat-drawer .tm-chat-inbox-rows{max-height:none;overflow:visible}
@@ -110,7 +109,6 @@ html[data-admin-theme] body #admin-workspace dialog.tm-db-home-drawer[open]{
  background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;
  overflow:auto!important;overscroll-behavior:contain;
 }
-html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog.tm-db-home-drawer[open]{width:min(580px,100vw)!important}
 .tm-db-home-drawer::backdrop,.tm-db-month-picker::backdrop{background:rgba(0,0,0,.38)}
 @media(max-width:650px){
  #tm-dashboard .tm-db-home-tools{grid-column:1 / -1;grid-row:3;justify-content:flex-end;gap:8px;margin-top:10px}
