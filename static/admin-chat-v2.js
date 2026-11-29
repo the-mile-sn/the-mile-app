@@ -7,9 +7,30 @@
  const placeholder=card?.querySelector(".tm-db-chat-placeholder");
  const workspace=document.getElementById("admin-workspace");
  if(!card||!placeholder||!workspace||!trigger||!badge)return;
- trigger.addEventListener("click",()=>{if(!card.open){card.showModal();refresh();}});
- document.getElementById("tm-db-chat-close").addEventListener("click",()=>card.close());
- card.addEventListener("click",e=>{if(e.target===card){const r=card.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)card.close();}});
+ const side=card.parentElement,sideCards=document.getElementById("tm-db-side-cards");
+ const desktop=window.matchMedia("(min-width:1121px)");
+ const cardClose=document.getElementById("tm-db-chat-close");
+ const setSideOpen=open=>{
+  side.classList.toggle("is-chat-open",open&&desktop.matches);
+  sideCards.inert=open&&desktop.matches;
+  trigger.setAttribute("aria-expanded",String(open));
+ };
+ function openInbox(){
+  if(card.open)return;
+  if(desktop.matches)card.show();else card.showModal();
+  setSideOpen(true);refresh();
+ }
+ function closeInbox(){
+  if(dialog.open)dialog.close();
+  if(card.open)card.close();
+  setSideOpen(false);
+ }
+ trigger.addEventListener("click",()=>card.open?closeInbox():openInbox());
+ cardClose.addEventListener("click",closeInbox);
+ card.addEventListener("close",()=>{if(!card.open){setSideOpen(false);if(active())trigger.focus({preventScroll:true});}});
+ card.addEventListener("cancel",event=>{event.preventDefault();closeInbox();});
+ card.addEventListener("click",e=>{if(!desktop.matches&&e.target===card){const r=card.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeInbox();}});
+ desktop.addEventListener("change",()=>{if(card.open)closeInbox();});
  const make=(tag,cls,txt)=>{
   const n=document.createElement(tag);
   if(cls)n.className=cls;
@@ -26,7 +47,8 @@
  const header=make("div","tm-chat-dialog-header");
  const title=make("h2","","Mensagens");
  title.id="tm-chat-dialog-title";
- const close=make("button","tm-chat-close","×");
+ const close=make("button","tm-chat-close");
+ close.append(cardClose.querySelector("svg").cloneNode(true));
  close.type="button";close.setAttribute("aria-label","Fechar mensagens");
  header.append(title,close);
  const thread=make("div","tm-chat-thread");
@@ -159,12 +181,15 @@
  async function openThread(item){
   selected=item;title.textContent="Mensagens · "+(item.chef_name||"Chef");
   textarea.value="";draftKey=null;send.disabled=true;showError("");
-  dialog.showModal();
+  if(desktop.matches&&card.open){
+   card.append(dialog);card.classList.add("is-thread-open");dialog.classList.add("is-inline-thread");
+   dialog.show();
+  }else{document.body.append(dialog);dialog.classList.remove("is-inline-thread");dialog.showModal();}
   try{await updateThread();}catch(_e){showError("Não foi possível carregar as mensagens.");}
  }
  close.addEventListener("click",()=>dialog.close());
  dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
- dialog.addEventListener("close",()=>{selected=null;thread.replaceChildren();textarea.value="";draftKey=null;showError("");refresh();});
+ dialog.addEventListener("close",()=>{selected=null;thread.replaceChildren();textarea.value="";draftKey=null;showError("");card.classList.remove("is-thread-open");dialog.classList.remove("is-inline-thread");document.body.append(dialog);if(card.open)cardClose.focus({preventScroll:true});refresh();});
  textarea.addEventListener("input",()=>{draftKey=null;send.disabled=!textarea.value.trim();});
  textarea.addEventListener("keydown",event=>{
   if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){
@@ -190,7 +215,8 @@
  });
  const observer=new MutationObserver(()=>{if(active())refresh();});
  observer.observe(workspace,{attributes:true,attributeFilter:["hidden"]});
- new MutationObserver(()=>{if(workspace.hidden){trigger.hidden=true;badge.hidden=true;if(dialog.open)dialog.close();if(card.open)card.close();disabled=false;}}).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
+ new MutationObserver(()=>{if(workspace.hidden){trigger.hidden=true;badge.hidden=true;closeInbox();disabled=false;}}).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
+ new MutationObserver(()=>{if(document.getElementById("tm-dashboard").hidden&&card.open)closeInbox();}).observe(document.getElementById("tm-dashboard"),{attributes:true,attributeFilter:["hidden"]});
  document.addEventListener("visibilitychange",()=>{if(active())refresh();});
  document.addEventListener("tm:client-scope-changed",()=>refresh());
  document.addEventListener("tm:care-team-updated",()=>refresh());
