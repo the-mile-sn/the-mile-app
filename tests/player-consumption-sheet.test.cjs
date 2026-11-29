@@ -5,7 +5,7 @@ const css=fs.readFileSync('static/jogador-v2.css','utf8');
 test('the editor, colour and option pickers mount in the sheet (a new intra-match moment stays inline)',()=>{
  assert.match(js,/const sheetBody=extraTiming\?null:consumptionSheetMount\(host\);/);
  assert.match(js,/panel\.append\(message\);\(sheetBody\|\|host\)\.append\(panel\);/);
- assert.equal((js.match(/consumptionSheetMount\(host\)\.append\(panel\);/g)||[]).length,2);
+ assert.equal((js.match(/consumptionSheetMount\(host\)\.append\(panel\);/g)||[]).length,3);
 });
 test('header Guardar uses the editor save; the editor Cancelar/Guardar row is hidden in the sheet',()=>{
  assert.match(js,/save\.onclick=\(\)=>\{const panelSave=body\.querySelector\('\.consumption-editor \.consumption-save'\);if\(panelSave&&!panelSave\.disabled\)panelSave\.click\(\);\};/);

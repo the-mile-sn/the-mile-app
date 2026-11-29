@@ -5909,3 +5909,10 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus .menu-week-edit{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:999px;color:rgba(255,255,255,.72)}
 #menus .menu-week-row.tone-neutral .menu-week-edit{color:#aaaab4}
 #menus .menu-week-edit svg{display:block;width:18px;height:18px}
+
+/* ===== Editar consumo — um só ponto de entrada por refeição (29/11) ===== */
+#overview .consumption-meal-menu .consumption-meal-menu-extra{display:flex;flex-direction:column;gap:inherit;margin-top:14px;padding-top:14px;border-top:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+#overview .consumption-editor .consumption-meal-menu-skip .consumption-action-icon{flex:none;width:20px;height:20px;opacity:.85}
+#overview .consumption-editor .consumption-meal-menu-skip:disabled{opacity:.55}
+#overview #day-details .meal-registered-badge.is-skipped{opacity:.75}
+#overview #day-details .action-pill--skipped{opacity:.9}

@@ -198,7 +198,8 @@ test("Meal replacement, missing option and event editing prompts honour locale w
   const required=[
     "playerText('Já existe um registo para esta refeição. Substituir pela opção selecionada?','A record already exists for this meal. Replace it with the selected option?')",
     "new Error(playerText('Opção indisponível','Option unavailable'))",
-    "playerText('Registar consumo de outra cor','Record consumption with a different colour')",
+    "playerText('Editar consumo de ','Edit consumption of ')+names[meal]",
+    "playerText('Não comi esta refeição','I didn\\'t eat this meal')",
     'playerText("Pedido indisponível","Request unavailable")',
     'playerText("Editar ","Edit ")+playerEventTitle(event)',
     'playerText("Remover ","Remove ")+playerEventTitle(event)'

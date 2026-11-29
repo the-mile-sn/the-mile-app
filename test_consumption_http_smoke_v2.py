@@ -113,6 +113,28 @@ try:
  assert len(updated)==1,updated
  assert updated[0]["status"]=="none",updated
  assert updated[0]["nutrition"]["kcal"]==0,updated
+ # «Não comi esta refeição»: whole-meal record with no option, replacing the same row.
+ skip={"date":payload["date"],"meal":payload["meal"],"event_id":"","skipped":True,"status":"none"}
+ req=Request(base+"/api/v2/player/consumption-records",data=json.dumps(skip).encode(),method="PUT",
+  headers={"Cookie":"mile_session=smoke-token","Content-Type":"application/json","X-CSRF-Token":"smoke-csrf"})
+ with urlopen(req,timeout=8) as response:
+  assert response.status==200,response.status
+ req=Request(base+"/api/v2/player/consumption-records?start=2026-11-11&end=2026-11-11",
+  headers={"Cookie":"mile_session=smoke-token"})
+ with urlopen(req,timeout=8) as response:
+  skipped=json.load(response)["records"]
+ assert len(skipped)==1,skipped
+ assert skipped[0]["status"]=="none" and skipped[0]["option_ref"] is None,skipped
+ assert skipped[0]["prescription"]["skipped"] is True and skipped[0]["prescription"]["option"] is None,skipped
+ assert skipped[0]["nutrition"]["kcal"]==0 and skipped[0]["consumed_foods"]==[],skipped
+ # A skipped record cannot carry an option.
+ bad=dict(skip,option_ref=payload["option_ref"])
+ req=Request(base+"/api/v2/player/consumption-records",data=json.dumps(bad).encode(),method="PUT",
+  headers={"Cookie":"mile_session=smoke-token","Content-Type":"application/json","X-CSRF-Token":"smoke-csrf"})
+ try:
+  urlopen(req,timeout=8);raise AssertionError("skipped with option accepted")
+ except HTTPError as exc:
+  assert exc.code==400,exc.code
  # A partial record must preserve the fractional nutrition and stay a single row.
  payload["status"]="partial"
  payload["edits"]=[{"index":0,"consumed":True,"grams":50}]
