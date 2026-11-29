@@ -13,13 +13,16 @@ test('notification selectors reuse shared select and preserve original field IDs
  assert.ok(js.includes("'tm-notify-template-kind'"));
  assert.match(js,/select\.dispatchEvent\(new Event\('change',\{bubbles:true\}\)\)/);
 });
-test('grouped menu rows preserve one selection per recipient, request version and safety confirmation',()=>{
+test('grouped menu rows preserve one selection per recipient, request version and direct send',()=>{
  const js=read('admin-notifications-preview.js');
  assert.match(js,/menuGroups\.get\(item\.recipient_id\)/);
  assert.match(js,/selected\.set\(item\.recipient_id,item\)/);
  assert.match(js,/other\.dataset\.recipientId===item\.recipient_id/);
  assert.match(js,/version:item\.version\?\?null/);
- assert.match(js,/public_copy_confirmed:type!=="custom"&&publicCopy\.checked/);
+ assert.match(js,/public_copy_confirmed:type!=="custom"/);
+ assert.doesNotMatch(js,/publicCopy\.checked|Confirmar envio|details\.append\(preview\)/);
+ assert.match(js,/body:JSON\.stringify\(pendingSend\)/);
+ assert.match(js,/if\(!pendingSend\)/);
  assert.match(js,/request_id:requestId,confirmation:data\.confirmation/);
  assert.match(js,/tmRefreshAdminSelect\?\.\(selector\)/);
 });
@@ -31,4 +34,10 @@ test('styles remain scoped and preserve approved pill geometry',()=>{
  assert.match(css,/var\(--pill-ink\) 7%,transparent/);
  assert.match(css,/var\(--pill-ink\) 12%,transparent/);
  assert.match(css,/\.tm-select-trigger:focus-visible/);
+});
+
+test('direct send label and solid selection circles',()=>{
+ const html=read('admin-microcycles.html'),css=read('admin-notifications-preview.css');
+ assert.match(html,/id="tm-notify-prepare" disabled>Enviar<\/button>/);
+ assert.match(css,/input\[type="checkbox"\]:checked::after\{content:none\}/);
 });

@@ -104,7 +104,7 @@ html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog .tm-work-
 }
 #tm-notify-preview-dialog #tm-notify-preview-list input[type="checkbox"]:checked,
 #tm-notify-preview-dialog #tm-notify-confirm-result input[type="checkbox"]:checked{background:var(--tm-brand)!important;border-color:var(--tm-brand)!important}
-#tm-notify-preview-dialog input[type="checkbox"]:checked::after{content:"✓";font:700 13px/1 Arial,sans-serif;color:white}
+#tm-notify-preview-dialog input[type="checkbox"]:checked::after{content:none}
 #tm-notify-preview-dialog input[type="checkbox"]:focus-visible{outline:2px solid var(--tm-shell-focus);outline-offset:3px}
 #tm-notify-preview-dialog #tm-notify-confirm-result label{display:flex;align-items:flex-start;gap:9px;padding:8px 0}
 #tm-notify-preview-dialog #tm-notify-confirm-result label input{margin-top:1px!important}

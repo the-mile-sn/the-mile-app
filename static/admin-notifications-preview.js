@@ -63,9 +63,9 @@
   if(!translateControls.hidden&&!window.tmNotificationTranslation?.supported()){
    translationStatus.textContent="Tradução local indisponível neste navegador. Podes preencher a versão inglesa.";
   }
-  prepareButton.disabled=!selected.size||translating||(needsEnglish()&&reviewNeeded);
+  prepareButton.disabled=sending||completedRevision===selectionRevision||!selected.size||translating||(needsEnglish()&&reviewNeeded);
  }
- let checked=false,checking=false,generation=0,tab="new",selectionRevision=0,sending=false;
+ let checked=false,checking=false,generation=0,tab="new",selectionRevision=0,sending=false,pendingSend=null,completedRevision=null;
  const selected=new Map();
  const recipientDetails=new Map();
  const dateLabel=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)?value.split("-").reverse().join("/"):value;
@@ -75,6 +75,7 @@
  }
  function clearConfirmation(){
   selectionRevision++;
+  pendingSend=null;completedRevision=null;prepareButton.textContent="Enviar";
   confirmationResult.replaceChildren();
   removePreview();
   prepareButton.disabled=!selected.size;
@@ -90,100 +91,64 @@
   return [locale,{title:$("tm-notify-title-"+lang).value,body:$("tm-notify-body-"+lang).value}];
  }));
  async function confirmSelection(){
-  if(!selected.size||tab!=="new"||translating||(needsEnglish()&&reviewNeeded))return;
-  const revision=++selectionRevision, type=kind.value;
+  if(sending||completedRevision===selectionRevision||!selected.size||tab!=="new"||translating||(needsEnglish()&&reviewNeeded))return;
+  const revision=selectionRevision,type=kind.value;
   const payload={kind:type,selections:[...selected.values()].map(item=>({
    recipient_id:item.recipient_id,target_id:item.target_id??null,version:item.version??null,manual:item.manual===true
   })),custom_copy:type==="custom"?customCopy():null,menu_change:type==="menu"?menuChange.value:null};
-
-  removePreview();
-  prepareButton.disabled=true;
-  confirmationResult.replaceChildren(make("p","tm-chat-empty","A validar seleção…"));
+  const feedback=make("p","tm-chat-empty");
+  confirmationResult.replaceChildren(feedback);
+  sending=true;
+  const locked=[...dialog.querySelectorAll("button,input,select,textarea")].map(el=>[el,el.disabled]);
+  for(const [el] of locked)el.disabled=true;
+  feedback.textContent="A validar seleção…";
   try{
    const session=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"});
    if(!session.ok)throw Error("session");
    const auth=await session.json();
-   const res=await fetch("/api/v2/admin/notifications-prepare",{
-    method:"POST",credentials:"same-origin",cache:"no-store",
-    headers:{Accept:"application/json","Content-Type":"application/json","X-CSRF-Token":auth.csrf||""},
-    body:JSON.stringify(payload)
-   });
-   const data=await res.json();
-   if(!res.ok)throw Error(data.error||String(res.status));
-   if(revision!==selectionRevision||!dialog.open)return;
-   confirmationResult.replaceChildren();
-   if(!Array.isArray(data.items)||data.items.length!==selected.size)throw Error("invalid_preview");
-   for(const item of data.items){
-    const details=recipientDetails.get(selected.get(item.recipient_id));
-    if(!details)throw Error("missing_recipient");
-    const preview=make("div","tm-notify-inline-preview");
-    const language=item.language==="en-GB"?"Inglês":"Português";
-    preview.append(make("span","tm-notify-preview-language",language),
-     make("strong","tm-notify-preview-message-title",item.title),
-     make("p","tm-notify-preview-message-body",item.body));
-    details.append(preview);
-   }
-   prepareButton.parentElement.hidden=true;
-   if(data.read_only)confirmationResult.append(make("p","tm-chat-empty","Pré-visualização · envio indisponível."));
-   if(!data.read_only&&/^[a-f0-9]{64}$/.test(data.confirmation||"")){
+   const headers={Accept:"application/json","Content-Type":"application/json","X-CSRF-Token":auth.csrf||""};
+   if(!pendingSend){
+    const res=await fetch("/api/v2/admin/notifications-prepare",{
+     method:"POST",credentials:"same-origin",cache:"no-store",headers,body:JSON.stringify(payload)
+    });
+    const data=await res.json();
+    if(!res.ok)throw Error(data.error||String(res.status));
+    if(revision!==selectionRevision||!dialog.open)return;
+    if(data.read_only){feedback.textContent="Envio indisponível para esta seleção.";return;}
+    if(!Array.isArray(data.items)||data.items.length!==selected.size||!/^[a-f0-9]{64}$/.test(data.confirmation||""))throw Error("invalid_selection");
     const requestId=crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint8Array(24)),x=>x.toString(16).padStart(2,"0")).join("");
-    const action=make("div","tm-work-dialog-actions");
-    const send=make("button","tm-work-save","Confirmar envio");send.type="button";
-    const feedback=make("p","tm-chat-empty");
-    const publicCopy=make("input","");publicCopy.type="checkbox";
-    if(type!=="custom"){
-     const review=make("label","tm-chat-empty");
-     review.append(publicCopy,document.createTextNode(" Confirmo que os textos podem aparecer no ecrã bloqueado. Sem dados clínicos ou privados."));
-     confirmationResult.append(review);
-    }
-    action.append(send);confirmationResult.append(action,feedback);
-    send.onclick=async()=>{
-     if(sending||revision!==selectionRevision||!dialog.open)return;
-     sending=true;
-     const locked=[...dialog.querySelectorAll("button,input,select,textarea")].map(el=>[el,el.disabled]);
-     for(const [el] of locked)el.disabled=true;
-     feedback.textContent="A registar notificações…";
-     let success=false;
-     try{
-      const res=await fetch("/api/v2/admin/notifications-send",{
-       method:"POST",credentials:"same-origin",cache:"no-store",
-       headers:{Accept:"application/json","Content-Type":"application/json","X-CSRF-Token":auth.csrf||""},
-       body:JSON.stringify({...payload,request_id:requestId,confirmation:data.confirmation,public_copy_confirmed:type!=="custom"&&publicCopy.checked})
-      });
-      if(res.status===409){
-       clearConfirmation();
-       confirmationResult.replaceChildren(make("p","tm-chat-empty","A seleção mudou. Valida novamente antes de enviar."));
-       success=true;return;
-      }
-      if(!res.ok)throw Error(String(res.status));
-      const result=await res.json();
-      if(!Array.isArray(result.recorded_ids))throw Error("invalid_response");
-      const accepted=Object.values(result.push||{}).filter(x=>x==="accepted").length;
-      feedback.textContent=result.recorded_ids.length+" notificação(ões) registada(s). "+accepted+" com push aceite pelo serviço.";
-      send.textContent="Registado";success=true;
-      refreshRecent();
-     }catch(_){
-      feedback.textContent="Não foi possível confirmar o resultado. Podes repetir este mesmo pedido sem duplicar o envio, ou consultar o histórico.";
-      send.textContent="Verificar / repetir pedido";
-     }finally{
-      sending=false;
-      for(const [el,disabled] of locked)el.disabled=disabled;
-      if(success)send.disabled=true;
-      if(revision!==selectionRevision)syncCustomFields();
-     }
-    };
+    pendingSend={...payload,request_id:requestId,confirmation:data.confirmation,public_copy_confirmed:type!=="custom"};
    }
+   if(revision!==selectionRevision||!dialog.open)return;
+   feedback.textContent="A registar notificações…";
+   const res=await fetch("/api/v2/admin/notifications-send",{
+    method:"POST",credentials:"same-origin",cache:"no-store",headers,body:JSON.stringify(pendingSend)
+   });
+   if(res.status===409){
+    pendingSend=null;feedback.textContent="A seleção mudou. Atualiza os destinatários e tenta novamente.";return;
+   }
+   if(!res.ok)throw Error(String(res.status));
+   const result=await res.json();
+   if(!Array.isArray(result.recorded_ids))throw Error("invalid_response");
+   const accepted=Object.values(result.push||{}).filter(x=>x==="accepted").length;
+   feedback.textContent=result.recorded_ids.length+" notificação(ões) registada(s). "+accepted+" com push aceite pelo serviço.";
+   pendingSend=null;completedRevision=revision;prepareButton.textContent="Registado";
+   refreshRecent();
   }catch(error){
    if(revision===selectionRevision){
-    removePreview();
     if(error.message==="notification_translation_requires_review"){
      const link=make("a","i18n-link","Rever traduções");
      link.href="/?nav=translations&entity_kind=notification";
      confirmationResult.replaceChildren(make("p","tm-chat-empty","A tradução inglesa desta notificação precisa de aprovação na Central de Traduções."),link);
-    }else confirmationResult.replaceChildren(make("p","tm-chat-empty","Não foi possível validar a seleção. Atualiza os destinatários e verifica os textos."));
+    }else if(pendingSend){
+     feedback.textContent="Não foi possível confirmar o resultado. Podes repetir o mesmo pedido sem duplicar o envio, ou consultar o histórico.";
+     prepareButton.textContent="Verificar / repetir pedido";
+    }else feedback.textContent="Não foi possível validar a seleção. Atualiza os destinatários e verifica os textos.";
    }
   }finally{
-   if(revision===selectionRevision)prepareButton.disabled=!selected.size;
+   sending=false;
+   for(const [el,disabled] of locked)el.disabled=disabled;
+   syncCustomFields();
   }
  }
  const make=(tag,cls,text)=>{
@@ -292,7 +257,7 @@
   const feedback=make("p","tm-chat-empty");feedback.setAttribute("role","status");
   const actions=make("div","tm-work-dialog-actions");
   const save=make("button","tm-work-save","Guardar e aprovar textos");save.type="submit";
-  actions.append(save);form.append(label,fields,make("p","tm-chat-empty","Os textos podem aparecer nas notificações push após confirmação no envio. Não incluas dados clínicos ou privados."),feedback,actions);
+  actions.append(save);form.append(label,fields,make("p","tm-chat-empty","Os modelos aprovados podem aparecer no ecrã bloqueado. Não incluas dados clínicos ou privados."),feedback,actions);
   list.append(form);
   window.tmRefreshAdminSelect?.(selector);
   let current=null,inputs={};
