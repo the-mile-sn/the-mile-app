@@ -86,3 +86,35 @@
 .tm-care-member{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:var(--tm-ui-search);color:var(--tm-ui-text)}
 .tm-care-member button{background:none;border:0;color:inherit;min-width:32px;min-height:32px;cursor:pointer}
 .tm-care-empty{margin:0;color:var(--tm-ui-muted);font-size:12px}
+
+
+/* Home shortcuts: pills, independent drawer access and a compact mobile header. */
+#tm-dashboard .tm-db-home-tools{grid-column:2;grid-row:1 / 3;align-self:center;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#tm-dashboard .tm-db-home-tools .tm-db-care-scope{flex:none}
+#tm-dashboard .tm-db-home-icon{position:relative;display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--tm-ui-subcard);color:var(--tm-ui-text);cursor:pointer;flex:none;padding:0}
+#tm-dashboard .tm-db-home-icon[hidden],#tm-dashboard .tm-db-home-unread[hidden]{display:none!important}
+#tm-dashboard .tm-db-home-icon svg{width:21px;height:21px}
+#tm-dashboard .tm-db-home-unread{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border-radius:999px;background:var(--tm-brand,#6e8db0);color:white;font:600 10px/1 "Inter Tight",sans-serif}
+#tm-dashboard .tm-db-notify-legacy-card{display:none!important}
+#tm-dashboard .tm-db-chat-drawer:not([open]),#tm-dashboard #tm-db-chat-drawer:not([open]){display:none!important}
+#tm-dashboard #tm-db-chat-drawer{padding:22px!important}
+#tm-dashboard #tm-db-chat-drawer .tm-chat-inbox-rows{max-height:none;overflow:visible}
+#tm-dashboard .tm-db-drawer-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px}
+#tm-dashboard .tm-db-drawer-header h3{margin:0;font:600 19px/1.3 "Inter Tight",sans-serif;color:var(--tm-ui-text)}
+#tm-dashboard .tm-db-drawer-header button{background:transparent;color:var(--tm-ui-text);border:0;border-radius:50%;width:38px;height:38px;font-size:25px;cursor:pointer}
+html[data-admin-theme] body #admin-workspace dialog.tm-db-home-drawer[open]{
+ position:fixed!important;inset:0 0 0 auto!important;margin:0!important;
+ width:min(440px,100vw)!important;max-width:100vw!important;
+ height:100dvh!important;max-height:100dvh!important;box-sizing:border-box;
+ border:0!important;border-radius:18px 0 0 18px!important;
+ background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;
+ overflow:auto!important;overscroll-behavior:contain;
+}
+html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog.tm-db-home-drawer[open]{width:min(580px,100vw)!important}
+.tm-db-home-drawer::backdrop,.tm-db-month-picker::backdrop{background:rgba(0,0,0,.38)}
+@media(max-width:650px){
+ #tm-dashboard .tm-db-home-tools{grid-column:1 / -1;grid-row:3;justify-content:flex-end;gap:8px;margin-top:10px}
+ #tm-dashboard .tm-db-home-tools .tm-db-care-scope{margin-right:auto}
+ #tm-dashboard .tm-db-greeting{grid-template-columns:minmax(0,1fr)}
+ html[data-admin-theme] body #admin-workspace dialog.tm-db-home-drawer[open]{inset:0!important;width:100vw!important;border-radius:0!important;padding-top:max(20px,env(safe-area-inset-top))!important;padding-bottom:max(20px,env(safe-area-inset-bottom))!important}
+}
