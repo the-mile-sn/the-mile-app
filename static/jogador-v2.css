@@ -5693,7 +5693,7 @@ body.consumption-sheet-open #tabs{visibility:hidden!important}
 
 /* ===== Que cor consumiste? — lista com medalhas (26/11, proposta B) ===== */
 /* Same medal as the Início «Planos» widget; one grouped list, each row opens that colour's options. */
-.plan-badge.tone-red{--plan-bg:#341617;--plan-ink:#FF9C97}
+.plan-badge.tone-red{--plan-bg:#341617;--plan-ink:#FF867F}
 #overview .consumption-color-picker .consumption-color-list{display:flex;flex-direction:column;margin:14px 0 0;border-radius:16px;background:rgba(0,0,0,.18);overflow:hidden}
 #overview .consumption-editor .consumption-color-option.consumption-color-row{
  appearance:none!important;display:flex!important;align-items:center!important;gap:14px!important;width:100%!important;
@@ -5736,7 +5736,7 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 #menus .tone-blue{--menu-bg:#0C2745;--menu-ink:#78BBFF}
 #menus .tone-green{--menu-bg:#1C3E24;--menu-ink:#8BE69A}
 #menus .tone-vp{--menu-bg:#094D27;--menu-ink:#59DB8F}
-#menus .tone-red{--menu-bg:#341617;--menu-ink:#FF9C97}
+#menus .tone-red{--menu-bg:#341617;--menu-ink:#FF867F}
 #menus .tone-neutral{--menu-bg:#202024;--menu-ink:#aaaab4}
 #menus .menu-week-day{margin:0;padding:0;border:0;background:none;scroll-margin-top:12px}
 #menus .menu-week-day-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 6px 8px}
@@ -5892,3 +5892,16 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
 .tone-green{--meal-strong:var(--meal-green-strong)}
 .tone-vp{--meal-strong:var(--meal-vp-strong)}
 .tone-red{--meal-ink:var(--meal-red-text);--meal-inner:var(--meal-red-inner)}
+
+/* ===== Menus — estilo Calendário (29/11, canvas «Estilo Calendário com a paleta proposta») =====
+   Tinted plan surface (--menu-bg) plus a 4 px bar in the strong plan colour on the left,
+   like events in iOS Calendar. Icons, photos, labels and actions stay as they are. */
+#menus .tone-red{--menu-strong:var(--meal-red-strong)}
+#menus .tone-orange{--menu-strong:var(--meal-orange-strong)}
+#menus .tone-yellow{--menu-strong:var(--meal-yellow-strong)}
+#menus .tone-blue{--menu-strong:var(--meal-blue-strong)}
+#menus .tone-green{--menu-strong:var(--meal-green-strong)}
+#menus .tone-vp{--menu-strong:var(--meal-vp-strong)}
+#menus .tone-neutral{--menu-strong:#55555b}
+#menus .menu-week-row{position:relative!important;overflow:hidden!important;padding-left:18px!important}
+#menus .menu-week-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--menu-strong);pointer-events:none}
