@@ -1922,7 +1922,12 @@ function ensurePlanningOnlyView(){
  });
  function paint(){
   const headerParts=Object.fromEntries(titleFmt.formatToParts(toDate(day)).map(part=>[part.type,part.value]));
-  $("tm-db-miniagenda-selected-date").textContent=day===today()?"Hoje":headerParts.day+" "+headerParts.month+" "+headerParts.year;
+  const dateTitle=$("tm-db-miniagenda-selected-date");
+  const isToday=day===today();
+  const fullTitle=isToday?"Hoje":headerParts.day+" "+headerParts.month+" "+headerParts.year;
+  const shortTitle=isToday?"Hoje":new Intl.DateTimeFormat("pt-PT",{day:"numeric",month:"short",timeZone:"UTC"}).format(toDate(day)).replace(/ de /g," ");
+  dateTitle.replaceChildren(el("span","tm-db-date-full",fullTitle),el("span","tm-db-date-short",shortTitle));
+  dateTitle.setAttribute("aria-label",isToday?"Hoje":fullDate(day));dateTitle.title=fullTitle;
   $("tm-db-miniagenda-prev").setAttribute("aria-label","Dia anterior a "+fullDate(day));
   $("tm-db-miniagenda-next").setAttribute("aria-label","Dia seguinte a "+fullDate(day));
   $("tm-db-miniagenda-new").dataset.bookingHref=bookingsLink(day,true);
