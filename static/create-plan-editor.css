@@ -273,3 +273,16 @@ html[data-admin-theme="light"] #plan-editor .plan-popup-actions .plan-popup-save
  #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.note-row>.plan-note-edit svg{width:17px!important;height:17px!important}
  #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.note-row>.remove-row{grid-row:1!important;grid-column:4!important}
 }
+
+/* Ajustes 29/11 (9) — mobile: ⋯ e seta encostados à direita do cartão; «Editar refeição» abre a lista de nomes numa folha. */
+@media (max-width:1099px){
+ #plan-editor#plan-editor #meals#meals#meals>.meal>.meal-header{grid-template-columns:minmax(0,1fr)!important;padding-right:0!important}
+ #plan-editor#plan-editor #meals#meals#meals>.meal>.meal-header>.meal-heading-main{grid-column:1 / -1!important;width:100%!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-meal-actions{margin-right:-6px!important}
+}
+@media (max-width:830px){
+}
+#plan-editor .plan-popup-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:60vh;overflow:auto}
+#plan-editor .plan-popup-names button{min-height:48px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:var(--tm-shell-text,#f5f5f7);text-align:left;padding:0 14px;font-size:15px}
+#plan-editor .plan-popup-names button.is-current{outline:2px solid #6e8db0}
+#plan-editor .plan-popup-actions.single{grid-template-columns:1fr}

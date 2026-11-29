@@ -382,7 +382,17 @@ function draw(){
   const moveMeal=(from,to)=>{if(to<0||to>=plan.meals.length||from===to)return;const current=plan.meals[active];const [m]=plan.meals.splice(from,1);plan.meals.splice(to,0,m);active=plan.meals.indexOf(current);draw();query('[data-rail-index="'+to+'"] .drag-handle')?.focus()};
   enablePointerSort(railList,".plan-rail-item",(row,target)=>moveMeal(Number(row.dataset.railIndex),Number(target.dataset.railIndex)));
   queryAll(".plan-rail-item .drag-handle").forEach(h=>h.onkeydown=e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const i=Number(h.closest(".plan-rail-item").dataset.railIndex);moveMeal(i,i+(e.key==="ArrowUp"?-1:1))});
-  queryAll("[data-meal-rename-trigger]").forEach(b=>b.onclick=e=>{e.stopPropagation();queryAll(".plan-more-menu").forEach(x=>x.hidden=true);const i=b.dataset.mealRenameTrigger;setTimeout(()=>query('[data-open-meal-rename="'+i+'"]')?.click(),0)});
+  queryAll("[data-meal-rename-trigger]").forEach(b=>b.onclick=e=>{e.stopPropagation();queryAll(".plan-more-menu").forEach(x=>x.hidden=true);const i=b.dataset.mealRenameTrigger;
+   if(!window.matchMedia("(max-width:830px)").matches){setTimeout(()=>query('[data-open-meal-rename="'+i+'"]')?.click(),0);return}
+   // Mobile (29/11): nomes numa janela própria (a lista ancorada fugia do ecrã).
+   const meal=plan.meals[Number(i)];if(!meal)return;
+   const host=$("plan-editor");host.querySelector(".plan-popup-layer")?.remove();
+   const layer=document.createElement("div");layer.className="plan-popup-layer";
+   layer.innerHTML='<div class="plan-popup" role="dialog" aria-modal="true" aria-label="Editar refeição"><strong class="plan-edit-title">Editar refeição</strong><div class="plan-popup-names"></div><div class="plan-popup-actions single"><button type="button" class="plan-popup-cancel">Cancelar</button></div></div>';
+   const list=layer.querySelector(".plan-popup-names");
+   queryAll('[data-meal-rename-menu="'+i+'"] [data-select-meal-name]').forEach(src=>{const btn=document.createElement("button");btn.type="button";btn.textContent=src.textContent;if(src.dataset.mealName===meal.name)btn.classList.add("is-current");btn.onclick=()=>{meal.name=src.dataset.mealName;delete meal.applies_to;layer.remove();draw()};list.append(btn)});
+   host.append(layer);layer.onclick=ev=>{if(ev.target===layer)layer.remove()};layer.querySelector(".plan-popup-cancel").onclick=()=>layer.remove();
+  });
   if(query("[data-edit-option-title]"))query("[data-edit-option-title]").onclick=()=>{queryAll(".plan-more-menu").forEach(x=>x.hidden=true);const input=query("[data-option-title]");if(input){input.focus();input.select()}};
   queryAll("[data-reorder-foods],[data-reorder-done]").forEach(b=>b.onclick=()=>{planReorder=!planReorder;draw()});
   // Mobile/tablet: tocar em qualquer sítio de um cartão fechado abre a refeição.
@@ -519,6 +529,9 @@ const closeMealPicker=()=>{$("meal-picker").hidden=true;document.body.classList.
 $("cancel-meal").onclick=closeMealPicker;
 document.addEventListener("pointerdown",e=>{const panel=$("meal-picker");if(!panel||panel.hidden)return;if(e.target.closest?.("#meal-picker,[data-add-meal]"))return;closeMealPicker()},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("meal-picker")&&!$("meal-picker").hidden)closeMealPicker()});
+// Lista de nomes da refeição (folha em mobile): fecha ao tocar fora ou com Escape.
+document.addEventListener("pointerdown",e=>{if(e.target.closest?.(".meal-rename-menu,[data-meal-rename-trigger],[data-open-meal-rename]"))return;document.querySelectorAll(".meal-rename-menu:not([hidden])").forEach(x=>x.hidden=true)},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelectorAll(".meal-rename-menu:not([hidden])").forEach(x=>x.hidden=true)});
 // Menus ⋯ e folha «Adicionar» (29/11): fechar ao tocar fora ou com Escape.
 document.addEventListener("click",e=>{if(!e.target.closest?.(".plan-more-wrap"))document.querySelectorAll(".plan-more-menu").forEach(x=>{x.hidden=true;x.parentElement?.querySelector("[data-more-menu]")?.setAttribute("aria-expanded","false")})});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;document.querySelectorAll(".plan-more-menu").forEach(x=>x.hidden=true);if(planAddOpen&&window.matchMedia("(max-width:830px)").matches){planAddOpen=false;document.querySelector(".plan-add-panel")?.classList.remove("is-open");document.body.classList.remove("plan-add-open")}});
