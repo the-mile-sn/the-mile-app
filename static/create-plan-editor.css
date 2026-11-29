@@ -80,7 +80,7 @@
 
 /* —— Mobile ≤ 830: barra fixa e folha «Adicionar» —— */
 @media (max-width:830px){
- :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals{padding-bottom:84px!important}
+ 
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-mobile-bar{position:fixed!important;left:0!important;right:0!important;bottom:0!important;padding:12px 14px calc(14px + env(safe-area-inset-bottom,0px))!important;border-top:1px solid var(--pe-border)!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-trigger-bar{display:block!important;font-weight:650!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:max(64px,calc(env(safe-area-inset-top,0px) + 16px))!important;z-index:1001!important;margin:0!important;padding:8px 16px calc(20px + env(safe-area-inset-bottom,0px))!important;border-radius:24px 24px 0 0!important;background:var(--pe-surface)!important;box-shadow:0 -10px 30px rgba(0,0,0,.4)!important;overflow-y:auto!important;transform:translate3d(0,105%,0)!important;transition:transform .32s cubic-bezier(.32,.72,0,1)!important;visibility:hidden!important}
@@ -158,3 +158,12 @@ body.plan-is-dragging{user-select:none;-webkit-user-select:none;cursor:grabbing}
  #meal-picker#meal-picker .meal-choices button{min-height:48px!important}
 }
 body.plan-meal-picker-open{overflow:hidden}
+
+/* Ajustes 29/11 (3): «+ Adicionar alimento ou nota» dentro da refeição em mobile (sem barra fixa);
+   Guardar = guardar e publicar, com confirmação no botão. */
+@media (max-width:830px){
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-trigger{display:block!important;width:100%!important;min-height:52px!important;margin:14px 0 4px!important;border-radius:14px!important;font-size:16px!important;font-weight:650!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-mobile-bar{display:none!important}
+}
+#plan-editor #save-plan#save-plan#save-plan#save-plan.is-confirming{width:auto!important;min-width:max-content!important;white-space:nowrap!important;padding-inline:18px!important;background:var(--tm-control-success-bg,rgba(67,148,94,.14))!important;color:var(--tm-control-success-ink,#9bd7ac)!important;border:1px solid var(--tm-control-success-border,rgba(99,174,123,.5))!important}
+#plan-editor #assign-player[hidden]{display:none!important}
