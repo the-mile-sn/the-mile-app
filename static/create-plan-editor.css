@@ -64,15 +64,14 @@
 @media (min-width:1100px){
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-meal-rail{display:flex;flex-direction:column;gap:10px;position:sticky;top:16px;max-height:calc(100vh - 32px);padding:14px 10px;border-radius:18px;background:var(--pe-surface);box-sizing:border-box}
- :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-meal-stage{min-width:0}
- :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-meal-stage>.tm-editor-meal:not(.tm-mobile-expanded){display:none!important}
+ :is(html[data-admin-theme] #tm-plan-page,html body) :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals >.tm-editor-meal:not(.tm-mobile-expanded){display:none!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal-toggle{display:none!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-mobile-bar{display:none}
 }
 
 /* —— Tablet e mobile: lista de refeições → refeição em foco —— */
 @media (max-width:1099px){
- :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals.has-active-meal .plan-meal-stage>.tm-editor-meal:not(.tm-mobile-expanded){display:none!important}
+ :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals.has-active-meal >.tm-editor-meal:not(.tm-mobile-expanded){display:none!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-mobile-bar{position:sticky;bottom:0;z-index:20;display:flex;gap:10px;padding:12px 0;background:var(--tm-shell-bg,#141416)}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-mobile-bar button{flex:1;min-height:50px;border-radius:14px!important;font-size:16px}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-trigger-bar{display:none}
@@ -175,8 +174,8 @@ body.plan-meal-picker-open{overflow:hidden}
 #plan-editor#plan-editor #meals#meals#meals .meal-header>.plan-meal-more{position:absolute!important;right:6px!important;top:50%!important;transform:translateY(-50%)!important;margin:0!important;z-index:6}
 @media (max-width:1099px){
  #plan-editor#plan-editor #meals#meals#meals .meal-header{padding-right:0!important}
- #plan-editor#plan-editor #meals#meals#meals .meal-heading-main{padding-right:96px!important}
- #plan-editor#plan-editor #meals#meals#meals .meal-header>.plan-meal-more{right:52px!important;top:2px!important;transform:none!important}
+ #plan-editor#plan-editor #meals#meals#meals .meal-heading-main{padding-right:0!important}
+ #plan-editor#plan-editor #meals#meals#meals .meal-header>.plan-meal-more{right:52px!important;top:50%!important;transform:translateY(-50%)!important}
 }
 #plan-editor#plan-editor #meals#meals#meals .option-summary{z-index:30!important}
 #plan-editor#plan-editor #meals#meals#meals .meal-header{z-index:31!important}
@@ -202,4 +201,22 @@ html[data-admin-theme="light"] #plan-editor#plan-editor .actions #save-plan#save
 @media (max-width:830px){
  #plan-editor#plan-editor#plan-editor .actions{box-sizing:border-box!important;max-width:100%!important;padding-inline:0!important}
  #plan-editor#plan-editor#plan-editor .actions>#save-plan#save-plan{min-width:0!important;white-space:normal!important;line-height:1.2!important}
+}
+
+/* Editar tudo pelo ⋯ (29/11): Editar refeição/opção, Reordenar alimentos (modo com ⠿), ícone + texto. */
+#plan-editor#plan-editor #meals#meals#meals .plan-rename-hidden{display:none!important}
+#plan-editor#plan-editor #meals#meals#meals .plan-more-menu button{gap:10px!important}
+#plan-editor#plan-editor #meals#meals#meals .plan-more-menu .plan-menu-icon,#plan-editor#plan-editor #meals#meals#meals .plan-more-menu .tm-plan-trash-icon{flex:none;width:17px!important;height:17px!important;color:currentColor}
+#plan-editor#plan-editor #meals#meals#meals .plan-reorder-bar{display:flex;align-items:center;justify-content:flex-end;margin:6px 0 4px}
+#plan-editor#plan-editor #meals#meals#meals .plan-reorder-done{min-height:0!important;padding:6px 14px!important;border-radius:999px!important;border:0!important;background:#6e8db0!important;color:#f5f5f7!important;font-weight:600;box-shadow:none!important}
+html[data-admin-theme="light"] #plan-editor#plan-editor #meals#meals#meals .plan-reorder-done{background:#3f526f!important;color:#fff!important}
+#plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering .food-actions,#plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering .remove-row,#plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering .edit-row{display:none!important}
+#plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering .nutrition-row{cursor:grab}
+@media (max-width:1099px){ #plan-editor#plan-editor #meals#meals#meals >.meal:not(.tm-mobile-expanded){cursor:pointer} }
+
+/* Sem invólucro à volta das refeições (29/11): os seletores existentes «#meals>.meal» voltam a aplicar-se.
+   No desktop, a coluna de refeições ocupa a 1.ª coluna em todas as linhas da grelha. */
+@media (min-width:1100px){
+ #plan-editor#plan-editor #meals#meals>.plan-meal-rail{grid-column:1!important;grid-row:1 / span 50!important;align-self:start!important}
+ #plan-editor#plan-editor #meals#meals>:not(.plan-meal-rail){grid-column:2!important;min-width:0!important}
 }
