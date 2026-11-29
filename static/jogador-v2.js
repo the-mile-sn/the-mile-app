@@ -2416,21 +2416,15 @@ function consumptionSheetMount(host){
 function isSkippedMealRecord(record){return !!record&&record.status==='none'&&!record.option_ref&&!!record.prescription?.skipped;}
 function consumptionBackButton(label,onClick){const b=document.createElement('button');b.type='button';b.className='consumption-color-back';b.setAttribute('aria-label',label);b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';b.onclick=onClick;return b;}
 function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';return c;}
-/* «Editar consumo» (29/11): one entry point per meal. The planned options, «Comi outra cor»
-   and «Não comi esta refeição» — the last one records the whole meal as not eaten, with no option. */
+/* «Editar consumo» at the bottom of the meal (29/11): only what no option covers —
+   «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
+   Each option keeps its own «Editar consumo» and «Cumpri». */
 function openMealConsumptionMenu(host,mealDate,mealKey,color,options){
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-meal-menu';
  const header=document.createElement('div');header.className='consumption-color-header';
  const title=document.createElement('p');title.textContent=playerText('O que comeste?','What did you eat?');
  const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar','Close'));close.onclick=()=>panel.remove();
  header.append(title,close);panel.append(header);
- options.forEach((option,index)=>{
-  const button=document.createElement('button');button.type='button';button.className='consumption-alternative-option';
-  const name=document.createElement('span');name.className='consumption-alternative-name';name.textContent=option.title||playerText('Opção ','Option ')+(index+1);
-  button.append(name,consumptionChevron());
-  button.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,'',index);
-  panel.append(button);
- });
  const other=document.createElement('button');other.type='button';other.className='consumption-alternative-option consumption-meal-menu-other';
  const otherName=document.createElement('span');otherName.className='consumption-alternative-name';otherName.textContent=playerText('Comi outra cor','I ate another colour');
  other.append(otherName,consumptionChevron());other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options));
@@ -3255,8 +3249,7 @@ async function overview(){
      }catch(e){feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');quick.disabled=false;edit.disabled=false;consumptionActionLabel(quick,'CheckmarkCircle02Icon',playerText(' Cumpri',' Done'));error(e);}
     };
     edit.onclick=()=>{edit.disabled=true;openConsumptionEditor(target,d,meal,'',i).finally(()=>{edit.disabled=false;});};
-    // «Editar consumo» lives once, at the bottom of the meal; each option keeps only «Cumpri».
-    if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color&&!isSkippedMealRecord(previous))){actions.append(quick);target.append(actions,feedback);}
+    if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color&&!isSkippedMealRecord(previous))){actions.append(edit,quick);target.append(actions,feedback);}
    });
   }
   if(consumptionEnabled&&color&&options.length){
