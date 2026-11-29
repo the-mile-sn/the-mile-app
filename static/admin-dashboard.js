@@ -30,10 +30,19 @@
  let weekMonday,seq=0,cache=null;
  const dashboardScope=$("tm-db-client-scope");
  const rosterScope=$("tm-players-care-scope");
- window.tmDashboardClientScope=()=>dashboardScope?.value==="mine"?"mine":"all";
+ let clientScope="all";
+ window.tmDashboardClientScope=()=>clientScope;
  const playerScope=()=>rosterScope?.value==="mine"?"mine":"all";
- dashboardScope?.addEventListener("change",()=>{
-  load().catch(showError);window.tmDashboardAgendaRefresh?.();
+ dashboardScope?.addEventListener("click",event=>{
+  const button=event.target.closest("button[data-client-scope]");
+  if(!button||!dashboardScope.contains(button))return;
+  const next=button.dataset.clientScope;
+  if(!["all","mine"].includes(next)||next===clientScope)return;
+  clientScope=next;
+  for(const choice of dashboardScope.querySelectorAll("button[data-client-scope]")){
+   choice.setAttribute("aria-pressed",String(choice.dataset.clientScope===clientScope));
+  }
+  load().catch(showError);window.tmDashboardAgendaRefresh?.(true);
   document.dispatchEvent(new Event("tm:client-scope-changed"));
  });
  rosterScope?.addEventListener("change",()=>loadPlayers().catch(e=>{$("tm-players-error").textContent="Não foi possível carregar os jogadores: "+e.message;}));
@@ -1879,8 +1888,8 @@ function ensurePlanningOnlyView(){
  $("tm-db-miniagenda-today").addEventListener("click",()=>{
   day=today();load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  });
- window.tmDashboardAgendaRefresh=()=>{
-  day=today();
+ window.tmDashboardAgendaRefresh=(preserveDay=false)=>{
+  if(!preserveDay)day=today();
   return load().catch(()=>{loading=false;failures=["a agenda"];paint();});
  };
  paint();
