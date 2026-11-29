@@ -6,7 +6,7 @@ const vm=require('node:vm');
 const path=require('node:path');
 const source=fs.readFileSync(path.join(__dirname,'static/notification-activation-v2.js'),'utf8');
 class Element{
- constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.isConnected=true;this.hidden=false;this.textContent='';this.events={};this.style={setProperty(){},removeProperty(){}};this.classList={add(){},remove(){}};}
+ constructor(tag){this.tagName=tag;this.children=[];this.className='';this.attributes={};this.isConnected=true;this.hidden=false;this.textContent='';this.events={};this.offsetHeight=360;this.scrollTop=0;this.style={setProperty(){},removeProperty(){}};this.classList={add(){},remove(){}};}
  addEventListener(name,fn){this.events[name]=fn;}
  showModal(){this.open=true;}
  close(){this.open=false;}
@@ -148,4 +148,30 @@ test('manual activation before eligibility suppresses future invitations',async(
 test('chef is unaffected by player eligibility',async()=>{
  const t=await setup({active:false,prompted:false,promptEligible:false,missing:true,audience:'chef'});
  assert.ok(t.dialog());
+});
+
+function touch(d,name,x,y,extra={}){
+ const p={identifier:1,clientX:x,clientY:y};
+ const e={target:d,touches:name==='touchend'?[]:[p],changedTouches:[p],cancelable:true,preventDefault(){this.prevented=true;},...extra};
+ d.events[name](e);return e;
+}
+test('downward drag closes temporarily, follows finger and reappears only after return',async()=>{
+ const t=await setup({active:false,prompted:false,missing:true});
+ const d=t.dialog();touch(d,'touchstart',20,30);
+ assert.equal(touch(d,'touchmove',22,150).prevented,true);
+ assert.equal(d.style.transform,'translateY(120px)');
+ touch(d,'touchend',22,150);
+ assert.equal(t.dialog(),null);assert.deepEqual(t.calls,[]);
+ await t.mount();assert.equal(t.dialog(),null);
+ await t.visibility(true);await t.visibility(false);assert.ok(t.dialog());
+});
+test('short, horizontal, upward, cancelled and button-start gestures never dismiss',async()=>{
+ const t=await setup({active:false,prompted:false,missing:true});const d=t.dialog();
+ for(const [x,y] of [[1,30],[150,20],[1,-90]]){
+  touch(d,'touchstart',0,0);touch(d,'touchmove',x,y);touch(d,'touchend',x,y);assert.equal(t.dialog(),d);
+ }
+ touch(d,'touchstart',0,0);touch(d,'touchmove',0,130);d.events.touchcancel();assert.equal(t.dialog(),d);
+ touch(d,'touchstart',0,0,{target:{closest:()=>true}});touch(d,'touchmove',0,150);touch(d,'touchend',0,150);assert.equal(t.dialog(),d);
+ d.scrollTop=10;touch(d,'touchstart',0,0);touch(d,'touchmove',0,150);touch(d,'touchend',0,150);assert.equal(t.dialog(),d);
+ assert.deepEqual(t.calls,[]);
 });

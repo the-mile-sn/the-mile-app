@@ -911,3 +911,6 @@ textarea.chef-input{min-height:68px;resize:vertical}
   margin-left:7px;padding:3px 7px;font-size:10px;
  }
 }
+
+/* Menus (28/11): category swapped by the player. */
+.chef-meal-dish .chef-menu-player-change{display:block;margin-top:3px;font-size:12px;font-weight:500;color:#aaaab4}

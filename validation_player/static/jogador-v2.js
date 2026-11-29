@@ -16,6 +16,7 @@ const playerTextBindings=[
   ["#tabs [data-tab='menus'] > span:last-child","Menus","Menus"],
   ["#tabs [data-tab='profile'] > span:last-child","Perfil","Profile"],
   ["#menus-recipe-switch [data-menu-mode='recipes']","Receitas","Recipes"],
+  ["#menus-today","Hoje","Today"],
   ["#player-panel .welcome p","Planeamento nutricional","Nutrition planning"],
   ["#profile-main .profile-plan-detail:first-child > span","Plano de acompanhamento","Support plan"],
   ["#profile-main .profile-renewal-detail > span","Data de renovação","Renewal date"],
@@ -119,6 +120,8 @@ function applyPlayerNativeLanguage(language){
   const label=playerText("Progresso","Progress");
   assessments.setAttribute("aria-label",label);assessments.title=label;
  }
+ document.querySelector("#menus-prev-week")?.setAttribute("aria-label",playerText("Semana anterior","Previous week"));
+ document.querySelector("#menus-next-week")?.setAttribute("aria-label",playerText("Semana seguinte","Next week"));
 }
 let playerSessionEpoch=0;
 let playerLanguageSaving=false;
@@ -200,7 +203,7 @@ function enableWeekSwipe(element,onShift){
  },{passive:false});
 }
 // Day-by-day navigation for the full Planning content area, in both views.
-// The menus week strip keeps its independent, existing week gesture.
+// Menus keeps its own week gesture on the week list (‹ › do the same).
 // A clear directional cue only in Daily mode. Weekly selection remains instant.
 let pendingDailySwipeDirection=0,dailySwipeEntryAnimation=null;
 // True while the Peso em jejum screen covers Início: day swipes are ignored there.
@@ -307,14 +310,12 @@ function revokePlayerView(){
  calendarEvents=[];periMeals=[];publishedMealChoices={};dayColorOverrides={};supplementsByDay={};playerPostMatchRecords=[];
  effectiveScenarioColorsByDay={};scenarioNutritionPreviewByDay={};scenarioNutritionParityByDay={};
  assessmentRecords=[];assessmentFields={};assessmentAverages=[];assessmentGroup="resumo";
- weeklyContext=null;weeklySelection=null;menuSelectedDate=null;dishIndex=[];
- tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active");closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
+ weeklyContext=null;weeklySelection=null;menuSelectedDate=null;menuPastOpenWeek=null;dishIndex=[];
+ tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active","menus-active");closeMenuDishPage(false);closeMenuCategorySheet();$("menus-kicker").textContent="";closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
  for(const id of ["day-details","week-strip","weekly-view","plan-detail","menu-days","assessment-measurements","progress-kicker","post-match-form-area"]){
   const el=$(id);if(el)el.replaceChildren();
  }
- document.querySelectorAll("#menu-week-strip .week-day").forEach(el=>el.remove());
   mileLastCalendarSelectionByStrip.delete($("week-strip"));
-  mileLastCalendarSelectionByStrip.delete($("menu-week-strip"));
  resetProfileSubpage();
  for(const id of ["profile-photo","header-player-photo"]){const image=$(id);image.hidden=true;image.removeAttribute("src");image.onload=null;image.onerror=null;}
  $("profile-photo-initials").hidden=false;$("avatar-initials").hidden=false;
@@ -487,6 +488,15 @@ function iconToSvg(nodes){
  const append=(items,parent)=>{for(const node of items||[]){if(!Array.isArray(node))continue;const [tag,props,children]=node;if(typeof tag!=="string"||!["path","circle","rect","line","polyline","polygon","ellipse","g"].includes(tag))continue;const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(props||{})){if(k==="key"||k==="ref"||typeof v==="object")continue;el.setAttribute(k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase()),String(v));}parent.append(el);if(Array.isArray(children))append(children,el);}};
  append(nodes,svg);return svg;
 }
+// Menus (28/11): category icons chosen by The Mile. Official Hugeicons data, unchanged from @hugeicons/core-free-icons.
+hugeiconsOfficial["FishSymbolIcon"]=[["path",{"d":"M3 16.0455C4.09676 16.2648 5.63538 16.5182 7.34198 16.658M7.34198 16.658C11.1422 16.9694 15.7753 16.7182 18.2175 14.276C20.6332 11.8603 21.0701 8.78509 20.9916 6.28838C20.9477 4.89219 20.9257 4.1941 20.3658 3.63419C19.8059 3.07429 19.1078 3.05233 17.7116 3.00841C15.2149 2.92988 12.1397 3.36684 9.72401 5.78251C7.28181 8.2247 7.03055 12.8578 7.34198 16.658ZM7.34198 16.658C7.48184 18.3646 7.73518 19.9032 7.95453 21M11.1396 5.07472C11.1677 6.82198 12.025 8.79129 13.6169 10.3831C15.2087 11.975 17.178 12.8323 18.9253 12.8604","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M15.5 6.5V6.375M15.75 6.5C15.75 6.63807 15.6381 6.75 15.5 6.75C15.3619 6.75 15.25 6.63807 15.25 6.5C15.25 6.36193 15.3619 6.25 15.5 6.25C15.6381 6.25 15.75 6.36193 15.75 6.5Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}]];
+hugeiconsOfficial["FishIcon"]=[["path",{"d":"M13.6677 15C13.2984 14.0429 13.1016 13.0373 13.1016 12C13.1016 10.9627 13.2984 9.95713 13.6677 9","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M17.4766 11.25H17.3516M17.6016 11.25C17.6016 11.3881 17.4896 11.5 17.3516 11.5C17.2135 11.5 17.1016 11.3881 17.1016 11.25C17.1016 11.1119 17.2135 11 17.3516 11C17.4896 11 17.6016 11.1119 17.6016 11.25Z","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"1"}],["path",{"d":"M14.04 5.1904C13.9896 5.12737 13.9644 5.09586 13.9397 5.06642C13.3876 4.41078 12.5818 4.02299 11.7256 4.00099C11.6872 4 11.6469 4 11.5663 4C11.4744 4 11.4285 4 11.3977 4.00191C10.6563 4.04786 10.2227 4.85914 10.5957 5.50223C10.6112 5.52897 10.6367 5.56723 10.6876 5.64375L11.1289 6.30648C9.58664 6.73983 7.93907 7.66049 6.21565 9.24228C5.82789 8.45525 4.90374 7.65443 3.93528 7.25496C3.49839 7.07475 3.27995 6.98464 2.85396 7.23183C2.42796 7.47901 2.39065 7.76576 2.31603 8.33925C2.1639 9.50839 2.22569 10.9644 3.04325 12.0007C2.25056 13.0056 2.16815 14.4042 2.30241 15.5537C2.36672 16.1043 2.39888 16.3796 2.86731 16.6244C3.33574 16.8692 3.55248 16.7529 3.98594 16.5202C4.96744 15.9933 6.01367 15.1677 6.21565 14.7577C7.93903 16.3395 9.58656 17.2602 11.1288 17.6937L10.6876 18.3563C10.6367 18.4328 10.6112 18.471 10.5957 18.4978C10.2227 19.1409 10.6563 19.9521 11.3977 19.9981C11.4285 20 11.4744 20 11.5663 20C11.6469 20 11.6872 20 11.7256 19.999C12.5818 19.977 13.3876 19.5892 13.9397 18.9336C13.9644 18.9041 13.9896 18.8726 14.04 18.8096L14.4588 18.2854C14.5751 18.1399 14.6332 18.0671 14.6945 18.012C14.7774 17.9375 14.8433 17.8942 14.9445 17.8477C15.0193 17.8132 15.1281 17.7835 15.3455 17.7241C17.6519 17.0943 19.5401 15.479 20.8483 13.8337C21.4494 13.0776 21.75 12.6996 21.75 12.0008C21.75 11.3019 21.4495 10.9239 20.8483 10.1678C19.5402 8.5224 17.6522 6.90684 15.3461 6.27664C15.1285 6.21719 15.0197 6.18746 14.9448 6.15295C14.8437 6.1064 14.778 6.06318 14.6952 5.98881C14.6338 5.93366 14.5757 5.86085 14.4593 5.71522L14.04 5.1904Z","stroke":"currentColor","fillRule":"evenodd","clipRule":"evenodd","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"2"}]];
+hugeiconsOfficial["DrumstickIcon"]=[["path",{"d":"M7.62879 14.2156L6.17884 15.6655C5.91287 15.9315 5.77988 16.0645 5.64591 16.0982C5.51194 16.1318 5.21548 16.0425 4.62258 15.8637C3.92834 15.6544 3.14427 15.824 2.59565 16.3726C1.80145 17.1668 1.80145 18.4545 2.59565 19.2487C2.73887 19.3919 2.89812 19.5091 3.06762 19.6003C3.60058 19.8871 3.86708 20.0305 3.91902 20.0824C3.97096 20.1343 4.11436 20.4008 4.40116 20.9338C4.49237 21.1033 4.60949 21.2625 4.75271 21.4058C5.54692 22.2 6.83458 22.2 7.62879 21.4058C8.1774 20.8572 8.34705 20.0731 8.13773 19.3788C7.95897 18.7859 7.86958 18.4895 7.90326 18.3555C7.93694 18.2215 8.06993 18.0886 8.3359 17.8226L9.78585 16.3726","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M16.0612 14.2C14.9727 14.2287 13.8455 14.4693 13.0755 15.2393C12.7416 15.5976 12.5747 15.7768 12.4113 15.9026C11.5479 16.5673 10.3534 16.5962 9.45886 15.9741C9.2895 15.8564 9.11409 15.6855 8.76325 15.3437L8.70941 15.2913L8.64251 15.2227C8.313 14.8851 8.14825 14.7163 8.03389 14.5545C7.39361 13.6482 7.42736 12.4283 8.11678 11.5587C8.23991 11.4034 8.41374 11.244 8.76141 10.9252C9.53141 10.1552 9.77198 9.028 9.80065 7.93944C9.84035 6.43235 10.4353 4.93716 11.5855 3.78696C13.9681 1.40434 17.8311 1.40435 20.2137 3.78696C22.5963 6.16958 22.5963 10.0326 20.2137 12.4152C19.0635 13.5654 17.5683 14.1603 16.0612 14.2Z","stroke":"currentColor","fillRule":"evenodd","clipRule":"evenodd","strokeWidth":"1.5","key":"1"}]];
+hugeiconsOfficial["BeefIcon"]=[["circle",{"cx":"8.00006","cy":"10","r":"2","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M2 10C2 13.3137 4.68629 16 8 16C9.05861 16 10.0532 15.7258 10.9166 15.2447C13.1893 13.9781 14.0001 13 18 12C20.2318 11.442 22 10.2091 22 8C22 5.79086 20.2091 4 18 4H8C4.68629 4 2 6.68629 2 10Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}],["path",{"d":"M2.00012 10L2 14C2 17.3137 4.68629 20 8 20C9.05861 20 10.0532 19.7258 10.9166 19.2447C13.1893 17.9781 14.0001 17 18 16C20.2318 15.442 22 14.2091 22 12V8","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"2"}]];
+hugeiconsOfficial["Dish01Icon"]=[["path",{"d":"M2 17H22","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M12 7C12 7 13.5 5.96638 13.5 4.69135C13.5 2.43622 10.5 2.43622 10.5 4.69135C10.5 5.96638 12 7 12 7Z","stroke":"currentColor","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}],["path",{"d":"M3 17L3.62127 19.4851C3.84385 20.3754 4.64382 21 5.56155 21H18.4384C19.3562 21 20.1561 20.3754 20.3787 19.4851L21 17","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"2"}],["path",{"d":"M20.5 14.5C20.0017 10.2768 16.3861 7 12 7C7.61386 7 3.99834 10.2768 3.5 14.5","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"3"}]];
+hugeiconsOfficial["ShuffleIcon"]=[["path",{"d":"M19.5576 4L20.4551 4.97574C20.8561 5.41165 21.0566 5.62961 20.9861 5.81481C20.9155 6 20.632 6 20.0649 6C18.7956 6 17.2771 5.79493 16.1111 6.4733C15.3903 6.89272 14.8883 7.62517 14.0392 9M3 18H4.58082C6.50873 18 7.47269 18 8.2862 17.5267C9.00708 17.1073 9.50904 16.3748 10.3582 15","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M19.5576 20L20.4551 19.0243C20.8561 18.5883 21.0566 18.3704 20.9861 18.1852C20.9155 18 20.632 18 20.0649 18C18.7956 18 17.2771 18.2051 16.1111 17.5267C15.2976 17.0534 14.7629 16.1815 13.6935 14.4376L10.7038 9.5624C9.63441 7.81853 9.0997 6.9466 8.2862 6.4733C7.47269 6 6.50873 6 4.58082 6H3","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}]];
+hugeiconsOfficial["StatusIcon"]=[["path",{"d":"M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}]];
+hugeiconsOfficial["VictoryFinger01Icon"]=[["path",{"d":"M8.51708 13.0007L7.96439 10.0432M7.96439 10.0432L6.84918 4.07572C6.67303 3.13311 7.28511 2.22346 8.22351 2.03325C9.17309 1.84078 10.0983 2.45694 10.2885 3.40846L11.5024 9.48123L12.7225 3.40846C12.9127 2.45694 13.8379 1.84078 14.7875 2.03325C15.7259 2.22346 16.2701 3.13795 16.0939 4.08057L15.0677 9.82971M7.96439 10.0432C6.072 11.8178 4.91115 12.8595 4.67339 13.7962C4.40846 14.84 4.18905 15.9851 6.0778 18.2819C6.69951 19.0379 7.22362 19.5625 7.34491 19.7626C7.55609 20.111 8.00331 20.3723 8.00331 22.0023M15.0836 9.84861C17.3452 10.4912 18.8165 11.7103 19.2379 12.5798C19.7074 13.5487 19.5747 15.0057 18.5899 17.4059C18.2014 18.3528 17.7253 18.8915 17.6468 19.112C17.4638 19.6257 17.1848 20.1789 17.3131 21.9783","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}]];
 // Official Hugeicons icon data, unchanged from @hugeicons/core-free-icons.
 hugeiconsOfficial["UndoIcon"]=[
   ["path", { d: "M3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C8.79275 3 5.97733 4.67765 4.38341 7.20327M3.29339 3.00076L3.46556 5.05452C3.58958 6.53384 3.65159 7.27349 4.13359 7.68914C4.61559 8.10479 5.32673 8.03185 6.74899 7.88595L8.79339 7.67625", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
@@ -824,7 +834,8 @@ async function show(t){
  const oldIndex=tabOrder.indexOf(tab),newIndex=tabOrder.indexOf(t);
  const direction=oldIndex<newIndex?1:-1;
  const animateTransition=oldIndex!==newIndex&&oldIndex>=0;
- tab=t;document.body.classList.toggle("profile-active",t==="profile");document.body.classList.toggle("overview-active",t==="overview");document.body.classList.toggle("progress-active",t==="assessments");
+ tab=t;document.body.classList.toggle("profile-active",t==="profile");document.body.classList.toggle("overview-active",t==="overview");document.body.classList.toggle("progress-active",t==="assessments");document.body.classList.toggle("menus-active",t==="menus");
+ closeMenuDishPage(false);closeMenuCategorySheet();
  for(const key of ["overview","plans","assessments","menus","profile"])$(key).hidden=key!==(t==="assessments"?"plans":t);
  window.themileRecipes?.syncHeaderBack?.();
  for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-pressed",String(b.dataset.tab===t));
@@ -2288,6 +2299,8 @@ async function openDailyMealInMenus(dateKey,meal){
  if(Number.isNaN(selectedDay.getTime()))return;
  menuWeek=selectedDay;
  menuSelectedDate=dateKey;
+ // A past day of this week is folded: open the fold so the meal can be shown.
+ if(dateKey<iso(new Date()))menuPastOpenWeek=iso(monday(selectedDay));
  // Reuse the actual Menus selector action: this also closes old recipe
  // subpages without changing navigation or recipe permissions.
  document.querySelector('#menus-recipe-switch [data-menu-mode="menus"]')?.click();
@@ -2295,8 +2308,8 @@ async function openDailyMealInMenus(dateKey,meal){
  // Wait for the rendered Menus DOM and any queued scroll restoration.
  window.requestAnimationFrame(()=>{
   if(tab!=="menus"||menuSelectedDate!==dateKey)return;
-  const dayCard=document.querySelector('#menu-days .day-menu[data-date="'+dateKey+'"]');
-  const mealCard=dayCard?.querySelector('.menu-entry[data-meal="'+meal+'"]');
+  const dayCard=document.querySelector('#menu-days .menu-week-day[data-date="'+dateKey+'"]');
+  const mealCard=dayCard?.querySelector('.menu-week-row[data-meal="'+meal+'"]');
   (mealCard||dayCard)?.scrollIntoView({
    behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",
    block:"center"
@@ -3345,7 +3358,6 @@ async function menusView(){
  if(pending){
   $("menu-loading").hidden=false;$("menu-days").hidden=true;
   $("menu-loading-week").textContent=start.toLocaleDateString(playerDateLocale(),{day:"numeric",month:"short"})+" – "+end.toLocaleDateString(playerDateLocale(),{day:"numeric",month:"short"});
-  $("menu-week-strip").querySelectorAll(".week-day").forEach(el=>el.remove());
  }
  let m,c,dishResponse;
  try{
@@ -3366,88 +3378,337 @@ async function menusView(){
  const dishNameCounts=new Map();
  for(const dish of dishes)dishNameCounts.set(dish.name_pt,(dishNameCounts.get(dish.name_pt)||0)+1);
  const uniqueDishByName=new Map(dishes.filter(d=>dishNameCounts.get(d.name_pt)===1).map(d=>[d.name_pt,d]));
- const strip=$("menu-week-strip");strip.querySelectorAll(".week-day").forEach(el=>el.remove());
+ $("menus-kicker").textContent=menuWeekKicker(start,end);
  const todayKey=iso(new Date()),isCurrentWeek=todayKey>=iso(start)&&todayKey<=iso(end);
  if(!menuSelectedDate||menuSelectedDate<iso(start)||menuSelectedDate>iso(end))menuSelectedDate=isCurrentWeek?todayKey:iso(start);
- const selectMenuDay=key=>{
-  menuSelectedDate=key;
-  strip.querySelectorAll(".week-day").forEach(el=>{const active=el.dataset.date===key;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
-  document.querySelectorAll("#menu-days .day-menu").forEach(el=>el.classList.toggle("is-selected",el.dataset.date===key));
- };
+ // «Hoje» lights up away from the current week (28/11).
+ $("menus-today").classList.toggle("is-away",!isCurrentWeek);
+ // In the current week, days before today are folded into one row (28/11).
+ let pastCount=0;
+ if(isCurrentWeek)for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(iso(d)<todayKey)pastCount++;}
+ const pastOpen=menuPastOpenWeek===startKey;
+ const root=$("menu-days");const fragment=document.createDocumentFragment();
+ const pastGroup=document.createElement("div");pastGroup.className="menu-past-days";pastGroup.id="menu-past-days";pastGroup.hidden=!pastOpen;
+ if(pastCount){
+  const first=new Date(start),last=new Date(start);last.setDate(start.getDate()+pastCount-1);
+  const dayName=x=>{const t=x.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"");return t.charAt(0).toUpperCase()+t.slice(1);};
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="menu-past-toggle";
+  toggle.setAttribute("aria-controls","menu-past-days");toggle.setAttribute("aria-expanded",String(pastOpen));
+  const label=document.createElement("span");
+  const range=pastCount===1?dayName(first):dayName(first)+playerText(" a "," to ")+dayName(last).toLocaleLowerCase(playerDateLocale());
+  label.textContent=range+" · "+(pastCount===1?playerText("1 dia anterior","1 earlier day"):playerText(pastCount+" dias anteriores",pastCount+" earlier days"));
+  const chevron=document.createElement("span");chevron.className="menu-past-chevron";chevron.setAttribute("aria-hidden","true");
+  chevron.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  toggle.append(label,chevron);
+  toggle.onclick=()=>{
+   const open=pastGroup.hidden;pastGroup.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+   menuPastOpenWeek=open?startKey:null;
+  };
+  fragment.append(toggle,pastGroup);
+ }
  for(let i=0;i<7;i++){
-  const dt=new Date(start);dt.setDate(start.getDate()+i);
-  const key=iso(dt),classification=c.days.find(x=>x.date===key)?.classification||"Geral";
-  const button=document.createElement("button");button.type="button";button.className="week-day"+(key===menuSelectedDate?" selected":"")+(key===todayKey?" today":"");button.dataset.date=key;
-  button.setAttribute("aria-pressed",String(key===menuSelectedDate));
-  button.setAttribute("aria-label",dt.toLocaleDateString(playerDateLocale(),{weekday:"long",day:"numeric",month:"long"})+" · "+playerClassification(classification));
-  for(const [cls,value] of [["weekday",dt.toLocaleDateString(playerDateLocale(),{weekday:"short"}).replace(".","").replace(/^./,letter=>letter.toLocaleUpperCase(playerDateLocale()))],["day-number",String(dt.getDate())],["day-classification",playerClassification(classification)]]){
-   const span=document.createElement("span");span.className=cls;span.textContent=value;button.append(span);
-  }
-  button.onclick=()=>{selectMenuDay(key);animateCalendarSelection(strip,key);document.querySelector("#menu-days .day-menu[data-date=\""+key+"\"]")?.scrollIntoView({behavior:"smooth",block:"start"});};
-  strip.append(button);
- }
- animateCalendarSelection(strip,menuSelectedDate);
- const root=$("menu-days");const fragment=document.createDocumentFragment(),photosToObserve=[];for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),dayClass=c.days.find(x=>x.date===key);const section=document.createElement("section");section.className="day-menu"+(key===menuSelectedDate?" is-selected":"");section.dataset.date=key;const h=document.createElement("div");h.className="menu-day-heading";const title=document.createElement("h3");title.textContent=d.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+d.getDate()+" "+d.toLocaleDateString(playerDateLocale(),{month:"long"})+" "+d.getFullYear();title.textContent=title.textContent.charAt(0).toUpperCase()+title.textContent.slice(1);const sub=document.createElement("span");sub.className="menu-day-subtitle";sub.textContent=playerClassification(dayClass?.classification||"Geral");h.append(title,sub);section.append(h);for(const meal of ["lunch","dinner"]){const menu=m.menus.find(x=>x.menu_date===key&&x.meal===meal);const isUnassigned=!menu;const div=document.createElement("div");div.className="row menu-entry"+(isUnassigned?" menu-entry--unassigned":"");div.dataset.meal=meal;
- const label=document.createElement("strong");label.textContent=names[meal];
- const rowClass=c.classifications.find(x=>x.name===(dayClass?.classification||"Geral"));const override=(c.meal_color_overrides||[]).find(x=>x.meal_date===key&&x.meal===meal);const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:rowClass?.meals?.[meal])):null;
- div.classList.add(color&&color!=="none"?"tone-"+color:"tone-neutral");const title=document.createElement("div");title.className="menu-entry-heading";
- if(color&&color!=="none"){const dot=document.createElement("span");dot.className="color-dot "+color;title.append(dot);}
- title.append(label);
- const body=document.createElement("div");body.className="menu-entry-body";
- const name=document.createElement("span");name.className="value";name.textContent=menu?playerMenuCategoryLabel(menu):playerText("Menu por atribuir","Menu not assigned");if(menu?.kind==="text")name.classList.add("menu-free-text-value");
- const nameColumn=document.createElement("div");nameColumn.className="menu-dish-name-column";nameColumn.append(name);
- body.append(nameColumn);
- if(menu?.kind==="dish"){
-  const dish=menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value);
-  if(dish){
-   const photo=document.createElement("img");
-   photo.className="dish-img";photo.alt=menu.value;photo.loading="lazy";photo.decoding="async";
-   photo.dataset.dishId=dish.id;photo.dataset.recipeCount=String(dish.recipe_count||0);
-   photo.dataset.playerEpoch=String(epoch);
-   const photoFrame=document.createElement("span");photoFrame.className="dish-photo-frame";
-   const zoom=document.createElement("span");zoom.className="dish-photo-zoom";zoom.setAttribute("aria-hidden","true");
-   zoom.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>';
-   photoFrame.append(photo,zoom);body.append(photoFrame);photosToObserve.push(photo);
-   if(Number(dish.recipe_count||0)>0){
-    const recipeAction=document.createElement("button");recipeAction.type="button";recipeAction.className="menu-view-recipe";
-    recipeAction.textContent=Number(dish.recipe_count||0)>1?playerText("Ver receitas","View recipes"):playerText("Ver receita","View recipe");
-    recipeAction.setAttribute("aria-label",recipeAction.textContent+playerText(" de "," for ")+menu.value);
-    const press=()=>recipeAction.classList.add("is-pressed");
-    const clearPress=()=>{recipeAction.classList.remove("is-pressed");recipeAction.blur();};
-    recipeAction.addEventListener("pointerdown",press);
-    recipeAction.addEventListener("pointerup",()=>{if(recipeAction.dataset.navigating!=="true")clearPress();});
-    recipeAction.addEventListener("pointercancel",clearPress);
-    recipeAction.addEventListener("pointerleave",()=>{if(recipeAction.dataset.navigating!=="true")clearPress();});
-    recipeAction.addEventListener("touchstart",press,{passive:true});
-    recipeAction.addEventListener("touchend",()=>{if(recipeAction.dataset.navigating!=="true")clearPress();},{passive:true});
-    recipeAction.addEventListener("touchcancel",clearPress);
-    recipeAction.addEventListener("click",()=>{
-     if(recipeAction.dataset.navigating==="true")return;
-     recipeAction.dataset.navigating="true";press();
-     window.setTimeout(()=>{
-      // Never leave a hidden menu button in a pressed state when returning.
-      clearPress();
-      recipeAction.dataset.navigating="false";
-      if(window.themileRecipes)window.themileRecipes.openDish(dish.id,menu.value);
-     },120);
-    });
-    nameColumn.append(recipeAction);
+  const d=new Date(start);d.setDate(start.getDate()+i);
+  const key=iso(d),dayClass=c.days.find(x=>x.date===key),classification=playerClassification(dayClass?.classification||"Geral");
+  const rowClass=c.classifications.find(x=>x.name===(dayClass?.classification||"Geral"));
+  const section=document.createElement("section");section.className="menu-week-day"+(key===menuSelectedDate?" is-selected":"")+(key===todayKey?" is-today":"");section.dataset.date=key;
+  const head=document.createElement("div");head.className="menu-week-day-head";
+  const dayLabel=document.createElement("h3");
+  let label=d.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+d.getDate();
+  label=label.charAt(0).toUpperCase()+label.slice(1);
+  dayLabel.textContent=label+(key===todayKey?playerText(" · Hoje"," · Today"):"");
+  const cls=document.createElement("span");cls.className="menu-week-day-class";cls.textContent=classification;
+  head.append(dayLabel,cls);
+  const list=document.createElement("div");list.className="menu-week-list";
+  for(const meal of ["lunch","dinner"]){
+   const menu=m.menus.find(x=>x.menu_date===key&&x.meal===meal);
+   const override=(c.meal_color_overrides||[]).find(x=>x.meal_date===key&&x.meal===meal);
+   const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:rowClass?.meals?.[meal])):null;
+   const tone=color&&color!=="none"?color:null;
+   const dish=menu?.kind==="dish"?(menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value)):null;
+   // Category and free-text menus can be changed by the player from today onwards (28/11).
+   // No menu yet: the player can add one, from today onwards (28/11, «Adicionar menu»).
+   const changeable=(!menu||menu.kind==="category"||menu.kind==="text")&&key>=todayKey;
+   const row=document.createElement(dish||changeable?"button":"div");
+   if(dish||changeable)row.type="button";
+   row.className="menu-week-row "+(tone?"tone-"+tone:"tone-neutral")+(menu?"":" is-unassigned");
+   row.dataset.meal=meal;
+   // Coloured card per meal; every meal has a 56 px image so text always lines up (28/11):
+   // dishes show their photo, categories/presets a Hugeicons icon in a circle.
+   const media=document.createElement("span");media.className="menu-week-thumb";media.setAttribute("aria-hidden","true");
+   if(dish){media.classList.add("is-loading");loadMenuThumb(media,dish.id,epoch);}
+   else{media.classList.add("is-icon");media.append(menuCategoryIcon(menu));}
+   const text=document.createElement("span");text.className="menu-week-text";
+   const mealLine=document.createElement("span");mealLine.className="menu-week-meal";
+   mealLine.textContent=names[meal];
+   const name=document.createElement("span");name.className="menu-week-name";
+   name.textContent=menu?playerMenuCategoryLabel(menu):playerText("Menu por atribuir","Menu not assigned");
+   if(menu?.kind==="text")name.classList.add("is-free-text");
+   text.append(mealLine,name);
+   const recipes=Number(dish?.recipe_count||0);
+   if(recipes>0){
+    const tag=document.createElement("span");tag.className="menu-week-recipe";
+    tag.append(menuBookIcon(),document.createTextNode(recipes>1?playerText(recipes+" receitas",recipes+" recipes"):playerText("Receita","Recipe")));
+    text.append(tag);
    }
+   if(menu?.changed_by_player){
+    const tag=document.createElement("span");tag.className="menu-week-changed";
+    tag.textContent=menu.added_by_player?playerText("Adicionado por ti","Added by you"):playerText("Alterado por ti","Changed by you");
+    text.append(tag);
+   }
+   row.append(media,text);
+   if(changeable){
+    const hint=document.createElement("span");hint.className="menu-week-change-hint";
+    hint.textContent=menu?playerText("Alterar","Change"):playerText("Adicionar menu","Add menu");
+    row.append(hint);
+    row.setAttribute("aria-label",menu
+     ?playerText("Alterar ","Change ")+names[meal].toLocaleLowerCase(playerDateLocale())+" · "+playerMenuCategoryLabel(menu)
+     :playerText("Adicionar menu ao ","Add a menu to ")+names[meal].toLocaleLowerCase(playerDateLocale()));
+    row.onclick=()=>openMenuCategorySheet({menu,meal,tone,date:d,key});
+   }
+   if(dish){
+    const chevron=document.createElement("span");chevron.className="menu-week-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="›";
+    row.append(chevron);
+    row.setAttribute("aria-label",names[meal]+" · "+menu.value);
+    row.onclick=()=>openMenuDishPage({dish,menu,meal,tone,date:d,classification});
+   }
+   list.append(row);
   }
+  section.append(head,list);
+  if(i<pastCount)pastGroup.append(section);else fragment.append(section);
  }
- div.append(title,body);section.append(div);}fragment.append(section);}if(renderToken===menuRenderToken){
+ if(renderToken===menuRenderToken){
   root.replaceChildren(fragment);
-  if(dishPhotoObserver){
-   dishPhotoObserver.disconnect();
-   for(const photo of photosToObserve)dishPhotoObserver.observe(photo);
-  }else for(const photo of photosToObserve)activateDishPhoto(photo);
   root.hidden=false;
   $("menu-loading").hidden=true;
   lastMenuPresentationWeek=startKey;
  }
 }
+/* Menus — lista da semana (28/11, proposta B aprovada no canvas).
+   Each meal is one row; a dish row opens its own page (photo, Ver receita). */
+/* Menus (28/11): one Hugeicons icon per menu category, preset and empty state. */
+const PLAYER_MENU_ICONS={"Carne branca":"DrumstickIcon","Carne vermelha":"BeefIcon","Peixe magro":"FishSymbolIcon","Peixe gordo":"FishIcon",
+ "Livre":"VictoryFinger01Icon","Pós-jogo":"FootballPitchIcon","Mix":"ShuffleIcon","Estágio":"Dish01Icon"};
+function menuCategoryIcon(menu){
+ const key=!menu?"StatusIcon":menu.kind==="category"?PLAYER_MENU_ICONS[menu.value]:
+  (menu.kind==="text"&&menu.value.trim()==="Estágio")?"Dish01Icon":null;
+ const span=document.createElement("span");span.className="mile-icon menu-category-icon";span.setAttribute("aria-hidden","true");
+ const raw=key?hugeiconsOfficial[key]:null;
+ if(raw)span.append(iconToSvg(raw));else span.append(mealIcon("restaurant-02"));
+ return span;
+}
+function menuBookIcon(){
+ const span=document.createElement("span");span.className="menu-book-icon";span.setAttribute("aria-hidden","true");
+ span.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>';
+ return span;
+}
+function loadMenuThumb(frame,dishId,epoch){
+ cachedDishPhoto(dishId,true).then(src=>{
+  if(epoch!==playerSessionEpoch||!frame.isConnected&&!frame.parentNode)return;
+  if(!src){frame.classList.remove("is-loading");frame.classList.add("is-unavailable");return;}
+  const img=document.createElement("img");img.alt="";img.decoding="async";
+  img.onload=()=>{frame.classList.remove("is-loading");frame.append(img);};
+  img.onerror=()=>{frame.classList.remove("is-loading");frame.classList.add("is-unavailable");};
+  img.src=src;
+ });
+}
+var menuDishReturnScroll=0,menuPastOpenWeek=null;
+/* ‹ Hoje › in the Menus heading replaces the 7-day strip (28/11). */
+function menusGoToWeek(offset){
+ const next=new Date(monday(menuWeek));next.setDate(next.getDate()+offset*7);
+ menuWeek=next;menuSelectedDate=null;menuPastOpenWeek=null;
+ window.scrollTo({top:0,behavior:"instant"});
+ menusView().catch(error);
+}
+async function menusGoToToday(){
+ const todayKey=iso(new Date());
+ if(iso(monday(menuWeek))!==iso(monday(new Date()))){
+  menuWeek=new Date();menuSelectedDate=todayKey;menuPastOpenWeek=null;
+  await menusView();
+ }
+ const target=document.querySelector('#menu-days .menu-week-day[data-date="'+todayKey+'"]');
+ if(target)target.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",block:"start"});
+ else window.scrollTo({top:0,behavior:"instant"});
+}
+function closeMenuDishPage(restore=true){
+ const page=$("menu-dish-page");
+ if(!page||page.hidden)return;
+ page.hidden=true;page.replaceChildren();
+ $("menus").classList.remove("menu-dish-open");
+ if(restore){const y=menuDishReturnScroll;window.requestAnimationFrame(()=>window.scrollTo({top:y,behavior:"instant"}));}
+}
+function openMenuDishPage({dish,menu,meal,tone,date,classification}){
+ const page=$("menu-dish-page"),epoch=playerSessionEpoch;
+ menuDishReturnScroll=Math.max(0,window.scrollY||0);
+ const back=document.createElement("button");back.type="button";back.className="menu-dish-back";
+ back.setAttribute("aria-label",playerText("Voltar aos Menus","Back to Menus"));
+ back.innerHTML='<span aria-hidden="true">‹</span>';
+ back.onclick=()=>closeMenuDishPage(true);
+ const hero=document.createElement("button");hero.type="button";hero.className="menu-dish-hero is-loading";
+ hero.setAttribute("aria-label",playerText("Ampliar fotografia: ","Enlarge photo: ")+menu.value);
+ hero.disabled=true;
+ cachedDishPhoto(dish.id).then(src=>{
+  if(epoch!==playerSessionEpoch||!hero.isConnected)return;
+  if(!src){hero.remove();return;}
+  const img=document.createElement("img");img.alt=menu.value;img.decoding="async";
+  img.onload=()=>{
+   if(!hero.isConnected)return;
+   hero.classList.remove("is-loading");hero.disabled=false;
+   const zoom=document.createElement("span");zoom.className="menu-dish-zoom";zoom.setAttribute("aria-hidden","true");
+   zoom.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>';
+   hero.append(img,zoom);
+   hero.onclick=()=>openDishPhoto(src,menu.value);
+  };
+  img.onerror=()=>hero.remove();
+  img.src=src;
+ });
+ // The pill names only the meal (28/11): no dot and no colour name; the pill keeps the plan colours.
+ const pill=document.createElement("span");pill.className="menu-dish-pill "+(tone?"tone-"+tone:"tone-neutral");
+ pill.textContent=names[meal];
+ const title=document.createElement("h2");title.className="menu-dish-title";title.textContent=playerMenuCategoryLabel(menu);
+ let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"long"});
+ when=when.charAt(0).toUpperCase()+when.slice(1);
+ const sub=document.createElement("p");sub.className="menu-dish-sub";sub.textContent=when+" · "+classification;
+ const info=document.createElement("div");info.className="menu-dish-info";info.append(pill,title,sub);
+ const recipes=Number(dish.recipe_count||0);
+ if(recipes>0){
+  const action=document.createElement("button");action.type="button";action.className="menu-dish-recipe";
+  action.append(menuBookIcon(),document.createTextNode(recipes>1?playerText("Ver receitas","View recipes"):playerText("Ver receita","View recipe")));
+  action.onclick=()=>{if(window.themileRecipes)window.themileRecipes.openDish(dish.id,menu.value);};
+  info.append(action);
+ }
+ page.replaceChildren(back,hero,info);
+ page.hidden=false;
+ $("menus").classList.add("menu-dish-open");
+ window.scrollTo({top:0,behavior:"instant"});
+}
+/* Alterar menu (28/11): a category or free-text menu can be swapped for a backoffice
+   category or for the player's own text, from the player's today onwards. It replaces
+   the planned menu (chefs and the backoffice see it). Same sheet family as «Editar consumo». */
+const PLAYER_MENU_CATEGORIES=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix"];
+var menuCategorySheet=null;
+function closeMenuCategorySheet(){
+ const st=menuCategorySheet;if(!st)return;menuCategorySheet=null;
+ document.removeEventListener("keydown",st.onKey);
+ window.visualViewport?.removeEventListener("resize",st.onViewport);window.visualViewport?.removeEventListener("scroll",st.onViewport);
+ st.sheet.classList.remove("is-open");st.backdrop.classList.remove("is-open");
+ setTimeout(()=>{st.sheet.remove();st.backdrop.remove();},270);
+ st.previous?.focus?.();
+}
+function openMenuCategorySheet({menu,meal,tone,date,key}){
+ closeMenuCategorySheet();
+ const previous=document.activeElement;
+ const backdrop=document.createElement("div");backdrop.className="consumption-sheet-backdrop";
+ const sheet=document.createElement("section");sheet.className="consumption-sheet menu-change-sheet";
+ sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");
+ const mealLabel=names[meal].toLocaleLowerCase(playerDateLocale());
+ const adding=!menu;
+ menu=menu||{kind:"none",value:""};
+ const titleText=(adding?playerText("Adicionar ","Add "):playerText("Alterar ","Change "))+mealLabel;
+ sheet.setAttribute("aria-label",titleText);
+ const grabber=document.createElement("div");grabber.className="consumption-sheet-grabber";grabber.setAttribute("aria-hidden","true");
+ const head=document.createElement("div");head.className="consumption-sheet-head";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="consumption-sheet-cancel";cancel.textContent=playerText("Cancelar","Cancel");
+ const titles=document.createElement("div");titles.className="consumption-sheet-titles";
+ const title=document.createElement("strong");title.textContent=titleText;
+ let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"short"}).replace(".","");
+ when=when.charAt(0).toUpperCase()+when.slice(1);
+ const small=document.createElement("small");small.textContent=when;
+ titles.append(title,small);
+ const save=document.createElement("button");save.type="button";save.className="consumption-sheet-save";save.textContent=playerText("Guardar","Save");save.disabled=true;
+ head.append(cancel,titles,save);
+ const body=document.createElement("div");body.className="consumption-sheet-body";
+ const list=document.createElement("div");list.className="menu-change-list";list.setAttribute("role","radiogroup");list.setAttribute("aria-label",titleText);
+ const TEXT="\u0000text";
+ let selected=menu.kind==="text"?TEXT:menu.value;
+ const error=document.createElement("p");error.className="menu-change-error";error.setAttribute("role","alert");error.hidden=true;
+ // Free text: the player's own words (max. 200), shown under the «Texto livre» option.
+ const textWrap=document.createElement("label");textWrap.className="menu-change-text";
+ const textInput=document.createElement("textarea");textInput.maxLength=200;textInput.rows=2;
+ textInput.placeholder=playerText("Escreve o teu menu","Write your menu");
+ textInput.setAttribute("aria-label",playerText("Texto livre","Free text"));
+ if(menu.kind==="text")textInput.value=menu.value;
+ textWrap.append(textInput);
+ const changed=()=>selected===TEXT
+  ?(textInput.value.trim().length>0&&!(menu.kind==="text"&&textInput.value.trim()===menu.value.trim()))
+  :PLAYER_MENU_CATEGORIES.includes(selected)&&!(menu.kind==="category"&&selected===menu.value);
+ const paint=()=>{
+  for(const option of list.children){const on=option.dataset.value===selected;option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);}
+  textWrap.hidden=selected!==TEXT;
+  save.disabled=!changed();
+ };
+ textInput.addEventListener("input",()=>{error.hidden=true;paint();});
+ for(const value of PLAYER_MENU_CATEGORIES){
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=value;option.setAttribute("role","radio");
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerMenuCategoryLabel({kind:"category",value});
+  option.append(label);
+  if(menu.kind==="category"&&value===menu.value){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=value;error.hidden=true;paint();};
+  list.append(option);
+ }
+ {
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=TEXT;option.setAttribute("role","radio");
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerText("Texto livre","Free text");
+  option.append(label);
+  if(menu.kind==="text"){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=TEXT;error.hidden=true;paint();textInput.focus({preventScroll:false});};
+  list.append(option);
+ }
+ body.append(list,textWrap,error);
+ sheet.append(grabber,head,body);
+ const onKey=e=>{if(e.key==="Escape")closeMenuCategorySheet();};
+ document.addEventListener("keydown",onKey);
+ // iPhone keyboard: keep the sheet (and the free-text field) above it.
+ const onViewport=()=>{
+  const vv=window.visualViewport;if(!vv)return;
+  const covered=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  sheet.style.bottom=covered?covered+"px":"";
+  if(covered&&document.activeElement===textInput)textInput.scrollIntoView({block:"nearest"});
+ };
+ window.visualViewport?.addEventListener("resize",onViewport);window.visualViewport?.addEventListener("scroll",onViewport);
+ cancel.onclick=closeMenuCategorySheet;backdrop.onclick=closeMenuCategorySheet;
+ save.onclick=async()=>{
+  if(save.disabled)return;
+  const epoch=playerSessionEpoch;
+  save.disabled=true;cancel.disabled=true;save.textContent=playerText("A guardar…","Saving…");
+  try{
+   await api("/api/v2/player/menus/category",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
+    body:JSON.stringify(selected===TEXT
+     ?{menu_date:key,meal,kind:"text",value:textInput.value.trim(),local_date:iso(new Date())}
+     :{menu_date:key,meal,kind:"category",value:selected,local_date:iso(new Date())})});
+   if(epoch!==playerSessionEpoch)return;
+   // The new category must show in Menus and on Início straight away.
+   overviewSnapshot=null;
+   for(const path of [...overviewReadCache.keys()])if(path.startsWith("/api/v2/player/menus?"))overviewReadCache.delete(path);
+   closeMenuCategorySheet();
+   if(tab==="menus")await menusView();
+   consumptionSheetToast(adding?playerText("Menu adicionado","Menu added"):playerText("Menu alterado","Menu changed"));
+  }catch(err){
+   if(err.stale||epoch!==playerSessionEpoch)return;
+   save.textContent=playerText("Guardar","Save");cancel.disabled=false;save.disabled=!changed();
+   error.textContent=err.message==="menu_change_closed"
+    ?playerText("Este dia já passou e o menu já não pode ser alterado.","This day has passed and the menu can no longer be changed.")
+    :playerText("Não foi possível alterar o menu. Tenta novamente.","Could not change the menu. Please try again.");
+   error.hidden=false;
+  }
+ };
+ paint();
+ document.body.append(backdrop,sheet);
+ menuCategorySheet={sheet,backdrop,onKey,onViewport,previous};
+ requestAnimationFrame(()=>{backdrop.classList.add("is-open");sheet.classList.add("is-open");cancel.focus({preventScroll:true});});
+}
+function menuWeekKicker(start,end){
+ const sameMonth=start.getMonth()===end.getMonth();
+ const month=x=>x.toLocaleDateString(playerDateLocale(),{month:"long"});
+ return sameMonth?start.getDate()+" – "+end.getDate()+" "+month(end):start.getDate()+" "+month(start)+" – "+end.getDate()+" "+month(end);
+}
 function error(e){if(e.stale||e.status===401)return;$("status").textContent=e.message||String(e);}
-$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-week-strip"),offset=>{menuWeek=swipeWeekBoundary(menuWeek,offset);menuSelectedDate=iso(menuWeek);menusView().catch(error);});enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
+$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
 for(const button of document.querySelectorAll("#profile-language-selector button[data-language]")){
  button.onclick=()=>updatePlayerLanguageChoice(button.dataset.language);
 }
@@ -4035,7 +4296,7 @@ for(const button of document.querySelectorAll("[data-assessment-tab]"))button.on
 
 /* Swipe back (25/11): on every page with a ‹ back button, a swipe from the left edge to the right
    does the same as the button. The page follows the finger; the button's own handler does the navigation. */
-const PLAYER_BACK_SELECTORS=["#progress-page:not([hidden]) .progress-back","#weight-detail:not([hidden]) .weight-detail-back",
+const PLAYER_BACK_SELECTORS=["#menu-dish-page:not([hidden]) .menu-dish-back","#progress-page:not([hidden]) .progress-back","#weight-detail:not([hidden]) .weight-detail-back",
  ".plan-page-head .plan-page-back","#overview-back:not([hidden])","#recipe-header-back:not([hidden])",".profile-page-back"];
 function visibleBackButton(){
  for(const selector of PLAYER_BACK_SELECTORS){
