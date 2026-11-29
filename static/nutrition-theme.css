@@ -104,10 +104,10 @@ html[data-admin-theme="light"] .food-library-top #new{background:#fff;color:#243
 html[data-admin-theme="light"] .food-library-top #new:hover{background:#f0f2f6}
 
 /* Colour-coded plan in light mode, without changing dark-mode styling */
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="yellow"]{--preview-bg:#fff0bb;--preview-fg:#725313;--preview-option:#fff9e7}
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="orange"]{--preview-bg:#ffdfc3;--preview-fg:#804717;--preview-option:#fff3e8}
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="blue"]{--preview-bg:#dceeff;--preview-fg:#24577d;--preview-option:#f1f8ff}
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="green"]{--preview-bg:#d9f1e2;--preview-fg:#245e40;--preview-option:#eef9f2}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="yellow"]{--preview-bg:#FFF4CC;--preview-fg:#735A00;--preview-option:#FFFAE8}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="orange"]{--preview-bg:#FFE8D2;--preview-fg:#733E0E;--preview-option:#FFF5EB}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="blue"]{--preview-bg:#CEE6FF;--preview-fg:#043B73;--preview-option:#E9F4FF}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="green"]{--preview-bg:#DBF7E0;--preview-fg:#22622D;--preview-option:#EFFBF1}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette] .plan-preview-meal{background:var(--preview-bg)!important;color:var(--preview-fg)!important}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette] .plan-preview-option{background:var(--preview-option)!important;color:var(--preview-fg)!important;border:1px solid color-mix(in srgb,var(--preview-fg) 22%,transparent)!important}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette] .plan-preview-option-heading{color:var(--preview-fg)!important}
@@ -116,7 +116,7 @@ html[data-admin-theme="light"] #plan-preview .plan-preview-macros>div:nth-child(
 html[data-admin-theme="light"] #plan-preview .plan-preview-macros>div:nth-child(3)>strong,html[data-admin-theme="light"] #plan-preview .preview-carbs{color:#ad672e!important}
 html[data-admin-theme="light"] #plan-preview .plan-preview-macros>div:nth-child(4)>strong,html[data-admin-theme="light"] #plan-preview .preview-fat{color:#9c811d!important}
 
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="vp"]{--preview-bg:#d8e9de;--preview-fg:#24513a;--preview-option:#eef7f0}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="vp"]{--preview-bg:#B8F0CF;--preview-fg:#005A25;--preview-option:#DFF8E9}
 
 /* Independent nutrition pages: selected mobile tab uses only the shared underline. */
 @media(max-width:830px){

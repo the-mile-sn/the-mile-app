@@ -98,7 +98,7 @@ A cor identifica o plano pelo nome que a equipa usa e ordena os hidratos, do **V
 
 Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-treino e Peri-jogo** conservam as suas regras próprias. Não criar outros HEX de planos.
 
-**Estado da implementação (29/11):** a app dos jogadores e a de chefs já usam esta paleta. No backoffice, os valores antigos continuam escritos diretamente em vários ficheiros CSS (`admin-surface-palette.css`, `admin-microcycles.css`, `admin-plans-native.css`, `create-plan.css`, `nutrition-theme.css`, `tm-design-system.css`). Próximo passo: centralizar em tokens `--tm-plan-*` e aplicar esta tabela, com revisão visual nos temas claro e escuro.
+**Estado da implementação (29/11):** aplicada na app dos jogadores, na app de chefs e no backoffice (`admin-surface-palette.css`, `admin-microcycles.css`, `admin-plans-native.css`, `create-plan.css`, `nutrition-theme.css`, `tm-design-system.css`; tokens `--tm-plan-*` com o tom identificador e `--tm-nutrition-ink-*` com o texto escuro sobre cor sólida). Seletores e amostras de cor sólida usam o tom identificador com texto escuro em todos os planos, incluindo o VP. As cores das categorias da biblioteca de receitas/pratos e a escala das pregas não são cores de planos e não mudam.
 
 ## 3. Botões, ações, ícones e formulários
 
@@ -248,7 +248,7 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 ### Porções Visuais
 
 - Filtros Categoria/Pesquisar no mesmo card e superfícies de subcard, com disposição responsiva. Carregamento inicial de 16 cartões; «Ver mais (16)» e carregamento lazy de imagens. Ativa/Inativa é **controlo interativo**, mesmo que visualmente se pareça com etiqueta; preservar `aria-pressed`.
-- Preservar a marcação VP verde-garrafa `#28543E` e o comportamento já aprovado, sem publicar porções por alterações cosméticas.
+- Marcação VP com o tom identificador da paleta (secção 2.3, `#00C853`), mantendo o comportamento já aprovado, sem publicar porções por alterações cosméticas.
 
 ### Pratos
 
@@ -273,7 +273,7 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 - **Layout atual aprovado por fotografia em 17/11 (prevalece sobre esquemas antigos):** na linha superior **«Novembro de 2026» à esquerda** e controlos **‹ Hoje › à direita**; **calendário abaixo**; botão **«+ Adicionar evento» no fundo, à direita do card do calendário**. Não mover o botão para a linha do mês nem para o topo.
 - Calendário de sete colunas também no mobile; manter cores das refeições, MD/Off, hoje e seleção. **Geral por definir:** fundo transparente, contorno tracejado e barras nutricionais; dias definidos têm preenchimento de estado.
-- Detalhe do dia em card independente abaixo do calendário, com cartões de refeição nas cores de Planos, incluindo VP com fundo `#28543E` e texto `#BDE6CD` no cabeçalho. Peri-treino/peri-jogo identificam o período real e mostram nutrientes sem duplicação. X do dia sem fundo nem contorno decorativo.
+- Detalhe do dia em card independente abaixo do calendário, com cartões de refeição nas cores de Planos, incluindo VP (cores da secção 2.3). Peri-treino/peri-jogo identificam o período real e mostram nutrientes sem duplicação. X do dia sem fundo nem contorno decorativo.
 - **Eventos do mês — preservar imagem aprovada em 17/11:** card principal colapsável, título e contagem no cabeçalho, lista vertical simples com divisórias ténues; cada linha tem pill de evento, data/detalhe e Editar/Eliminar à direita. **Hover apenas nos botões reais**, nunca na linha informativa. Identidade de evento: Jogo verde, Treino azul, Folga rosa suave; restantes tipos com cores coerentes. Preservar a eliminação com confirmação e as regras existentes dos overrides de suplementação.
 - Média semanal em card principal próprio, quatro indicadores e cálculos preservados.
 
