@@ -30,7 +30,8 @@
     if (!side || side.__tmNav) return !!side;
     side.__tmNav = true;
     sidebar.classList.add('tm-nav-grouped');
-    Object.keys(ORDER).forEach(function (k) { var el = side.querySelector('#tm-admin-nav-' + k); if (el) el.setAttribute('data-tm-nav-order', ORDER[k]); });
+    var stamp = function () { Object.keys(ORDER).forEach(function (k) { var el = side.querySelector('#tm-admin-nav-' + k); if (el && el.getAttribute('data-tm-nav-order') != ORDER[k]) el.setAttribute('data-tm-nav-order', ORDER[k]); }); };
+    stamp(); new MutationObserver(stamp).observe(side, { childList: true });
     var food = side.querySelector('#tm-admin-food-subnav');
     if (food) { food.setAttribute('data-tm-nav-order', 34); food.classList.add('tm-admin-nav-flyout'); }
     HEADS.forEach(function (h) {
@@ -43,19 +44,28 @@
     more.setAttribute('data-tm-nav-order', 50); more.setAttribute('aria-haspopup', 'true'); more.setAttribute('aria-expanded', 'false'); more.setAttribute('aria-controls', 'tm-admin-more-flyout'); more.title = 'Mais'; more.setAttribute('aria-label', 'Mais');
     more.innerHTML = '<span class="tm-admin-nav-icon" aria-hidden="true">' + DOTS + '</span><span>Mais</span>' + CHEV;
     var panel = doc.createElement('div'); panel.id = 'tm-admin-more-flyout'; panel.className = 'tm-admin-nav-flyout tm-admin-more-flyout'; panel.hidden = true; panel.setAttribute('data-tm-nav-order', 51);
-    ['forms', 'translations'].forEach(function (k) {
-      var orig = side.querySelector('#tm-admin-nav-' + k); if (!orig) return;
+    // Os botões originais podem ser substituídos (link → botão) depois deste arranque: procurar sempre pelo id.
+    var origOf = function (k) { return side.querySelector('#tm-admin-nav-' + k); };
+    var proxies = ['forms', 'translations'].map(function (k) {
+      var orig = origOf(k); if (!orig) return null;
       var b = doc.createElement('button'); b.type = 'button'; b.className = 'tm-admin-subnav-link'; b.setAttribute('data-tm-proxy', k);
       b.textContent = (orig.querySelector('span:not(.tm-admin-nav-icon)') || orig).textContent.trim();
-      b.addEventListener('click', function () { close(); orig.click(); });
-      var sync = function () { b.hidden = orig.hidden; if (orig.classList.contains('is-active') || orig.getAttribute('aria-current') === 'page') b.classList.add('is-active'); else b.classList.remove('is-active'); };
-      sync(); new MutationObserver(sync).observe(orig, { attributes: true, attributeFilter: ['hidden', 'class', 'aria-current'] });
-      panel.appendChild(b);
-    });
+      b.addEventListener('click', function () { close(); var o = origOf(k); if (o) o.click(); });
+      panel.appendChild(b); return { k: k, b: b };
+    }).filter(Boolean);
+    var syncProxies = function () {
+      proxies.forEach(function (p) {
+        var o = origOf(p.k), h = !o || o.hidden; if (p.b.hidden !== h) p.b.hidden = h;
+        p.b.classList.toggle('is-active', !!o && (o.classList.contains('is-active') || o.getAttribute('aria-current') === 'page'));
+      });
+    };
+    syncProxies();
+    new MutationObserver(function (list) { if (list.some(function (m) { return !panel.contains(m.target); })) syncProxies(); }).observe(side, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'aria-current'] });
     side.appendChild(more); side.appendChild(panel);
     var foodBtn = side.querySelector('#tm-admin-nav-food-library');
     if (foodBtn && !foodBtn.querySelector('.tm-admin-nav-chevron')) foodBtn.insertAdjacentHTML('beforeend', CHEV);
-    var flyouts = [{ btn: foodBtn, panel: food }, { btn: more, panel: panel }].filter(function (f) { return f.btn && f.panel; });
+    var flyouts = [{ id: 'tm-admin-nav-food-library', panel: food }, { btn: more, panel: panel }].filter(function (f) { return f.panel; });
+    flyouts.forEach(function (f) { if (f.id) Object.defineProperty(f, 'btn', { get: function () { return side.querySelector('#' + f.id) || doc.createElement('i'); } }); });
     var userOpen = null;
 
     function place(f) {
@@ -77,9 +87,6 @@
     }, true);
     doc.addEventListener('pointerdown', function (e) { if (userOpen && desk.matches && !userOpen.panel.contains(e.target) && !userOpen.btn.contains(e.target)) close(); }, true);
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && userOpen && desk.matches) { var b = userOpen.btn; close(); b.focus(); } });
-    var leaveTimer = 0;
-    sidebar.addEventListener('pointerleave', function () { if (!desk.matches || !userOpen) return; leaveTimer = setTimeout(close, 350); });
-    sidebar.addEventListener('pointerenter', function () { clearTimeout(leaveTimer); });
     sidebar.addEventListener('transitionend', function () { if (userOpen) place(userOpen); });
     window.addEventListener('resize', function () { if (userOpen) place(userOpen); }, { passive: true });
     // O ecrã pode mostrar a lista da Biblioteca (ex.: ao entrar em Pratos); no desktop ela só abre por clique.
