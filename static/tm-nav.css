@@ -50,3 +50,6 @@
 @media (min-width:831px){
  html body .tm-admin-sidebar.tm-nav-grouped .tm-admin-side-nav #tm-admin-nav-food-library#tm-admin-nav-food-library{padding:10px 12px!important;gap:11px!important}
 }
+@media (max-width:830px){
+ html body .tm-admin-sidebar .tm-admin-side-nav :is(#tm-admin-nav-more-desk#tm-admin-nav-more-desk,#tm-admin-more-flyout#tm-admin-more-flyout,.tm-admin-nav-heading.tm-admin-nav-heading){display:none!important}
+}
