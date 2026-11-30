@@ -718,3 +718,4 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-table tbody td.tm-db-today b
  border:1.5px dashed #b49b66!important;padding:8.5px 6.5px!important;
 }
 html[data-admin-theme="light"] #tm-dashboard .tm-db-pending-hint{color:#8c7144}
+html[data-admin-theme="light"] #tm-assessments-page .tm-assessment-trend-svg .tm-assessment-trend-line{stroke:#1d2330}
