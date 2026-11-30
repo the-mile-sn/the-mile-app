@@ -424,3 +424,11 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Ações no ⋯: refeição (Editar, Duplicar, Apagar), opção (Editar, Reordenar, Duplicar, Apagar), alimento (Equivalência, Editar, Apagar), nota (Editar, Apagar).
 - Separadores das opções: título + kcal e macros (P, HC, G).
 - Mobile: kcal e macros na linha de baixo, ⋯ à direita do nome.
+
+### Botões de ação (30/11) — regras iOS
+- Um só botão cheio (principal) por ecrã; os restantes tingidos (fundo azul suave + texto azul) ou simples (só texto).
+- Principal: escuro #4A6F99 / claro #3F526F, texto branco, semibold (contraste ≥ 4,5:1; o antigo #6E8DB0 ficava em 3,4:1).
+- Tingido: escuro fundo rgba(110,141,176,.16) e texto #9DB8D6; claro fundo rgba(63,82,111,.10) e texto #3F526F.
+- Ações grandes (Adicionar, Terminar refeição/plano): 50 px de altura, cantos 12 px, texto 17 px semibold.
+- Estados: rato por cima ligeiramente mais claro; pressionado escurece e encolhe para 97% (0,12 s); desativado a 40%.
+- Implementação: `static/tm-buttons.js` + `tm-buttons.css` em todas as páginas do backoffice. Botões com a cor antiga são reconhecidos sozinhos; para marcar à mão: `data-tm-btn="primary"` ou `data-tm-btn="tinted"`; excluir: `data-tm-btn-off` num antepassado.

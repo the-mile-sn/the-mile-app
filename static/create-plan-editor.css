@@ -391,6 +391,8 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 }
 /* 30/11: a nota da biblioteca só aparece ao adicionar/editar o alimento, não na lista. */
 :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:is(.is-reordering,:not(.is-reordering))>.nutrition-row.food-row.food-row>.food-reference-note{display:none!important}
-:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row>:is(.macro-values,.plan-row-more){grid-row:1!important}
+@media (min-width:831px){ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row>:is(.macro-values,.plan-row-more){grid-row:1!important} }
 /* 30/11: todos os alimentos centrados na linha, alinhados com kcal, macros e ⋯. */
-:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row>:is(.food-identity,.macro-values,.plan-row-more){grid-row:1!important;align-self:center!important}
+@media (min-width:831px){ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row>:is(.food-identity,.macro-values,.plan-row-more){grid-row:1!important;align-self:center!important} }
+/* Botões de ação ao estilo iOS (30/11): mesmo tamanho para Adicionar e Terminar refeição/plano. */
+:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor :is(#add-food,#add-note,.plan-add-submit,.plan-finish-meal,#plan-finish){min-height:50px!important;height:50px!important;border-radius:12px!important;font-size:17px!important;font-weight:600!important;border:0!important;box-shadow:none!important}
