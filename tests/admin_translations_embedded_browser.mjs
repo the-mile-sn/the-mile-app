@@ -510,6 +510,7 @@ try{
     assert.equal(await preview.isVisible(),false);
     assert.deepEqual(clinicalWrites,[]);
     // Exercise the actual editor with a published fixture and an unsaved title.
+    await page.locator("[data-library-more]:visible").first().click();
     const edit=page.locator("[data-edit-id='editor-draft-test']:visible").first();
     await edit.waitFor();
     await edit.click();

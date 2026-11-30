@@ -398,3 +398,4 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Nunca se pergunta «guardar alterações?». Ao voltar (‹ Planos) num plano novo por terminar aparece «Guardar antes de sair?» com «Sair sem guardar».
 - Cada alimento mostra a nota de dose por baixo do nome (também em mobile) e o ⋯ à direita (Equivalência, Editar, Apagar).
 - Todas as vistas têm retroceder: ‹ Planos no editor, ‹ nas folhas Adicionar e Terminar plano.
+- Lista de planos (30/11): cada plano tem só o ⋯, com Editar, Gerar PDF e Apagar plano (vermelho, confirmação no menu). Sem lápis nem PDF soltos.
