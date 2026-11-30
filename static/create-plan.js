@@ -384,7 +384,7 @@ function draw(){
   enablePointerSort(railList,".plan-rail-item",(row,target)=>moveMeal(Number(row.dataset.railIndex),Number(target.dataset.railIndex)));
   queryAll(".plan-rail-item .drag-handle").forEach(h=>h.onkeydown=e=>{if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;e.preventDefault();const i=Number(h.closest(".plan-rail-item").dataset.railIndex);moveMeal(i,i+(e.key==="ArrowUp"?-1:1))});
   queryAll("[data-meal-rename-trigger]").forEach(b=>b.onclick=e=>{e.stopPropagation();queryAll(".plan-more-menu").forEach(x=>x.hidden=true);const i=b.dataset.mealRenameTrigger;
-   if(!window.matchMedia("(max-width:830px)").matches){setTimeout(()=>query('[data-open-meal-rename="'+i+'"]')?.click(),0);return}
+   // A janela de nomes abre sempre como popup: o menu suspenso ficava por baixo dos cartões seguintes.
    // Mobile (29/11): nomes numa janela própria (a lista ancorada fugia do ecrã).
    const meal=plan.meals[Number(i)];if(!meal)return;
    const host=$("plan-editor");host.querySelector(".plan-popup-layer")?.remove();
