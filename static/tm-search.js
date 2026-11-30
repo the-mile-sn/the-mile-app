@@ -194,7 +194,37 @@
       }
     }
     styleInput(el);
+    stripLonelyPanel(el);
   }
+
+  /* Cartões que só contêm a barra de pesquisa deixam de desenhar o cartão (30/11).
+     Lista explícita, para nunca tirar o cartão a um painel com outros filtros. */
+  var LONELY = '.tm-supp-library-search-panel,.tm-clinical-picker';
+  function stripLonelyPanel(el) {
+    var node = el.closest(LONELY);
+    if (!node || node.classList.contains('tm-search-lonely-panel')) return;
+    node.classList.add('tm-search-lonely-panel');
+    set(node, 'background', 'transparent');
+    set(node, 'box-shadow', 'none');
+    set(node, 'border', '0');
+    set(node, 'padding', '0');
+  }
+  /* Avaliações/Formulários: o seletor sobe para a linha do «‹ Início» (opção C, 30/11). */
+  function layoutClinical() {
+    var nav = doc.getElementById('tm-dashboard-return');
+    ['tm-assessments-page', 'tm-forms-page'].forEach(function (id) {
+      var page = doc.getElementById(id);
+      var picker = page && page.querySelector('.tm-clinical-picker');
+      if (!picker) return;
+      if (mobile.matches || !nav || !nav.offsetHeight || !picker.offsetHeight) { picker.style.removeProperty('margin-top'); return; }
+      picker.style.removeProperty('margin-top');
+      var n = nav.getBoundingClientRect(), p = picker.getBoundingClientRect();
+      var shift = (n.top + n.height / 2) - (p.top + p.height / 2);
+      if (shift < 0) set(picker, 'margin-top', Math.round(shift) + 'px');
+    });
+  }
+
+  function visibleBox(x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
 
   function scan(root) {
     var list = (root || doc).querySelectorAll ? (root || doc).querySelectorAll(SELECTOR) : [];
@@ -297,11 +327,12 @@
   var pending = false;
   function schedule() {
     if (pending) return; pending = true;
-    requestAnimationFrame(function () { pending = false; scan(doc); });
+    requestAnimationFrame(function () { pending = false; scan(doc); layoutClinical(); });
   }
   function start() {
     scan(doc);
-    new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true });
+    new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', layoutClinical, { passive: true });
     window.addEventListener('resize', function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); }, { passive: true });
     doc.addEventListener('transitionend', function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); }, true);
     doc.addEventListener('click', function () { requestAnimationFrame(function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); }); }, true);
