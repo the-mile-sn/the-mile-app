@@ -276,8 +276,15 @@ try{
       "tm-admin-nav-appointments","Traduções must follow Agendamentos");
     assert.ok(await page.locator("#tm-i18n-library-plan").count());
     assert.ok(await page.locator("#tm-i18n-library-plan-mobile").count());
-    await nav.waitFor({state:"visible",timeout:15000});
-    await nav.click();
+    // Desktop (30/11): Traduções vive no «⋯ Mais», que abre por clique um painel ao lado.
+    const moreDesk=page.locator("#tm-admin-nav-more-desk");
+    if(await moreDesk.isVisible()){
+      await moreDesk.click();
+      await page.locator('#tm-admin-more-flyout [data-tm-proxy="translations"]').click();
+    }else{
+      await nav.waitFor({state:"visible",timeout:15000});
+      await nav.click();
+    }
     const view=page.locator("#tm-admin-translations-page");
     await page.locator("#i18n-library-panel:not([hidden])").waitFor({timeout:15000});
     await page.locator("#i18n-results .i18n-status-pill").first().waitFor({timeout:15000});
@@ -455,6 +462,8 @@ try{
     await page.locator("#i18n-libraries button").first().click();
     await page.locator("#i18n-work-panel:not([hidden])").waitFor();
     await page.locator("#tm-admin-nav-food-library").click();
+    const foodsFly=page.locator("#tm-admin-food-subnav:not([hidden]) #tm-admin-nav-foods");
+    if(await foodsFly.isVisible().catch(()=>false))await foodsFly.click();
     assert.equal(await view.getAttribute("hidden"),"");
     // Geometry of the real Planos action toolbar, in both responsive layouts.
     await page.evaluate(()=>{

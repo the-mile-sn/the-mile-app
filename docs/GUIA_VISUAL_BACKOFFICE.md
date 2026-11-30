@@ -432,3 +432,12 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Ações grandes (Adicionar, Terminar refeição/plano): 50 px de altura, cantos 12 px, texto 17 px semibold.
 - Estados: rato por cima ligeiramente mais claro; pressionado escurece e encolhe para 97% (0,12 s); desativado a 40%.
 - Implementação: `static/tm-buttons.js` + `tm-buttons.css` em todas as páginas do backoffice. Botões com a cor antiga são reconhecidos sozinhos; para marcar à mão: `data-tm-btn="primary"` ou `data-tm-btn="tinted"`; excluir: `data-tm-btn-off` num antepassado.
+
+## Navegação lateral por categorias (30/11/2026 — opção C)
+
+- **Desktop (≥ 831 px):** Início · **Clientes** (Clientes, Avaliações) · **Nutrição** (Planos, Planeamento, Biblioteca) · **Marcações** (Consultas, Agendamentos) · **⋯ Mais** (Formulários, Traduções) · em baixo Definições e Minha conta.
+- Títulos das categorias: sem maiúsculas, 13 px, peso 400, cinzento `#8E9097` (claro `#6B7280`). Com a barra fechada (só ícones) passam a um separador fino.
+- **Biblioteca** e **Mais** abrem por **clique** um painel ao lado da barra (220 px, raio 14, itens de 40 px). Nunca abrem ao passar o rato. Fecham com clique fora, Esc, ao escolher uma opção ou ao sair da barra.
+- **Mobile:** a navegação horizontal mantém-se como estava.
+- **Topo do ecrã (iOS):** o fundo de `html` e a `meta theme-color` acompanham o fundo da página (e o tema), para não aparecer uma faixa escura à volta dos ícones da barra de estado.
+- Ficheiros: `static/tm-nav.js`, `static/tm-nav.css`.

@@ -49,6 +49,9 @@ test("Food Library operates inside the admin shell without changing URL or live 
   const startUrl=page.url();
   assert.equal(await page.locator("#tm-food-library-page").isVisible(),false);
   await page.locator("#tm-admin-nav-food-library").click();
+  // Desktop (30/11): a Biblioteca abre por clique um painel ao lado; escolhe-se Alimentos.
+  const foodsFly=page.locator("#tm-admin-food-subnav:not([hidden]) #tm-admin-nav-foods");
+  if(await foodsFly.isVisible().catch(()=>false))await foodsFly.click();
   await page.locator("#tm-food-library-page").waitFor({state:"visible"});
   await page.locator("#tm-food-library-page #rows").getByText("Aveia").waitFor({state:"visible"});
   assert.equal(page.url(),startUrl,"the module must navigate without full-page reload");
@@ -71,6 +74,7 @@ test("Food Library operates inside the admin shell without changing URL or live 
   await page.locator("#tm-dashboard").waitFor({state:"visible"});
   assert.equal(await page.locator("#tm-food-library-page").isVisible(),false);
   await page.locator("#tm-admin-nav-food-library").click();
+  if(await foodsFly.isVisible().catch(()=>false))await foodsFly.click();
   await page.locator("#tm-food-library-page").waitFor({state:"visible"});
   assert.equal(page.url(),startUrl);
 
