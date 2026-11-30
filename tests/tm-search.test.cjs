@@ -1,0 +1,3 @@
+const test=require("node:test");const assert=require("node:assert");const fs=require("fs");
+test("Barras de pesquisa uniformes carregadas no backoffice",()=>{for(const f of ["admin-microcycles.html","create-plan.html","food-library.html","admin-translations.html","admin-consultations.html","admin-appointments.html","consult-form.html"]){const s=fs.readFileSync("static/"+f,"utf8");assert.match(s,/tm-search\.js\?v=\d+/,f);assert.match(s,/tm-search\.css\?v=\d+/,f);}assert.match(fs.readFileSync("app.py","utf8"),/'\/tm-search\.js': 'tm-search\.js'/);});
+test("Teclado: setas, Enter e Esc",()=>{const s=fs.readFileSync("static/tm-search.js","utf8");for(const k of ["ArrowDown","ArrowUp","Enter","Escape","defaultPrevented"])assert.match(s,new RegExp(k));});

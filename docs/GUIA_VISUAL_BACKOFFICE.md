@@ -400,3 +400,12 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Todas as vistas têm retroceder: ‹ Planos no editor, ‹ nas folhas Adicionar e Terminar plano.
 - Lista de planos (30/11): cada plano tem só o ⋯, com Editar, Gerar PDF e Apagar plano (vermelho, confirmação no menu). Sem lápis nem PDF soltos.
 - Cantos aninhados — regra 4 (30/11): quando um canto de um elemento é ajustado por estar perto do canto do contentor, os quatro cantos desse elemento passam a ter o mesmo raio (só em elementos com os quatro cantos iguais).
+
+### Barras de pesquisa (30/11) — proposta A, igual em todo o backoffice
+- Uma linha, sem rótulo visível (o rótulo fica só para leitores de ecrã). Lupa à esquerda (18 px, a 14 px da aresta), texto «Pesquisar <coisa>» sem reticências.
+- Altura 44 px e texto 15 px no desktop; 48 px e texto 16 px no mobile (evita o zoom do iOS). Largura fluida.
+- Fundo de controlo (escuro #26282D, claro #EEF0F4), sem borda em repouso; foco = contorno único de 2 px #6E8DB0 (claro #3F526F). Raio 12 px, ajustado pela regra dos cantos.
+- × para limpar só quando há texto (círculo de 26 px à direita).
+- Lista de resultados: linha destacada com fundo suave (escuro rgba(110,141,176,.22), claro rgba(63,82,111,.12)); foto e subtítulo opcionais.
+- Teclado: ↓ ↑ percorrem os resultados (dão a volta); Enter escolhe o destacado (ou o único); Esc fecha a lista, depois apaga o texto, depois sai do campo.
+- Implementação: `static/tm-search.js` + `static/tm-search.css`, carregados em todas as páginas do backoffice. Qualquer `input` de pesquisa (type="search", inputmode="search", role="combobox" ou placeholder «Pesquisar…/Procurar…») fica automaticamente com este aspeto e teclado. Para excluir um campo: `data-tm-search-off` num antepassado. Resultados ligados com `aria-controls` (recomendado) ou um contentor `role="listbox"`/`*results` junto ao campo.
