@@ -7,6 +7,8 @@ pública vive em themile.pt (app proxy Shopify, assinado) e nunca no admin.
 Ao enviar, preenche no perfil apenas os campos ainda vazios (data de
 nascimento, sexo, altura). Não altera marcações, pagamentos nem nomes.
 """
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -364,6 +366,61 @@ def _link(token):
 
 
 # ---------- backoffice ----------
+
+# ---------- link a partir do email da encomenda ----------
+
+ORDER_ID_RE = re.compile(r"^[1-9][0-9]{0,19}$")
+SIG_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _email_secret():
+    secret = os.environ.get("MILE_FORM_EMAIL_SECRET", "")
+    return secret.encode("utf-8") if isinstance(secret, str) and len(secret) >= 32 else None
+
+
+def order_signature(order_id):
+    """Assinatura que o email da Shopify calcula com o filtro Liquid hmac_sha256."""
+    secret = _email_secret()
+    if not secret:
+        raise LookupError("email_link_not_configured")
+    return hmac.new(secret, str(order_id).encode("utf-8"), hashlib.sha256).hexdigest()
+
+
+def for_order(c, order_id, signature, org_id=ORG_ID, now=None):
+    """Formulário da marcação paga nesta encomenda.
+
+    Devolve ("ready", link), ("waiting", None) se o pagamento ainda não chegou ao
+    backoffice, ou ("team", None) se a equipa tem de associar o cliente à mão.
+    Só leitura sobre as marcações; cria o cliente/formulário como a ligação automática.
+    """
+    if (not isinstance(order_id, str) or not ORDER_ID_RE.match(order_id)
+            or not isinstance(signature, str) or not SIG_RE.match(signature)):
+        raise LookupError("invalid_order_link")
+    if not hmac.compare_digest(order_signature(order_id), signature):
+        raise LookupError("invalid_order_link")
+    now = now or int(time.time())
+    hold = c.execute("""SELECT h.id,h.status FROM appt_shopify_confirmations p
+        JOIN appt_checkout_holds h ON h.org_id=p.org_id AND h.id=p.hold_id
+        WHERE p.org_id=? AND p.shopify_order_id=?""", (org_id, order_id)).fetchone()
+    if not hold:
+        return "waiting", None
+    if hold["status"] != "confirmed":
+        return "team", None
+
+    def linked():
+        return c.execute("""SELECT cc.id,cc.status FROM consult_client_bookings l
+            JOIN consult_clients cc ON cc.org_id=l.org_id AND cc.id=l.client_id
+            WHERE l.org_id=? AND l.booking_kind='shopify' AND l.booking_id=?""",
+                         (org_id, hold["id"])).fetchone()
+
+    client = linked()
+    if not client:
+        clients.sync(c, org_id, now)
+        client = linked()
+    if not client or client["status"] == "archived":
+        return "team", None
+    return "ready", ensure(c, client["id"], "email", org_id, now)["link"]
+
 
 def ensure(c, client_id, actor, org_id=ORG_ID, now=None):
     """Devolve o formulário do cliente, criando-o (e o link) se ainda não existir."""
