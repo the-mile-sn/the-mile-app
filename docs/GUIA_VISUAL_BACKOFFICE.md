@@ -389,3 +389,12 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - **Ajustes 29/11 (7) — mobile:** ⋯ e seta da refeição alinhados com o nome; «+ Opção» com texto centrado (altura mínima 48 px); fora de Reordenar, as linhas de alimentos/notas não reservam espaço para ⠿; mais espaço entre «+ Adicionar refeição» e Apagar plano/Guardar; título da opção usa a largura toda.
 - **Ajustes 29/11 (8):** ⋯ e seta da refeição dentro da linha do nome (alinhados ao meio, sem posições fixas); ⋯ da opção ao meio da linha «Opção N». Notas com lápis (desktop) para editar. **Mobile:** cada alimento/nota tem só ⋯ (Equivalência, Editar, Apagar / Editar, Apagar) em vez de 3 ícones; Editar alimento e Editar nota abrem numa janela no topo do ecrã com campos de 16 px e Cancelar/Guardar de 52 px, para o teclado não tapar o conteúdo.
 - **Ajustes 29/11 (9) — mobile:** ⋯ e seta dos cartões de refeição encostados à direita; «Editar refeição» abre os nomes numa janela própria (2 colunas, nome atual destacado, Cancelar).
+
+### Planos — fluxo de criação e edição (30/11)
+- Criar: «+ Criar plano» → editor vazio com «+ Adicionar refeição» → nome da refeição (folha) → Opção 1 criada sozinha com «+ Nota» e «+ Alimento» → folha com «‹» para voltar e «OK» → volta à opção (mais alimentos/notas ou «+ Opção») → «Terminar refeição» fecha o cartão → «+ Adicionar refeição» ou «Terminar plano».
+- «Terminar plano» / «Terminar edição» abre uma folha com Jogador, Tipo de plano e o nome resultante, e os botões «Guardar rascunho» e «Publicar» («Publicar alterações» se já estava publicado). Jogador e tipo deixam de aparecer no topo do editor.
+- O editor não mostra Guardar, Apagar plano nem «+ Novo plano». Apagar fica só na lista de planos, no ⋯ de cada plano (confirmação no próprio menu; planos publicados não podem ser apagados).
+- Etiqueta de estado no topo: «Rascunho», «Alterações por publicar» ou «Publicado». Planos já guardados guardam-se sozinhos em rascunho; o cliente continua a ver a versão publicada até publicar.
+- Nunca se pergunta «guardar alterações?». Ao voltar (‹ Planos) num plano novo por terminar aparece «Guardar antes de sair?» com «Sair sem guardar».
+- Cada alimento mostra a nota de dose por baixo do nome (também em mobile) e o ⋯ à direita (Equivalência, Editar, Apagar).
+- Todas as vistas têm retroceder: ‹ Planos no editor, ‹ nas folhas Adicionar e Terminar plano.

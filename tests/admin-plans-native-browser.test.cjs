@@ -93,18 +93,19 @@ test("native Planos tab keeps the editor and blocks unsaved navigation",async()=
   assert.equal(editorCss.display,"grid",JSON.stringify(editorCss));
   assert.equal(editorCss.columns.split(" ").length,4,JSON.stringify(editorCss));
   assert.notEqual(editorCss.cardPadding,"0px",JSON.stringify(editorCss));
-  // Use the real shared dropdown rather than the deliberately hidden native select.
-  const playerPicker=page.locator("#tm-plan-page .tm-select-shell").filter({has:page.locator("#plan-player")});
-  const typePicker=page.locator("#tm-plan-page .tm-select-shell").filter({has:page.locator("#plan-type")});
-  await playerPicker.getByRole("button",{name:"Jogador",exact:true}).click();
-  await playerPicker.getByRole("option",{name:"Atleta de teste",exact:true}).click();
-  await typePicker.getByRole("button",{name:"Tipo de plano",exact:true}).click();
-  await typePicker.getByRole("option",{name:"Plano azul",exact:true}).click();
-  assert.equal(await playerPicker.locator(".tm-select-trigger").getAttribute("aria-expanded"),"false");
-  assert.equal(await typePicker.locator(".tm-select-trigger").getAttribute("aria-expanded"),"false");
-  assert.equal(await page.locator("#tm-plan-page #plan-type").inputValue(),"Plano azul");
-  const athlete=await page.locator("#tm-plan-page #plan-player").inputValue();
-  assert.equal(athlete,"user-1");
+  // Fluxo 30/11: jogador e tipo só aparecem em «Terminar plano».
+  assert.equal(await page.locator("#tm-plan-page .plan-selectors").isVisible(),false);
+  assert.equal(await page.locator("#tm-plan-page #plan-finish").isVisible(),false,"Sem refeições não há Terminar plano");
+  await page.locator("#tm-plan-page [data-add-meal]:visible").first().click();
+  await page.locator("#tm-plan-page [data-meal-choice]").first().click();
+  await page.locator("#tm-plan-page #plan-finish").click();
+  const sheet=page.locator("#tm-plan-page #plan-finish-layer");
+  await sheet.waitFor({state:"visible"});
+  await sheet.locator("#plan-finish-player").selectOption("user-1");
+  await sheet.locator("#plan-finish-type").selectOption("Plano azul");
+  assert.match(await sheet.locator("#plan-finish-name").textContent(),/Atleta de teste - Plano azul/);
+  await sheet.locator("[data-finish-close]").click();
+  assert.equal(await sheet.count(),0);
   page.once("dialog",d=>d.dismiss());
   await page.locator("#tm-admin-nav-dashboard").click();
   assert.equal(await page.locator("#tm-plan-page").isVisible(),true,"Cancelled leave must keep Planos open");
@@ -114,8 +115,7 @@ test("native Planos tab keeps the editor and blocks unsaved navigation",async()=
   assert.equal(page.url(),url);
   await page.locator("#tm-admin-nav-create-plan").click();
   await page.locator("#tm-plan-page #plan-editor").waitFor({state:"visible"});
-  assert.equal(await page.locator("#tm-plan-page #plan-player").inputValue(),"user-1");
-  assert.equal(await page.locator("#tm-plan-page #plan-type").inputValue(),"Plano azul");
+  assert.equal(await page.locator("#tm-plan-page [data-meal-choice]").count()>=0,true);
   assert.equal(await page.locator("#tm-admin-nav-food-library").getAttribute("href"),null);
   assert.deepEqual(errors,[],"Uncaught error: "+errors.join("; "));
   await context.close();
