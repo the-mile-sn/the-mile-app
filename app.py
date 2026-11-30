@@ -872,6 +872,48 @@ def application(env, start_response):
             if method == 'GET' and sub == '':
                 headers.append(('X-Robots-Tag', 'noindex, nofollow'))
                 return respond(200, (ROOT / 'static' / 'consult-form.html').read_bytes(), 'text/html; charset=utf-8')
+            if method == 'GET' and sub == '/encomenda':
+                # Botão do email de confirmação: ?o=<id da encomenda>&s=<hmac_sha256 do Liquid>.
+                qs = parse_qs(env.get('QUERY_STRING', ''))
+                order_id = (qs.get('o') or [''])[0]
+                signature = (qs.get('s') or [''])[0]
+                try:
+                    tries = max(0, min(int((qs.get('n') or ['0'])[0]), 99))
+                except ValueError:
+                    tries = 0
+                try:
+                    with connect() as form_c:
+                        state, link = consult_forms_v2.for_order(form_c, order_id, signature)
+                except LookupError:
+                    state, link = 'invalid', None
+                headers.append(('X-Robots-Tag', 'noindex, nofollow'))
+                if state == 'ready':
+                    headers.append(('Location', link))
+                    return respond(303, b'', 'text/plain; charset=utf-8')
+                refresh = ''
+                if state == 'waiting' and tries < 24:
+                    title = 'A preparar o teu formulário…'
+                    text = 'Estamos a confirmar a tua marcação. A página abre o formulário sozinha daqui a uns segundos.'
+                    refresh = ('<meta http-equiv="refresh" content="5;url=encomenda?o=%s&amp;s=%s&amp;n=%d">'
+                               % (order_id, signature, tries + 1))
+                elif state == 'waiting':
+                    title = 'O formulário ainda não está disponível.'
+                    text = ('Assim que o pagamento da marcação ficar confirmado, este botão do email abre o teu '
+                            'formulário. Se já pagaste, responde ao email e enviamos-te o link.')
+                elif state == 'team':
+                    title = 'Vamos enviar-te o link.'
+                    text = 'Não conseguimos abrir o formulário a partir deste email. A equipa vai enviar-te o link em breve.'
+                else:
+                    title = 'Este link não está disponível.'
+                    text = 'Responde ao email da tua encomenda e enviamos-te o link do formulário.'
+                page = ('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8">'
+                        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                        '<meta name="robots" content="noindex, nofollow">' + refresh +
+                        '<title>Formulário pré-consulta · The Mile</title>'
+                        '<link rel="stylesheet" href="../formulario.css?v=10"></head>'
+                        '<body class="tmf"><div class="tmf-wrap"><section class="tmf-hero">'
+                        '<h1>' + title + '</h1><p>' + text + '</p></section></div></body></html>')
+                return respond(200, page.encode('utf-8'), 'text/html; charset=utf-8')
             token = (parse_qs(env.get('QUERY_STRING', '')).get('t') or [''])[0]
             try:
                 with connect() as form_c:

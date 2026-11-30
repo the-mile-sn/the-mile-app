@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import time
 import unittest
+import uuid
 from datetime import datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import urlencode, urlparse, parse_qs
@@ -13,7 +14,9 @@ import test_app as fixtures
 
 SECRET = "the-mile-form-test-secret-do-not-use-live"
 SHOP = "the-mile-sports-nutrition.myshopify.com"
-CONFIG = {"MILE_SHOPIFY_APP_SECRET": SECRET, "MILE_SHOPIFY_SHOP_DOMAIN": SHOP}
+EMAIL_SECRET = "the-mile-email-link-test-secret-not-live"
+CONFIG = {"MILE_SHOPIFY_APP_SECRET": SECRET, "MILE_SHOPIFY_SHOP_DOMAIN": SHOP,
+          "MILE_FORM_EMAIL_SECRET": EMAIL_SECRET}
 PROXY = "/api/v2/shopify/app-proxy/formulario"
 
 FREQ_ALL = {k: "d1_2" for k in ("soup", "vegetables", "fruit", "legumes", "fish", "fatty_fish", "red_meat",
@@ -47,6 +50,7 @@ class ConsultFormsTests(unittest.TestCase):
             "name": "Juliana Teste", "email": "prof-form@test.invalid", "active": True,
             "presencial_enabled": True, "online_enabled": True, "service_ids": [service["id"]]})
         pid = prof["body"]["id"]
+        self.pid, self.service_id = pid, service["id"]
         day = (datetime.now(ZoneInfo("Europe/Lisbon")).date() + timedelta(days=3)).isoformat()
         self.admin.request(appt + "/availability", "POST",
                            {"professional_id": pid, "date": day, "start": "09:00", "end": "13:00"})
@@ -156,6 +160,77 @@ class ConsultFormsTests(unittest.TestCase):
         self.assertEqual(self.call("/dados", token)["status"], 404)
         self.link()  # reabrir pelo backoffice renova o prazo
         self.assertEqual(self.call("/dados", token)["status"], 200)
+
+    # ---------- botão do email da encomenda ----------
+
+    def paid_hold(self, order_id, email, status="confirmed", name="Rita Costa"):
+        now = int(time.time())
+        hold = uuid.uuid4().hex
+        with app.connect() as c:
+            c.execute("""INSERT INTO appt_checkout_holds
+                (id,org_id,professional_id,service_id,mode,day,start_minute,end_minute,start_utc,end_utc,
+                 expires_at,status,idempotency_key,shopify_variant_id,price_cents,shopify_order_id,
+                 created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                      (hold, "the-mile", self.pid, self.service_id, "online", "2030-01-10", 600, 645,
+                       now + 86400 * 30, now + 86400 * 30 + 2700, now + 900, status, hold,
+                       "gid://shopify/ProductVariant/1", 5000, order_id, now, now))
+            c.execute("""INSERT INTO appt_shopify_confirmations
+                (hold_id,org_id,shopify_order_id,customer_name,customer_email,customer_phone,created_at)
+                VALUES(?,?,?,?,?,?,?)""", (hold, "the-mile", order_id, name, email, "", now))
+        return hold
+
+    def order_link(self, order_id, sig=None, **extra):
+        sig = sig or hmac.new(EMAIL_SECRET.encode(), order_id.encode(), hashlib.sha256).hexdigest()
+        return self.public.request(PROXY + "/encomenda?" + self.signed(o=order_id, s=sig, **extra), csrf=False)
+
+    def test_email_link_opens_the_clients_form(self):
+        self.paid_hold("5550001", "rita@example.pt")
+        r = self.order_link("5550001")
+        self.assertEqual(r["status"], 303, r)
+        target = r["headers"]["Location"]
+        self.assertTrue(target.startswith("https://themile.pt/apps/the-mile-booking/formulario?t="))
+        # Mesmo cliente e mesmo link em cliques seguintes; sem clientes duplicados.
+        self.assertEqual(self.order_link("5550001")["headers"]["Location"], target)
+        with app.connect() as c:
+            n = c.execute("SELECT count(*) AS n FROM consult_clients WHERE email='rita@example.pt'").fetchone()["n"]
+        self.assertEqual(n, 1)
+        token = parse_qs(urlparse(target).query)["t"][0]
+        self.assertEqual(self.call("/dados", token)["body"]["first_name"], "Rita")
+
+    def test_email_link_reuses_existing_client_and_form(self):
+        form = self.link()
+        self.paid_hold("5550002", "marta@example.pt", name="Marta S.")
+        r = self.order_link("5550002")
+        self.assertEqual(r["status"], 303, r)
+        self.assertEqual(r["headers"]["Location"], form["link"])
+
+    def test_email_link_waits_rejects_and_hands_over(self):
+        waiting = self.order_link("5550003")
+        self.assertEqual(waiting["status"], 200)
+        self.assertIn(b"A preparar", waiting["body"])
+        self.assertIn(b'http-equiv="refresh"', waiting["body"])
+        late = self.order_link("5550003", n="24")
+        self.assertNotIn(b'http-equiv="refresh"', late["body"])
+        self.assertIn(b"ainda n", late["body"])
+        self.paid_hold("5550004", "rita2@example.pt")
+        bad = self.order_link("5550004", sig="0" * 64)
+        self.assertEqual(bad["status"], 200)
+        self.assertIn("não está disponível".encode(), bad["body"])
+        self.assertNotIn(b"Location", str(bad["headers"]).encode())
+        self.assertIn("não está disponível".encode(), self.order_link("abc")["body"])
+        unsigned = self.public.request(PROXY + "/encomenda?o=5550004&s=" + "0" * 64, csrf=False)
+        self.assertEqual(unsigned["status"], 403)
+        self.paid_hold("5550005", "", name="Sem Email")
+        self.assertIn(b"Vamos enviar-te o link", self.order_link("5550005")["body"])
+        self.paid_hold("5550006", "rita3@example.pt", status="released")
+        self.assertIn(b"Vamos enviar-te o link", self.order_link("5550006")["body"])
+
+    def test_email_link_needs_configured_secret(self):
+        self.paid_hold("5550007", "rita4@example.pt")
+        with patch.dict("os.environ", {"MILE_FORM_EMAIL_SECRET": "curto"}):
+            r = self.order_link("5550007")
+        self.assertEqual(r["status"], 200)
+        self.assertIn("não está disponível".encode(), r["body"])
 
 
 if __name__ == "__main__":

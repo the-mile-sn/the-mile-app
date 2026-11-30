@@ -29,3 +29,19 @@ Formulário próprio (substitui o Google Forms) que o cliente preenche antes da 
 - Versão em inglês.
 - Envio da fotografia do cliente.
 - Fotografias das porções (proteína e hidratos aparecem só em gramas).
+
+## Link no email de confirmação da encomenda
+
+O email da Shopify não conhece o token de cada cliente, por isso o botão aponta para
+`https://themile.pt/apps/the-mile-booking/formulario/encomenda?o=<id da encomenda>&s=<assinatura>`.
+
+- A assinatura é calculada no próprio modelo Liquid:
+  `{%- assign form_sig = id | append: '' | hmac_sha256: '<MILE_FORM_EMAIL_SECRET>' -%}`.
+- A mesma chave fica no Render em `MILE_FORM_EMAIL_SECRET` (mínimo 32 caracteres). Sem ela, o link mostra
+  "Este link não está disponível" e nada mais muda.
+- A rota passa pelo app proxy assinado (como o resto do formulário) e só existe no admin.
+- Encontra a marcação paga dessa encomenda e o cliente de consulta ligado. Se ainda não houver ligação, corre a
+  ligação automática (mesma regra do backoffice: 1 cliente com esse email → liga; nenhum → cria "por confirmar";
+  vários ou sem email → fica para a equipa). Cria o formulário se faltar e redireciona para o link com token.
+- Se o pagamento ainda não chegou ao backoffice, mostra "A preparar o teu formulário…" e tenta de novo a cada
+  5 segundos durante 2 minutos.
