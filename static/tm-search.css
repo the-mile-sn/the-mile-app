@@ -20,3 +20,13 @@ html body input.tm-search-input+.tm-search-clear svg,html body .tm-search-own-cl
 html body input.tm-search-input.tm-search-own-clear::-webkit-search-cancel-button{display:none!important}
 html body input.tm-search-input::-webkit-search-cancel-button{display:none!important}
 html body .tm-search-host.tm-search-host:focus-within,html body .tm-search-host.tm-search-host:focus-visible{outline:none!important;box-shadow:none!important}
+/* Avaliações e Formulários — opção C (30/11): seletor na linha do «‹ Início», pesquisa ao centro, foto pequena à direita, sem cartão. */
+@media (min-width:831px){
+ html body #tm-assessments-page .tm-clinical-picker.tm-clinical-picker,html body #tm-forms-page .tm-clinical-picker.tm-clinical-picker{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,520px) minmax(0,1fr)!important;align-items:center!important;gap:16px!important;width:100%!important;max-width:none!important;position:relative!important;z-index:5!important;pointer-events:none!important}
+ html body #tm-assessments-page .tm-clinical-picker>.tm-clinical-search-wrap,html body #tm-forms-page .tm-clinical-picker>.tm-clinical-search-wrap{grid-column:2!important;grid-row:1!important;width:100%!important;pointer-events:auto!important}
+ html body #tm-assessments-page .tm-clinical-picker>.tm-clinical-avatar,html body #tm-forms-page .tm-clinical-picker>.tm-clinical-avatar{grid-column:3!important;grid-row:1!important;justify-self:end!important;width:44px!important;height:44px!important;min-width:44px!important;font-size:15px!important;pointer-events:auto!important}
+}
+@media (max-width:830px){
+ html body #tm-assessments-page .tm-clinical-picker>.tm-clinical-avatar,html body #tm-forms-page .tm-clinical-picker>.tm-clinical-avatar{order:2!important;width:40px!important;height:40px!important;min-width:40px!important}
+ html body #tm-assessments-page .tm-clinical-picker>.tm-clinical-search-wrap,html body #tm-forms-page .tm-clinical-picker>.tm-clinical-search-wrap{order:1!important;flex:1 1 auto!important;min-width:0!important}
+}
