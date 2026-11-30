@@ -4729,7 +4729,9 @@ function renderAssessmentDashboard(records){
   if(points.length<2){const p=document.createElement("p");p.className="hint";p.textContent="São necessárias duas avaliações publicadas com esta métrica.";graph.append(p);return;}
   const W=760,H=250,left=43,right=23,top=34,bottom=39;
   const vals=points.map(p=>p.value),lowest=Math.min(...vals),highest=Math.max(...vals);
-  const spread=Math.max(0.6,highest-lowest),lo=lowest-spread*.21,hi=highest+spread*.21;
+  // Eixo em unidades (30/11): intervalos inteiros que cobrem os valores com folga.
+  const spread=Math.max(0.6,highest-lowest),rawLo=lowest-spread*.21,rawHi=highest+spread*.21;
+  const axisStep=Math.max(1,Math.ceil((rawHi-rawLo)/4)),lo=Math.floor(rawLo/axisStep)*axisStep,ticks=Math.max(4,Math.ceil((rawHi-lo)/axisStep)),hi=lo+axisStep*ticks;
   const plotRight=W-right,plotBottom=H-bottom,chartHeight=plotBottom-top;
   const x=i=>left+(plotRight-left)*i/(points.length-1);
   const y=v=>top+(hi-v)/(hi-lo)*chartHeight;
@@ -4737,15 +4739,15 @@ function renderAssessmentDashboard(records){
   const svg=tmAssessmentSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Evolução de "+select.selectedOptions[0].textContent,class:"tm-assessment-trend-svg"});
   svg.style.touchAction="pan-y";
   const hit=tmAssessmentSvg("rect",{x:0,y:0,width:W,height:H,fill:"transparent","pointer-events":"all"});svg.append(hit);
-  for(let i=0;i<=4;i++){
-   const level=lo+(hi-lo)*i/4,cy=y(level);
+  for(let i=0;i<=ticks;i++){
+   const level=lo+axisStep*i,cy=y(level);
    svg.append(tmAssessmentSvg("line",{x1:left,y1:cy,x2:plotRight,y2:cy,stroke:"#41434c","stroke-width":"1","stroke-dasharray":"3 5",opacity:".65"}));
-   svg.append(tmAssessmentSvg("text",{x:left-8,y:cy+4,"text-anchor":"end",fill:"#9fa6b2","font-size":"11"},clinicalFormat(level)));
+   svg.append(tmAssessmentSvg("text",{x:left-8,y:cy+4,"text-anchor":"end",fill:"#9fa6b2","font-size":"11"},String(Math.round(level))));
   }
   const avg=vals.reduce((total,value)=>total+value,0)/vals.length,meanY=y(avg);
   svg.append(tmAssessmentSvg("line",{x1:left,y1:meanY,x2:plotRight,y2:meanY,stroke:"#a5aab5","stroke-width":"1.2","stroke-dasharray":"6 6",opacity:".84"}));
-  svg.append(tmAssessmentSvg("text",{x:plotRight-5,y:Math.max(top+12,meanY-7),"text-anchor":"end",fill:"#c1c6d0","font-size":"11"},"Média "+clinicalFormat(avg)+(unit?" "+unit:"")));
-  const line=tmAssessmentSvg("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:"#8DAFC6","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round"});svg.append(line);
+  svg.append(tmAssessmentSvg("text",{x:plotRight-5,y:Math.max(top+12,meanY-7),"text-anchor":"end",fill:"#c1c6d0","font-size":"11"},"Média "+Math.round(avg)+(unit?" "+unit:"")));
+  const line=tmAssessmentSvg("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:"#F5F5F7","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round",class:"tm-assessment-trend-line"});svg.append(line);
   // Show a small number of reference dates to preserve graph readability.
   const labelIndices=Array.from(new Set([0,Math.floor((points.length-1)/2),points.length-1]));
   for(const i of labelIndices)svg.append(tmAssessmentSvg("text",{x:coords[i].x,y:H-13,"text-anchor":i===0?"start":i===points.length-1?"end":"middle",fill:"#a9aeb7","font-size":"11"},assessmentPtDate(points[i].date)));

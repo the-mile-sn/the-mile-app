@@ -412,3 +412,8 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Implementação: `static/tm-search.js` + `static/tm-search.css` em todas as páginas do backoffice; a lupa e o × são elementos reais (o Safari ignora imagens de fundo em campos de pesquisa). Qualquer `input` de pesquisa (type="search", inputmode="search", role="combobox" ou placeholder «Pesquisar…/Procurar…») fica assim automaticamente; um botão de limpar próprio é reaproveitado. Excluir: `data-tm-search-off` num antepassado.
 - Cartões que só têm a barra de pesquisa (Suplementos, seletor de jogador de Avaliações e Formulários) não desenham cartão: a barra fica direta na página.
 - Avaliações e Formulários (opção C, 30/11): o seletor de jogador fica na linha do «‹ Início» (desktop) — pesquisa ao centro (até 520 px), foto de 44 px encostada à direita, sem cartão. No mobile: pesquisa e foto de 40 px à direita, na mesma linha.
+
+### Avaliações — gráfico e formulário (30/11)
+- Gráfico de evolução: eixo vertical em unidades (valores inteiros, passos inteiros); média arredondada às unidades («Média 49 mm»).
+- Linha do gráfico branca (#F5F5F7; no modo claro #1D2330), para não se confundir com o verde dos marcadores e rótulos.
+- Nova avaliação (e Editar) abre em popup: centrado no desktop (até 920 px), folha a subir de baixo no mobile; fundo escurecido, Esc ou clique fora fecham (com a confirmação existente).
