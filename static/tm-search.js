@@ -59,7 +59,7 @@
     var op = child.offsetParent;
     if (!op) return null;
     var r = el.getBoundingClientRect(), o = op.getBoundingClientRect();
-    return { left: r.left - o.left - op.clientLeft + op.scrollLeft, top: r.top - o.top - op.clientTop + op.scrollTop, width: r.width, height: r.height, opWidth: op.clientWidth };
+    return { left: r.left - o.left - op.clientLeft + op.scrollLeft, top: r.top - o.top - op.clientTop + op.scrollTop, width: r.width, height: r.height, opWidth: o.width - op.clientLeft * 2 };
   }
 
   /* A lupa é um elemento verdadeiro (o Safari ignora imagens de fundo em campos de pesquisa). */
@@ -128,7 +128,9 @@
     var box = relBox(el, c);
     if (!box) return;
     set(c, 'top', (box.top + box.height / 2) + 'px');
-    set(c, 'left', 'auto'); set(c, 'right', (box.opWidth - box.left - box.width + 4) + 'px');
+    var right = box.opWidth - box.left - box.width + 4;
+    if (right >= 0) { set(c, 'left', 'auto'); set(c, 'right', right + 'px'); }
+    else { set(c, 'right', 'auto'); set(c, 'left', (box.left + box.width - 32) + 'px'); }
   }
 
   /* O contentor «campo» (rótulo + texto) deixa de desenhar uma caixa à volta. */
