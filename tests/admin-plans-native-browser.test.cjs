@@ -213,6 +213,7 @@ test("Planos programmatic selection stays synchronized with the shared dropdown"
  try{
   const {page,context,errors}=await createPage(browser,{width:1440,height:900},[{id:"existing-yellow",athlete_id:"athlete-1",player_id:"user-1",plan_type:"Plano amarelo",publication:{state:"published"}}]);
   await page.locator("#tm-admin-nav-create-plan").click();
+  await page.locator("[data-library-more]:visible").first().click();
   await page.locator('[data-edit-id="existing-yellow"]:visible').click();
   const editor=page.locator("#tm-plan-page #plan-editor");
   await editor.waitFor({state:"visible"});
