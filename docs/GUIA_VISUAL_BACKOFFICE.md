@@ -410,3 +410,4 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Lista de resultados: linha destacada com fundo suave; foto e subtítulo opcionais.
 - Teclado: ↓ ↑ percorrem os resultados; Enter escolhe o destacado (ou o único); Esc fecha a lista, depois apaga o texto, depois sai do campo.
 - Implementação: `static/tm-search.js` + `static/tm-search.css` em todas as páginas do backoffice; a lupa e o × são elementos reais (o Safari ignora imagens de fundo em campos de pesquisa). Qualquer `input` de pesquisa (type="search", inputmode="search", role="combobox" ou placeholder «Pesquisar…/Procurar…») fica assim automaticamente; um botão de limpar próprio é reaproveitado. Excluir: `data-tm-search-off` num antepassado.
+- Cartões que só têm a barra de pesquisa (Suplementos, seletor de jogador de Avaliações e Formulários) não desenham cartão: a barra fica direta na página.

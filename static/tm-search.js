@@ -194,7 +194,22 @@
       }
     }
     styleInput(el);
+    stripLonelyPanel(el);
   }
+
+  /* Cartões que só contêm a barra de pesquisa deixam de desenhar o cartão (30/11).
+     Lista explícita, para nunca tirar o cartão a um painel com outros filtros. */
+  var LONELY = '.tm-supp-library-search-panel,.tm-clinical-picker';
+  function stripLonelyPanel(el) {
+    var node = el.closest(LONELY);
+    if (!node || node.classList.contains('tm-search-lonely-panel')) return;
+    node.classList.add('tm-search-lonely-panel');
+    set(node, 'background', 'transparent');
+    set(node, 'box-shadow', 'none');
+    set(node, 'border', '0');
+    set(node, 'padding', '0');
+  }
+  function visibleBox(x) { var r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
 
   function scan(root) {
     var list = (root || doc).querySelectorAll ? (root || doc).querySelectorAll(SELECTOR) : [];
