@@ -184,9 +184,9 @@ function renderPersistence(){
  const title=$("plan-save-feedback-title"),desc=$("plan-save-feedback-description"),icon=$("plan-save-feedback-icon"),time=$("plan-save-feedback-time");
  const chip=$("plan-state-chip"),save=$("save-plan"),publish=$("assign-player");
  const dirty=planIsDirty(),state=publicationState?.state||"draft";
- let display="new",caption="Por guardar",message="Novo plano por guardar",detail="Guarda o plano para depois o publicares no Planeamento e na app do jogador.",symbol="○";
- if(!plan.id){display="new";}
- else if(dirty){display="dirty";caption="Alterações por guardar";message="Alterações por guardar";detail="Guarda primeiro o rascunho. O Planeamento mantém a última versão aprovada.";symbol="!";}
+ let display="new",caption="Rascunho",message="Rascunho",detail="Termina o plano para escolher o jogador e publicar.",symbol="○";
+ if(!plan.id){display="new";caption="Rascunho";}
+ else if(dirty){display="dirty";caption=state==="draft"?"Rascunho":"Alterações por publicar";message="Alterações por guardar";detail="Guarda primeiro o rascunho. O Planeamento mantém a última versão aprovada.";symbol="!";}
  else if(state==="published"&&!publicationState.pending_changes){display="published";caption="Publicado";message=window.matchMedia("(max-width:830px)").matches?"Publicado":"Plano publicado";detail="Versão aprovada disponível no Planeamento e na app do jogador.";symbol="✓";}
  else if(state==="transitional"&&!publicationState.pending_changes){display="transitional";caption="Em uso no Planeamento";message="Guardado e já ligado ao Planeamento";detail="Plano existente preservado. Clica em Publicar para confirmar esta versão.";symbol="✓";}
  else if(publicationState.pending_changes){display="pending";caption="Alterações por publicar";message="Rascunho guardado · alterações por publicar";detail="O Planeamento e a app do jogador continuam a utilizar a última versão aprovada.";symbol="✓";}
@@ -208,6 +208,7 @@ function renderPersistence(){
  publish.title=display==="published"?"A versão atual já está publicada.":"";
  save.disabled=saveBusy||publishBusy;save.dataset.upToDate=needsPublish?"0":"1";
  publish.disabled=saveBusy||publishBusy||dirty||display==="published";
+ renderFlowBar();
 
 }
 const refreshSelectDisplays=()=>queryAll("select").forEach(el=>{el.dispatchEvent(new Event("tm-refresh-select"));window.tmRefreshAdminSelect?.(el);});
@@ -237,13 +238,13 @@ function draw(){
     (open?'<div class="option-toolbar"><div class="option-tabs">'+m.options.map((opt,oi)=>'<button class="'+(oi===option?"current":"")+'" data-option="'+oi+'"><span class="plan-option-number">Opção '+(oi+1)+'</span><span class="plan-option-card-name">'+esc(opt.title||"Sem nome da opção")+'</span>'+macro(sum(opt.foods),true)+'</button>').join("")+'<button type="button" id="add-option" class="plan-option-add" aria-label="Adicionar opção">+ Opção</button></div></div>'+
     '<div class="option-content">'+(pendingAlternatives(o.foods)?'<p style="color:#f5b85d;font-weight:650">⚠ Média provisória: existem alternativas sem quantidade definida.</p>':'')+'<div class="option-summary'+(tmMobileOptionLayout?' tm-option-summary-mobile':'')+'"><div class="option-heading"><strong>Opção '+(option+1)+'</strong><input class="option-title" data-option-title maxlength="160" placeholder="Título da opção · Ex.: Ovos com pão" value="'+esc(o.title||'')+'"></div>'+(tmMobileOptionLayout?'<div class="tm-option-macros-mobile">'+macro(sum(o.foods),true)+'</div>':macro(sum(o.foods),true))+'<span class="plan-more-wrap plan-option-more"><button type="button" class="plan-more-button" data-more-menu="option" aria-label="Ações da opção '+(option+1)+'" title="Ações da opção" aria-expanded="false">⋯</button><span class="plan-more-menu" data-more-panel="option" hidden><button type="button" data-edit-option-title><svg class="plan-menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.2 6l1.4-1.4a2 2 0 0 1 2.8 2.8L18 8.8M15.2 6 7 14.2c-1 1-1.6 1.6-1.9 2.2-.4.6-.7 2.2-1.1 3.6 1.4-.3 3-.7 3.6-1.1.6-.3 1.2-.9 2.2-1.9L18 8.8M15.2 6 18 8.8"/></svg><span>Editar opção</span></button><button type="button" data-reorder-foods><svg class="plan-menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 4 7M7 4l3 3M17 20V4M17 20l-3-3M17 20l3-3"/></svg><span>'+(planReorder?'Terminar reordenação':'Reordenar alimentos')+'</span></button><button type="button" data-duplicate-option><svg class="plan-menu-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Duplicar opção</span></button><button id="delete-option" class="delete-inline plan-more-danger" type="button"><svg class="tm-plan-trash-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m5 4v7m5-7v7"/></svg><span>Apagar opção</span></button></span></span></div>'+
     (planReorder?'<div class="plan-reorder-bar"><button type="button" class="plan-reorder-done" data-reorder-done>Concluído</button></div>':'')+'<div class="nutrition-list'+(planReorder?' is-reordering':'')+'">'+displayOrder(o).map(item=>item.type==='note'?notes[item.index]:rows[item.index]).join('')+'</div></div>'+  
-    '<button type="button" class="plan-add-trigger plan-contrast" data-open-add>+ Adicionar alimento ou nota</button>'+
+    '<div class="plan-add-triggers"><button type="button" class="plan-add-trigger plan-add-trigger-note" data-open-add="note">+ Nota</button><button type="button" class="plan-add-trigger plan-contrast" data-open-add="food">+ Alimento</button></div>'+
     '<div class="plan-add-backdrop" data-close-add></div><div class="plan-add-panel'+(planAddOpen?' is-open':'')+'" data-mode="'+planAddMode+'" role="group" aria-label="Adicionar à opção '+(option+1)+'">'+
-    '<div class="plan-add-sheet-head"><button type="button" class="plan-add-cancel" data-close-add>Cancelar</button><div><strong>Adicionar</strong><small>'+esc(mealDisplayName(m))+' · Opção '+(option+1)+'</small></div><span></span></div>'+
+    '<div class="plan-add-sheet-head"><button type="button" class="plan-add-cancel plan-sheet-back" data-close-add aria-label="Voltar à opção">‹</button><div><strong>Adicionar</strong><small>'+esc(mealDisplayName(m))+' · Opção '+(option+1)+'</small></div><span></span></div>'+
     '<div class="plan-add-mode" role="tablist" aria-label="Tipo"><button type="button" role="tab" data-add-mode="food" aria-selected="'+(planAddMode==="food")+'">Alimento</button><button type="button" role="tab" data-add-mode="note" aria-selected="'+(planAddMode==="note")+'">Nota</button></div>'+
-    (planAddMode==="food"?'<div class="food-add"><div class="food-search"><input id="food-search-input" type="search" autocomplete="off" placeholder="Pesquisar alimento" aria-label="Pesquisar alimento da biblioteca"><div id="food-results" class="food-results" role="listbox" hidden></div><div id="selected-food-note" class="selected-food-note" hidden></div></div><input id="food-grams" type="number" min="0.1" max="100000" step="any" value="100" aria-label="Quantidade em gramas"><span class="unit">g</span><div class="plan-grams-stepper"><button type="button" data-grams-step="-10" aria-label="Menos 10 g">−</button><button type="button" data-grams-step="10" aria-label="Mais 10 g">+</button></div><div id="food-dose-chips" class="plan-dose-chips" hidden></div><button id="add-food" class="plan-add-submit">Adicionar</button></div>':'')+
-    (planAddMode==="note"?'<div class="plan-inline-note"><textarea id="new-plan-note" rows="2" placeholder="Adicionar nota" aria-label="Adicionar nota"></textarea><button type="button" id="add-note" class="plan-add-submit">Adicionar</button></div>':'')+'</div>'+(plan.plan_type==="Plano Peri-jogo"?'<section class="peri-timing-panel">'+timingOrganizer(o)+'</section>':'')+
-    '':'')+'</section>';
+    (planAddMode==="food"?'<div class="food-add"><div class="food-search"><input id="food-search-input" type="search" autocomplete="off" placeholder="Pesquisar alimento" aria-label="Pesquisar alimento da biblioteca"><div id="food-results" class="food-results" role="listbox" hidden></div><div id="selected-food-note" class="selected-food-note" hidden></div></div><input id="food-grams" type="number" min="0.1" max="100000" step="any" value="100" aria-label="Quantidade em gramas"><span class="unit">g</span><div class="plan-grams-stepper"><button type="button" data-grams-step="-10" aria-label="Menos 10 g">−</button><button type="button" data-grams-step="10" aria-label="Mais 10 g">+</button></div><div id="food-dose-chips" class="plan-dose-chips" hidden></div><button id="add-food" class="plan-add-submit">'+(window.matchMedia("(max-width:830px)").matches?'OK':'Adicionar')+'</button></div>':'')+
+    (planAddMode==="note"?'<div class="plan-inline-note"><textarea id="new-plan-note" rows="2" placeholder="Adicionar nota" aria-label="Adicionar nota"></textarea><button type="button" id="add-note" class="plan-add-submit">'+(window.matchMedia("(max-width:830px)").matches?'OK':'Adicionar')+'</button></div>':'')+'</div>'+(plan.plan_type==="Plano Peri-jogo"?'<section class="peri-timing-panel">'+timingOrganizer(o)+'</section>':'')+
+    '<button type="button" class="plan-finish-meal" data-finish-meal>Terminar refeição</button>':'')+'</section>';
   }).join("")+(plan.meals.length?"":'<p class="plan-empty-meals">Ainda sem refeições. Usa «+ Adicionar refeição».</p>')+'<button type="button" class="plan-add-meal plan-add-meal-inline" data-add-meal>+ Adicionar refeição</button>'+planBar;
   queryAll("[data-toggle]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.toggle);active=active===i?-1:i;option=0;editingFood=-1;planReorder=false;draw()});
   // Touch-friendly mobile expansion: the empty header area and title are also
@@ -441,7 +442,8 @@ function draw(){
   enablePointerSort(query(".nutrition-list"),"[data-row-type]",(row,target)=>{const o=currentOption();if(row.classList.contains("alt-row")){const key=rowKey(row),t=rowKey(target);const order=ensureOrder(o),from=order.findIndex(x=>x.type===key.type&&x.index===key.index),to=order.findIndex(x=>x.type===t.type&&x.index===t.index);if(from<0||to<0)return;const [mv]=order.splice(from,1);order.splice(to,0,mv);draw();return}const targetBlock=target.classList.contains("alt-row")?{type:"food",index:o.foods[Number(target.dataset.rowIndex)]?.alternative_to}:rowKey(target);if(moveDisplayTo(o,rowKey(row),targetBlock))draw()});
   const addPanel=query(".plan-add-panel");
   const setAddOpen=open=>{planAddOpen=open;addPanel?.classList.toggle("is-open",open);document.body.classList.toggle("plan-add-open",open);if(open)requestAnimationFrame(()=>(planAddMode==="note"?$("new-plan-note"):$("food-search-input"))?.focus({preventScroll:true}))};
-  queryAll("[data-open-add]").forEach(b=>b.onclick=()=>setAddOpen(true));
+  queryAll("[data-open-add]").forEach(b=>b.onclick=()=>{const mode=b.dataset.openAdd;if(mode&&mode!==planAddMode){planAddMode=mode;planAddOpen=true;draw();requestAnimationFrame(()=>(planAddMode==="note"?$("new-plan-note"):$("food-search-input"))?.focus({preventScroll:true}));return}setAddOpen(true)});
+  queryAll("[data-finish-meal]").forEach(b=>b.onclick=()=>{const i=active;active=-1;option=0;editingFood=-1;planReorder=false;planAddOpen=false;draw();requestAnimationFrame(()=>queryAll("#meals>.meal")[i]?.scrollIntoView({block:"center",behavior:"smooth"}))});
   queryAll("[data-close-add]").forEach(b=>b.onclick=()=>setAddOpen(false));
   document.body.classList.toggle("plan-add-open",planAddOpen&&!!addPanel);
   queryAll("[data-add-mode]").forEach(b=>b.onclick=()=>{if(planAddMode===b.dataset.addMode)return;planAddMode=b.dataset.addMode;draw();requestAnimationFrame(()=>(planAddMode==="note"?$("new-plan-note"):$("food-search-input"))?.focus({preventScroll:true}))});
@@ -582,8 +584,9 @@ movePostButton.onclick=async()=>{
   }catch(err){status("Não foi possível transferir o Pós treino: "+err.message+" Os rascunhos permanecem inalterados quando a validação falha.")}
   finally{movePostButton.disabled=false}
 };
+async function deletePlanById(id){const csrf=(await request("/api/me")).csrf||"";await request("/api/v2/food-plan-drafts/"+encodeURIComponent(id),{method:"DELETE",headers:{"X-CSRF-Token":csrf}});if(String(plan.id)===String(id))newPlan();await loadDrafts();}
 $("delete-plan").onclick=async()=>{if(!plan.id&&$("draft-list").value)plan.id=$("draft-list").value;if(!plan.id)return;if(publicationState?.state!=="draft"){persistenceError="Este plano está em utilização no Planeamento. Não pode ser apagado sem retirar primeiro a publicação.";renderPersistence();return;}if(!confirm('Apagar definitivamente o plano «'+plan.name+'»? Esta ação não pode ser anulada.'))return;try{const csrf=(await request("/api/me")).csrf||"";await request("/api/v2/food-plan-drafts/"+encodeURIComponent(plan.id),{method:"DELETE",headers:{"X-CSRF-Token":csrf}});newPlan();await loadDrafts();showEntry("entry");status("Plano apagado.")}catch(err){status("Não foi possível apagar o plano: "+err.message)}};
-function newPlan(){$("meal-picker").hidden=true;document.body.classList.remove("plan-meal-picker-open");plan={id:"",name:"Novo plano alimentar",player_id:"",athlete_id:"",player_name:"",plan_type:"",meals:[]};savedSignature=null;publicationState={state:"draft",pending_changes:false,published_at:null};lastSavedAt=null;persistenceError="";active=-1;option=0;addMeal("Pequeno almoço");status("Novo plano iniciado.")}
+function newPlan(){$("meal-picker").hidden=true;document.body.classList.remove("plan-meal-picker-open");plan={id:"",name:"Novo plano alimentar",player_id:"",athlete_id:"",player_name:"",plan_type:"",meals:[]};savedSignature=null;publicationState={state:"draft",pending_changes:false,published_at:null};lastSavedAt=null;persistenceError="";active=-1;option=0;planAddOpen=false;draw();status("Novo plano iniciado.")}
 async function request(url,opts){const r=await fetch(url,{credentials:"same-origin",...opts});const data=await r.json().catch(()=>null);if(!r.ok)throw Error(data?.error||data?.code||"HTTP "+r.status);return data||{}}
 async function loadDrafts(){const data=await request("/api/v2/food-plan-drafts");draftIndex=(data.drafts||[]).filter(d=>draftOwner(d));$("draft-list").innerHTML='<option value="">Selecionar plano guardado</option>'+draftIndex.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");$("draft-list").value=plan.id||"";$("draft-list").classList.toggle("has-selection",!!$("draft-list").value);if($("library-plan-rows"))populatePlanLibrary()}
 const showEntry=mode=>{ $("plan-entry").hidden=mode!=="entry";$("plan-search-selection").hidden=mode!=="search";$("plan-editor").hidden=mode!=="editor";$("plan-preview").hidden=mode!=="preview";if(mode==="editor")refreshSelectDisplays();if(nativeRoot)document.dispatchEvent(new CustomEvent("tm:plan-view-changed",{detail:{mode}}));};
@@ -629,7 +632,7 @@ const renderPlanLibrary=()=>{
  const query=normalizeSearch($("library-plan-search").value.trim()),playerId=window.matchMedia("(max-width:830px)").matches?"":$("library-player-filter").value,type=$("library-type-filter").value;
  const rows=draftIndex.map(d=>({draft:d,owner:draftOwner(d),type:planTypeOf(d)})).filter(x=>x.owner&&(!playerId||String(x.owner?.id)===String(playerId))&&(!type||x.type===type)&&(!query||Number.isFinite(draftSearchRank(x,query)))).sort((a,b)=>draftSearchRank(a,query)-draftSearchRank(b,query)||(a.owner?.name||a.draft.player_name||"").localeCompare(b.owner?.name||b.draft.player_name||"","pt")||a.type.localeCompare(b.type,"pt")||Number(b.draft.created_at||0)-Number(a.draft.created_at||0));
  $("library-plan-count").textContent=rows.length+" resultado"+(rows.length===1?"":"s");
- $("library-plan-rows").innerHTML=rows.map(x=>{const pub=x.draft.publication||{};const state=pub.pending_changes?"pending":pub.state||"draft";const labels={published:"Publicado",pending:"Alterações por publicar",transitional:"Em uso no Planeamento",draft:"Rascunho"};const palette=previewPalette(x.type);const typeName=String(x.type||"Plano geral").replace(/^Plano\s+/i,"").replace(/^./u,letter=>letter.toLocaleUpperCase("pt-PT"));return '<tr'+(x.draft.legacy_migration?' class="plan-library-legacy-draft"':'')+' data-plan-open-id="'+esc(x.draft.id)+'" tabindex="0" aria-label="Visualizar plano de '+esc(x.owner?.name||"jogador")+' — '+esc(typeName)+'"><td><strong>'+esc(x.owner?.name||"Jogador não associado")+'</strong></td><td><span class="plan-type-tag" data-palette="'+palette+'">'+planTypeIcon(x.type)+esc(typeName)+'</span></td><td><span class="plan-state-label" data-state="'+esc(state)+'">'+esc(labels[state]||"Rascunho")+'</span></td><td><div class="plan-library-row-actions"><button type="button" data-edit-id="'+esc(x.draft.id)+'" aria-label="Editar plano" title="Editar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5.5 18.5 8.5M4 20l4.3-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20Z"/></svg></button><button type="button" data-export-pdf-id="'+esc(x.draft.id)+'" aria-label="Gerar PDF do plano" title="Gerar PDF">'+pdf01IconSvg+'</button>'+(x.draft.legacy_migration?'<button type="button" data-delete-legacy-id="'+esc(x.draft.id)+'" title="Eliminar cópia antiga" aria-label="Eliminar cópia antiga"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m5 4v7m5-7v7"/></svg></button>':'')+'</div></td></tr>';}).join("")||'<tr><td colspan="4" class="plan-library-empty">Nenhum plano encontrado.</td></tr>';
+ $("library-plan-rows").innerHTML=rows.map(x=>{const pub=x.draft.publication||{};const state=pub.pending_changes?"pending":pub.state||"draft";const labels={published:"Publicado",pending:"Alterações por publicar",transitional:"Em uso no Planeamento",draft:"Rascunho"};const palette=previewPalette(x.type);const typeName=String(x.type||"Plano geral").replace(/^Plano\s+/i,"").replace(/^./u,letter=>letter.toLocaleUpperCase("pt-PT"));return '<tr'+(x.draft.legacy_migration?' class="plan-library-legacy-draft"':'')+' data-plan-open-id="'+esc(x.draft.id)+'" tabindex="0" aria-label="Visualizar plano de '+esc(x.owner?.name||"jogador")+' — '+esc(typeName)+'"><td><strong>'+esc(x.owner?.name||"Jogador não associado")+'</strong></td><td><span class="plan-type-tag" data-palette="'+palette+'">'+planTypeIcon(x.type)+esc(typeName)+'</span></td><td><span class="plan-state-label" data-state="'+esc(state)+'">'+esc(labels[state]||"Rascunho")+'</span></td><td><div class="plan-library-row-actions"><button type="button" data-edit-id="'+esc(x.draft.id)+'" aria-label="Editar plano" title="Editar"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15.5 5.5 18.5 8.5M4 20l4.3-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20Z"/></svg></button><button type="button" data-export-pdf-id="'+esc(x.draft.id)+'" aria-label="Gerar PDF do plano" title="Gerar PDF">'+pdf01IconSvg+'</button>'+(x.draft.legacy_migration?'':'<span class="plan-more-wrap plan-library-more"><button type="button" class="plan-library-more-button" data-library-more aria-label="Mais ações" title="Mais ações" aria-expanded="false">⋯</button><span class="plan-more-menu" hidden><button type="button" class="plan-more-danger" data-delete-plan-id="'+esc(x.draft.id)+'"><span>Apagar plano</span></button></span></span>')+(x.draft.legacy_migration?'<button type="button" data-delete-legacy-id="'+esc(x.draft.id)+'" title="Eliminar cópia antiga" aria-label="Eliminar cópia antiga"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 15H6L5 6m5 4v7m5-7v7"/></svg></button>':'')+'</div></td></tr>';}).join("")||'<tr><td colspan="4" class="plan-library-empty">Nenhum plano encontrado.</td></tr>';
  /* Render native mobile articles from the same sanitized table rows.
     They share the existing plan data, actions, states and nutrient badges. */
  const mobileCards=$("library-plan-cards");
@@ -654,6 +657,13 @@ const renderPlanLibrary=()=>{
   }catch(err){
    status("Não foi possível preparar o PDF: "+err.message);
   }finally{b.disabled=false;}
+ });
+ $("plan-entry").querySelectorAll("[data-library-more]").forEach(b=>b.onclick=e=>{e.stopPropagation();const panel=b.parentElement.querySelector(".plan-more-menu");const open=panel.hidden;document.querySelectorAll(".plan-more-menu").forEach(x=>x.hidden=true);document.querySelectorAll("[data-library-more]").forEach(x=>x.setAttribute("aria-expanded","false"));panel.hidden=!open;b.setAttribute("aria-expanded",String(open));if(open){const r=b.getBoundingClientRect();panel.style.cssText="position:fixed;top:"+Math.round(r.bottom+6)+"px;right:"+Math.round(window.innerWidth-r.right)+"px;left:auto"}});
+ $("plan-entry").querySelectorAll("[data-delete-plan-id]").forEach(b=>b.onclick=async e=>{
+  e.stopPropagation();const d=draftIndex.find(x=>String(x.id)===b.dataset.deletePlanId);if(!d)return;const label=b.querySelector("span");
+  if((d.publication?.state||"draft")!=="draft"){label.textContent="Publicado · não pode ser apagado";status("Este plano está em uso no Planeamento. Retira primeiro a publicação para o apagar.");return}
+  if(b.dataset.confirming!=="1"){b.dataset.confirming="1";b.classList.add("is-confirming");label.textContent="Confirmar: apagar plano";return}
+  b.disabled=true;try{await deletePlanById(d.id);status("Plano apagado.")}catch(err){b.disabled=false;status("Não foi possível apagar o plano: "+err.message)}
  });
  $("plan-entry").querySelectorAll("[data-delete-legacy-id]").forEach(b=>b.onclick=async()=>{
   const item=draftIndex.find(d=>d.id===b.dataset.deleteLegacyId);
@@ -726,7 +736,7 @@ for(const rootId of ["library-plan-rows","library-plan-cards"]){
   }
  }
  root.addEventListener("click",event=>{
-  if(event.target.closest("button,a,input,select,textarea,[role=button]"))return;
+  if(event.target.closest("button,a,input,select,textarea,[role=button],.plan-more-wrap"))return;
   const item=event.target.closest("[data-plan-open-id]");
   if(item&&root.contains(item))openPlanPreview(item.dataset.planOpenId,item);
  });
@@ -748,18 +758,24 @@ $("library-plan-search").addEventListener("input",renderPlanLibrary);
 $("library-player-filter").addEventListener("change",renderPlanLibrary);
 $("library-type-filter").addEventListener("change",renderPlanLibrary);
 const syncPlanSelectors=()=>{$("plan-player").value=players.find(p=>p.athlete_id===plan.athlete_id)?.id||plan.player_id||"";$("plan-type").value=plan.plan_type||"";refreshSelectDisplays();$("plan-player").classList.toggle("has-selection",!!plan.athlete_id);$("plan-type").classList.toggle("has-selection",!!plan.plan_type)};
+const leaveEditor=()=>{document.getElementById("plan-finish-layer")?.remove();showEntry("entry");restorePlanLibraryPosition();};
+// Fluxo 30/11: nunca pergunta «guardar alterações?». Planos existentes guardam-se em rascunho sozinhos;
+// um plano novo por terminar abre a folha «Guardar antes de sair?».
 const returnToPlanLibrary=()=>{
  if(saveBusy||publishBusy){alert("Existe uma operação de guardar ou publicar em curso. Aguarda a conclusão antes de voltar.");return false;}
- if(!$("plan-editor").hidden&&planIsDirty()&&!confirm("Existem alterações por guardar. Voltar à lista de planos sem as guardar?"))return false;
- showEntry("entry");
- restorePlanLibraryPosition();
+ if(!$("plan-editor").hidden&&planIsDirty()){
+  if(!plan.id&&!planHasContent()){leaveEditor();return true;}
+  if(plan.id&&planCanAutosave()){saveCurrentDraft().then(ok=>ok?leaveEditor():openFinishSheet("leave"));return false;}
+  openFinishSheet("leave");return false;
+ }
+ leaveEditor();
  return true;
 };
 if(nativeRoot)window.tmReturnToPlanLibrary=returnToPlanLibrary;
 $("back-from-search").onclick=returnToPlanLibrary;
 $("back-from-editor").onclick=returnToPlanLibrary;
 $("new-plan").onclick=()=>{if(!confirm("Criar outro plano? Guarda primeiro as alterações que pretendes manter."))return;newPlan();showEntry("entry")};
-const loadExistingPlan=async(id,{keepList=false}={})=>{const index=draftIndex.find(d=>String(d.id)===String(id));if(!index)throw Error("Plano não encontrado.");const data=await request("/api/v2/food-plan-drafts/"+encodeURIComponent(id));const loaded=data.draft;const owner=draftOwner(index);if(!owner)throw Error("O jogador associado a este plano não existe na base de dados. É necessário rever a associação antes de editar.");if(loaded.athlete_id&&String(loaded.athlete_id)!==String(owner.athlete_id))throw Error("Inconsistência no perfil associado.");if(loaded.player_id&&String(loaded.player_id)!==String(owner.user_id||""))throw Error("Inconsistência no ID do utilizador.");loaded.id=id;loaded.athlete_id=owner.athlete_id;loaded.player_id=owner.user_id||"";loaded.player_name=owner.name;loaded.plan_type=index.plan_type;loaded.name=owner.name+" - "+index.plan_type;loaded.meals.forEach(m=>m.options.forEach(o=>o.notes=o.notes||[]));plan=loaded;publicationState=loaded.publication||index.publication||{state:"draft",pending_changes:false};lastSavedAt=loaded.updated_at||index.updated_at||null;savedSignature=planSignature();persistenceError="";active=-1;option=0;draw();syncPlanSelectors();if(!keepList)showEntry("editor");status("")};
+const loadExistingPlan=async(id,{keepList=false}={})=>{const index=draftIndex.find(d=>String(d.id)===String(id));if(!index)throw Error("Plano não encontrado.");const data=await request("/api/v2/food-plan-drafts/"+encodeURIComponent(id));const loaded=data.draft;const owner=draftOwner(index);if(!owner)throw Error("O jogador associado a este plano não existe na base de dados. É necessário rever a associação antes de editar.");if(loaded.athlete_id&&String(loaded.athlete_id)!==String(owner.athlete_id))throw Error("Inconsistência no perfil associado.");if(loaded.player_id&&String(loaded.player_id)!==String(owner.user_id||""))throw Error("Inconsistência no ID do utilizador.");loaded.id=id;loaded.athlete_id=owner.athlete_id;loaded.player_id=owner.user_id||"";loaded.player_name=owner.name;loaded.plan_type=index.plan_type;loaded.name=owner.name+" - "+index.plan_type;loaded.meals.forEach(m=>m.options.forEach(o=>o.notes=o.notes||[]));plan=loaded;publicationState=loaded.publication||index.publication||{state:"draft",pending_changes:false};lastSavedAt=loaded.updated_at||index.updated_at||null;savedSignature=planSignature();persistenceError="";active=-1;option=0;draw();savedSignature=planSignature();renderPersistence();syncPlanSelectors();if(!keepList)showEntry("editor");status("")};
 const planTypeIcon=type=>{const t=String(type||"").toLowerCase();if(t.includes("peri-jogo"))return "<svg class=\"plan-peri-icon\" data-icon=\"FootballIcon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z\"/><path d=\"M11.7077 9.34893C11.882 9.21702 12.118 9.21702 12.2923 9.34893L14.545 11.054C14.7193 11.1859 14.7922 11.4197 14.7256 11.6332L13.8652 14.3921C13.7986 14.6055 13.6077 14.75 13.3923 14.75H10.6077C10.3923 14.75 10.2014 14.6055 10.1348 14.3921L9.27437 11.6332C9.20781 11.4197 9.28073 11.1859 9.45499 11.054L11.7077 9.34893Z\"/><path d=\"M12 9V5M15 11L19 9.5M14 15L16 18M10 14.5L8 17M9 11.5L5 10.5\"/><path d=\"M9 2.5L12.0165 4.62241L15 2.5M2 12.7998L5.19655 10.4388L3.55548 6.72045M19.4703 18.8531L15.6158 18.1555L14.2655 22M20.0298 6.19586L18.8035 9.38978L22 11.7507M8.00992 21.4059L8.05142 17.1665L4.00331 17.21\"/></svg> ";if(t.includes("peri-treino"))return "<svg class=\"plan-peri-icon\" data-icon=\"SoftDrink01Icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7V4.34832C12 2.1606 12.3737 1.6318 14.4968 2.22769L18 3.21095\"/><path d=\"M6 7L7.1398 18.1606C7.31099 19.8368 7.39658 20.6749 7.96796 21.1813C9.1458 22.225 14.7472 22.3198 16.032 21.1813C16.6034 20.6749 16.689 19.8368 16.8602 18.1606L18 7\"/><path d=\"M5 7H19\"/><path d=\"M7 12H17\"/><path d=\"M7 16H17\"/></svg> ";return "";};
 const previewPalette=type=>{
  const key=String(type||"").toLowerCase();
@@ -980,6 +996,81 @@ async function publishCurrentPlan(){
  }
 }
 $("assign-player").onclick=()=>publishCurrentPlan();
+window.addEventListener("scroll",()=>document.querySelectorAll(".plan-library-more>.plan-more-menu:not([hidden])").forEach(x=>x.hidden=true),{passive:true});
+// Fluxo de criação e edição (30/11): «Terminar refeição» → «Terminar plano»/«Terminar edição»,
+// jogador e tipo só no fim, rascunho automático em planos já guardados.
+function planHasContent(){return plan.meals.some(m=>m.options.some(o=>o.foods.length||(o.notes||[]).some(n=>String(n).trim())))}
+function planCanAutosave(){
+ if(!plan.id||!plan.athlete_id||!plan.plan_type)return false;
+ if(plan.meals.some(m=>m.options.some(o=>o.foods.length===0&&!(o.notes||[]).some(n=>String(n).trim()))))return false;
+ return !(plan.plan_type==="Plano Peri-jogo"&&plan.meals.some(m=>m.options.some(o=>o.foods.some(f=>f.timing_splits?.length&&Math.abs(f.timing_splits.reduce((sum,p)=>sum+Number(p.share),0)-1)>0.00001))));
+}
+function renderFlowBar(){
+ const bar=document.querySelector("#plan-editor .actions");if(!bar)return;
+ let finish=$("plan-finish");
+ if(!finish){finish=document.createElement("button");finish.type="button";finish.id="plan-finish";finish.className="tm-action-primary plan-finish";finish.onclick=()=>openFinishSheet("finish");bar.appendChild(finish);}
+ ["new-plan","delete-plan","save-plan","assign-player"].forEach(id=>$(id)?.style.setProperty("display","none","important"));
+ const state=publicationState?.state||"draft";
+ const nothingToDo=plan.id&&!planIsDirty()&&state!=="draft"&&!publicationState?.pending_changes;
+ const mealOpen=active>=0&&window.matchMedia("(max-width:1099px)").matches;
+ finish.textContent=plan.id?"Terminar edição":"Terminar plano";
+ finish.hidden=!!(nothingToDo||mealOpen||!plan.meals.length);
+ finish.disabled=saveBusy||publishBusy;
+ const heading=document.querySelector("#plan-editor .plan-editor-heading");
+ if(heading){let title=$("plan-flow-title");if(!title){title=document.createElement("strong");title.id="plan-flow-title";title.className="plan-flow-title";heading.querySelector(".plan-back")?.after(title)}title.textContent=plan.id?(plan.player_name?plan.player_name+" · "+String(plan.plan_type||"").replace(/^Plano\s+/i,""):plan.name):"Novo plano"}
+}
+function openFinishSheet(mode){
+ document.getElementById("plan-finish-layer")?.remove();
+ const existing=!!plan.id,published=existing&&(publicationState?.state||"draft")!=="draft";
+ const playerId=players.find(p=>p.athlete_id===plan.athlete_id)?.id||"";
+ const playerOptions='<option value="">Selecionar jogador</option>'+players.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===playerId?' selected':'')+'>'+esc(p.name)+'</option>').join("");
+ const typeOptions=[...$("plan-type").options].map(o=>'<option value="'+esc(o.value)+'"'+(o.value===(plan.plan_type||"")?' selected':'')+'>'+esc(o.textContent)+'</option>').join("");
+ const title=mode==="leave"?"Guardar antes de sair?":existing?"Terminar edição":"Terminar plano";
+ const layer=document.createElement("div");layer.className="plan-popup-layer plan-finish-layer";layer.id="plan-finish-layer";
+ layer.innerHTML='<div class="plan-popup plan-finish-sheet" role="dialog" aria-modal="true" aria-labelledby="plan-finish-title">'+
+  '<div class="plan-finish-head"><button type="button" class="plan-sheet-back" data-finish-close aria-label="Voltar ao plano">‹</button><strong id="plan-finish-title">'+title+'</strong></div>'+
+  '<label>Jogador<select id="plan-finish-player"'+(existing?' disabled':'')+'>'+playerOptions+'</select></label>'+
+  '<label>Tipo de plano<select id="plan-finish-type">'+typeOptions+'</select></label>'+
+  '<p class="plan-finish-name" id="plan-finish-name"></p>'+
+  (published?'<p class="plan-finish-hint">'+esc(plan.player_name||"O jogador")+' continua a ver a versão publicada até publicares.</p>':'')+
+  '<p class="plan-popup-error" id="plan-finish-error" role="alert"></p>'+
+  '<div class="plan-popup-actions"><button type="button" data-finish-draft>Guardar rascunho</button><button type="button" class="plan-popup-save" data-finish-publish>'+(published?'Publicar alterações':'Publicar')+'</button></div>'+
+  (mode==="leave"?'<button type="button" class="plan-finish-discard" data-finish-discard>Sair sem guardar</button>':'')+
+ '</div>';
+ $("plan-editor").appendChild(layer);
+ const q=sel=>layer.querySelector(sel),error=text=>{q("#plan-finish-error").textContent=text||""};
+ const close=()=>{layer.remove();document.removeEventListener("keydown",onKey)};
+ const onKey=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",onKey);
+ const updateName=()=>{const p=players.find(x=>x.id===q("#plan-finish-player").value),t=q("#plan-finish-type").value;q("#plan-finish-name").textContent=p&&t?"Nome do plano: "+p.name+" - "+t:""};
+ q("#plan-finish-player").onchange=updateName;q("#plan-finish-type").onchange=updateName;updateName();
+ q("[data-finish-close]").onclick=close;
+ layer.addEventListener("click",e=>{if(e.target===layer)close()});
+ if(q("[data-finish-discard]"))q("[data-finish-discard]").onclick=()=>{close();if(!plan.id)newPlan();leaveEditor()};
+ const finish=async publish=>{
+  const pid=q("#plan-finish-player").value,type=q("#plan-finish-type").value;
+  if(!pid||!type){error("Escolhe o jogador e o tipo de plano.");return}
+  if(!plan.meals.length){error("Adiciona pelo menos uma refeição.");return}
+  const owner=players.find(p=>p.id===pid);
+  if(type!==plan.plan_type){
+   if(owner&&plansForPlayer(owner.id).some(d=>String(d.id)!==String(plan.id)&&d.plan_type===type)){error("Já existe um plano deste tipo para este jogador.");return}
+   if(plan.plan_type==="Plano Peri-jogo"&&plan.meals.some(m=>m.options.some(o=>o.timing_groups?.length||o.foods.some(f=>f.timing||f.timing_splits?.length)))){error("Este plano tem timings de peri-jogo. Revê-os antes de mudar o tipo.");return}
+  }
+  if(!existing&&owner){plan.player_id=owner.user_id||"";plan.athlete_id=owner.athlete_id||"";plan.player_name=owner.name||""}
+  plan.plan_type=type;plan.name=plan.player_name+" - "+type;syncPlanSelectors();
+  const buttons=[...layer.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);error("");
+  const target=publish?q("[data-finish-publish]"):q("[data-finish-draft]"),label=target.textContent;target.textContent=publish?"A publicar…":"A guardar…";
+  const done=await saveCurrentDraft()&&(!publish||await publishCurrentPlan());
+  if(!done){error(persistenceError||"Não foi possível concluir.");persistenceError="";renderPersistence();buttons.forEach(b=>b.disabled=false);target.textContent=label;return}
+  close();leaveEditor();status(publish?"Plano publicado no Planeamento e na app do jogador.":"Rascunho guardado.");
+ };
+ q("[data-finish-draft]").onclick=()=>finish(false);
+ q("[data-finish-publish]").onclick=()=>finish(true);
+ requestAnimationFrame(()=>q(existing?"#plan-finish-type":"#plan-finish-player")?.focus({preventScroll:true}));
+}
+setInterval(()=>{
+ if($("plan-editor").hidden||saveBusy||publishBusy||document.getElementById("plan-finish-layer")||!planIsDirty()||!planCanAutosave())return;
+ saveCurrentDraft();
+},4000);
 // On the main Backoffice, initialize only on entry, preserving editor state between tabs.
 let planModuleInitialized=false,planModuleActivation=null;
 async function activatePlanModule(){
@@ -1005,6 +1096,7 @@ if(nativeRoot){
  window.tmCurrentPlanTranslationDraft=()=>!$("plan-editor").hidden&&plan.id&&!saveBusy&&!publishBusy?String(plan.id):"";
  window.tmPlanCanLeave=()=>{
   if(saveBusy||publishBusy){alert("Existe uma operação de guardar ou publicar em curso. Aguarda a conclusão antes de mudar de secção.");return false;}
+  if(!$("plan-editor").hidden&&planIsDirty()&&plan.id&&planCanAutosave()){saveCurrentDraft();return true;}
   if(!$("plan-editor").hidden&&planIsDirty())return confirm("Existem alterações por guardar neste plano. Queres mudar de secção sem guardar?");
   return true;
  };

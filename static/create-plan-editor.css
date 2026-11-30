@@ -286,3 +286,51 @@ html[data-admin-theme="light"] #plan-editor .plan-popup-actions .plan-popup-save
 #plan-editor .plan-popup-names button{min-height:48px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:var(--tm-shell-text,#f5f5f7);text-align:left;padding:0 14px;font-size:15px}
 #plan-editor .plan-popup-names button.is-current{outline:2px solid #6e8db0}
 #plan-editor .plan-popup-actions.single{grid-template-columns:1fr}
+
+/* Fluxo de criação e edição (30/11): sem Guardar/Apagar/Novo plano no editor; jogador e tipo pedidos no fim. */
+#plan-editor#plan-editor #new-plan,#plan-editor#plan-editor .actions>#delete-plan,#plan-editor#plan-editor .actions>#save-plan,#plan-editor#plan-editor .actions>#assign-player,#plan-editor#plan-editor .planhead.plan-selectors,html[data-admin-theme] #tm-plan-page#tm-plan-page #plan-editor#plan-editor .plan-overview>.planhead.plan-selectors{display:none!important}
+#plan-editor .plan-editor-heading{align-items:center}
+#plan-editor .plan-flow-title{flex:1 1 auto;min-width:0;font-size:16px;font-weight:650;color:var(--tm-shell-text,#f5f5f7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plan-editor#plan-editor .actions>#plan-finish{order:3!important;min-height:52px!important;padding:0 22px!important;border:0!important;border-radius:14px!important;background:#6e8db0!important;color:#f5f5f7!important;font-size:16px!important;font-weight:650!important;box-shadow:none!important}
+html[data-admin-theme="light"] #plan-editor#plan-editor .actions>#plan-finish{background:#3f526f!important;color:#fff!important}
+#plan-editor#plan-editor .actions>#plan-finish[hidden]{display:none!important}
+@media (max-width:830px){#plan-editor#plan-editor .actions>#plan-finish{flex:1 1 100%!important;width:100%!important}}
+/* Dentro da refeição: «+ Nota» e «+ Alimento» lado a lado; «Terminar refeição» fecha o cartão. */
+#plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{display:none}
+@media (max-width:1099px){
+ #plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{display:block!important;width:100%!important;min-height:52px!important;margin:16px 0 2px!important;border:0!important;border-radius:14px!important;background:#6e8db0!important;color:#f5f5f7!important;font-size:16px!important;font-weight:650!important}
+ html[data-admin-theme="light"] #plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{background:#3f526f!important;color:#fff!important}
+}
+@media (max-width:830px){
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-triggers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-triggers>.plan-add-trigger{margin:0!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-triggers>.plan-add-trigger-note{background:var(--tm-control-bg,#292c34)!important;color:var(--tm-control-ink,#f0f2f5)!important;border:0!important;box-shadow:none!important}
+ html[data-admin-theme="light"] #plan-editor#plan-editor #meals#meals#meals .plan-add-triggers>.plan-add-trigger-note{background:#e6e9ee!important;color:#1d2330!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-triggers~.plan-finish-meal{background:transparent!important;color:var(--tm-shell-text,#f5f5f7)!important;border:1px solid var(--tm-shell-border,#3a3e47)!important}
+ html[data-admin-theme="light"] #plan-editor#plan-editor #meals#meals#meals .plan-add-triggers~.plan-finish-meal{color:#1d2330!important;border-color:#c9ced8!important;background:transparent!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-add-mode{display:none!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-sheet-back{font-size:30px!important;line-height:1!important;padding:0 8px 4px 0!important;font-weight:400!important}
+ /* Nota de dose do alimento visível por baixo do nome. */
+ #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals .nutrition-list .nutrition-row.food-row>.food-reference-note,#plan-editor#plan-editor #meals#meals#meals .nutrition-list .nutrition-row.food-row>.food-reference-note{display:block!important;grid-column:2!important;grid-row:2!important;margin-top:-4px!important;font-size:12px!important;line-height:1.35!important;color:var(--tm-shell-muted,#939397)!important;opacity:1!important}
+ #plan-editor#plan-editor #meals#meals#meals .nutrition-list .nutrition-row.food-row>.food-reference-note:empty{display:none!important}
+ #plan-editor#plan-editor #meals#meals#meals .nutrition-list .nutrition-row.food-row>.food-reference-note:not(:empty)~.macro-values{grid-row:3!important}
+}
+/* Folha «Terminar plano». */
+#plan-editor .plan-finish-head{display:flex;align-items:center;gap:6px;font-size:18px}
+#plan-editor .plan-finish-head .plan-sheet-back{min-width:36px;min-height:36px;padding:0 6px 4px 0;border:0;background:transparent;color:inherit;font-size:30px;line-height:1;cursor:pointer}
+#plan-editor .plan-finish-sheet select{min-height:48px;font-size:16px;padding:0 12px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:var(--tm-shell-text,#f5f5f7);width:100%}
+#plan-editor .plan-finish-sheet select:disabled{opacity:.7}
+#plan-editor .plan-finish-name,#plan-editor .plan-finish-hint{margin:0;font-size:13px;color:var(--tm-shell-muted,#939397)}
+#plan-editor .plan-finish-name:empty{display:none}
+#plan-editor .plan-finish-discard{align-self:center;min-height:40px;padding:0 12px;border:0;background:transparent;color:var(--tm-shell-muted,#939397);font-size:14px;text-decoration:underline;cursor:pointer}
+html[data-admin-theme="light"] #plan-editor .plan-popup{background:#fff;color:#1d2330}
+html[data-admin-theme="light"] #plan-editor .plan-finish-sheet select,html[data-admin-theme="light"] #plan-editor .plan-popup-actions button:not(.plan-popup-save){background:#eef0f4;color:#1d2330}
+/* Lista de planos: «Apagar plano» dentro do ⋯. */
+#tm-plan-page #plan-entry .plan-library-more{position:relative;display:inline-flex}
+#tm-plan-page#tm-plan-page #plan-entry .plan-library-row-actions .plan-library-more-button{min-width:40px;font-size:18px;line-height:1;letter-spacing:1px}
+#tm-plan-page #plan-entry .plan-library-more>.plan-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:60;min-width:210px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--tm-shell-surface,#1b1d22);box-shadow:0 14px 34px rgba(0,0,0,.35)}
+#tm-plan-page #plan-entry .plan-library-more>.plan-more-menu[hidden]{display:none}
+#tm-plan-page#tm-plan-page #plan-entry .plan-library-row-actions .plan-library-more>.plan-more-menu>button{display:flex!important;align-items:center;width:100%!important;min-height:42px;padding:8px 12px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--tm-control-danger-ink,#e5a0aa)!important;font-size:14px!important;text-align:left!important;white-space:nowrap}
+#tm-plan-page#tm-plan-page #plan-entry .plan-library-row-actions .plan-library-more>.plan-more-menu>button.is-confirming{background:var(--tm-control-danger-bg,rgba(174,77,87,.12))!important;font-weight:650}
+html[data-admin-theme="light"] #tm-plan-page #plan-entry .plan-library-more>.plan-more-menu{background:#fff;box-shadow:0 14px 34px rgba(20,30,50,.18)}
+html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-library-row-actions .plan-library-more>.plan-more-menu>button{color:#a33a48!important}
