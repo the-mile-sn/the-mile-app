@@ -444,10 +444,11 @@ function draw(){
    layer.onclick=e=>{if(e.target===layer)close()};
    layer.querySelector(".plan-popup-cancel").onclick=close;
    layer.querySelector(".plan-popup-suggest").onclick=()=>{const dose=doseFromNote(ref?.notes),g=Number(grams.value);if(!dose||!g){err.textContent="Sem equivalência na nota da biblioteca. Escreve a quantidade apresentada.";return}const n=g/dose.amount;disp.value=(Number.isInteger(n)?String(n):"≈ "+n.toLocaleString("pt-PT",{maximumFractionDigits:1}))+" "+dose.name+(n>1?"s":"");err.textContent=""};
-   layer.querySelector(".plan-popup-save").onclick=()=>{const g=Number(grams.value);if(!Number.isFinite(g)||g<=0||g>100000){err.textContent="Indica uma quantidade válida em gramas.";return}f.grams=g;f.display_quantity=disp.value.trim();f.display_name=nm.value.trim();close();draw();status("Alimento alterado. Carrega em Guardar para publicar.")};
+   layer.querySelector(".plan-popup-save").onclick=()=>{const g=Number(grams.value);if(!Number.isFinite(g)||g<=0||g>100000){err.textContent="Indica uma quantidade válida em gramas.";return}f.grams=g;f.display_quantity=disp.value.trim();f.display_name=nm.value.trim();close();draw();status("Alimento alterado.")};
    requestAnimationFrame(()=>{grams.focus();grams.select()});
   };
-  if(planMobile())queryAll("[data-edit-food]").forEach(b=>b.onclick=e=>{e.stopPropagation();queryAll(".plan-more-menu").forEach(x=>x.hidden=true);openFoodPopup(Number(b.dataset.editFood))});
+  // 30/11: editar alimento abre sempre em popup (desktop e mobile).
+  queryAll("[data-edit-food]").forEach(b=>b.onclick=e=>{e.stopPropagation();queryAll(".plan-more-menu").forEach(x=>x.hidden=true);openFoodPopup(Number(b.dataset.editFood))});
   queryAll("[data-duplicate-meal]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.duplicateMeal),copy=JSON.parse(JSON.stringify(plan.meals[i]));plan.meals.splice(i+1,0,copy);active=i+1;option=0;editingFood=-1;draw();status("Refeição duplicada.")});
   if(query("[data-duplicate-option]"))query("[data-duplicate-option]").onclick=()=>{const m=plan.meals[active],copy=JSON.parse(JSON.stringify(m.options[option]));copy.title=(copy.title?copy.title+" (cópia)":"");m.options.splice(option+1,0,copy);option++;editingFood=-1;draw();status("Opção duplicada.")};
   const currentOption=()=>plan.meals[active]?.options?.[option];

@@ -390,3 +390,6 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 @media (min-width:1100px){
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals>.meal>.meal-header .meal-toggle{display:none!important}
 }
+/* 30/11: a nota da biblioteca só aparece ao adicionar/editar o alimento, não na lista. */
+:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:is(.is-reordering,:not(.is-reordering))>.nutrition-row.food-row.food-row>.food-reference-note{display:none!important}
+:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row>:is(.macro-values,.plan-row-more){grid-row:1!important}
