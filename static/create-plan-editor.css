@@ -364,7 +364,6 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row>.macro-values{grid-column:2!important;grid-row:1!important;align-self:center!important}
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row>.food-actions{display:none!important}
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row>.plan-row-more{display:inline-flex!important;grid-column:3!important;grid-row:1!important;align-self:center!important;justify-self:end!important}
- :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row:has(>.food-reference-note:not(:empty))>:is(.macro-values,.plan-row-more){grid-row:1 / span 2!important}
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row{grid-template-rows:none!important;grid-auto-rows:auto!important}
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-row.food-row .macro-values>.macro b{font-size:14px!important}
  /* nota */
@@ -393,3 +392,5 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 /* 30/11: a nota da biblioteca só aparece ao adicionar/editar o alimento, não na lista. */
 :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:is(.is-reordering,:not(.is-reordering))>.nutrition-row.food-row.food-row>.food-reference-note{display:none!important}
 :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row>:is(.macro-values,.plan-row-more){grid-row:1!important}
+/* 30/11: todos os alimentos centrados na linha, alinhados com kcal, macros e ⋯. */
+:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row>:is(.food-identity,.macro-values,.plan-row-more){grid-row:1!important;align-self:center!important}
