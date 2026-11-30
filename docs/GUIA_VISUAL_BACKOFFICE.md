@@ -421,5 +421,5 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 ### Planos — macros na mesma linha (30/11)
 - Desktop (≥ 831 px): refeição, opção e cada alimento mostram kcal · P · HC · G na mesma linha do nome, à direita, em colunas fixas (84/64/64/56 px, 16 px entre colunas) alinhadas entre os três níveis; um só ⋯ à direita dos números. Números sem unidades; uma legenda «kcal · P (g) · HC (g) · G (g)» por cima dos alimentos. Nota de dose por baixo do nome.
 - Ações no ⋯: refeição (Editar, Duplicar, Apagar), opção (Editar, Reordenar, Duplicar, Apagar), alimento (Equivalência, Editar, Apagar), nota (Editar, Apagar).
-- Separadores das opções: título + kcal.
+- Separadores das opções: título + kcal e macros (P, HC, G).
 - Mobile: kcal e macros na linha de baixo, ⋯ à direita do nome.

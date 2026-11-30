@@ -343,7 +343,6 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 /* Macros na mesma linha (30/11): no desktop, refeição, opção e alimentos alinham kcal · P · HC · G nas mesmas colunas à direita,
    seguidas de um único ⋯. Unidades só na legenda. No mobile os valores ficam por baixo do nome. */
 #plan-editor .plan-macro-legend{display:none}
-:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .option-tabs .macro-values>.macro:not(.m0){display:none!important}
 @media (min-width:831px){
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals{--pm-k:84px;--pm-p:64px;--pm-c:64px;--pm-g:56px;--pm-gap:16px;--pm-more:32px}
  /* colunas de números */
