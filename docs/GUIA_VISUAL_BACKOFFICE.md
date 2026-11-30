@@ -399,3 +399,4 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Cada alimento mostra a nota de dose por baixo do nome (também em mobile) e o ⋯ à direita (Equivalência, Editar, Apagar).
 - Todas as vistas têm retroceder: ‹ Planos no editor, ‹ nas folhas Adicionar e Terminar plano.
 - Lista de planos (30/11): cada plano tem só o ⋯, com Editar, Gerar PDF e Apagar plano (vermelho, confirmação no menu). Sem lápis nem PDF soltos.
+- Cantos aninhados — regra 4 (30/11): quando um canto de um elemento é ajustado por estar perto do canto do contentor, os quatro cantos desse elemento passam a ter o mesmo raio (só em elementos com os quatro cantos iguais).

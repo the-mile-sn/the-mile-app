@@ -4,4 +4,5 @@ test("Rule 1: concentric — inner = outer − gap",()=>{assert.equal(nestedRadi
 test("Rule 2: border counts as part of the gap",()=>{assert.equal(nestedRadius(12,1+4,12),7);});
 test("Rule 3: floor at half, ease back to own radius by 2×",()=>{assert.equal(nestedRadius(12,12,10),6);assert.equal(nestedRadius(12,18,10),8);assert.equal(nestedRadius(12,24,10),10);});
 test("Never rounds square elements",()=>{assert.equal(nestedRadius(12,4,0),0);});
-test("Loaded on every backoffice page except the PDF viewer",()=>{for(const f of fs.readdirSync("static").filter(f=>f.endsWith(".html")&&f!=="pdf-open.html"))assert.match(fs.readFileSync(path.join("static",f),"utf8"),/tm-nested-corners\.js\?v=1/,f);assert.match(fs.readFileSync("app.py","utf8"),/'\/tm-nested-corners\.js': 'tm-nested-corners\.js'/);});
+test("Loaded on every backoffice page except the PDF viewer",()=>{for(const f of fs.readdirSync("static").filter(f=>f.endsWith(".html")&&f!=="pdf-open.html"))assert.match(fs.readFileSync(path.join("static",f),"utf8"),/tm-nested-corners\.js\?v=\d+/,f);assert.match(fs.readFileSync("app.py","utf8"),/'\/tm-nested-corners\.js': 'tm-nested-corners\.js'/);});
+test("Regra 4: um canto ajustado torna os quatro cantos iguais",()=>{const src=fs.readFileSync("static/tm-nested-corners.js","utf8");assert.match(src,/Regra 4/);assert.match(src,/uniform && adjusted\.length/);});

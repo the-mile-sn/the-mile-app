@@ -10,6 +10,8 @@
  *     metade do raio do contentor; a partir de uma distância igual ao raio do
  *     contentor o elemento regressa gradualmente ao seu próprio raio, que
  *     recupera por completo a 2× o raio do contentor.
+ *  4. Uniformidade: quando um canto é ajustado, os quatro cantos do elemento
+ *     passam a ter esse mesmo raio.
  *
  * Só altera elementos que já têm cantos arredondados (nunca arredonda o que é
  * quadrado) e ignora pills e círculos. Não toca em dados nem em eventos.
@@ -132,6 +134,15 @@
         var value = nestedRadius(outer, Math.max(gx, gy, 0), own);
         return Math.round(Math.min(value, limit) * 2) / 2;
       });
+      // Regra 4 (30/11): se um canto foi ajustado, os quatro cantos do elemento
+      // ficam com esse valor, para o elemento continuar uniforme. Só vale para
+      // elementos com os quatro cantos iguais (formas assimétricas mantêm-se).
+      var uniform = rec.radii.every(function (r) { return Math.abs(r - rec.radii[0]) < 0.25; });
+      var adjusted = next.filter(function (v, k) { return Math.abs(v - rec.radii[k]) > 0.25; });
+      if (uniform && adjusted.length) {
+        var one = Math.min.apply(null, adjusted);
+        next = next.map(function () { return one; });
+      }
       targets.set(el, next);
       writes.push([el, rec, next]);
     }
