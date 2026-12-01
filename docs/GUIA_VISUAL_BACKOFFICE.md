@@ -459,3 +459,7 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 
 - Nas bibliotecas (Alimentos, Suplementos, Pratos, Receitas), em desktop e mobile, editar e apagar ficam num menu ⋯ por linha (`tm-row-menu.js/.css`): Editar primeiro, Apagar a vermelho em último. Os botões originais continuam escondidos e fazem a ação.
 - No editor de planos, a refeição fechada mostra ⋯ e a seta de abrir (⌄); editar está dentro do ⋯. Os ícones do conjunto único não são trocados pelos antigos (Hugeicons).
+
+## Arredondamentos (01/12/2026)
+
+- **kcal sempre à unidade** em todo o backoffice (refeição, opção, alimento, cartões das opções, totais, Biblioteca). Proteína, hidratos e gordura com até 1 casa decimal.
