@@ -757,7 +757,7 @@ async function session(){
  const preferences=await preferencesPromise;
  me=r.player;
  if(epoch!==playerSessionEpoch)return;
- document.body.classList.toggle("tm-wellness",isWellnessClient());
+ document.body.classList.toggle("tm-consulta",isConsultaClient());
  applyPlayerNativeLanguage(me?.language);
  syncPlayerLanguageSelector(preferences);
  const plan=String(me.followup_plan||"").trim();
@@ -1697,7 +1697,7 @@ function appendWeeklyEvents(host,dates,session){
 let playerPostMatchRecords=[];
 function injectPostMatchCard(){
  const root=$("day-details");
- if(!root||root.hidden||isWellnessClient())return;
+ if(!root||root.hidden||isConsultaClient())return;
  root.querySelectorAll(".post-match-inline").forEach(n=>n.remove());
  const date=iso(day);
  const games=playerPostMatchRecords.filter(m=>m.date===date&&m.can_answer);
@@ -1854,13 +1854,13 @@ function renderWeekWidget(row,date,calendar){
   :matchDates.size&&[...matchDates].some(key=>key>=iso(mon)&&key<date)?playerText("Sem mais jogos esta semana","No more matches this week"):playerText("Sem jogos esta semana","No matches this week");
  card.append(foot);row.append(card);
 }
-// Modo Wellness (01/12): o cliente não tem jogos; o widget Semana dá lugar ao widget Treino.
+// Clientes de Consulta (01/12): não têm jogos; o widget Semana dá lugar ao widget Treino.
 // Os treinos são só informação: nunca mudam o plano.
-function isWellnessClient(){return me?.service_mode==="wellness";}
-const WELLNESS_TRAINING_KINDS=new Set(["training","gym"]);
+function isConsultaClient(){return me?.service_mode==="consulta";}
+const CONSULTA_TRAINING_KINDS=new Set(["training","gym"]);
 function renderTrainingWidget(row,date,calendar){
  const {card}=dayWidget("day-week-widget day-training-widget",playerText("Treino","Training"));
- const trainings=(calendar?.events||[]).filter(e=>WELLNESS_TRAINING_KINDS.has(e.kind));
+ const trainings=(calendar?.events||[]).filter(e=>CONSULTA_TRAINING_KINDS.has(e.kind));
  const byDay=new Map();
  for(const e of trainings){if(!byDay.has(e.event_date))byDay.set(e.event_date,[]);byDay.get(e.event_date).push(e);}
  const today=byDay.get(date)||[];
@@ -2046,7 +2046,7 @@ async function renderWeightCard(root,date,calendar=null){
  const foot=document.createElement("small");foot.className="day-widget-foot";
  const action=document.createElement("button");action.type="button";action.className="daily-weight-action day-widget-action";
  header.append(action);card.append(value,spark,foot);row.append(card);
- if(isWellnessClient())renderTrainingWidget(row,date,calendar);else renderWeekWidget(row,date,calendar);
+ if(isConsultaClient())renderTrainingWidget(row,date,calendar);else renderWeekWidget(row,date,calendar);
  const editorCard=document.createElement("section");editorCard.className="daily-weight-card day-weight-editor";editorCard.hidden=true;
  const panel=document.createElement("div");panel.className="daily-weight-panel";panel.id="daily-weight-panel-"+date;panel.hidden=true;editorCard.append(panel);
  root.append(row,editorCard);
@@ -3805,7 +3805,7 @@ function menuWeekKicker(start,end){
  return sameMonth?start.getDate()+" – "+end.getDate()+" "+month(end):start.getDate()+" "+month(start)+" – "+end.getDate()+" "+month(end);
 }
 function error(e){if(e.stale||e.status===401)return;$("status").textContent=e.message||String(e);}
-$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{window.tmMotion?.exit($("weekly-view"));const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
+$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent=err.message==="consult_access_ended"?playerText("Não tens nenhuma consulta agendada. Marca a próxima consulta para voltares a ter acesso à app.","You have no upcoming consultation. Book your next one to access the app again."):"Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{window.tmMotion?.exit($("weekly-view"));const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
 for(const button of document.querySelectorAll("#profile-language-selector button[data-language]")){
  button.onclick=()=>updatePlayerLanguageChoice(button.dataset.language);
 }
