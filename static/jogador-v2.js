@@ -757,6 +757,7 @@ async function session(){
  const preferences=await preferencesPromise;
  me=r.player;
  if(epoch!==playerSessionEpoch)return;
+ document.body.classList.toggle("tm-wellness",isWellnessClient());
  applyPlayerNativeLanguage(me?.language);
  syncPlayerLanguageSelector(preferences);
  const plan=String(me.followup_plan||"").trim();
@@ -1696,7 +1697,7 @@ function appendWeeklyEvents(host,dates,session){
 let playerPostMatchRecords=[];
 function injectPostMatchCard(){
  const root=$("day-details");
- if(!root||root.hidden)return;
+ if(!root||root.hidden||isWellnessClient())return;
  root.querySelectorAll(".post-match-inline").forEach(n=>n.remove());
  const date=iso(day);
  const games=playerPostMatchRecords.filter(m=>m.date===date&&m.can_answer);
@@ -1851,6 +1852,37 @@ function renderWeekWidget(row,date,calendar){
  foot.textContent=next===date?playerText("Dia de jogo","Match day"):next&&next<=iso(new Date(mon.getTime()+6*86400000))
   ?playerText("Jogo ","Match ")+new Date(next+"T12:00:00").toLocaleDateString(playerDateLocale(),{weekday:"short"}).replace(".","")
   :matchDates.size&&[...matchDates].some(key=>key>=iso(mon)&&key<date)?playerText("Sem mais jogos esta semana","No more matches this week"):playerText("Sem jogos esta semana","No matches this week");
+ card.append(foot);row.append(card);
+}
+// Modo Wellness (01/12): o cliente não tem jogos; o widget Semana dá lugar ao widget Treino.
+// Os treinos são só informação: nunca mudam o plano.
+function isWellnessClient(){return me?.service_mode==="wellness";}
+const WELLNESS_TRAINING_KINDS=new Set(["training","gym"]);
+function renderTrainingWidget(row,date,calendar){
+ const {card}=dayWidget("day-week-widget day-training-widget",playerText("Treino","Training"));
+ const trainings=(calendar?.events||[]).filter(e=>WELLNESS_TRAINING_KINDS.has(e.kind));
+ const byDay=new Map();
+ for(const e of trainings){if(!byDay.has(e.event_date))byDay.set(e.event_date,[]);byDay.get(e.event_date).push(e);}
+ const today=byDay.get(date)||[];
+ const value=document.createElement("strong");value.className="day-widget-value";
+ value.textContent=today.length?playerEventTitle(today[0]):playerText("Sem treino","No training");
+ if(!today.length)value.classList.add("empty");
+ card.append(value);
+ const days=document.createElement("div");days.className="day-week-widget-days";
+ const mon=monday(new Date(date+"T12:00:00"));
+ for(let i=0;i<7;i++){
+  const dt=new Date(mon);dt.setDate(mon.getDate()+i);const key=iso(dt),has=byDay.has(key);
+  const b=document.createElement("button");b.type="button";b.className="day-week-widget-day"+(key===date?" selected":"")+(has?" training":"");
+  b.setAttribute("aria-label",dt.toLocaleDateString(playerDateLocale(),{weekday:"long",day:"numeric",month:"long"})+(has?playerText(" · treino"," · training"):""));
+  b.setAttribute("aria-pressed",String(key===date));
+  b.textContent=dt.toLocaleDateString(playerDateLocale(),{weekday:"narrow"}).toLocaleUpperCase(playerDateLocale());
+  b.onclick=()=>{day=dt;weeklySelection=null;overview().catch(error);};
+  days.append(b);
+ }
+ card.append(days);
+ const foot=document.createElement("small");foot.className="day-widget-foot";
+ const session=today[0]?.session==="morning"?playerText("Manhã","Morning"):today[0]?.session==="afternoon"?playerText("Tarde","Afternoon"):"";
+ foot.textContent=today.length?session+(today.length>1?playerText(" · +"+(today.length-1)+" treino"," · +"+(today.length-1)+" training"):""):playerText("Não altera o teu plano","Doesn't change your plan");
  card.append(foot);row.append(card);
 }
 // Peso em jejum screen (from the Peso widget): Semana / Mês chart, average, min, max, change and recent entries.
@@ -2014,7 +2046,7 @@ async function renderWeightCard(root,date,calendar=null){
  const foot=document.createElement("small");foot.className="day-widget-foot";
  const action=document.createElement("button");action.type="button";action.className="daily-weight-action day-widget-action";
  header.append(action);card.append(value,spark,foot);row.append(card);
- renderWeekWidget(row,date,calendar);
+ if(isWellnessClient())renderTrainingWidget(row,date,calendar);else renderWeekWidget(row,date,calendar);
  const editorCard=document.createElement("section");editorCard.className="daily-weight-card day-weight-editor";editorCard.hidden=true;
  const panel=document.createElement("div");panel.className="daily-weight-panel";panel.id="daily-weight-panel-"+date;panel.hidden=true;editorCard.append(panel);
  root.append(row,editorCard);
