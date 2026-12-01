@@ -4018,7 +4018,7 @@ async function loadSupplementEditor(){
  }
 }
 /* Official Hugeicons Core Free SVG vectors; source: @hugeicons/core-free-icons. */
-const supplementPlanActionIcons={"edit":"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" aria-hidden=\"true\" data-hugeicons=\"PencilEdit01Icon\"><path d=\"M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M11 20H17\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"1.5\"/></svg>","remove":"<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" aria-hidden=\"true\" data-hugeicons=\"TrashIcon\"><path d=\"M18.8516 16.3743L19.5 6H4.5L5.14839 16.3743C5.315 19.0401 5.39831 20.373 6.26426 21.1865C7.13021 22 8.46571 22 11.1367 22H12.8633C15.5343 22 16.8698 22 17.7357 21.1865C18.6017 20.373 18.685 19.0401 18.8516 16.3743Z\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M15.5 6H21M15.5 6L15.3721 4.97683C15.1595 3.2762 13.7139 2 12 2C10.2861 2 8.84047 3.2762 8.6279 4.97683L8.5 6M15.5 6H8.5M3 6H8.5\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/><path d=\"M9.5 11V17M14.5 11V17\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\"/></svg>"};
+const supplementPlanActionIcons={"edit":"<svg class=\"tm-symbol\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" data-hugeicons=\"PencilEdit01Icon\"><path d=\"M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z\"/></svg>","remove":"<svg class=\"tm-symbol\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" data-hugeicons=\"TrashIcon\"><path d=\"M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6\"/></svg>"};
 /* Canonical Backoffice icon-only actions.
    Reuse the approved Hugeicons SVGs without changing button behavior or
    altering controls which have visible text. New rows are also covered. */
@@ -4032,6 +4032,7 @@ function tmNormalizeAdminActionIcons(root){
   const kind=/^(editar|edit)(?:\b|\s)/i.test(label)?"edit":/^(eliminar|apagar|remover|delete)(?:\b|\s)/i.test(label)?"remove":null;
   if(!kind)continue;
   const old=button.querySelector("svg");
+  if(old.classList.contains("tm-symbol")||button.hasAttribute("data-tm-glyph"))continue; // 01/12: ícones do conjunto único ficam como estão
   if(old.getAttribute("data-hugeicons")===(kind==="edit"?"PencilEdit01Icon":"TrashIcon"))continue;
   old.outerHTML=supplementPlanActionIcons[kind];
  }
