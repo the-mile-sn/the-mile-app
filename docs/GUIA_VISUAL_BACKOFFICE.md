@@ -464,3 +464,9 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 
 - **Notas e alimentos com o mesmo tamanho de letra e a mesma margem esquerda** no editor de planos (13 px até 830 px, 12 px no desktop).
 - **kcal sempre à unidade** em todo o backoffice (refeição, opção, alimento, cartões das opções, totais, Biblioteca). Proteína, hidratos e gordura com até 1 casa decimal.
+
+## Retroceder, idioma e pré-visualização do plano (01/12/2026)
+
+- **Retroceder:** em todas as páginas só a seta ‹ (área de toque 44 px), sem texto; o nome do destino fica no rótulo de acessibilidade («Voltar a Planos»).
+- **Botão de idioma:** sempre com a mesma altura do botão ao lado («Editar», «+ Novo …»), raio 12, ícone 18 px; sem vizinho, 40 px.
+- **Pré-visualização do plano:** só os cartões coloridos das refeições têm fundo; o resumo (cliente, plano, totais) e o grupo das refeições ficam sem cartão.
