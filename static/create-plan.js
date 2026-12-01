@@ -219,9 +219,13 @@ function alignPlanMacroColumns(){
   const root=document.getElementById("meals");if(!root)return;
   const targets=root.querySelectorAll(".meal-header-macros>.macro-values,.option-summary>.macro-values,.plan-macro-legend,.plan-meal-more>.plan-more-button,.plan-option-more>.plan-more-button");
   targets.forEach(t=>t.style.setProperty("transform","none","important"));
-  if(!window.matchMedia("(min-width:831px)").matches)return;
+  if(!window.matchMedia("(min-width:831px)").matches){
+    /* 01/12: mobile e iPad — o ⋯ da opção fica na mesma coluna do ⋯ dos alimentos e notas. */
+    root.querySelectorAll(".option-content").forEach(oc=>{const ref=oc.querySelector(".nutrition-list>.nutrition-row>.plan-row-more>.plan-more-button"),t=oc.querySelector(".option-summary .plan-option-more>.plan-more-button");if(!ref||!t)return;const d=ref.getBoundingClientRect().right-t.getBoundingClientRect().right;if(Math.abs(d)>.5)t.style.setProperty("transform","translateX("+d+"px)","important");});
+    return;
+  }
   const meal=root.querySelector(":scope>.meal.tm-mobile-expanded")||root.querySelector(":scope>.meal");if(!meal)return;
-  const row=meal.querySelector(".nutrition-list>.food-row>.macro-values"),more=meal.querySelector(".nutrition-list>.nutrition-row>.plan-row-more>.plan-more-button");
+  const row=meal.querySelector(".nutrition-list>.food-row>.macro-values"),more=meal.querySelector(".nutrition-list>.food-row>.plan-row-more>.plan-more-button")||meal.querySelector(".nutrition-list>.nutrition-row>.plan-row-more>.plan-more-button");
   if(!row)return;
   const refRight=row.getBoundingClientRect().right,moreRight=more?more.getBoundingClientRect().right:null;
   meal.querySelectorAll(".meal-header-macros>.macro-values,.option-summary>.macro-values").forEach(t=>{const d=refRight-t.getBoundingClientRect().right;if(Math.abs(d)>.5)t.style.setProperty("transform","translateX("+d+"px)","important");});

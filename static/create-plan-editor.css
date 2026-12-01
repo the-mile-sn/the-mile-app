@@ -405,3 +405,10 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row>.macro-values{grid-column:1 / -1!important;grid-row:2!important;position:static!important;transform:none!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;column-gap:10px!important;width:100%!important;max-width:380px!important;justify-self:end!important;margin:0!important;padding:0 6px 0 0!important}
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row>.macro-values>.macro{justify-content:flex-end!important;text-align:right!important;white-space:nowrap!important;min-width:0!important;font-variant-numeric:tabular-nums}
 }
+/* 01/12: o ⋯ das notas fica exatamente na mesma coluna do ⋯ dos alimentos (mobile, iPad e desktop). */
+@media (max-width:830px){
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.note-row.note-row{padding-right:0!important;margin-right:0!important}
+}
+@media (min-width:831px){
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.note-row.note-row{padding-right:8px!important;margin-right:0!important}
+}
