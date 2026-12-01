@@ -763,6 +763,14 @@ async function session(){
  const plan=String(me.followup_plan||"").trim();
  $("profile-plan-value").textContent=/^(elite|pro)$/i.test(plan)?plan.charAt(0).toUpperCase()+plan.slice(1).toLowerCase():playerText("Por definir","Not set");
  $("profile-renewal-date").textContent=displayPlayerRenewal(me.followup_renewal_date);
+ // Clientes de Consulta: tipo «Consulta» e data da próxima consulta (o acesso depende dela).
+ const planLabel=document.querySelector("#profile-main .profile-plan-detail:first-child > span"),renewalLabel=document.querySelector("#profile-main .profile-renewal-detail > span");
+ if(isConsultaClient()){
+  if(planLabel)planLabel.textContent=playerText("Tipo de cliente","Client type");
+  $("profile-plan-value").textContent=playerText("Consulta","Consultation");
+  if(renewalLabel)renewalLabel.textContent=playerText("Próxima consulta","Next consultation");
+  $("profile-renewal-date").textContent=me.next_consultation?displayPlayerRenewal(me.next_consultation):playerText("Por marcar","Not booked");
+ }
  $("player-name").textContent=me.name;
  const initials=String(me.name||"TM").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
  $("profile-display-name").textContent=me.name;
@@ -1046,12 +1054,15 @@ function availablePlanEntries(){
  return out;
 }
 function planBadge(entry){
- const badge=document.createElement("span");badge.className="plan-badge"+(entry.tone?" tone-"+entry.tone:" neutral");
- if(entry.tone)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.icon));
+ const coloured=entry.tone&&!entry.neutralPlan;
+ const badge=document.createElement("span");badge.className="plan-badge"+(coloured?" tone-"+entry.tone:" neutral");
+ if(coloured)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.icon));
  return badge;
 }
 function renderPlansWidget(root){
  const entries=availablePlanEntries();if(!entries.length)return;
+ // Clientes de Consulta seguem um plano único: «Plano Geral», sem cores.
+ if(isConsultaClient())for(const entry of entries)if(entry.tone){entry.label=playerText("Plano Geral","General plan");entry.icon="restaurant-02";entry.neutralPlan=true;}
  const heading=document.createElement("div");heading.className="day-section-heading plans-heading";
  const title=document.createElement("h3");title.textContent=playerText("Planos","Plans");heading.append(title);
  const card=document.createElement("section");card.className="plans-widget";card.setAttribute("aria-label",playerText("Planos completos","Full plans"));
@@ -1062,7 +1073,7 @@ function renderPlansWidget(root){
   const name=document.createElement("span");name.className="plans-widget-name";name.textContent=entry.label;
   const sub=document.createElement("span");sub.className="plans-widget-sub";sub.textContent=entry.sub;
   b.append(planBadge(entry),name,sub);
-  b.setAttribute("aria-label",entry.label+(entry.tone?playerText(", hidratos ",", carbohydrates ")+entry.carbs+playerText(" de 4"," of 4"):"")+(entry.sub?", "+entry.sub:""));
+  b.setAttribute("aria-label",entry.label+(entry.tone&&!entry.neutralPlan?playerText(", hidratos ",", carbohydrates ")+entry.carbs+playerText(" de 4"," of 4"):"")+(entry.sub?", "+entry.sub:""));
   b.onclick=()=>openPlanPage(entry);
   row.append(b);
  }
@@ -2485,6 +2496,7 @@ function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=nu
  const other=document.createElement('button');other.type='button';other.className='consumption-native-capsule is-primary consumption-meal-menu-other';
  other.textContent=playerText('Comi outra cor','I ate another colour');
  other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
+ if(isConsultaClient())other.hidden=true; // plano único: não há outras cores
  const skip=document.createElement('button');skip.type='button';skip.className='consumption-native-capsule is-secondary consumption-meal-menu-skip';
  skip.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
  const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
@@ -3209,9 +3221,11 @@ async function overview(){
   if(meal==="dinner")appendDailyEvents(root,d,"afternoon",consumptionEnabled,consumptionRecords);
   const color=assignedColor(d,meal,entry?.classification),menu=(meal==="lunch"||meal==="dinner")?(weekMenus.menus||[]).find(x=>x.menu_date===d&&x.meal===meal):null;
   if(!color&&!menu)continue;
-  const section=document.createElement("details");section.className="meal daily-meal"+(color?" tone-"+color:"");
+  // Clientes de Consulta: plano único, cartões neutros (a cor só existe quando há variação).
+  const neutralMeal=isConsultaClient();
+  const section=document.createElement("details");section.className="meal daily-meal"+(color&&!neutralMeal?" tone-"+color:"")+(neutralMeal?" consulta-meal":"");
   const head=document.createElement("summary");head.className="daily-meal-head tm-day-header";const title=document.createElement("strong");title.textContent=names[meal];head.append(title);decorateLabel(head,meal);
-  if(color){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
+  if(color&&!neutralMeal){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
   const mealRecord=consumptionEnabled?consumptionRecords.find(record=>record.meal_key===meal&&record.meal_date===d&&!record.event_id):null;
   if(mealRecord){
    const badge=document.createElement('span');badge.className='meal-registered-badge meal-registered-meal-badge';

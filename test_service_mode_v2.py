@@ -90,6 +90,7 @@ class PlayerConsultaAccessTests(unittest.TestCase):
         me = self.player.request("/api/v2/player/me")
         self.assertEqual(me["status"], 200, me)
         self.assertEqual(me["body"]["player"]["service_mode"], "acompanhamento")
+        self.assertNotIn("next_consultation", me["body"]["player"])
 
     def test_consulta_needs_an_upcoming_consultation(self):
         self.set_mode("consulta")
@@ -105,6 +106,7 @@ class PlayerConsultaAccessTests(unittest.TestCase):
         me = self.login().request("/api/v2/player/me")
         self.assertEqual(me["status"], 200, me)
         self.assertEqual(me["body"]["player"]["service_mode"], "consulta")
+        self.assertEqual(me["body"]["player"]["next_consultation"], self.today.isoformat())
 
     def test_paid_online_booking_also_counts(self):
         self.set_mode("consulta")

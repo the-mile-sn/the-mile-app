@@ -32,3 +32,16 @@ test("login explains when a consulta client has no upcoming consultation",()=>{
  assert.match(js,/err\.message==="consult_access_ended"/);
  assert.match(js,/Não tens nenhuma consulta agendada/);
 });
+
+test("consulta clients see one neutral «Plano Geral» and no colour switching",()=>{
+ assert.match(js,/const neutralMeal=isConsultaClient\(\);/);
+ assert.match(js,/\(color&&!neutralMeal\?" tone-"\+color:""\)/);
+ assert.match(js,/if\(color&&!neutralMeal\)\{const indicator=/);
+ assert.match(js,/if\(isConsultaClient\(\)\)for\(const entry of entries\)if\(entry\.tone\)\{entry\.label=playerText\("Plano Geral","General plan"\)/);
+ assert.match(js,/if\(isConsultaClient\(\)\)other\.hidden=true;/);
+});
+
+test("profile shows client type and next consultation for consulta clients",()=>{
+ assert.match(js,/playerText\("Próxima consulta","Next consultation"\)/);
+ assert.match(js,/me\.next_consultation\?displayPlayerRenewal\(me\.next_consultation\)/);
+});

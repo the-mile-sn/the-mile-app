@@ -1569,6 +1569,9 @@ def application(env, start_response):
                 player['sex']=user['sex']
                 # Só escolhe a versão da app (acompanhamento ou consulta).
                 player['service_mode']=microcycles_v2.normalize_service_mode(link['service_mode'])
+                if player['service_mode']=='consulta':
+                    player['next_consultation']=consult_access_v2.next_consultation_day(
+                        c,link['id'],datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat())
                 # Only a language code, never a new UI element, is added.
                 player['language']=player_language_v2.presentation_language(
                     c,user['id'])
