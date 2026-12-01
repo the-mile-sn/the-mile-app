@@ -9,13 +9,13 @@
  appearance:none;display:inline-flex;align-items:center;justify-content:center;
  min-height:38px;padding:8px 14px;background:var(--tm-ui-search);
  border:0;border-radius:10px;color:var(--tm-ui-text);
- font:500 12px/1.3 "Inter Tight",system-ui,sans-serif;cursor:pointer
+ font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 .tm-work-subtle-button:hover{background:var(--tm-ui-hover)}
 .tm-work-section-divider{height:1px;background:var(--tm-ui-divider);margin:19px 0 16px}
 .tm-work-list-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-.tm-work-list-header h4{font:600 14px/1.3 "Inter Tight",system-ui,sans-serif;margin:0}
-.tm-work-small-note{display:block;color:var(--tm-ui-muted);font:400 11px/1.5 "Inter Tight",system-ui,sans-serif}
+.tm-work-list-header h4{font:600 14px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0}
+.tm-work-small-note{display:block;color:var(--tm-ui-muted);font:400 11px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-work-agenda-list,.tm-work-task-list{display:flex;flex-direction:column;gap:8px}
 .tm-work-line{
  display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -23,14 +23,14 @@
  padding:13px 14px;color:var(--tm-ui-text)
 }
 .tm-work-line-copy{display:flex;flex:1;flex-direction:column;min-width:0;gap:4px}
-.tm-work-line-title{font:600 13px/1.35 "Inter Tight",system-ui,sans-serif;overflow-wrap:anywhere}
-.tm-work-line-details{font:400 11px/1.5 "Inter Tight",system-ui,sans-serif;color:var(--tm-ui-muted);overflow-wrap:anywhere}
+.tm-work-line-title{font:600 13px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}
+.tm-work-line-details{font:400 11px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted);overflow-wrap:anywhere}
 .tm-work-line-actions{display:flex;align-items:center;justify-content:flex-end;flex:none;gap:7px}
 .tm-work-line-action{
  appearance:none;display:inline-flex;align-items:center;justify-content:center;
  padding:6px 10px;min-height:32px;border:0;border-radius:9px;
  background:var(--tm-ui-search);color:var(--tm-ui-text);
- font:500 11px/1.3 "Inter Tight",system-ui,sans-serif;cursor:pointer
+ font:500 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 html[data-admin-theme] body dialog.tm-work-tasks-dialog .tm-work-line-action{
  background:var(--tm-action-secondary-bg)!important;
@@ -55,7 +55,7 @@ html[data-admin-theme] body dialog.tm-work-tasks-dialog .tm-work-line-action.is-
  appearance:none;display:inline-flex;align-items:center;justify-content:center;
  min-height:34px;padding:8px 12px;border:0;border-radius:10px;
  background:transparent;color:var(--tm-ui-muted);
- font:500 12px/1.3 "Inter Tight",system-ui,sans-serif;
+ font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer;transition:background-color .15s ease
 }
 .tm-work-task-segments button:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
@@ -65,11 +65,11 @@ html[data-admin-theme] body dialog.tm-work-tasks-dialog .tm-work-line-action.is-
 .tm-work-task-segments button:focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9);outline-offset:2px
 }
-.tm-work-empty{font:400 12px/1.5 "Inter Tight",system-ui,sans-serif;color:var(--tm-ui-muted);padding:12px 3px;margin:0}
+.tm-work-empty{font:400 12px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted);padding:12px 3px;margin:0}
 .tm-work-calendar-event{
  display:block;margin-top:4px;padding:4px 6px;border-radius:6px;
  color:var(--tm-ui-text);background:color-mix(in srgb,var(--tm-ui-muted) 13%,transparent);
- font:400 10px/1.35 "Inter Tight",system-ui,sans-serif;
+ font:400 10px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
 }
 .tm-work-calendar-event:before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;margin:0 4px 2px 0;background:var(--tm-ui-muted)}
@@ -80,7 +80,7 @@ html[data-admin-theme] body dialog.tm-work-tasks-dialog .tm-work-line-action.is-
  height:26px;flex:none;border:1px solid color-mix(in srgb,var(--tm-work-state) 12%,transparent);
  border-radius:999px;padding:0 9px;
  background:color-mix(in srgb,var(--tm-work-state) 7%,transparent);
- color:var(--tm-work-state);font:400 11px/1 "Inter Tight",system-ui,sans-serif
+ color:var(--tm-work-state);font:400 11px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 .tm-work-task-state.is-done{--tm-work-state:var(--tm-state-success-fg)}
 .tm-work-task-state.is-open{--tm-work-state:var(--tm-state-pending-fg)}
@@ -91,14 +91,14 @@ html[data-admin-theme] body dialog.tm-work-tasks-dialog .tm-work-line-action.is-
  margin:auto;padding:24px;border:0;border-radius:18px;overflow-y:auto;
  overscroll-behavior:contain;scrollbar-width:thin;box-shadow:none;
  background:var(--tm-ui-card);color:var(--tm-ui-text);
- font-family:"Inter Tight","SF Pro Text",Arial,sans-serif
+ font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 html[data-admin-theme="dark"] .tm-work-dialog{color-scheme:dark}
 html[data-admin-theme="light"] .tm-work-dialog{color-scheme:light}
 .tm-work-dialog::backdrop{background:rgba(0,0,0,.76)}
 .tm-work-dialog form{margin:0;display:flex;flex-direction:column;gap:16px}
 .tm-work-dialog-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:3px}
-.tm-work-dialog-title h2{margin:0;color:var(--tm-ui-text);font:600 20px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif}
+.tm-work-dialog-title h2{margin:0;color:var(--tm-ui-text);font:600 20px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-work-dialog-title>button{
  appearance:none;flex:none;display:grid;place-items:center;width:36px;height:36px;
  padding:7px;border:0;border-radius:10px;background:var(--tm-action-icon-bg);
@@ -113,7 +113,7 @@ html[data-admin-theme="light"] .tm-work-dialog{color-scheme:light}
  background:var(--tm-ui-subcard);color:var(--tm-ui-text);box-shadow:none
 }
 .tm-work-wide{grid-column:1/-1}
-.tm-work-field>span{display:block;color:var(--tm-ui-muted);font:500 12px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif}
+.tm-work-field>span{display:block;color:var(--tm-ui-muted);font:500 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 /* A single subcard per field, never a white native inner rectangle.
    Scoped high-specificity rules defeat legacy shell input styles. */
 html[data-admin-theme] body dialog.tm-work-dialog .tm-work-field > :is(input,select,textarea){
@@ -123,7 +123,7 @@ html[data-admin-theme] body dialog.tm-work-dialog .tm-work-field > :is(input,sel
  padding:2px 0!important;border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;outline:0!important;
  color:var(--tm-ui-text)!important;
- font:500 15px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif!important
+ font:500 15px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important
 }
 html[data-admin-theme] body dialog.tm-work-dialog .tm-work-field > :is(input,select,textarea)::placeholder{
  color:var(--tm-ui-muted);opacity:.85
@@ -151,7 +151,7 @@ html[data-admin-theme] body dialog.tm-work-dialog .tm-work-field > :is(input,sel
 .tm-work-dialog-actions button{
  appearance:none;display:inline-flex;justify-content:center;align-items:center;
  min-height:42px;padding:10px 17px;border:0;border-radius:12px;
- font:500 13px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer;box-shadow:none;transition:background-color .15s ease
 }
 /* Same light/dark semantic action palette as Novo alimento. */
@@ -182,7 +182,7 @@ html[data-admin-theme] body dialog.tm-work-dialog .tm-work-dialog-actions button
 /* CSS display:flex must never override the HTML hidden attribute on creation. */
 html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!important}
 .tm-work-dialog-actions button:disabled{opacity:.55;cursor:progress}
-.tm-work-error{margin:0;color:var(--tm-state-error-fg,#bf6675);font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif}
+.tm-work-error{margin:0;color:var(--tm-state-error-fg,#bf6675);font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-work-error:empty{display:none}
 .tm-work-dialog button:focus-visible{outline:2px solid var(--tm-shell-focus,#82a8c9);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.tm-work-dialog-actions button{transition:none}}
@@ -206,7 +206,7 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
  background:var(--tm-ui-subcard);color:var(--tm-ui-text)
 }
 #tm-dashboard .tm-db-tasks-header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
-#tm-dashboard .tm-db-tasks-header h3{margin:0;align-self:flex-start;font:600 16px/1.3 "Inter Tight",system-ui,sans-serif}
+#tm-dashboard .tm-db-tasks-header h3{margin:0;align-self:flex-start;font:600 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 #tm-dashboard .tm-db-tasks-add{
  appearance:none;display:grid;place-items:center;flex:none;
  width:32px;height:32px;padding:0;border:0;border-radius:10px;
@@ -224,7 +224,7 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
  appearance:none;display:inline-flex;align-items:center;justify-content:center;
  min-height:28px;padding:4px;border:0;border-radius:8px;
  background:transparent;color:var(--tm-ui-muted);
- font:500 12px/1.3 "Inter Tight",system-ui,sans-serif;cursor:pointer
+ font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 #tm-dashboard :is(.tm-db-tasks-add,.tm-db-tasks-open):hover{
  background:var(--tm-ui-hover);color:var(--tm-ui-text)
@@ -249,14 +249,14 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
 #tm-dashboard .tm-db-task-check:disabled{opacity:.6;cursor:progress}
 #tm-dashboard .tm-db-task-check svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #tm-dashboard .tm-db-task-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
-#tm-dashboard .tm-db-task-title{font:500 12px/1.35 "Inter Tight",system-ui,sans-serif;overflow-wrap:anywhere}
+#tm-dashboard .tm-db-task-title{font:500 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;overflow-wrap:anywhere}
 #tm-dashboard .tm-db-task-edit{border:0;background:transparent;color:var(--tm-ui-text);cursor:pointer;padding:0;text-align:left}
 #tm-dashboard .tm-db-task-edit:hover{text-decoration:underline}
 .tm-work-tasks-dialog{width:min(94vw,590px)}
 .tm-work-tasks-dialog .tm-work-dialog-title{margin-bottom:12px}
 .tm-work-tasks-dialog .tm-work-task-list{max-height:min(52dvh,470px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#tm-dashboard .tm-db-task-meta{font:400 11px/1.35 "Inter Tight",system-ui,sans-serif;color:var(--tm-ui-muted)}
-#tm-dashboard .tm-db-task-empty{font:400 12px/1.4 "Inter Tight",system-ui,sans-serif;color:var(--tm-ui-muted);margin:0;padding:5px 0}
+#tm-dashboard .tm-db-task-meta{font:400 11px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted)}
+#tm-dashboard .tm-db-task-empty{font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted);margin:0;padding:5px 0}
 #tm-dashboard .tm-db-miniagenda-actions{position:relative}
 #tm-dashboard .tm-db-add-menu{
  box-sizing:border-box;position:absolute;right:48px;bottom:calc(100% + 7px);
@@ -269,7 +269,7 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
  box-sizing:border-box;display:block;width:100%;padding:10px 11px;
  border:0;border-radius:9px;text-align:left;text-decoration:none;
  background:transparent;color:var(--tm-ui-text);
- font:500 12px/1.3 "Inter Tight",system-ui,sans-serif;cursor:pointer
+ font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 #tm-dashboard .tm-db-add-menu a:is(:hover,:focus-visible){
  background:var(--tm-ui-hover)
@@ -281,8 +281,8 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
 
 /* Bloqueio de agenda por evento interno */
 .tm-work-block-options{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.tm-work-block-option{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;background:var(--tm-ui-search);color:var(--tm-ui-text);font:500 13px/1 "Inter Tight","SF Pro Text",Arial,sans-serif;cursor:pointer}
+.tm-work-block-option{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:10px;background:var(--tm-ui-search);color:var(--tm-ui-text);font:500 13px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
 .tm-work-block-option input{width:16px;height:16px;margin:0;accent-color:var(--tm-state-success-fg,#8ed0ab)}
-.tm-work-block-hint,.tm-work-block-empty{display:block;margin-top:8px;color:var(--tm-ui-muted);font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif}
+.tm-work-block-hint,.tm-work-block-empty{display:block;margin-top:8px;color:var(--tm-ui-muted);font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-work-line-blocked{color:var(--tm-ui-muted)}
 .tm-work-line-conflict{color:var(--tm-state-pending-fg,#e2c17e)}

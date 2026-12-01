@@ -4,11 +4,11 @@
 .tm-cc-head{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:flex-end}
 .tm-cc-sub,.tm-cc-muted{color:var(--tm-ui-muted,#a2a7b0);font-size:13px;margin:2px 0 0}
 .tm-cc-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.tm-cc-tools input[type=search]{min-height:40px;min-width:240px;border:0;border-radius:12px;padding:0 14px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 13px "Inter Tight",sans-serif}
+.tm-cc-tools input[type=search]{min-height:40px;min-width:240px;border:0;border-radius:12px;padding:0 14px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-cc-segment{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--tm-ui-subcard)}
-.tm-cc-segment button{min-height:34px;border:0;border-radius:9px;padding:0 12px;background:transparent;color:var(--tm-ui-muted);font:500 12px "Inter Tight",sans-serif;cursor:pointer}
+.tm-cc-segment button{min-height:34px;border:0;border-radius:9px;padding:0 12px;background:transparent;color:var(--tm-ui-muted);font:500 12px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
 .tm-cc-segment button.is-on{background:var(--tm-ui-card);color:var(--tm-ui-text)}
-.tm-cc-primary,.tm-cc-secondary,.tm-cc-danger,.tm-cc-back{min-height:40px;border:0;border-radius:12px;padding:0 16px;font:600 13px "Inter Tight",sans-serif;cursor:pointer}
+.tm-cc-primary,.tm-cc-secondary,.tm-cc-danger,.tm-cc-back{min-height:40px;border:0;border-radius:12px;padding:0 16px;font:600 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
 .tm-cc-primary{background:var(--tm-ui-text);color:var(--tm-ui-card)}
 .tm-cc-secondary{background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-weight:500}
 .tm-cc-danger{background:var(--tm-ui-action-danger-bg,rgba(174,77,87,.12));color:#c26f7a;font-weight:500;align-self:flex-start}
@@ -16,7 +16,7 @@
 .tm-cc-primary:disabled{opacity:.55;cursor:not-allowed}
 .tm-cc-feedback{margin:0;font-size:13px;color:var(--tm-ui-muted)}.tm-cc-feedback:empty{display:none}.tm-cc-feedback.is-error{color:#c26f7a}
 .tm-cc-list{display:flex;flex-direction:column;gap:8px}
-.tm-cc-card{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;border-radius:14px;padding:12px 14px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 13px "Inter Tight",sans-serif;cursor:pointer}
+.tm-cc-card{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:0;border-radius:14px;padding:12px 14px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
 .tm-cc-card:hover{background:var(--tm-ui-hover,var(--tm-ui-subcard));filter:brightness(1.04)}
 .tm-cc-avatar{flex:none;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(110,141,176,.2);color:#9bb7d4;font-weight:600}
 .tm-cc-avatar.is-large{width:64px;height:64px;font-size:22px}
@@ -32,7 +32,7 @@
 .tm-cc-queue summary{cursor:pointer;font-weight:500;color:#d6a454}
 .tm-cc-queue-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
 .tm-cc-queue-row>span{flex:1 1 260px}
-.tm-cc-queue-row select,.tm-cc-field :is(input,select,textarea){min-height:40px;border:0;border-radius:12px;padding:0 12px;background:var(--tm-ui-field-on-card,var(--tm-ui-subcard));color:var(--tm-ui-text);font:400 14px "Inter Tight",sans-serif;box-sizing:border-box}
+.tm-cc-queue-row select,.tm-cc-field :is(input,select,textarea){min-height:40px;border:0;border-radius:12px;padding:0 12px;background:var(--tm-ui-field-on-card,var(--tm-ui-subcard));color:var(--tm-ui-text);font:400 14px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;box-sizing:border-box}
 .tm-cc-field textarea{padding:10px 12px;resize:vertical;min-height:84px}
 #tm-clients-consultations-panel.is-detail :is(.tm-cc-head,.tm-cc-list,.tm-cc-unassigned){display:none}
 .tm-cc-detail{display:flex;flex-direction:column;gap:14px}.tm-cc-detail:empty{display:none}

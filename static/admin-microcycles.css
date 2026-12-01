@@ -1,4 +1,4 @@
-:root{color-scheme:dark;font-family:"Inter Tight",system-ui,sans-serif;background:#0c0c0e;color:#f4f4f5}*{box-sizing:border-box}body{margin:0;padding:32px 22px}main{max-width:1060px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:38px}h1{font-size:30px;letter-spacing:-.04em;margin:7px 0}p{color:#aaaab1}label{display:block;color:#aaaab1;font-size:13px;margin-bottom:9px}input,select,button{font:inherit;background:#242428;color:#fff;border:1px solid #39393d;border-radius:12px;padding:12px}button{cursor:pointer}button:hover{border-color:#999}button:disabled{opacity:.45;cursor:not-allowed}input{width:100%}.toolbar{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end;margin-bottom:22px}.gridbox{overflow:auto;border:1px solid #353538;border-radius:15px}table{width:100%;border-collapse:collapse;min-width:830px}th,td{padding:9px;border-bottom:1px solid #28282c;text-align:center}th{color:#a8a8b0;font-size:12px;font-weight:500}td:first-child,th:first-child{text-align:left;font-weight:600;padding-left:18px;white-space:nowrap}td select{width:100%;min-width:115px;padding:9px;background:#1c1c20;font-size:12px}.status{font-size:13px;color:#a3a3aa;margin:15px 0;min-height:20px}.warn{color:#f2bd68}.success{color:#7bd2a0}.tag{font-size:12px;color:#b0b0b8}.hint{font-size:12px}.name{display:flex;gap:12px;align-items:center}.name input{max-width:260px}.name button{white-space:nowrap}.toolbar>div{min-width:0}@media(max-width:620px){body{padding:20px 12px}.toolbar{grid-template-columns:1fr}.name{flex-wrap:wrap}h1{font-size:25px}}
+:root{color-scheme:dark;font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;background:#0c0c0e;color:#f4f4f5}*{box-sizing:border-box}body{margin:0;padding:32px 22px}main{max-width:1060px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:38px}h1{font-size:30px;letter-spacing:-.04em;margin:7px 0}p{color:#aaaab1}label{display:block;color:#aaaab1;font-size:13px;margin-bottom:9px}input,select,button{font:inherit;background:#242428;color:#fff;border:1px solid #39393d;border-radius:12px;padding:12px}button{cursor:pointer}button:hover{border-color:#999}button:disabled{opacity:.45;cursor:not-allowed}input{width:100%}.toolbar{display:grid;grid-template-columns:2fr 1fr auto;gap:12px;align-items:end;margin-bottom:22px}.gridbox{overflow:auto;border:1px solid #353538;border-radius:15px}table{width:100%;border-collapse:collapse;min-width:830px}th,td{padding:9px;border-bottom:1px solid #28282c;text-align:center}th{color:#a8a8b0;font-size:12px;font-weight:500}td:first-child,th:first-child{text-align:left;font-weight:600;padding-left:18px;white-space:nowrap}td select{width:100%;min-width:115px;padding:9px;background:#1c1c20;font-size:12px}.status{font-size:13px;color:#a3a3aa;margin:15px 0;min-height:20px}.warn{color:#f2bd68}.success{color:#7bd2a0}.tag{font-size:12px;color:#b0b0b8}.hint{font-size:12px}.name{display:flex;gap:12px;align-items:center}.name input{max-width:260px}.name button{white-space:nowrap}.toolbar>div{min-width:0}@media(max-width:620px){body{padding:20px 12px}.toolbar{grid-template-columns:1fr}.name{flex-wrap:wrap}h1{font-size:25px}}
 .calendar-panel{margin:22px 0 28px;border:1px solid #353538;border-radius:15px;padding:22px;background:#131316}
 .calendar-top{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .calendar-top h2{font-size:22px;letter-spacing:-.035em;margin:0 0 6px}
@@ -707,7 +707,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
 }
 #tm-dashboard .tm-db-today-columns h3{
  margin:0;color:var(--tm-ui-text);
- font:600 16px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif
+ font:600 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 #tm-dashboard .tm-db-today-recent #tm-db-recent{
  display:flex;flex-direction:column;gap:3px;
@@ -733,7 +733,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
  display:flex;align-items:center;gap:12px;margin-top:15px;
  min-height:62px;padding:12px;border-radius:10px;
  background:var(--tm-ui-search);color:var(--tm-ui-muted);
- font:400 12px/1.5 "Inter Tight","SF Pro Text",Arial,sans-serif
+ font:400 12px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 #tm-dashboard .tm-db-chat-placeholder svg{
  flex:none;width:20px;height:20px;color:var(--tm-ui-muted)
@@ -745,7 +745,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
 }
 #tm-dashboard .tm-db-miniagenda-toolbar h3{
  margin:0;align-self:flex-start;
- font:600 18px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:600 18px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  color:var(--tm-ui-text);text-transform:none
 }
 #tm-dashboard .tm-db-miniagenda-controls{display:flex;align-items:center;gap:7px}
@@ -753,7 +753,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
  min-width:35px;height:35px;padding:0 10px;border:0;border-radius:10px;
  background:var(--tm-ui-search);color:var(--tm-ui-text);
- font:500 12px/1 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer
 }
 #tm-dashboard .tm-db-miniagenda-controls svg{
@@ -777,7 +777,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
 }
 #tm-dashboard .tm-db-activity-message{
  margin:10px 0;color:var(--tm-ui-muted);
- font:400 12px/1.5 "Inter Tight","SF Pro Text",Arial,sans-serif
+ font:400 12px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 /* Uniform daily-event row: icon | person/service | time/booking state.
    No decorative left rail and no fixed-width time column. */
@@ -789,7 +789,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
  border:0;border-radius:11px;flex-shrink:0;scroll-snap-align:start;
  background:var(--tm-ui-search);color:var(--tm-ui-text);
  text-align:left;text-decoration:none;cursor:pointer;
- font:500 12px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  transition:background-color .15s ease
 }
 #tm-dashboard .tm-db-activity-row.has-meta{
@@ -807,15 +807,15 @@ body:has(#admin-workspace:not([hidden])){padding:0}
  display:flex;flex-direction:column;gap:4px;min-width:0
 }
 #tm-dashboard .tm-db-activity-name{
- font:600 14px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:600 14px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  overflow-wrap:anywhere;color:inherit
 }
 #tm-dashboard .tm-db-activity-service{
- font:400 12px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  color:var(--tm-ui-muted);overflow-wrap:anywhere
 }
 #tm-dashboard .tm-db-activity-professional{
- font:400 11px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 11px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  color:var(--tm-ui-muted);overflow-wrap:anywhere
 }
 #tm-dashboard .tm-db-activity-meta{
@@ -823,7 +823,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
  align-self:start;gap:7px;min-width:0
 }
 #tm-dashboard .tm-db-activity-time{
- font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  color:var(--tm-ui-muted);white-space:nowrap;font-variant-numeric:tabular-nums
 }
 /* The approved universal 26/11/400 status pill, never a button.
@@ -835,7 +835,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
  border:1px solid color-mix(in srgb,var(--tm-db-state-ink) 12%,transparent);
  background:color-mix(in srgb,var(--tm-db-state-ink) 7%,transparent);
  color:var(--tm-db-state-ink);
- font:400 11px/1 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 11px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  white-space:nowrap;box-shadow:none
 }
 #tm-dashboard .tm-db-activity-status[data-state="positive"]{
@@ -890,7 +890,7 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
  display:flex;align-items:center;justify-content:center;gap:5px;
  width:max-content;min-height:28px;margin:5px auto 0;padding:3px 8px;
  border:0;border-radius:8px;background:transparent;
- color:var(--tm-ui-muted);font:400 11px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ color:var(--tm-ui-muted);font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer;box-shadow:none
 }
 #tm-dashboard .tm-db-scroll-hint[hidden]{display:none!important}
@@ -2331,7 +2331,7 @@ html[data-admin-theme="light"] #tm-players-page .tm-players-table tbody tr td{bo
 #tm-players-page .tm-player-loading-photo-preview img{width:100%;height:100%;object-fit:cover;display:block}
 #tm-players-page .tm-player-loading-photo-preview span{color:#979da8;font-size:11px;text-align:center;padding:12px;line-height:1.5}
 #tm-players-page .tm-player-loading-photo-controls{display:flex;flex-direction:column;gap:11px;align-items:flex-start}
-#tm-players-page .tm-player-loading-photo-upload{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border:1px solid #424751;background:#2b2f36;border-radius:999px;color:#f4f5f6;font:500 13px "Inter Tight",sans-serif;cursor:pointer}
+#tm-players-page .tm-player-loading-photo-upload{display:inline-flex;align-items:center;justify-content:center;padding:11px 16px;border:1px solid #424751;background:#2b2f36;border-radius:999px;color:#f4f5f6;font:500 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
 #tm-players-page .tm-player-loading-photo-upload:has(input:disabled){opacity:.48;cursor:not-allowed}
 #tm-players-page .tm-player-loading-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 #tm-players-page .tm-player-loading-photo-controls p{margin:0;color:#a4aab4;font-size:12px}
@@ -3606,7 +3606,7 @@ html[data-admin-theme="light"] #tm-players-settings-slot .tm-player-permission-r
  display:flex;flex-direction:column;gap:3px;padding:6px;
  box-sizing:border-box;border:1px solid var(--tm-shell-border,#434750);border-radius:13px;
  background:var(--tm-shell-surface,#1d1f24);color:var(--tm-shell-text,#f3f4f6);
- box-shadow:0 14px 32px rgba(0,0,0,.25);font-family:"Inter Tight",system-ui,sans-serif
+ box-shadow:0 14px 32px rgba(0,0,0,.25);font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 .tm-player-search-list[hidden]{display:none!important}
 .tm-player-search-option{
@@ -3744,7 +3744,7 @@ html[data-admin-theme="light"] .tm-player-search-avatar{background:#e9edf2;color
 #tm-food-library-page .food-catalog-table .tm-food-filter-field :is(input,select){
  display:block;width:100%!important;min-width:0!important;max-width:100%;height:27px!important;min-height:27px!important;line-height:1.35!important;
  padding:0!important;margin:0!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;
- font:500 13px/1.35 "Inter Tight",system-ui,sans-serif!important;color:var(--lib-fg)!important;text-overflow:ellipsis
+ font:500 13px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;color:var(--lib-fg)!important;text-overflow:ellipsis
 }
 #tm-food-library-page .food-catalog-table .tm-food-filter-field:focus-within{outline:2px solid var(--tm-shell-focus,#548fb9);outline-offset:2px}
 @media(max-width:700px){
@@ -3795,7 +3795,7 @@ html[data-admin-theme="light"] .tm-player-search-avatar{background:#e9edf2;color
  width:100%;height:25px;min-height:25px;margin:0;padding:0 18px 0 0!important;
  border:0!important;border-radius:0!important;background:transparent!important;
  box-shadow:none!important;outline:none!important;
- color:#f0f2f5;font:600 13px/1.3 "Inter Tight",system-ui,sans-serif;
+ color:#f0f2f5;font:600 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer
 }
 #calendar-section .day-preview .calendar-day-classification-field:focus-within{
@@ -3885,7 +3885,7 @@ html[data-admin-theme="light"] #calendar-section .day-preview details.calendar-d
  position:relative;display:block;width:100%;min-width:0;height:27px;min-height:27px;
  padding:0 20px 0 0!important;margin:0!important;border:0!important;border-radius:0!important;
  box-shadow:none!important;outline:0!important;background:transparent!important;color:#f0f2f5;
- text-align:left!important;font:600 13px/1.35 "Inter Tight",system-ui,sans-serif;cursor:pointer
+ text-align:left!important;font:600 13px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 #calendar-section .day-preview .calendar-day-classification-trigger::after{
  content:"";position:absolute;right:3px;top:8px;width:7px;height:7px;
@@ -3906,7 +3906,7 @@ html[data-admin-theme="light"] #calendar-section .day-preview details.calendar-d
 #calendar-section .day-preview .calendar-day-classification-option{
  display:block;width:100%;min-width:0;min-height:35px;margin:0;padding:8px 10px;
  text-align:left!important;white-space:nowrap;border:0!important;border-radius:8px;
- background:transparent;color:inherit;font:500 12px/1.35 "Inter Tight",system-ui,sans-serif;cursor:pointer
+ background:transparent;color:inherit;font:500 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 #calendar-section .day-preview .calendar-day-classification-option:is(:hover,.is-active){background:#3b4450;color:#fff}
 #calendar-section .day-preview .calendar-day-classification-field:focus-within{
@@ -4197,7 +4197,7 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-search-glyph{color:#788a9d}
  display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;
  gap:2px;padding:6px;border:0!important;border-radius:13px;
  background:#333333;color:#f1f3f6;box-shadow:none!important;
- font-family:"Inter Tight",system-ui,sans-serif;
+ font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-db-player-results[hidden]{display:none!important}
 .tm-db-player-results .tm-db-player-option{
@@ -4320,13 +4320,13 @@ html[data-admin-theme] #tm-players-page .tm-player-create-dialog{
  overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
  border:0!important;border-radius:18px!important;
  background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;
- box-shadow:none!important;font-family:"Inter Tight","SF Pro Text",Arial,sans-serif;
+ box-shadow:none!important;font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page .tm-player-create-dialog:not([open]){display:none!important}
 html[data-admin-theme] #tm-players-page .tm-player-create-dialog::backdrop{background:rgba(12,16,24,.55)}
 html[data-admin-theme] #tm-players-page .tm-player-create-dialog form{margin:0;min-width:0}
 html[data-admin-theme] #tm-players-page .tm-player-create-dialog h2{
- margin:0 0 24px;color:var(--tm-ui-text);font:600 23px/1.2 "Inter Tight","SF Pro Text",Arial,sans-serif;letter-spacing:-.025em;
+ margin:0 0 24px;color:var(--tm-ui-text);font:600 23px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;letter-spacing:-.025em;
 }
 html[data-admin-theme] #tm-players-page .tm-player-create-grid{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:18px;
@@ -4338,7 +4338,7 @@ html[data-admin-theme] #tm-players-page .tm-player-create-field{
  border:0;border-radius:14px;box-sizing:border-box;
  background:var(--tm-ui-field-on-card,var(--tm-ui-subcard));
  color:var(--tm-ui-muted);
- font:500 12px/1.25 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 12px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page .tm-player-create-field > span{
  display:block;flex:0 0 auto;min-width:0;line-height:1.25;
@@ -4350,7 +4350,7 @@ html[data-admin-theme] #tm-players-page .tm-player-create-dialog .tm-player-crea
  border:0!important;border-radius:0!important;
  background:transparent!important;
  color:var(--tm-ui-text)!important;box-shadow:none!important;
- font:500 15px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 15px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page .tm-player-create-dialog .tm-player-create-field :is(input,select)::placeholder{
  color:var(--tm-ui-muted);opacity:.77;
@@ -4396,7 +4396,7 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label{
 }
 html[data-admin-theme] #tm-food-library-page #editor .fields > label .tm-food-field-caption{
  display:block;flex:0 0 auto;color:var(--tm-ui-muted);
- font:500 12px/1.25 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 12px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-food-library-page #editor .fields > label :is(input,select){
  display:block;box-sizing:border-box;flex:0 0 auto;
@@ -4404,7 +4404,7 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label :is(input,s
  margin:0!important;padding:0!important;
  border:0!important;border-radius:0!important;box-shadow:none!important;
  background:transparent!important;color:var(--tm-ui-text)!important;
- font:500 15px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 15px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-food-library-page #editor .fields > label :is(input,select):focus-visible{
  outline:0!important;box-shadow:none!important;

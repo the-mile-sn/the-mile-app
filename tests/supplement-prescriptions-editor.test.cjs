@@ -110,5 +110,5 @@ test("Popup is accessible and responsive with light/dark contrast buttons",()=>{
  assert.match(adminHtml,/admin-microcycles\.js\?v=18300/);
  assert.match(adminHtml,/admin-surface-palette\.css\?v=74/);
  assert.match(playerHtml,/jogador-v2\.js\?v=42/);
- assert.match(playerHtml,/jogador-v2\.css\?v=56/);
+ assert.match(playerHtml,/jogador-v2\.css\?v=57/);
 });

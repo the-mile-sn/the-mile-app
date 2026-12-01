@@ -286,7 +286,7 @@
     toggle.type="button";
     toggle.setAttribute("aria-pressed",String(isDone));
     toggle.setAttribute("aria-label",(isDone?"Reabrir tarefa: ":"Concluir tarefa: ")+item.title);
-    if(isDone)toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>';
+    if(isDone)toggle.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
     toggle.addEventListener("click",async()=>{
      toggle.disabled=true;
      try{

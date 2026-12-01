@@ -151,7 +151,7 @@ try {
     await page.locator("#i18n-approve").click();
     await page.getByText("Tradução aprovada.", { exact: true }).waitFor();
     assert.deepEqual(snap.writes, ["propose", "approve"]);
-    assert.equal(await page.locator("#i18n-history-panel summary svg path").getAttribute("d"),"m6 9 6 6 6-6");
+    assert.equal(await page.locator("#i18n-history-panel summary svg path").getAttribute("d"),"M6.5 9.5 12 15l5.5-5.5");
     assert.equal(await page.locator("#i18n-review-dialog").evaluate(el=>el.scrollWidth<=el.clientWidth+3),true);
     assert.equal(snap.proposed.text,"Grilled chicken and rice");
     assert.equal(await page.locator("#i18n-results .i18n-status-pill").first().innerText(), "Aprovada");

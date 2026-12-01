@@ -157,7 +157,7 @@
   clear.className="tm-search-clear";
   clear.setAttribute("aria-label","Limpar pesquisa");
   clear.title="Limpar pesquisa";
-  clear.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+  clear.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
   clear.hidden=true;
   input.insertAdjacentElement("afterend",clear);
   input.classList.add("tm-has-search-clear");

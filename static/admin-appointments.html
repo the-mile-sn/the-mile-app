@@ -1,22 +1,24 @@
 <!doctype html>
 <html lang="pt">
 <head>
+<link rel="stylesheet" href="/tm-type.css?v=1">
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1">
  <meta name="robots" content="noindex,nofollow">
  <title>Agendamentos · The Mile</title>
- <link rel="preconnect" href="https://fonts.googleapis.com">
- <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
- <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&display=swap" rel="stylesheet">
+ 
+ 
+ 
  <script src="/nutrition-theme.js?v=2"></script>
- <link rel="stylesheet" href="/tm-design-system.css?v=14">
+ <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=17">
- <link rel="stylesheet" href="/admin-surface-palette.css?v=172">
- <link rel="stylesheet" href="/admin-appointments.css?v=17">
- <link rel="stylesheet" href="/admin-work.css?v=8">
+ <link rel="stylesheet" href="/admin-surface-palette.css?v=173">
+ <link rel="stylesheet" href="/admin-appointments.css?v=18">
+ <link rel="stylesheet" href="/admin-work.css?v=9">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
 <link rel="stylesheet" href="/tm-nav.css?v=3">
+<link rel="stylesheet" href="/tm-symbols.css?v=1"><script src="/tm-symbols.js?v=1" defer></script>
 </head>
 <body class="tm-appointments-body">
  <div id="tm-appointments-auth" class="tm-appointments-auth" role="status" aria-live="polite">A validar acesso ao backoffice…</div>
@@ -55,8 +57,8 @@
       <h3 id="tm-appointments-range" aria-live="polite"></h3>
       <div class="tm-appointments-calendar-actions">
        <button type="button" id="tm-appointments-today">Hoje</button>
-       <button type="button" id="tm-appointments-previous" aria-label="Período anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-       <button type="button" id="tm-appointments-next" aria-label="Período seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+       <button type="button" id="tm-appointments-previous" aria-label="Período anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+       <button type="button" id="tm-appointments-next" aria-label="Período seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
       </div>
      </div>
      <div id="tm-appointments-weekdays" class="tm-appointments-weekdays" aria-hidden="true" hidden><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
@@ -103,7 +105,7 @@
     <section class="tm-appt-avail-panel" aria-label="Gestão de períodos">
      <div class="tm-appt-avail-toolbar">
       <label class="tm-appt-field tm-appt-avail-picker"><span>Profissional</span><select id="tm-appt-avail-professional"><option value="">Selecionar profissional</option></select></label>
-      <div class="tm-appt-avail-period"><h3 id="tm-appt-avail-week-title" aria-live="polite"></h3><div class="tm-appointments-calendar-actions"><button type="button" id="tm-appt-avail-today">Esta semana</button><button type="button" id="tm-appt-avail-prev" aria-label="Semana anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="tm-appt-avail-next" aria-label="Semana seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div></div>
+      <div class="tm-appt-avail-period"><h3 id="tm-appt-avail-week-title" aria-live="polite"></h3><div class="tm-appointments-calendar-actions"><button type="button" id="tm-appt-avail-today">Esta semana</button><button type="button" id="tm-appt-avail-prev" aria-label="Semana anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button type="button" id="tm-appt-avail-next" aria-label="Semana seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button></div></div>
      </div>
      <div class="tm-appt-avail-actionbar"><button type="button" class="tm-appt-create" id="tm-appt-add-availability">+ Disponibilidade</button><button type="button" class="tm-appt-outline-action" id="tm-appt-add-block">+ Bloqueio</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-day">Copiar dia</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-week">Copiar semana</button></div>
      <div id="tm-appt-avail-week" class="tm-appt-avail-week" aria-live="polite"><p class="tm-appt-placeholder">Seleciona um profissional.</p></div>
@@ -271,7 +273,7 @@
     </dialog>
     <dialog id="tm-appt-booking-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-booking-title">
      <form id="tm-appt-booking-form" novalidate>
-      <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-booking-title">Nova marcação</h2></div><button type="button" class="tm-appt-dialog-close" data-close-booking-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-booking-title">Nova marcação</h2></div><button type="button" class="tm-appt-dialog-close" data-close-booking-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <p class="tm-appt-form-hint" id="tm-appt-booking-hint">Não gera pagamento Shopify nem evento Google. Quando o Google está ligado, verifica os períodos ocupados. Confirma também eventuais reservas no Sesami.</p>
       <div class="tm-appt-dialog-grid tm-appt-booking-identity">
        <label class="tm-appt-field"><span>Profissional</span><select id="tm-appt-booking-professional" required></select></label>
@@ -290,8 +292,8 @@
         <div class="tm-appt-cal-toolbar">
          <h4 id="tm-appt-cal-month-title" aria-live="polite">Calendário</h4>
          <div class="tm-appt-cal-controls">
-          <button type="button" id="tm-appt-cal-prev" aria-label="Mês anterior" title="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-          <button type="button" id="tm-appt-cal-next" aria-label="Mês seguinte" title="Mês seguinte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
+          <button type="button" id="tm-appt-cal-prev" aria-label="Mês anterior" title="Mês anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+          <button type="button" id="tm-appt-cal-next" aria-label="Mês seguinte" title="Mês seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
          </div>
         </div>
         <div class="tm-appt-cal-weekdays" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
@@ -319,7 +321,7 @@
     </dialog>
     <dialog id="tm-work-event-dialog" class="tm-work-dialog" aria-labelledby="tm-work-event-heading">
      <form id="tm-work-event-form">
-      <div class="tm-work-dialog-title"><h2 id="tm-work-event-heading">Novo evento</h2><button type="button" data-tm-work-close aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+      <div class="tm-work-dialog-title"><h2 id="tm-work-event-heading">Novo evento</h2><button type="button" data-tm-work-close aria-label="Fechar"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <div class="tm-work-dialog-fields">
        <label class="tm-work-field tm-work-wide"><span>Título</span><input id="tm-work-event-title" maxlength="120" required placeholder="Ex.: Reunião de equipa"></label>
        <label class="tm-work-field"><span>Tipo</span><select id="tm-work-event-kind"><option value="meeting">Reunião</option><option value="training">Formação</option><option value="travel">Deslocação</option><option value="other">Outro evento</option></select></label>
@@ -343,7 +345,7 @@
  <script src="/admin-appointments-schedule.js?v=2" defer></script>
  <script src="/admin-appointments-bookings.js?v=21" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
- <script src="/admin-work.js?v=7" defer></script>
- <script src="/admin-mobile-nav.js?v=14" defer></script>
-<script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=6" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-nav.js?v=2" defer></script></body>
+ <script src="/admin-work.js?v=8" defer></script>
+ <script src="/admin-mobile-nav.js?v=15" defer></script>
+<script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=6" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>

@@ -12,7 +12,7 @@
   var ORDER = { dashboard: 10, players: 21, assessments: 22, 'create-plan': 31, planning: 32, 'food-library': 33, consultations: 41, appointments: 42, forms: 90, translations: 91 };
   var HEADS = [['Clientes', 20], ['Nutrição', 30], ['Marcações', 40]];
   var DOTS = '<svg class="tm-admin-side-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor"/></svg>';
-  var CHEV = '<svg class="tm-admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  var CHEV = '<svg stroke-linecap="round" stroke-linejoin="round" class="tm-admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
 
   /* Topo do ecrã no iOS: a cor por trás da barra de estado passa a ser a da página. */
   function syncTopColor() {

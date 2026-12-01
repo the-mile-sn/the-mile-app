@@ -195,7 +195,7 @@
   const edit=document.createElement("button");edit.type="button";edit.className="tm-portion-photo-edit tm-ui-action-icon";
   edit.title="Editar fotografia de "+ref.category+" "+ref.total_g+" g";
   edit.setAttribute("aria-label",edit.title);
-  edit.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>';
+  edit.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg>';
   edit.addEventListener("click",()=>openPhotoEditor(ref));
   card.append(info,image,edit);
   image.addEventListener("load",()=>clearWhitePhotoMargins(image),{once:true});
