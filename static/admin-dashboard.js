@@ -1890,8 +1890,19 @@ function ensurePlanningOnlyView(){
    if(now>=first&&now<=last){
     const line=el("div","tm-db-tl-now");
     line.style.setProperty("--tl-at",String(now-first));
-    line.append(el("span","tm-db-tl-now-label",String(Math.floor(now/60)).padStart(2,"0")+":"+String(now%60).padStart(2,"0")));
+    const nowLabel=el("span","tm-db-tl-now-label","");line.append(nowLabel);
     grid.append(line);
+    /* 01/12: como no Calendário do iOS, a hora do eixo que ficaria por baixo da hora atual esconde-se (ex.: 14:15 esconde 14:00). */
+    const paintNow=()=>{
+     if(line.__started&&!line.isConnected){clearInterval(line.__tick);return;}
+     line.__started=line.isConnected||line.__started;
+     const t=lisbonMinutes();
+     if(t<first||t>last){line.hidden=true;return;}
+     line.hidden=false;line.style.setProperty("--tl-at",String(t-first));
+     nowLabel.textContent=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+     gutter.querySelectorAll(".tm-db-tl-hour").forEach(h=>{const at=Number(h.style.getPropertyValue("--tl-at"))+first;h.classList.toggle("is-near-now",Math.abs(at-t)<20);});
+    };
+    paintNow();line.__tick=setInterval(paintNow,30000);
    }
   }
   const viewport=el("div","tm-db-tl-viewport");
