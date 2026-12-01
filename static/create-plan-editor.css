@@ -412,3 +412,12 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 @media (min-width:831px){
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.note-row.note-row{padding-right:8px!important;margin-right:0!important}
 }
+/* 01/12: notas com o mesmo tamanho de letra e a mesma margem esquerda dos alimentos (mobile, iPad, desktop). */
+@media (max-width:830px){
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row:is(.note-row,.food-row).note-row,:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row{padding-left:0!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row.note-row.note-row>textarea,:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row.food-row.food-row>.food-identity>strong{font-size:13px!important;line-height:18px!important}
+}
+@media (min-width:831px){
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row.note-row.note-row{padding-left:8px!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row.note-row.note-row>textarea{font-size:12px!important;line-height:17px!important}
+}

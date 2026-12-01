@@ -462,4 +462,5 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 
 ## Arredondamentos (01/12/2026)
 
+- **Notas e alimentos com o mesmo tamanho de letra e a mesma margem esquerda** no editor de planos (13 px até 830 px, 12 px no desktop).
 - **kcal sempre à unidade** em todo o backoffice (refeição, opção, alimento, cartões das opções, totais, Biblioteca). Proteína, hidratos e gordura com até 1 casa decimal.
