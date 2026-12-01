@@ -6009,3 +6009,11 @@ body{min-height:calc(100dvh + env(safe-area-inset-top,0px))}
 #player-session-loading.player-session-loading{top:0!important;bottom:auto!important;height:calc(100dvh + env(safe-area-inset-top,0px))!important;min-height:calc(100dvh + env(safe-area-inset-top,0px))!important}
 /* logótipo e indicador exatamente ao centro do ecrã */
 #player-session-loading .player-loading-center{top:50%!important}
+
+/* ===== 01/12: topo ao nível das apps nativas =====
+   Nas apps do iPhone o título grande começa abaixo da zona da barra de navegação (≈ 44 pt depois da hora).
+   O iOS desenha um desvanecido por baixo da barra de estado; com o conteúdo logo a seguir à hora, esse
+   desvanecido tapava a primeira linha mesmo sem deslizar. O conteúdo desce 30 pt (só onde há barra de
+   estado), por isso o desvanecido só passa a tapar texto quando se desliza a página, como no Saúde. */
+body{padding-top:calc(env(safe-area-inset-top,0px) + min(30px,env(safe-area-inset-top,0px)))}
+body:has(#login-panel:not([hidden])){padding-top:0}
