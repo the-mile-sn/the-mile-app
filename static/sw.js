@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'the-mile-shell-v127-orientation';
+const CACHE = 'the-mile-shell-v128-full-screen-fix';
 const SHELL = ['/', '/style.css?v=146', '/app.js?v=151', '/logo.png', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/pdf-open.html', '/pdf-open.css', '/pdf-open.js'];
 
 self.addEventListener('install', event => {

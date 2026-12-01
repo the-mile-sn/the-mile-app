@@ -5999,3 +5999,13 @@ body:has(#login-panel:not([hidden])){padding-top:0}
 @media (orientation:landscape) and (max-height:500px){
  #player-panel #tabs,#player-panel #tabs.tabs-compact{bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
 }
+
+/* ===== 01/12 (ajuste): ecrã inteiro no iPhone =====
+   Com a barra de estado translúcida, o iOS mede o ecrã sem a barra de estado (100dvh = ecrã − barra)
+   quando a página é mais curta do que o ecrã (ex.: Perfil). Por isso a barra de navegação subia e a
+   fotografia de carregamento não chegava ao fundo. A página passa a ter sempre a altura total do ecrã. */
+html{min-height:calc(100dvh + env(safe-area-inset-top,0px))}
+body{min-height:calc(100dvh + env(safe-area-inset-top,0px))}
+#player-session-loading.player-session-loading{top:0!important;bottom:auto!important;height:calc(100dvh + env(safe-area-inset-top,0px))!important;min-height:calc(100dvh + env(safe-area-inset-top,0px))!important}
+/* logótipo e indicador exatamente ao centro do ecrã */
+#player-session-loading .player-loading-center{top:50%!important}
