@@ -926,7 +926,17 @@ function ensurePlanningOnlyView(){
   typeFeedback.setAttribute("role","status");typeFeedback.setAttribute("aria-live","polite");
   const consultLink=el("button","tm-player-settings-cancel","Abrir perfil de Consulta");consultLink.type="button";
   consultLink.addEventListener("click",()=>{const cid=playerDetails?.consult_client_id;if(cid)window.tmOpenConsultClient?.(cid);});
-  typeActions.append(saveType,consultLink);
+  // Marcar consulta: usa (ou cria) o perfil de Consulta e abre o Agendamento já ligado a ele.
+  const bookConsult=el("button","tm-player-settings-cancel","Marcar consulta");bookConsult.type="button";
+  bookConsult.addEventListener("click",async()=>{
+   if(!playerProfile)return;
+   bookConsult.disabled=true;typeFeedback.textContent="";
+   try{
+    const result=await request("/api/v2/athletes/"+encodeURIComponent(playerProfile.id)+"/consult-profile",{method:"POST",body:"{}"});
+    window.location.href="/admin-appointments?new=1&client="+encodeURIComponent(result.consult_client_id);
+   }catch(e){typeFeedback.textContent="Não foi possível abrir o agendamento: "+e.message;bookConsult.disabled=false;}
+  });
+  typeActions.append(saveType,consultLink,bookConsult);
   function syncTypeControls(){
    for(const button of typeButtons){
     button.setAttribute("aria-pressed",String(button.dataset.clientType===selectedType));

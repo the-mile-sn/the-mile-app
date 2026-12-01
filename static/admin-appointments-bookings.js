@@ -8,6 +8,36 @@
  let rulesVersion=0;
  // The Dashboard can request this existing modal, never a parallel booking flow.
  let quickAddPending=new URLSearchParams(window.location.search).get("new")==="1";
+ // «Marcar consulta» a partir de um cliente (Clientes): a marcação fica ligada ao perfil dele.
+ let linkClientPending=new URLSearchParams(window.location.search).get("client")||"";
+ if(linkClientPending)quickAddPending=true;
+ let linkedClient=null;
+ function showLinkedClient(){
+  let line=$("tm-appt-booking-client");
+  const nameField=$("tm-appt-booking-name")?.closest("label");
+  if(!line&&nameField){
+   line=make("p","tm-appt-form-hint tm-appt-booking-client");line.id="tm-appt-booking-client";
+   nameField.before(line);
+  }
+  if(!line)return;
+  line.replaceChildren();
+  line.hidden=!linkedClient;
+  if(!linkedClient)return;
+  line.append(make("span","","Marcação para "),make("strong","",linkedClient.name),make("span","",". Fica ligada ao perfil deste cliente. "));
+  const unlink=make("button","tm-appt-link-button","Não ligar");unlink.type="button";
+  unlink.addEventListener("click",()=>{linkedClient=null;showLinkedClient();});
+  line.append(unlink);
+ }
+ async function prefillLinkedClient(id){
+  const res=await fetch("/api/v2/admin/consult-clients/"+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw Error("Não foi possível carregar o cliente.");
+  linkedClient={id:data.id,name:data.name};
+  $("tm-appt-booking-name").value=data.name||"";
+  $("tm-appt-booking-email").value=data.email||"";
+  $("tm-appt-booking-phone").value=data.phone||"";
+  showLinkedClient();
+ }
  const state={catalog:{services:[],professionals:[]},bookings:[],editing:null,csrf:null,rangeSequence:0,agendaSequence:0,slotSequence:0,monthSequence:0,month:"",monthDays:new Map(),selectedDate:"",selectedStart:"",visibleSlots:[]};
  const lisbon=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Lisbon",day:"2-digit",month:"2-digit",year:"numeric"});
  const dayFmt=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short",year:"numeric"});
@@ -97,10 +127,15 @@
   if(quickAddPending&&state.catalog.professionals.length&&state.catalog.services.length){
    quickAddPending=false;
    openForm();
+   if(linkClientPending&&$("tm-appt-booking-dialog").open){
+    const id=linkClientPending;linkClientPending="";
+    prefillLinkedClient(id).catch(error=>{$("tm-appt-booking-error").textContent=error.message;});
+   }
    if($("tm-appt-booking-dialog").open){
     // Consume the navigation instruction so refreshing does not reopen the modal.
     const url=new URL(window.location.href);
     url.searchParams.delete("new");
+    url.searchParams.delete("client");
     window.history.replaceState(null,"",url.pathname+url.search+url.hash);
    }
   }
@@ -415,6 +450,7 @@
  }
  function enableForm(openItem,preferredDate=""){
   state.editing=openItem||null;
+  linkedClient=null;
   const form=$("tm-appt-booking-form");
   form.reset();
   const paid=openItem?.source==="shopify";
@@ -438,6 +474,7 @@
   $("tm-appt-booking-name").value=openItem?.customer_name||"";
   $("tm-appt-booking-email").value=openItem?.customer_email||"";
   $("tm-appt-booking-phone").value=openItem?.customer_phone||"";
+  showLinkedClient();
   const date=openItem?.date||preferredDate;
   const today=isoToday();
   const allowed=date&&date>=today&&date<=shift(today,60);
@@ -693,6 +730,8 @@
     customer_phone:$("tm-appt-booking-phone").value.trim()
    };
    if(state.editing)data.version=state.editing.version;
+   else if(linkedClient)data.consult_client_id=linkedClient.id;
+   const linkedName=!state.editing&&linkedClient?linkedClient.name:"";
    const paid=state.editing?.source==="shopify";
    if(paid){
     await api("/bookings/paid/"+encodeURIComponent(state.editing.id),"PUT",
@@ -703,7 +742,7 @@
    }
    $("tm-appt-booking-dialog").close();
    feedback(paid?"Marcação paga reagendada. Avisa o cliente da nova data.":
-     (state.editing?"Marcação interna atualizada.":"Marcação interna criada."));
+     (state.editing?"Marcação interna atualizada.":linkedName?"Marcação criada e ligada ao perfil de "+linkedName+".":"Marcação interna criada."));
    document.dispatchEvent(new CustomEvent("tm:appointments-bookings-updated"));
    await refreshBookings();
   }catch(error){
