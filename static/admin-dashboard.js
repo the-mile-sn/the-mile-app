@@ -358,7 +358,7 @@ function ensurePlanningOnlyView(){
    const css=document.createElement("link");css.rel="stylesheet";
    css.href="/admin-translations-embedded.css?v=34";
    await load(css);
-   for(const src of ["/admin-translations.js?v=23","/admin-translations-plans.js?v=19"]){
+   for(const src of ["/admin-translations.js?v=23","/admin-translations-plans.js?v=20"]){
     const script=document.createElement("script");script.src=src;script.async=false;
     await load(script);
    }

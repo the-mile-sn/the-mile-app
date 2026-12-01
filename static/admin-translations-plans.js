@@ -742,7 +742,7 @@
     const svg=document.createElementNS(ns,"svg");
     for(const [k,v] of Object.entries({viewBox:"0 0 24 24",width:"18",height:"18",fill:"none",stroke:"currentColor","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"}))svg.setAttribute(k,v);
     const path=document.createElementNS(ns,"path");
-    path.setAttribute("d",kind==="check"?"M5 12l4 4L19 6":"m6 9 6 6 6-6");
+    path.setAttribute("d",kind==="check"?"M5.5 12.5 10 17l8.5-10":"M6.5 9.5 12 15l5.5-5.5");
     svg.append(path);return svg;
   };
   const renderSharedReview=({body,result,ref,close,onSaved})=>{
