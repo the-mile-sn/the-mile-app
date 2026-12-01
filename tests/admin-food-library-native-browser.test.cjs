@@ -93,7 +93,9 @@ test("Food Library operates inside the admin shell without changing URL or live 
   await page.locator("#tm-food-library-page #rows").getByText("Banana").waitFor({state:"visible"});
   assert.equal(posts.length,1,"creating a food must reuse the existing API");
 
-  await page.locator('#tm-food-library-page #rows [data-edit="mock-new"]').click();
+  // 01/12: editar e apagar vivem no ⋯ de cada linha.
+  const rowMenu=async(label)=>{await page.locator('#tm-food-library-page #rows [data-edit="mock-new"]').locator("xpath=..").locator(".tm-row-more").click();await page.locator(".tm-row-menu").getByRole("menuitem",{name:label}).click();};
+  await rowMenu("Editar");
   await dialog.waitFor({state:"visible"});
   await dialog.locator('[name="kcal"]').fill("91");
   await dialog.getByRole("button",{name:"Guardar"}).click();
@@ -103,7 +105,7 @@ test("Food Library operates inside the admin shell without changing URL or live 
   assert.equal(posts[1].kcal,"91");
 
   page.once("dialog",dlg=>dlg.accept());
-  await page.locator('#tm-food-library-page #rows [data-delete="mock-new"]').click();
+  await rowMenu("Apagar");
   await page.waitForFunction(()=>!document.querySelector('#tm-food-library-page [data-delete="mock-new"]'));
   assert.deepEqual(deletes,["mock-new"]);
   assert.equal(await page.locator("#tm-food-library-page #rows").getByText("Aveia").isVisible(),true);
@@ -137,7 +139,7 @@ test("Food Library opens from mobile native navigation without a page navigation
   const url=page.url();
   await page.locator("#tm-admin-nav-food-library").click();
   await page.locator("#tm-food-library-page").waitFor({state:"visible"});
-  await page.getByRole("button",{name:"Editar Maçã"}).filter({visible:true}).waitFor({state:"visible"});
+  await page.getByRole("button",{name:"Ações de Maçã"}).filter({visible:true}).waitFor({state:"visible"});
   assert.equal(page.url(),url);
   await page.screenshot({path:"food-library-native-mobile.png",fullPage:true});
   assert.deepEqual(errors,[]);

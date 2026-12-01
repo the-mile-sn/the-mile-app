@@ -454,3 +454,8 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Uso: `tmSymbol("trash")` devolve o `<svg>`; `<span data-tm-symbol="trash"></span>` é preenchido sozinho.
 - Os caracteres usados como ícone (⋯ × ‹ › ⌄ ⌃ ✓ ⠿) são trocados automaticamente pelo desenho quando são o único conteúdo de um botão ou marcador. Não usar caracteres como ícone em código novo.
 - Animação: `tm-symbol-bounce` ao confirmar; respeita «reduzir movimento».
+
+## Ações das listas num único ⋯ (01/12/2026)
+
+- Nas bibliotecas (Alimentos, Suplementos, Pratos, Receitas), em desktop e mobile, editar e apagar ficam num menu ⋯ por linha (`tm-row-menu.js/.css`): Editar primeiro, Apagar a vermelho em último. Os botões originais continuam escondidos e fazem a ação.
+- No editor de planos, a refeição fechada mostra ⋯ e a seta de abrir (⌄); editar está dentro do ⋯. Os ícones do conjunto único não são trocados pelos antigos (Hugeicons).
