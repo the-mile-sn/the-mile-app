@@ -3072,16 +3072,19 @@ def application(env, start_response):
                 admin(user)
                 athlete_id=path.split('/')[4]
                 linked=c.execute("SELECT u.id,u.birth_date,u.photo_mime FROM v2_player_links l JOIN users u ON u.id=l.user_id AND u.role='player' WHERE l.athlete_id=?",(athlete_id,)).fetchone()
-                details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
+                details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
                 if details is None: raise Problem(404,'not_found')
                 if method=='GET':
-                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled'])}})
+                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode'])}})
                 body=read_json(env)
                 # Omitted by older Planning profile forms: preserve the saved preference.
                 selection_enabled=body.get('meal_option_selection_enabled',bool(details['meal_option_selection_enabled']))
                 if not isinstance(selection_enabled,bool): raise Problem(400,'invalid_meal_option_selection')
                 visual_portions_enabled=body.get('visual_portions_enabled',bool(details['visual_portions_enabled']))
                 if not isinstance(visual_portions_enabled,bool): raise Problem(400,'invalid_visual_portions_preference')
+                # Modo do cliente: omitido por formulários antigos = mantém o guardado.
+                service_mode=body.get('service_mode',microcycles_v2.normalize_service_mode(details['service_mode']))
+                if service_mode not in microcycles_v2.SERVICE_MODES: raise Problem(400,'invalid_service_mode')
                 followup=body.get('followup_plan',details['followup_plan'])
                 if followup in ('',None): followup=None
                 if followup not in (None,'Pro','Elite'): raise Problem(400,'invalid_followup_plan')
@@ -3105,12 +3108,12 @@ def application(env, start_response):
                 try:
                     athlete=microcycles_v2.update_athlete_profile(c,athlete_id,body.get('name'),body.get('weight_kg'),body.get('height_cm'),body.get('profile_notes',''),body.get('sex'),body.get('field_position', current['field_position']),body.get('arm_point', current['arm_point']),body.get('thigh_point', current['thigh_point']),commit=False)
                 except ValueError: raise Problem(400,'invalid_athlete_profile')
-                c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),athlete_id))
+                c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=?,service_mode=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),service_mode,athlete_id))
                 if linked:
                     if birth is not None:c.execute("UPDATE users SET birth_date=? WHERE id=? AND role='player'",(birth,linked['id']))
                     if photo_bytes is not None:c.execute("UPDATE users SET photo=?,photo_mime=? WHERE id=? AND role='player'",(photo_bytes,photo_mime,linked['id']))
                 c.commit()
-                athlete.update({'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
+                athlete.update({'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
                 return respond(200,{'athlete':athlete})
             if path.startswith('/api/v2/athletes/') and path.endswith('/menus/batch') and method == 'PUT':
                 if not user: raise Problem(401, 'unauthorized')

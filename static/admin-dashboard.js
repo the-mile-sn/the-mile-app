@@ -813,6 +813,16 @@ function ensurePlanningOnlyView(){
    ariaLabel:"Ativar porções visuais para este jogador",
    paths:["M4 5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z","M7 2h13a2 2 0 0 1 2 2v12","m3 17 5-5 4 4 3-3 4 4","M7 9h.01"]
   });
+  // Modo do cliente: só muda a versão da app que o cliente vê. Os dados são os mesmos.
+  permissionRow({
+   key:"wellness_mode",
+   title:"Modo Wellness",
+   description:"O cliente vê a versão Wellness da app. Planos, consumos, pesos e avaliações continuam os mesmos.",
+   enabled:athlete.service_mode==="wellness",
+   activeText:"Ativado",inactiveText:"Desativado",
+   ariaLabel:"Ativar modo Wellness para este cliente",
+   paths:["M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z","M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"]
+  });
   permissions.append(permissionList);
   const settingsActions=el("div","tm-player-settings-actions");
   const settingsSave=el("button","tm-player-settings-save","Guardar definições");
@@ -898,13 +908,15 @@ function ensurePlanningOnlyView(){
   permissions.after(languageSection);
   let savedSettings={
    meal_option_selection_enabled:!!athlete.meal_option_selection_enabled,
-   visual_portions_enabled:!!athlete.visual_portions_enabled
+   visual_portions_enabled:!!athlete.visual_portions_enabled,
+   wellness_mode:athlete.service_mode==="wellness"
   };
   const permissionInputs=[...permissionList.querySelectorAll("[data-player-permission-field]")];
   function readPermissions(){
    return {
     meal_option_selection_enabled:permissionInputs.find(i=>i.dataset.playerPermissionField==="meal_option_selection_enabled").checked,
-    visual_portions_enabled:permissionInputs.find(i=>i.dataset.playerPermissionField==="visual_portions_enabled").checked
+    visual_portions_enabled:permissionInputs.find(i=>i.dataset.playerPermissionField==="visual_portions_enabled").checked,
+    wellness_mode:permissionInputs.find(i=>i.dataset.playerPermissionField==="wellness_mode").checked
    };
   }
   function reflectPermissionChanges(){
@@ -921,6 +933,7 @@ function ensurePlanningOnlyView(){
   settingsSave.addEventListener("click",async()=>{
    if(!playerProfile||playerProfileEditing)return;
    const selectedId=playerProfile.id,selectedToken=profileLoadToken,flags=readPermissions();
+   const serviceMode=flags.wellness_mode?"wellness":"acompanhamento";
    settingsSave.disabled=true;settingsCancel.disabled=true;
    permissionInputs.forEach(input=>input.disabled=true);
    try{
@@ -932,12 +945,14 @@ function ensurePlanningOnlyView(){
      profile_notes:a.profile_notes??"",field_position:a.field_position??null,
      arm_point:a.arm_point??null,thigh_point:a.thigh_point??null,
      followup_plan:a.followup_plan??null,followup_renewal_date:a.followup_renewal_date??null,
-     ...flags
+     meal_option_selection_enabled:flags.meal_option_selection_enabled,
+     visual_portions_enabled:flags.visual_portions_enabled,
+     service_mode:serviceMode
     })});
     if(selectedToken!==profileLoadToken||playerProfile?.id!==selectedId)return;
     savedSettings={...flags};
-    Object.assign(playerProfile,flags);
-    playerDetails={...playerDetails,...flags};
+    Object.assign(playerProfile,flags,{service_mode:serviceMode});
+    playerDetails={...playerDetails,...flags,service_mode:serviceMode};
     settingsActions.hidden=true;
     settingsFeedback.textContent="Definições guardadas.";
     window.setTimeout(()=>{if(selectedToken===profileLoadToken&&settingsFeedback.textContent==="Definições guardadas.")settingsFeedback.textContent="";},4000);

@@ -12,6 +12,14 @@ TYPES = (
 )
 MEALS = ("breakfast", "lunch", "snack", "dinner", "supper")
 COLORS = ("orange", "yellow", "blue", "green", "vp")
+# Modo do cliente (01/12/2026). Só decide que versão da app o cliente vê;
+# planos, consumos, pesos e avaliações continuam nas mesmas tabelas.
+SERVICE_MODES = ("acompanhamento", "wellness")
+
+
+def normalize_service_mode(value):
+    """Valores em falta ou desconhecidos contam sempre como acompanhamento."""
+    return value if value in SERVICE_MODES else "acompanhamento"
 
 
 def _table_columns(c, table):
@@ -101,6 +109,9 @@ def initialize(c):
     # No player photographs are exposed by this column alone.
     if "visual_portions_enabled" not in athlete_columns:
         c.execute("ALTER TABLE v2_athletes ADD COLUMN visual_portions_enabled INTEGER NOT NULL DEFAULT 0")
+    # Todos os clientes existentes e novos começam em acompanhamento.
+    if "service_mode" not in athlete_columns:
+        c.execute("ALTER TABLE v2_athletes ADD COLUMN service_mode TEXT NOT NULL DEFAULT 'acompanhamento'")
     if "match_time" not in columns:
         c.execute("ALTER TABLE v2_match_events ADD COLUMN match_time TEXT")
     if "dish_id" not in _table_columns(c, "v2_weekly_menus"):
