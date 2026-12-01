@@ -672,7 +672,7 @@ const renderPlanLibrary=()=>{
  const query=normalizeSearch($("library-plan-search").value.trim()),playerId=window.matchMedia("(max-width:830px)").matches?"":$("library-player-filter").value,type=$("library-type-filter").value;
  const rows=draftIndex.map(d=>({draft:d,owner:draftOwner(d),type:planTypeOf(d)})).filter(x=>x.owner&&(!playerId||String(x.owner?.id)===String(playerId))&&(!type||x.type===type)&&(!query||Number.isFinite(draftSearchRank(x,query)))).sort((a,b)=>draftSearchRank(a,query)-draftSearchRank(b,query)||(a.owner?.name||a.draft.player_name||"").localeCompare(b.owner?.name||b.draft.player_name||"","pt")||a.type.localeCompare(b.type,"pt")||Number(b.draft.created_at||0)-Number(a.draft.created_at||0));
  $("library-plan-count").textContent=rows.length+" resultado"+(rows.length===1?"":"s");
- $("library-plan-rows").innerHTML=rows.map(x=>{const pub=x.draft.publication||{};const state=pub.pending_changes?"pending":pub.state||"draft";const labels={published:"Publicado",pending:"Alterações por publicar",transitional:"Em uso no Planeamento",draft:"Rascunho"};const palette=previewPalette(x.type);const typeName=String(x.type||"Plano geral").replace(/^Plano\s+/i,"").replace(/^./u,letter=>letter.toLocaleUpperCase("pt-PT"));return '<tr'+(x.draft.legacy_migration?' class="plan-library-legacy-draft"':'')+' data-plan-open-id="'+esc(x.draft.id)+'" tabindex="0" aria-label="Visualizar plano de '+esc(x.owner?.name||"jogador")+' — '+esc(typeName)+'"><td><strong>'+esc(x.owner?.name||"Jogador não associado")+'</strong></td><td><span class="plan-type-tag" data-palette="'+palette+'">'+planTypeIcon(x.type)+esc(typeName)+'</span></td><td><span class="plan-state-label" data-state="'+esc(state)+'">'+esc(labels[state]||"Rascunho")+'</span></td><td><div class="plan-library-row-actions"><span class="plan-more-wrap plan-library-more"><button type="button" class="plan-library-more-button" data-library-more aria-label="Ações do plano" title="Ações" aria-expanded="false">⋯</button><span class="plan-more-menu" hidden><button type="button" data-edit-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg><span>Editar</span></button><button type="button" data-export-pdf-id="'+esc(x.draft.id)+'">'+pdf01IconSvg+'<span>Gerar PDF</span></button>'+(x.draft.legacy_migration?'<button type="button" class="plan-more-danger" data-delete-legacy-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Eliminar cópia antiga</span></button>':'<button type="button" class="plan-more-danger" data-delete-plan-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Apagar plano</span></button>')+'</span></span></div></td></tr>';}).join("")||'<tr><td colspan="4" class="plan-library-empty">Nenhum plano encontrado.</td></tr>';
+ $("library-plan-rows").innerHTML=rows.map(x=>{const pub=x.draft.publication||{};const state=pub.pending_changes?"pending":pub.state||"draft";const labels={published:"Publicado",pending:"Alterações por publicar",transitional:"Em uso no Planeamento",draft:"Rascunho"};const palette=previewPalette(x.type);const typeName=String(x.type||"Plano geral").replace(/^Plano\s+/i,"").replace(/^./u,letter=>letter.toLocaleUpperCase("pt-PT"));return '<tr'+(x.draft.legacy_migration?' class="plan-library-legacy-draft"':'')+' data-plan-open-id="'+esc(x.draft.id)+'" tabindex="0" aria-label="Visualizar plano de '+esc(x.owner?.name||"jogador")+' — '+esc(typeName)+'"><td><strong>'+esc(x.owner?.name||"Jogador não associado")+'</strong></td><td><span class="plan-type-tag" data-palette="'+palette+'">'+planTypeIcon(x.type)+esc(typeName)+'</span></td><td><span class="plan-state-label" data-state="'+esc(state)+'">'+esc(labels[state]||"Rascunho")+'</span></td><td><div class="plan-library-row-actions"><span class="plan-more-wrap plan-library-more"><button type="button" class="plan-library-more-button" data-library-more aria-label="Ações do plano" title="Ações" aria-expanded="false">⋯</button><span class="plan-more-menu" hidden><button type="button" data-edit-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg><span>Editar</span></button><button type="button" data-export-pdf-id="'+esc(x.draft.id)+'">'+pdf01IconSvg+'<span>Gerar PDF</span></button><button type="button" data-change-type-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span>Alterar tipo de plano</span></button>'+(x.draft.legacy_migration?'<button type="button" class="plan-more-danger" data-delete-legacy-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Eliminar cópia antiga</span></button>':'<button type="button" class="plan-more-danger" data-delete-plan-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Apagar plano</span></button>')+'</span></span></div></td></tr>';}).join("")||'<tr><td colspan="4" class="plan-library-empty">Nenhum plano encontrado.</td></tr>';
  /* Render native mobile articles from the same sanitized table rows.
     They share the existing plan data, actions, states and nutrient badges. */
  const mobileCards=$("library-plan-cards");
@@ -698,6 +698,7 @@ const renderPlanLibrary=()=>{
    status("Não foi possível preparar o PDF: "+err.message);
   }finally{b.disabled=false;}
  });
+ $("plan-entry").querySelectorAll("[data-change-type-id]").forEach(b=>b.onclick=e=>{e.stopPropagation();b.closest(".plan-more-menu")?.setAttribute("hidden","");openChangeTypeSheet(b.dataset.changeTypeId)});
  $("plan-entry").querySelectorAll("[data-library-more]").forEach(b=>b.onclick=e=>{e.stopPropagation();const panel=b.parentElement.querySelector(".plan-more-menu");const open=panel.hidden;document.querySelectorAll(".plan-more-menu").forEach(x=>x.hidden=true);document.querySelectorAll("[data-library-more]").forEach(x=>x.setAttribute("aria-expanded","false"));panel.hidden=!open;b.setAttribute("aria-expanded",String(open));if(open){const r=b.getBoundingClientRect();panel.style.cssText="position:fixed;top:"+Math.round(r.bottom+6)+"px;right:"+Math.round(window.innerWidth-r.right)+"px;left:auto"}});
  $("plan-entry").querySelectorAll("[data-delete-plan-id]").forEach(b=>b.onclick=async e=>{
   e.stopPropagation();const d=draftIndex.find(x=>String(x.id)===b.dataset.deletePlanId);if(!d)return;const label=b.querySelector("span");
@@ -715,6 +716,55 @@ const renderPlanLibrary=()=>{
  });
 
 };
+/* 01/12: «Alterar tipo de plano» a partir da lista (ex.: amarelo → laranja).
+   Guarda o mesmo plano com o novo tipo e, se já estava publicado, volta a publicá-lo,
+   para o Planeamento e a app passarem logo a usar o tipo novo. */
+function openChangeTypeSheet(id){
+ const item=draftIndex.find(d=>String(d.id)===String(id));if(!item)return;
+ document.getElementById("plan-type-change-layer")?.remove();
+ const owner=draftOwner(item),current=planTypeOf(item);
+ const taken=new Set(draftIndex.filter(d=>String(d.id)!==String(id)&&draftOwner(d)?.id===owner?.id).map(planTypeOf));
+ const options=[...$("plan-type").options].filter(o=>o.value&&o.value!==current).map(o=>'<option value="'+esc(o.value)+'"'+(taken.has(o.value)?' disabled':'')+'>'+esc(o.textContent)+(taken.has(o.value)?' · já existe':'')+'</option>').join("");
+ const layer=document.createElement("div");layer.className="plan-popup-layer plan-finish-layer";layer.id="plan-type-change-layer";
+ layer.innerHTML='<div class="plan-popup plan-finish-sheet" role="dialog" aria-modal="true" aria-labelledby="plan-type-change-title">'+
+  '<div class="plan-finish-head"><button type="button" class="plan-sheet-back" data-type-close aria-label="Cancelar">‹</button><strong id="plan-type-change-title">Alterar tipo de plano</strong></div>'+
+  '<p class="plan-finish-name">'+esc(owner?.name||item.player_name||"")+' · atual: '+esc(current)+'</p>'+
+  '<label>Novo tipo<select id="plan-type-change-select"><option value="">Selecionar tipo de plano</option>'+options+'</select></label>'+
+  '<p class="plan-type-change-note" id="plan-type-change-note"></p>'+
+  '<p class="plan-popup-error" id="plan-type-change-error" role="alert"></p>'+
+  '<div class="plan-popup-actions"><button type="button" data-type-close>Cancelar</button><button type="button" class="plan-popup-save" data-type-save disabled>Alterar</button></div>'+
+ '</div>';
+ $("plan-entry").appendChild(layer);
+ const q=sel=>layer.querySelector(sel),select=q("#plan-type-change-select"),save=q("[data-type-save]"),note=q("#plan-type-change-note"),err=q("#plan-type-change-error");
+ const close=()=>{layer.remove();document.removeEventListener("keydown",onKey)};
+ const onKey=ev=>{if(ev.key==="Escape")close()};document.addEventListener("keydown",onKey);
+ layer.onclick=ev=>{if(ev.target===layer)close()};layer.querySelectorAll("[data-type-close]").forEach(b=>b.onclick=close);
+ const published=(item.publication?.state||"draft")!=="draft";
+ select.onchange=()=>{
+  save.disabled=!select.value;err.textContent="";
+  note.textContent=!select.value?"":(published?"O plano fica como "+select.value+" e é publicado logo: o Planeamento e a app passam a usá-lo.":"O rascunho fica como "+select.value+".")+
+   (select.value==="Plano geral"?" Atenção: a app ainda não mostra planos do tipo Geral. Para clientes de Consulta, mantém uma cor — a app já o mostra como «Plano Geral».":"");
+ };
+ save.onclick=async()=>{
+  const type=select.value;if(!type)return;
+  save.disabled=true;err.textContent="";
+  try{
+   const csrf=(await request("/api/me")).csrf||"";
+   const loaded=(await request("/api/v2/food-plan-drafts/"+encodeURIComponent(id))).draft;
+   const body={...loaded,plan_type:type,name:(owner?.name||loaded.player_name||"")+" - "+type};
+   const saved=await request("/api/v2/food-plan-drafts",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify(body)});
+   if(published){
+    await request("/api/v2/food-plan-drafts/"+encodeURIComponent(saved.id||id)+"/publish",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify({updated_at:saved.updated_at})});
+   }
+   close();await loadDrafts();
+   status("Tipo de plano alterado para "+type+(published?" e publicado.":"."));
+  }catch(e){
+   save.disabled=false;
+   err.textContent=({plan_type_exists:"Já existe um plano deste tipo para este jogador.",plan_type_has_timings:"Este plano tem timings de peri-jogo. Revê-os no editor antes de mudar o tipo."})[e.message]||"Não foi possível alterar: "+e.message;
+  }
+ };
+ select.focus();
+}
 /* Whole desktop rows and mobile cards open the read-only plan preview.
    Editor/delete buttons remain independent and never bubble into navigation. */
 let previewOpening=false;

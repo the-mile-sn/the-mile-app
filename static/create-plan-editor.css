@@ -429,3 +429,31 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 :is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor .plan-editor-meta{margin-bottom:4px!important}
 :is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor>.plan-overview.plan-overview{padding-top:0!important;margin-top:0!important}
 :is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor>.plan-overview>section.stats.four.stats{padding-top:8px!important;margin-top:0!important}
+
+/* 01/12: «Alterar tipo de plano» na lista de Planos usa as mesmas folhas do editor. */
+#plan-entry .plan-popup-layer{position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.6);display:flex;align-items:flex-start;justify-content:center;padding:max(16px,calc(env(safe-area-inset-top,0px) + 8px)) 12px 12px}
+#plan-entry .plan-popup{width:min(560px,100%);display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:20px;background:var(--tm-shell-surface,#1b1d22);color:var(--tm-shell-text,#f5f5f7)}
+#plan-entry .plan-popup textarea{min-height:140px;font-size:16px;padding:12px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:inherit;resize:vertical}
+#plan-entry .plan-popup-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#plan-entry .plan-popup-actions button{min-height:52px;border-radius:14px;font-size:16px;font-weight:650;border:0;background:var(--tm-shell-surface-muted,#22252b);color:inherit}
+#plan-entry .plan-popup-actions .plan-popup-save{background:#6e8db0;color:#f5f5f7}
+html[data-admin-theme="light"] #plan-entry .plan-popup-actions .plan-popup-save{background:#3f526f;color:#fff}
+#plan-entry .plan-popup label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--tm-shell-muted,#939397)}
+#plan-entry .plan-popup input{min-height:48px;font-size:16px;padding:0 12px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:var(--tm-shell-text,#f5f5f7);box-sizing:border-box;width:100%}
+#plan-entry .plan-popup .plan-popup-food{font-size:15px;color:var(--tm-shell-muted,#939397);margin-top:-6px}
+#plan-entry .plan-popup .plan-popup-suggest{align-self:flex-start;min-height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:inherit;font-size:14px}
+#plan-entry .plan-popup .plan-popup-error{color:var(--tm-control-danger-ink,#e5a0aa);font-size:13px;min-height:0}
+#plan-entry .plan-popup-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:60vh;overflow:auto}
+#plan-entry .plan-popup-names button{min-height:48px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:var(--tm-shell-text,#f5f5f7);text-align:left;padding:0 14px;font-size:15px}
+#plan-entry .plan-popup-names button.is-current{outline:2px solid #6e8db0}
+#plan-entry .plan-popup-actions.single{grid-template-columns:1fr}
+#plan-entry .plan-finish-head{display:flex;align-items:center;gap:6px;font-size:18px}
+#plan-entry .plan-finish-head .plan-sheet-back{min-width:36px;min-height:36px;padding:0 6px 4px 0;border:0;background:transparent;color:inherit;font-size:30px;line-height:1;cursor:pointer}
+#plan-entry .plan-finish-sheet select{min-height:48px;font-size:16px;padding:0 12px;border-radius:12px;border:0;background:var(--tm-shell-surface-muted,#22252b);color:var(--tm-shell-text,#f5f5f7);width:100%}
+#plan-entry .plan-finish-sheet select:disabled{opacity:.7}
+#plan-entry .plan-finish-name,#plan-entry .plan-finish-hint{margin:0;font-size:13px;color:var(--tm-shell-muted,#939397)}
+#plan-entry .plan-finish-name:empty{display:none}
+html[data-admin-theme="light"] #plan-entry .plan-popup{background:#fff;color:#1d2330}
+html[data-admin-theme="light"] #plan-entry .plan-finish-sheet select,html[data-admin-theme="light"] #plan-entry .plan-popup-actions button:not(.plan-popup-save){background:#eef0f4;color:#1d2330}
+#plan-entry .plan-type-change-note{margin:0;font-size:13px;line-height:1.45;color:var(--tm-shell-muted,#939397)}
+#plan-entry .plan-type-change-note:empty{display:none}
