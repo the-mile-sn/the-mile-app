@@ -44,7 +44,7 @@ test("Chef message preview assets are explicitly served and never cached as 404s
  assert.match(backend,/'\/chef-chat-demo\.js': 'chef-chat-demo\.js'/);
  assert.match(backend,/'\/chef-chat-demo\.css': 'chef-chat-demo\.css'/);
  assert.match(backend,/'\/chef', '\/chef\.js', '\/chef\.css', '\/chef-chat-demo\.js', '\/chef-chat-demo\.css'/);
- assert.match(sw,/the-mile-shell-v125-type-symbols/);
+ assert.match(sw,/the-mile-shell-v126-full-screen/);
  assert.match(sw,/'\/chef-chat-demo\.js','\/chef-chat-demo\.css'/);
  assert.match(sw,/if \(response\.ok\) \{/);
  assert.doesNotMatch(html,/chef-chat-demo\.(css|js)\?v=1(?:["&]|$)/);
