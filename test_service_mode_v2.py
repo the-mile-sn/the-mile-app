@@ -1,10 +1,14 @@
-"""Modo do cliente (acompanhamento/wellness): por defeito acompanhamento,
-editável só no perfil do backoffice, sem mexer em mais nada da conta."""
+"""Tipo de cliente (acompanhamento/consulta) e ligação ao perfil de Consulta.
+
+Por defeito todos são acompanhamento. Passar a Consulta liga (ou cria) o perfil
+de Consulta; o acesso à app de um cliente de Consulta só é criado quando a
+equipa o ativa, e perfis parecidos são apenas propostos."""
 import pathlib
 import sqlite3
 import unittest
 
 from test_app import Client, app
+import consult_app_link_v2
 import microcycles_v2
 
 
@@ -17,21 +21,22 @@ class ServiceModeSchemaTests(unittest.TestCase):
     def tearDown(self):
         self.c.close()
 
-    def test_existing_and_new_athletes_default_to_acompanhamento(self):
+    def test_defaults_and_wellness_becomes_consulta(self):
         self.c.execute("INSERT INTO v2_athletes(id,name,created_at) VALUES('a','A',1)")
         self.c.execute("UPDATE v2_athletes SET service_mode='wellness' WHERE id='a'")
         self.c.execute("INSERT INTO v2_athletes(id,name,created_at) VALUES('b','B',1)")
-        microcycles_v2.initialize(self.c)  # rerun on startup keeps saved values
+        microcycles_v2.initialize(self.c)
         modes = dict(self.c.execute("SELECT id,service_mode FROM v2_athletes").fetchall())
-        self.assertEqual(modes, {"a": "wellness", "b": "acompanhamento"})
+        self.assertEqual(modes, {"a": "consulta", "b": "acompanhamento"})
 
-    def test_unknown_values_count_as_acompanhamento(self):
-        self.assertEqual(microcycles_v2.normalize_service_mode("wellness"), "wellness")
-        for value in (None, "", "Wellness", "outro"):
+    def test_normalization(self):
+        self.assertEqual(microcycles_v2.normalize_service_mode("consulta"), "consulta")
+        self.assertEqual(microcycles_v2.normalize_service_mode("wellness"), "consulta")
+        for value in (None, "", "Consulta", "outro"):
             self.assertEqual(microcycles_v2.normalize_service_mode(value), "acompanhamento")
 
 
-class ServiceModeProfileTests(unittest.TestCase):
+class AdminClientTypeTests(unittest.TestCase):
     def setUp(self):
         for p in app.DATA.glob('pdfs/*'): p.unlink()
         (app.DATA/'mile.sqlite3').unlink(missing_ok=True)
@@ -42,31 +47,84 @@ class ServiceModeProfileTests(unittest.TestCase):
             link = app.activation(c, uid)
         self.assertEqual(self.admin.activate(link)['status'], 200)
 
-    def test_profile_reads_saves_and_preserves_mode(self):
-        created = self.admin.request('/api/v2/athletes', 'POST', {'name': 'Cliente Wellness', 'username': 'wellnesstest', 'password': 'password-secure-123', 'sex': 'F', 'weight_kg': 64})
+    def athlete(self, name='Cliente Tipo', username='tipotest'):
+        created = self.admin.request('/api/v2/athletes', 'POST', {'name': name, 'username': username, 'password': 'password-secure-123', 'sex': 'F', 'weight_kg': 64})
         self.assertEqual(created['status'], 201, created)
-        base = '/api/v2/athletes/'+created['body']['athlete']['id']+'/profile'
-        self.assertEqual(self.admin.request(base)['body']['details']['service_mode'], 'acompanhamento')
-        core = {'name': 'Cliente Wellness', 'weight_kg': 64, 'height_cm': None, 'profile_notes': '', 'sex': 'F'}
-        saved = self.admin.request(base, 'PUT', {**core, 'service_mode': 'wellness'})
-        self.assertEqual(saved['status'], 200, saved)
-        self.assertEqual(saved['body']['athlete']['service_mode'], 'wellness')
-        # Formulários que não enviam o modo não o apagam.
-        self.assertEqual(self.admin.request(base, 'PUT', core)['status'], 200)
-        self.assertEqual(self.admin.request(base)['body']['details']['service_mode'], 'wellness')
-        invalid = self.admin.request(base, 'PUT', {**core, 'service_mode': 'consulta'})
-        self.assertEqual(invalid['status'], 400)
-        self.assertEqual(self.admin.request(base)['body']['details']['service_mode'], 'wellness')
-        self.assertEqual(self.admin.request(base, 'PUT', {**core, 'service_mode': 'acompanhamento'})['status'], 200)
-        self.assertEqual(self.admin.request(base)['body']['details']['service_mode'], 'acompanhamento')
+        return created['body']['athlete']['id']
 
-    def test_settings_switch_sends_mode(self):
+    def test_switching_to_consulta_links_a_consult_profile_and_keeps_it(self):
+        aid = self.athlete()
+        base = '/api/v2/athletes/'+aid+'/profile'
+        details = self.admin.request(base)['body']['details']
+        self.assertEqual(details['service_mode'], 'acompanhamento')
+        self.assertIsNone(details['consult_client_id'])
+        core = {'name': 'Cliente Tipo', 'weight_kg': 64, 'height_cm': None, 'profile_notes': '', 'sex': 'F'}
+        saved = self.admin.request(base, 'PUT', {**core, 'service_mode': 'consulta'})
+        self.assertEqual(saved['status'], 200, saved)
+        cid = saved['body']['athlete']['consult_client_id']
+        self.assertTrue(cid)
+        consult = self.admin.request('/api/v2/admin/consult-clients/'+cid)
+        self.assertEqual(consult['status'], 200, consult)
+        self.assertEqual(consult['body']['name'], 'Cliente Tipo')
+        self.assertEqual(consult['body']['sex'], 'F')
+        app_state = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app')['body']['app']
+        self.assertEqual(app_state['athlete_id'], aid)
+        self.assertEqual(app_state['service_mode'], 'consulta')
+        self.assertFalse(app_state['access_active'])  # sem consulta agendada
+        # Voltar a Acompanhamento mantém a ligação (histórico de consultas).
+        back = self.admin.request(base, 'PUT', {**core, 'service_mode': 'acompanhamento'})
+        self.assertEqual(back['body']['athlete']['consult_client_id'], cid)
+        again = self.admin.request(base, 'PUT', {**core, 'service_mode': 'consulta'})
+        self.assertEqual(again['body']['athlete']['consult_client_id'], cid)
+        self.assertEqual(self.admin.request(base, 'PUT', {**core, 'service_mode': 'outro'})['status'], 400)
+        # «wellness» antigo é aceite como consulta.
+        self.assertEqual(self.admin.request(base, 'PUT', {**core, 'service_mode': 'wellness'})['body']['athlete']['service_mode'], 'consulta')
+
+    def test_consult_client_gets_app_access_only_when_activated(self):
+        created = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Joana Consulta', 'sex': 'F', 'birth_date': '1995-04-02', 'height_cm': 165})
+        self.assertEqual(created['status'], 201, created)
+        cid = created['body']['id']
+        state = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app')['body']
+        self.assertIsNone(state['app']['athlete_id'])
+        bad = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'joanaconsulta', 'password': 'curta', 'weight_kg': 60})
+        self.assertEqual(bad['status'], 400)
+        made = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'joanaconsulta', 'password': 'password-secure-123', 'weight_kg': '60,5'})
+        self.assertEqual(made['status'], 201, made)
+        app_state = made['body']['app']
+        self.assertEqual(app_state['username'], 'joanaconsulta')
+        self.assertEqual(app_state['service_mode'], 'consulta')
+        with app.connect() as c:
+            row = c.execute("SELECT a.service_mode,a.height_cm,a.weight_kg,u.birth_date,u.sex FROM v2_athletes a JOIN v2_player_links l ON l.athlete_id=a.id JOIN users u ON u.id=l.user_id WHERE a.id=?", (app_state['athlete_id'],)).fetchone()
+        self.assertEqual((row['service_mode'], row['height_cm'], row['weight_kg'], row['birth_date'], row['sex']), ('consulta', 165, 60.5, '1995-04-02', 'F'))
+        again = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'outronome', 'password': 'password-secure-123', 'weight_kg': 60})
+        self.assertEqual(again['status'], 409)
+
+    def test_same_name_is_only_proposed_then_linked_on_request(self):
+        aid = self.athlete('Rui Gonçalves', 'ruigoncalves')
+        created = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'rui goncalves'})
+        cid = created['body']['id']
+        state = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app')['body']
+        self.assertIsNone(state['app']['athlete_id'])  # nada ligado automaticamente
+        self.assertEqual([x['athlete_id'] for x in state['candidates']], [aid])
+        linked = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-link', 'POST', {'athlete_id': aid})
+        self.assertEqual(linked['status'], 200, linked)
+        self.assertEqual(linked['body']['app']['service_mode'], 'consulta')
+        self.assertEqual(self.admin.request('/api/v2/athletes/'+aid+'/profile')['body']['details']['consult_client_id'], cid)
+        other = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Rui Gonçalves'})['body']['id']
+        self.assertEqual(self.admin.request('/api/v2/admin/consult-clients/'+other+'/app')['body']['candidates'], [])
+        self.assertEqual(self.admin.request('/api/v2/admin/consult-clients/'+other+'/app-link', 'POST', {'athlete_id': aid})['status'], 409)
+
+    def test_ui_contract(self):
         dashboard = pathlib.Path("static/admin-dashboard.js").read_text()
-        self.assertIn('title:"Modo Wellness"', dashboard)
-        self.assertIn('enabled:athlete.service_mode==="wellness"', dashboard)
-        self.assertIn('const serviceMode=flags.wellness_mode?"wellness":"acompanhamento";', dashboard)
-        self.assertIn("service_mode:serviceMode", dashboard)
-        self.assertNotIn("...flags\n    })});", dashboard)
+        consult = pathlib.Path("static/admin-consult-clients.js").read_text()
+        self.assertNotIn("wellness", dashboard.lower())
+        self.assertIn('el("h4","tm-player-permissions-title","Tipo de cliente")', dashboard)
+        self.assertIn('[["acompanhamento","Acompanhamento"],["consulta","Consulta"]]', dashboard)
+        self.assertIn("service_mode:mode", dashboard)
+        self.assertIn("window.tmOpenPlayerProfile=", dashboard)
+        self.assertIn('"Dar acesso à app"', consult)
+        self.assertIn("/app-link", consult)
+        self.assertIn("/app-access", consult)
 
 
 if __name__ == '__main__':

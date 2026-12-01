@@ -248,14 +248,76 @@
       more.append(arch);
     }
     const hist = el("details", "tm-cc-history"); hist.append(el("summary", "", "Histórico de alterações"));
-    const LABEL = {created: "Perfil criado", updated: "Dados alterados", status: "Estado alterado", merged_into: "Junto a outro perfil", merged_from: "Recebeu outro perfil", booking_linked: "Marcação associada"};
+    const LABEL = {app_linked: "Ligado ao perfil da app", app_access_created: "Acesso à app criado", created: "Perfil criado", updated: "Dados alterados", status: "Estado alterado", merged_into: "Junto a outro perfil", merged_from: "Recebeu outro perfil", booking_linked: "Marcação associada"};
     for (const ev of c.events) hist.append(el("p", "tm-cc-muted", `${new Date(ev.at * 1000).toLocaleString("pt-PT")} · ${LABEL[ev.action] || ev.action}${ev.actor === "system" ? " (automático)" : ""}`));
     more.append(hist);
 
-    const grid = el("div", "tm-cc-layout"); const main = el("div", "tm-cc-main"); main.append(form); const aside = el("div", "tm-cc-aside"); aside.append(timeline, more);
+    const appSection = appAccessSection(id, c);
+    const grid = el("div", "tm-cc-layout"); const main = el("div", "tm-cc-main"); main.append(form); const aside = el("div", "tm-cc-aside"); aside.append(appSection, timeline, more);
     grid.append(main, aside);
     detail.append(back, header, grid);
     detail.scrollIntoView({block: "start", behavior: "smooth"});
+  }
+
+  // App (01/12/2026): o acesso só é dado quando a equipa o ativa; perfis
+  // parecidos são apenas propostos. O acesso fica ativo enquanto houver uma
+  // próxima consulta agendada.
+  function appAccessSection(id, client) {
+    const section = el("section", "tm-cc-section tm-cc-app");
+    const head = el("div", "tm-cc-section-head"); head.append(el("h4", "", "App")); section.append(head);
+    const body = el("div", "tm-cc-app-body"); body.append(el("p", "tm-cc-muted", "A carregar…")); section.append(body);
+    const archived = client.status === "archived";
+    const render = data => {
+      body.replaceChildren();
+      const app = data.app || {};
+      if (app.athlete_id) {
+        const status = el("div", "tm-cc-pills");
+        status.append(pill(app.access_active ? "Acesso ativo" : "Sem acesso", app.access_active ? "ok" : "warn"));
+        if (app.service_mode === "acompanhamento") status.append(pill("Em acompanhamento"));
+        body.append(status);
+        const lines = [app.username ? "@" + app.username : "Sem login criado"];
+        if (app.service_mode === "consulta") lines.push(app.next_booking_day ? `Ativo até à consulta de ${fmtDay(app.next_booking_day)}` : "Sem próxima consulta agendada — o cliente não consegue entrar na app.");
+        body.append(el("p", "tm-cc-muted", lines.join(" · ")));
+        const open = el("button", "tm-cc-secondary", "Abrir perfil da app"); open.type = "button";
+        open.addEventListener("click", () => window.tmOpenPlayerProfile?.(app.athlete_id));
+        body.append(open);
+        return;
+      }
+      body.append(el("p", "tm-cc-muted", "Este cliente ainda não tem acesso à app. Quando o ativares, a app fica disponível enquanto houver uma próxima consulta agendada."));
+      if (archived) return;
+      for (const cand of data.candidates || []) {
+        const row = el("div", "tm-cc-queue-row");
+        row.append(el("span", "", `Pode ser a mesma pessoa: ${cand.name}${cand.username ? " · @" + cand.username : ""}`));
+        const linkBtn = el("button", "tm-cc-secondary", "Ligar a este perfil"); linkBtn.type = "button";
+        linkBtn.addEventListener("click", async () => {
+          if (!confirm(`Ligar este cliente de Consulta ao perfil da app de ${cand.name}? Esse perfil passa a tipo Consulta.`)) return;
+          linkBtn.disabled = true;
+          try { render(await api(`${API}/${id}/app-link`, {method: "POST", body: JSON.stringify({athlete_id: cand.athlete_id})}).then(r => ({app: r.app}))); feedback("Perfis ligados."); }
+          catch (e) { feedback(e.message, true); linkBtn.disabled = false; }
+        });
+        row.append(linkBtn); body.append(row);
+      }
+      const start = el("button", "tm-cc-primary", "Dar acesso à app"); start.type = "button";
+      const form = el("form", "tm-cc-grid"); form.hidden = true;
+      form.append(field("Utilizador (só letras)", "username", "", {placeholder: "ex.: joanasilva"}),
+        field("Palavra-passe (mín. 12)", "password", "", {type: "password"}),
+        field("Peso inicial (kg)", "weight_kg", "", {inputmode: "decimal"}));
+      if (!client.sex) form.append(field("Sexo", "sex", "", {options: [["", "—"], ["F", "Feminino"], ["M", "Masculino"]]}));
+      const create = el("button", "tm-cc-primary", "Criar acesso"); create.type = "submit"; form.append(create);
+      start.addEventListener("click", () => { start.hidden = true; form.hidden = false; form.querySelector("input")?.focus(); });
+      form.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const payload = {};
+        for (const input of form.querySelectorAll("[name]")) payload[input.name] = input.value.trim();
+        payload.weight_kg = payload.weight_kg.replace(",", ".");
+        create.disabled = true;
+        try { const r = await api(`${API}/${id}/app-access`, {method: "POST", body: JSON.stringify(payload)}); render({app: r.app}); feedback("Acesso à app criado."); }
+        catch (e) { feedback(e.message, true); create.disabled = false; }
+      });
+      body.append(start, form);
+    };
+    api(`${API}/${id}/app`).then(render).catch(e => { body.replaceChildren(el("p", "tm-cc-muted", "Não foi possível carregar o estado da app: " + e.message)); });
+    return section;
   }
 
   function openCreate() {

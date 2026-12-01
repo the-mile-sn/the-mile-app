@@ -1,0 +1,183 @@
+"""Ligação entre o perfil de Consulta e o perfil de app (01/12/2026).
+
+Uma pessoa = um cliente. O perfil de Consulta (``consult_clients``) guarda o
+que é das consultas; o perfil de app (``v2_athletes`` + login) guarda planos,
+consumos, peso e avaliações da app. Este módulo só acrescenta a ligação entre
+os dois (``consult_clients.athlete_id``) e o modo ``consulta`` no perfil de app.
+
+Regras decididas com a equipa:
+- o acesso à app de um cliente de Consulta é dado só quando a equipa o ativa;
+- perfis parecidos são apenas propostos, nunca ligados automaticamente;
+- o acesso à app em modo consulta fica ativo enquanto houver uma próxima
+  consulta agendada (ver ``consult_access_active``).
+Nada aqui altera marcações, pagamentos, consultas ou planos.
+"""
+import secrets
+import time
+import unicodedata
+from datetime import date
+
+import consult_clients_v2 as clients
+import microcycles_v2
+from appointments_catalog_v2 import ORG_ID
+
+
+def initialize(c):
+    """Migração aditiva e repetível (depois de consult_clients_v2.initialize)."""
+    if "athlete_id" not in clients._columns(c, "consult_clients"):
+        c.execute("ALTER TABLE consult_clients ADD COLUMN athlete_id TEXT")
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS consult_clients_by_athlete "
+              "ON consult_clients(athlete_id) WHERE athlete_id IS NOT NULL")
+
+
+def _norm(name):
+    text = unicodedata.normalize("NFKD", str(name or "")).encode("ascii", "ignore").decode()
+    return " ".join(text.lower().split())
+
+
+def _athlete(c, athlete_id):
+    if not isinstance(athlete_id, str) or not 1 <= len(athlete_id) <= 100:
+        raise LookupError("athlete_not_found")
+    row = c.execute("SELECT * FROM v2_athletes WHERE id=? AND archived_at IS NULL",
+                    (athlete_id,)).fetchone()
+    if not row:
+        raise LookupError("athlete_not_found")
+    return row
+
+
+def linked_client_id(c, athlete_id, org_id=ORG_ID):
+    row = c.execute("SELECT id FROM consult_clients WHERE org_id=? AND athlete_id=?",
+                    (org_id, athlete_id)).fetchone()
+    return row["id"] if row else None
+
+
+def next_booking_day(c, client_id, today, org_id=ORG_ID):
+    """Primeiro dia >= hoje de uma marcação não cancelada ligada ao cliente."""
+    bookings = clients._bookings_for(c, [client_id], org_id).get(client_id, [])
+    upcoming = [b["day"] for b in bookings if b["status"] != "cancelled" and b["day"] >= today]
+    return min(upcoming) if upcoming else None
+
+
+def app_status(c, client_id, org_id=ORG_ID, today=None):
+    """Estado da app de um cliente de Consulta, para o backoffice."""
+    row = clients._row(c, client_id, org_id)
+    today = today or date.today().isoformat()
+    if not row["athlete_id"]:
+        return {"athlete_id": None}
+    athlete = c.execute("SELECT id,name,service_mode,archived_at FROM v2_athletes WHERE id=?",
+                        (row["athlete_id"],)).fetchone()
+    access = c.execute("""SELECT u.username,u.active FROM v2_player_links l JOIN users u
+        ON u.id=l.user_id AND u.role='player' WHERE l.athlete_id=?""", (row["athlete_id"],)).fetchone()
+    mode = microcycles_v2.normalize_service_mode(athlete["service_mode"] if athlete else None)
+    upcoming = next_booking_day(c, client_id, today, org_id)
+    return {
+        "athlete_id": row["athlete_id"],
+        "athlete_name": athlete["name"] if athlete else None,
+        "archived": bool(athlete and athlete["archived_at"]),
+        "service_mode": mode,
+        "username": access["username"] if access else None,
+        "account_active": bool(access and access["active"]),
+        "next_booking_day": upcoming,
+        # Em acompanhamento, a regra das consultas não se aplica.
+        "access_active": bool(access and access["active"]) and (mode != "consulta" or bool(upcoming)),
+    }
+
+
+def candidates(c, client_id, org_id=ORG_ID):
+    """Perfis de app que podem ser a mesma pessoa (mesmo nome). Só propostas."""
+    row = clients._row(c, client_id, org_id)
+    if row["athlete_id"]:
+        return []
+    target = _norm(row["name"])
+    if not target:
+        return []
+    out = []
+    for a in c.execute("""SELECT a.id,a.name,a.service_mode,u.username FROM v2_athletes a
+            LEFT JOIN v2_player_links l ON l.athlete_id=a.id
+            LEFT JOIN users u ON u.id=l.user_id AND u.role='player'
+            WHERE a.archived_at IS NULL
+              AND NOT EXISTS (SELECT 1 FROM consult_clients k WHERE k.athlete_id=a.id)
+            ORDER BY a.name""").fetchall():
+        if _norm(a["name"]) == target:
+            out.append({"athlete_id": a["id"], "name": a["name"], "username": a["username"],
+                        "service_mode": microcycles_v2.normalize_service_mode(a["service_mode"])})
+    return out[:10]
+
+
+def link(c, client_id, athlete_id, actor, org_id=ORG_ID, now=None):
+    """Liga um perfil de app existente a este cliente de Consulta (por decisão da equipa)."""
+    row = clients._row(c, client_id, org_id)
+    if row["status"] == "archived" or row["merged_into"]:
+        raise ValueError("client_archived")
+    if row["athlete_id"]:
+        raise ValueError("already_linked")
+    _athlete(c, athlete_id)
+    if linked_client_id(c, athlete_id, org_id):
+        raise ValueError("athlete_already_linked")
+    now = now or int(time.time())
+    c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "
+              "WHERE org_id=? AND id=?", (athlete_id, actor, now, org_id, client_id))
+    c.execute("UPDATE v2_athletes SET service_mode='consulta' WHERE id=?", (athlete_id,))
+    clients._audit(c, org_id, client_id, actor, "app_linked", {"athlete_id": athlete_id}, now)
+    return app_status(c, client_id, org_id)
+
+
+def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID, now=None):
+    """Cria o perfil de app + login em modo consulta, a partir do perfil de Consulta."""
+    row = clients._row(c, client_id, org_id)
+    if row["status"] == "archived" or row["merged_into"]:
+        raise ValueError("client_archived")
+    if row["athlete_id"]:
+        raise ValueError("already_linked")
+    if not isinstance(payload, dict):
+        raise ValueError("invalid_payload")
+    username = str(payload.get("username", "")).strip().lower()
+    password = payload.get("password", "")
+    sex = row["sex"] or payload.get("sex")
+    if sex not in ("M", "F"):
+        raise ValueError("invalid_sex")
+    if not (username.isascii() and username.isalpha() and 4 <= len(username) <= 40) \
+            or not isinstance(password, str) or not 12 <= len(password) <= 256:
+        raise ValueError("invalid_credentials")
+    if c.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone():
+        raise ValueError("username_exists")
+    athlete = microcycles_v2.create_athlete(c, row["name"], commit=False,
+                                            weight_kg=payload.get("weight_kg"))
+    now = now or int(time.time())
+    uid = secrets.token_hex(16)
+    email = "v2-" + uid + "@accounts.internal.invalid"  # nunca usado para entrar
+    c.execute("""INSERT INTO users(id,name,email,username,role,password,active,sex,birth_date)
+                 VALUES(?,?,?,?,?,?,1,?,?)""",
+              (uid, row["name"], email, username, "player", password_hash(password), sex,
+               row["birth_date"] or None))
+    c.execute("INSERT INTO v2_player_links(user_id,athlete_id,linked_at) VALUES(?,?,?)",
+              (uid, athlete["id"], now))
+    c.execute("UPDATE v2_athletes SET service_mode='consulta',height_cm=? WHERE id=?",
+              (row["height_cm"], athlete["id"]))
+    c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "
+              "WHERE org_id=? AND id=?", (athlete["id"], actor, now, org_id, client_id))
+    clients._audit(c, org_id, client_id, actor, "app_access_created",
+                   {"athlete_id": athlete["id"], "username": username}, now)
+    return app_status(c, client_id, org_id)
+
+
+def ensure_for_athlete(c, athlete_id, actor, org_id=ORG_ID):
+    """Ao passar um cliente de Acompanhamento a Consulta: usa o perfil de
+    Consulta ligado ou cria um a partir dos dados da app."""
+    existing = linked_client_id(c, athlete_id, org_id)
+    if existing:
+        return existing
+    athlete = _athlete(c, athlete_id)
+    user = c.execute("""SELECT u.sex,u.birth_date FROM v2_player_links l JOIN users u
+        ON u.id=l.user_id AND u.role='player' WHERE l.athlete_id=?""", (athlete_id,)).fetchone()
+    height = athlete["height_cm"]
+    payload = {"name": athlete["name"],
+               "sex": (user["sex"] if user else None) or "",
+               "birth_date": (user["birth_date"] if user else None) or "",
+               "height_cm": height if height and 50 <= height <= 250 else None}
+    client_id = clients.create(c, payload, actor, org_id)
+    c.execute("UPDATE consult_clients SET athlete_id=? WHERE org_id=? AND id=?",
+              (athlete_id, org_id, client_id))
+    clients._audit(c, org_id, client_id, actor, "app_linked",
+                   {"athlete_id": athlete_id, "from": "acompanhamento"})
+    return client_id
