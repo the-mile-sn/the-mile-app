@@ -1,7 +1,7 @@
 /* Clientes: clear account-type navigation, native controls, restrained The Mile UI. */
 #tm-clients-types{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 22px;padding:5px;background:rgba(145,151,165,.08);border:1px solid rgba(125,135,145,.13);border-radius:14px;max-width:max-content}
 #tm-clients-types[hidden],#tm-clients-consultations-panel[hidden],#tm-clients-chefs-panel[hidden],#tm-clients-create-shortcut[hidden]{display:none!important}
-#tm-clients-types [role=tab]{border:0;border-radius:10px;padding:11px 17px;background:transparent;color:inherit;font:600 13px "Inter Tight",sans-serif;cursor:pointer;white-space:nowrap;min-height:40px}
+#tm-clients-types [role=tab]{border:0;border-radius:10px;padding:11px 17px;background:transparent;color:inherit;font:600 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;white-space:nowrap;min-height:40px}
 #tm-clients-types [role=tab][aria-selected=true]{background:var(--tm-light-surface,#fff);box-shadow:0 1px 3px rgba(0,0,0,.08);color:inherit}
 #tm-clients-types [role=tab]:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #tm-clients-chefs-panel{padding:0 0 22px;min-width:0}
@@ -55,10 +55,10 @@ html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-two-line-se
  border:0!important;border-radius:12px!important;box-shadow:none!important;
 }
 html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-select-caption{
- color:var(--tm-ui-muted)!important;font:400 11px/1.3 "Inter Tight",sans-serif!important;
+ color:var(--tm-ui-muted)!important;font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
 }
 html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-select-value{
- color:var(--tm-ui-text)!important;font:500 13px/1.3 "Inter Tight",sans-serif!important;
+ color:var(--tm-ui-text)!important;font:500 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
 }
 html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-two-line-select>select{font-size:16px!important}
 html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-players-search-label input{
@@ -78,7 +78,7 @@ html[data-admin-theme] #tm-players-page .tm-client-type-pill{
  background:color-mix(in srgb,var(--tm-type-ink) 7%,transparent);
  border:1px solid color-mix(in srgb,var(--tm-type-ink) 12%,transparent);
  border-radius:999px;box-shadow:none;color:var(--tm-type-ink);
- font:400 11px/1.15 "Inter Tight",sans-serif;white-space:nowrap;
+ font:400 11px/1.15 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;white-space:nowrap;
 }
 html[data-admin-theme] #tm-players-page :is(.tm-client-type-acompanhamento,.tm-p-identity .tm-client-type-pill-mobile){--tm-type-ink:var(--tm-client-acomp-ink)}
 html[data-admin-theme] #tm-players-page .tm-client-type-chef{--tm-type-ink:var(--tm-client-chef-ink)}
@@ -118,7 +118,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-statu
  height:26px;min-height:26px;box-sizing:border-box;padding:0 9px;
  background:color-mix(in srgb,var(--status-ink) 7%,transparent);
  border:1px solid color-mix(in srgb,var(--status-ink) 12%,transparent);
- border-radius:999px;color:var(--status-ink);font:400 11px "Inter Tight",sans-serif;
+ border-radius:999px;color:var(--status-ink);font:400 11px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-p-active{--status-ink:#8ed0ab}
 html[data-admin-theme="light"] #tm-players-page #tm-chef-accounts .tm-p-active{--status-ink:#317154}
@@ -130,7 +130,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-actio
  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
  min-height:36px;padding:8px 11px;border:0;border-radius:10px;
  background:var(--tm-ui-subcard);color:var(--tm-ui-text);
- box-shadow:none;font:500 12px/1.2 "Inter Tight",sans-serif;white-space:nowrap;
+ box-shadow:none;font:500 12px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;white-space:nowrap;
 }
 #tm-players-page #tm-chef-account-feedback{margin:8px 0;color:var(--tm-ui-muted);font-size:12px}
 #tm-players-page #tm-chef-account-feedback:empty{display:none}
@@ -143,7 +143,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts :is(.tm-p-empty,.tm-ch
 #tm-players-page #tm-clients-consultations-panel p{color:var(--tm-ui-muted);font-size:13px;line-height:1.55}
 #tm-players-page #tm-clients-consultations-panel .tm-client-appointments-link{
  margin-top:10px;min-height:40px;padding:9px 13px;border:0;border-radius:12px;
- background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 13px "Inter Tight",sans-serif;
+ background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 /* Creation dialog uses the same modal and label/value surface hierarchy as other admin editors. */
 #tm-players-page #tm-clients-create-choice{
@@ -151,7 +151,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts :is(.tm-p-empty,.tm-ch
  margin:auto;padding:0;overflow:auto;
  background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;
  border:0!important;border-radius:18px!important;box-shadow:none!important;
- font-family:"Inter Tight","SF Pro Text",Arial,sans-serif;
+ font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-create-choice::backdrop{
  background:rgba(0,0,0,.76)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
@@ -163,7 +163,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts :is(.tm-p-empty,.tm-ch
  position:absolute;right:18px;top:15px;display:grid;place-items:center;
  box-sizing:border-box;width:32px;height:32px;padding:0;border:0!important;border-radius:10px;
  background:transparent!important;color:var(--tm-ui-text)!important;box-shadow:none!important;
- font:400 20px/1 "Inter Tight",sans-serif;
+ font:400 20px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-create-choice .tm-clients-choice-options{display:grid;grid-template-columns:1fr;gap:9px}
 #tm-players-page #tm-clients-create-choice [data-new-client-type]{
@@ -174,10 +174,10 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts :is(.tm-p-empty,.tm-ch
  transition:background-color .16s ease,transform .16s ease;
 }
 #tm-players-page #tm-clients-create-choice [data-new-client-type] strong{
- font:500 14px/1.3 "Inter Tight",sans-serif;color:var(--tm-ui-text)!important;
+ font:500 14px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-text)!important;
 }
 #tm-players-page #tm-clients-create-choice [data-new-client-type] span{
- font:400 12px/1.4 "Inter Tight",sans-serif;color:var(--tm-ui-muted)!important;
+ font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted)!important;
 }
 #tm-players-page #tm-clients-create-choice :is([data-new-client-type],.tm-clients-choice-close):focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px;
@@ -200,19 +200,19 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts :is(.tm-p-empty,.tm-ch
  display:flex;flex-direction:column;justify-content:center;box-sizing:border-box;
  min-width:0;min-height:73px;gap:4px;padding:10px 13px;
  background:var(--tm-ui-subcard);border:0;border-radius:12px;
- color:var(--tm-ui-muted);font:400 11px/1.3 "Inter Tight",sans-serif;
+ color:var(--tm-ui-muted);font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-chef-management .tm-chef-form>label :is(input,select){
  width:100%;min-height:30px;box-sizing:border-box;margin:0;padding:0;
  background:transparent!important;color:var(--tm-ui-text)!important;
  border:0!important;border-radius:0;box-shadow:none!important;
- font:500 16px/1.3 "Inter Tight",sans-serif;
+ font:500 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-chef-management .tm-chef-form>label:focus-within{outline:2px solid var(--tm-shell-focus,#82a8c9);outline-offset:2px}
 #tm-players-page #tm-chef-management .tm-chef-form :is(input,select):focus-visible{outline:none!important}
 #tm-players-page #tm-chef-management .tm-chef-create-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
 #tm-players-page #tm-chef-management .tm-chef-create-actions button{
- min-height:42px;padding:10px 16px;border:0;border-radius:12px;font:500 13px "Inter Tight",sans-serif;
+ min-height:42px;padding:10px 16px;border:0;border-radius:12px;font:500 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 @media(min-width:831px) and (max-width:1180px){
  html[data-admin-theme] #tm-players-page .tm-players-card-list .tm-player-card,
@@ -336,7 +336,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-actio
  background:var(--tm-ui-card)!important;
  color:var(--tm-ui-text)!important;
  box-shadow:none!important;
- font-family:"Inter Tight","SF Pro Text",Arial,sans-serif;
+ font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-chef-create-dialog::backdrop{
  background:rgba(0,0,0,.76);
@@ -419,7 +419,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-actio
  border-radius:12px;
  background:var(--tm-ui-subcard);
  color:var(--tm-ui-muted);
- font:400 11px/1.25 "Inter Tight",sans-serif;
+ font:400 11px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-chef-create-dialog #tm-chef-create :is(input,select){
  box-sizing:border-box;
@@ -431,7 +431,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-actio
  background:transparent!important;
  box-shadow:none!important;
  color:var(--tm-ui-text)!important;
- font:500 16px/1.3 "Inter Tight",sans-serif;
+ font:500 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-chef-create-dialog #tm-chef-create>label:focus-within{
  outline:2px solid var(--tm-shell-focus,#82a8c9);
@@ -450,7 +450,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-actio
  padding:10px 16px;
  border:0;
  border-radius:12px;
- font:500 13px/1.3 "Inter Tight",sans-serif;
+ font:500 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-chef-create-dialog .tm-clients-chef-modal-footer{
  display:flex;
@@ -464,7 +464,7 @@ html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account-actio
  border-radius:11px;
  background:var(--tm-ui-subcard);
  color:var(--tm-ui-text);
- font:500 13px/1.3 "Inter Tight",sans-serif;
+ font:500 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-clients-chef-create-dialog :is(.tm-clients-choice-close,.tm-clients-chef-modal-footer button):focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9);
@@ -551,18 +551,18 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
  display:grid;place-items:center;flex:0 0 60px;
  box-sizing:border-box;width:60px;height:60px;border-radius:50%;
  background:var(--tm-ui-subcard);color:var(--tm-ui-text);
- font:600 18px/1 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:600 18px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-heading{
  flex:1;min-width:0;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-heading h2{
  margin:0 0 4px;color:var(--tm-ui-text);
- font:600 20px/1.25 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:600 20px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-heading p{
  margin:0;color:var(--tm-ui-muted);
- font:400 12px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  overflow-wrap:anywhere;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-header>.tm-p-status{
@@ -571,7 +571,7 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
  background:color-mix(in srgb,var(--tm-chef-profile-ink) 7%,transparent);
  border:1px solid color-mix(in srgb,var(--tm-chef-profile-ink) 12%,transparent);
  color:var(--tm-chef-profile-ink);
- font:400 11px/1.15 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 11px/1.15 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-p-active{--tm-chef-profile-ink:#8ed0ab}
 html[data-admin-theme="light"] #tm-players-page #tm-clients-chef-profile .tm-p-active{--tm-chef-profile-ink:#317154}
@@ -587,7 +587,7 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-section h3{
  display:flex;align-items:center;gap:11px;
  margin:0 0 14px;
- font:600 17px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:600 17px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  color:var(--tm-ui-text);
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-section h3 svg{
@@ -606,16 +606,16 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-fields dt{
  margin:0 0 5px;color:var(--tm-ui-muted);
- font:400 11px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-fields dd{
  margin:0;color:var(--tm-ui-text);
- font:500 14px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 14px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  overflow-wrap:anywhere;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-hint{
  margin:0 0 14px;color:var(--tm-ui-muted);
- font:400 12px/1.45 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-actions{
  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
@@ -632,7 +632,7 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
  box-sizing:border-box;min-height:40px;padding:9px 14px;
  border:0;border-radius:11px;box-shadow:none;
  background:var(--tm-ui-subcard);color:var(--tm-ui-text);
- font:500 13px/1.25 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:500 13px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer;transition:background-color 140ms ease;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile :is(.tm-chef-profile-actions,.tm-chef-profile-password-actions) button:disabled{
@@ -650,13 +650,13 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
 #tm-players-page #tm-clients-chef-profile .tm-chef-profile-password[hidden]{display:none!important}
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-password>label{
  display:flex;flex-direction:column;gap:6px;color:var(--tm-ui-muted);
- font:400 12px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-password>label input{
  box-sizing:border-box;width:100%;max-width:420px;min-height:42px;
  padding:9px 12px;border:0;border-radius:10px;
  background:var(--tm-ui-search);color:var(--tm-ui-text);
- font:400 16px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profile-password-actions{
  display:flex;gap:10px;flex-wrap:wrap;
@@ -669,7 +669,7 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile .tm-chef-profil
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile #tm-chef-profile-feedback{
  margin:12px 0 0;min-height:0;color:var(--tm-ui-muted);
- font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile #tm-chef-profile-feedback:empty{display:none}
 @media(hover:hover) and (pointer:fine){
@@ -722,17 +722,17 @@ html[data-admin-theme] #tm-players-page #tm-players-filter-panel[hidden]{
  padding:8px 22px 14px;min-width:0;color:var(--tm-ui-text);
 }
 #tm-players-page #tm-chefs-archived-list .tm-chefs-archived-heading{
- margin:9px 0 4px;font:600 13px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ margin:9px 0 4px;font:600 13px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-chefs-archived-list .tm-archived-row{
  border-color:var(--tm-ui-divider);
 }
 #tm-players-page #tm-chefs-archived-list .hint{
- color:var(--tm-ui-muted);font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ color:var(--tm-ui-muted);font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-chefs-archived-feedback{
  margin:0 22px 12px;color:var(--tm-ui-muted);
- font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 #tm-players-page #tm-chefs-archived-feedback:empty{display:none}
 @media(max-width:830px){

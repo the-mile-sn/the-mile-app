@@ -450,7 +450,7 @@ try{
     await managerDialog.getByText("Traduções guardadas e aprovadas.").waitFor();
     assert.equal(planSaveRequests,1);
     assert.equal(planPending,true);
-    assert.equal(await managerDialog.locator('[data-status="approved"] svg path').first().getAttribute("d"),"M5 12l4 4L19 6");
+    assert.equal(await managerDialog.locator('[data-status="approved"] svg path').first().getAttribute("d"),"M5.5 12.5 10 17l8.5-10");
     assert.equal(await savePlan.isDisabled(),true);
     assert.equal(planApproved,true);
     await managerDialog.getByRole("button",{name:"Fechar",exact:true}).click();
@@ -541,8 +541,8 @@ try{
     assert.equal(await dialog.locator("textarea").inputValue(),"Option 1");
     assert.equal(await dialog.getByRole("button",{name:"Guardar e aprovar",exact:true}).isDisabled(),true);
     assert.equal(await dialog.getByText("Revisei esta tradução").count(),0);
-    assert.equal(await dialog.locator("summary > svg path").first().getAttribute("d"),"m6 9 6 6 6-6");
-    assert.equal(await dialog.locator('[data-status="approved"] svg path').first().getAttribute("d"),"M5 12l4 4L19 6");
+    assert.equal(await dialog.locator("summary > svg path").first().getAttribute("d"),"M6.5 9.5 12 15l5.5-5.5");
+    assert.equal(await dialog.locator('[data-status="approved"] svg path').first().getAttribute("d"),"M5.5 12.5 10 17l8.5-10");
     assert.equal(await dialog.locator(".tm-plan-review-footer").evaluate(el=>getComputedStyle(el).justifyContent),"flex-end");
     assert.equal(await dialog.locator("input[type=file]").count(),0);
     assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+3),true);

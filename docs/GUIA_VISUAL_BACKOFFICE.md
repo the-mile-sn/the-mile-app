@@ -441,3 +441,16 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - **Mobile:** a navegação horizontal mantém-se como estava.
 - **Topo do ecrã (iOS):** o fundo de `html` e a `meta theme-color` acompanham o fundo da página (e o tema), para não aparecer uma faixa escura à volta dos ícones da barra de estado.
 - Ficheiros: `static/tm-nav.js`, `static/tm-nav.css`.
+
+## Letra e ícones (01/12/2026)
+
+**Letra:** Inter Tight em tudo (backoffice e app do cliente). Os SF da Apple não podem ser usados em sites, por isso fica a Inter Tight, a mais próxima.
+- A fonte é servida pelo próprio site (`/tm-type.css` + `/fonts/inter-tight-*.woff2`, variável 100–900). O Google Fonts era bloqueado pela política de segurança e a página caía no Arial.
+- Pilha única: `Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif`. Sem Arial. Campos, botões e menus herdam a letra.
+
+**Ícones:** conjunto único `tm-symbols.js` / `.css`, desenhado pelas regras dos SF Symbols (não usa os desenhos da Apple — a licença só permite apps nativas).
+- Grelha 24, traço redondo 1,8 (acompanha o texto regular), cor do texto. Contorno por defeito; preenchido para seleção; círculo para tamanhos pequenos; vermelho só para apagar.
+- Nomes: chevron.down/up/right/left, xmark, xmark.circle.fill, trash, pencil, ellipsis, checkmark, plus, magnifyingglass, line.3.horizontal, arrow.triangle.2.circlepath, lock, lock.open, bell, calendar, eye, eye.slash, exclamationmark.triangle, square.and.arrow.down/up.
+- Uso: `tmSymbol("trash")` devolve o `<svg>`; `<span data-tm-symbol="trash"></span>` é preenchido sozinho.
+- Os caracteres usados como ícone (⋯ × ‹ › ⌄ ⌃ ✓ ⠿) são trocados automaticamente pelo desenho quando são o único conteúdo de um botão ou marcador. Não usar caracteres como ícone em código novo.
+- Animação: `tm-symbol-bounce` ao confirmar; respeita «reduzir movimento».

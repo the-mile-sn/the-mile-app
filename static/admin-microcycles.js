@@ -610,7 +610,7 @@ function renderScenarioEditor(){
   const heading=document.createElement("strong");heading.className="scenario-day-title";heading.textContent=type;
   const groupChevron=document.createElement("span");groupChevron.className="scenario-day-chevron";
   groupChevron.setAttribute("aria-hidden","true");
-  groupChevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  groupChevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   groupHeader.append(heading,groupChevron);group.append(groupHeader);
   enableModelAccordionTouchFeedback(groupHeader);
   // Native summary click includes pointer and keyboard activation.
@@ -652,7 +652,7 @@ function renderScenarioEditor(){
     shell.dataset.color=select.dataset.color;
     const chevron=document.createElement("span");chevron.className="scenario-select-chevron";
     chevron.setAttribute("aria-hidden","true");
-    chevron.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+    chevron.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
     shell.append(select,chevron);
     enableModelAccordionTouchFeedback(select);
     select.addEventListener("change",async()=>{
@@ -751,7 +751,7 @@ function render(){
   const caret=document.createElement("span");
   caret.className="model-select-chevron";
   caret.setAttribute("aria-hidden","true");
-  caret.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  caret.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   shell.append(select,caret);
   registerControl(row,meal,select);
   select.addEventListener("change",async()=>{
@@ -806,7 +806,7 @@ function render(){
   const mobileDot=document.createElement("span");mobileDot.className="model-class-status";visuals.indicators.push(mobileDot);
   label.append(mobileDot,document.createTextNode(row.name));
   const chevron=document.createElement("span");chevron.className="model-mobile-chevron";chevron.setAttribute("aria-hidden","true");
-  chevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  chevron.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   summaryTop.append(label,chevron);
   const preview=document.createElement("span");preview.className="model-mobile-preview";
   preview.setAttribute("aria-hidden","true");
@@ -1421,7 +1421,7 @@ async function loadMenus(){
       const dishSearch=document.createElement("textarea");dishSearch.rows=2;dishSearch.wrap="soft";dishSearch.maxLength=230;dishSearch.className="menu-choice tm-menu-dish-query";dishSearch.placeholder="Pesquisar e selecionar prato…";dishSearch.autocomplete="off";dishSearch.setAttribute("role","combobox");dishSearch.setAttribute("aria-autocomplete","list");dishSearch.setAttribute("aria-expanded","false");dishSearch.setAttribute("aria-label","Pesquisar e selecionar prato completo");picker.appendChild(dishSearch);
       const clearDishSearch=document.createElement("button");clearDishSearch.type="button";
       clearDishSearch.className="tm-menu-dish-search-clear";clearDishSearch.setAttribute("aria-label","Limpar pesquisa do prato");
-      clearDishSearch.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+      clearDishSearch.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
       picker.appendChild(clearDishSearch);
       const resizeDishSearch=()=>{
        // A native one-line search control can never wrap a long dish name.
@@ -2319,7 +2319,7 @@ function renderDayPreview(day,host){
  const headerActions=document.createElement("div");headerActions.className="calendar-day-header-actions";headerActions.append(field);
  const closeDay=document.createElement("button");closeDay.type="button";closeDay.className="calendar-day-close";
  closeDay.setAttribute("aria-label","Fechar detalhes de "+date.textContent);closeDay.title="Fechar detalhes do dia";
- closeDay.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+ closeDay.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  closeDay.addEventListener("click",()=>{
   close();selectedCalendarDay=null;expandedCalendarMealDate=null;expandedCalendarMealKey=null;
   host.replaceChildren();host.hidden=true;$("calendar-day-card").hidden=true;
@@ -2428,7 +2428,7 @@ function renderDayPreview(day,host){
   periCount.textContent=livePeriOptions.length+" "+(livePeriOptions.length===1?"período":"períodos");
   const periAction=document.createElement("span");periAction.className="calendar-peri-tile-action";
   periAction.setAttribute("aria-hidden","true");
-  periAction.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  periAction.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   summary.append(periSummary,periCount,periAction);details.append(summary);
   for(const peri of livePeriOptions){
    const line=document.createElement("section");line.className="calendar-live-peri-phase";
@@ -2495,8 +2495,8 @@ async function loadCalendar(){
   weekly.replaceChildren();
   const heading=document.createElement("h3");heading.textContent="Média semanal";weekly.appendChild(heading);
   const navigation=document.createElement("div");navigation.className="calendar-navigation tm-calendar-week-navigation";
-  const previous=document.createElement("button");previous.type="button";previous.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';previous.setAttribute("aria-label","Semana anterior");previous.title="Semana anterior";
-  const next=document.createElement("button");next.type="button";next.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';next.setAttribute("aria-label","Semana seguinte");next.title="Semana seguinte";
+  const previous=document.createElement("button");previous.type="button";previous.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>';previous.setAttribute("aria-label","Semana anterior");previous.title="Semana anterior";
+  const next=document.createElement("button");next.type="button";next.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';next.setAttribute("aria-label","Semana seguinte");next.title="Semana seguinte";
   const todayButton=document.createElement("button");todayButton.type="button";todayButton.className="tm-calendar-today";todayButton.textContent="Hoje";
   todayButton.addEventListener("click",()=>{
    const todayWeek=isoDay(weekStart(new Date()));
@@ -2918,7 +2918,7 @@ function showOptionEditor(draft,groupIndex,optionIndex,details){
       for(const input of Object.values(nutrients))input.parentElement.style.display=kind==="food"?"":"none";
     };
     type.addEventListener("change",updateFields);updateFields();
-    const remove=document.createElement("button");remove.type="button";remove.className="option-remove-line";remove.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg>';remove.title="Remover linha";remove.setAttribute("aria-label","Remover linha");
+    const remove=document.createElement("button");remove.type="button";remove.className="option-remove-line";remove.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg>';remove.title="Remover linha";remove.setAttribute("aria-label","Remover linha");
     box.appendChild(remove);
     const edit={type,name,noteTitle,noteTextarea,quantity,nutrients,box,legend,up,down,insert,remove};
     if(afterEdit){
@@ -3276,7 +3276,7 @@ const tr=document.createElement("tr");tr.className="dish-table-row";
    const heading=document.createElement("h2");heading.textContent="Editar prato";
    const close=document.createElement("button");close.type="button";
    close.className="tm-library-modal-x";close.setAttribute("aria-label","Fechar edição");
-   close.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+   close.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
    header.append(heading,close);
    const editor=document.createElement("div");editor.className="dish-edit-fields dish-table-editor";
    const closeDialog=()=>{if(dialog?.open)dialog.close();};
@@ -3514,13 +3514,13 @@ function calendarEventLabel(date,detail=""){
  return base+(detail?" · "+detail:"");
 }
 function planningEditIcon(){
- return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>';
+ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg>';
 }
 function planningTrashIcon(){
- return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/></svg>';
+ return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg>';
 }
 function planningChevronUpIcon(){
- return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
+ return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14.5 12 9l5.5 5.5"/></svg>';
 }
 function renderUnifiedEvent(ev){
  const card=document.createElement("section");card.className="calendar-unified-event";
@@ -4288,7 +4288,7 @@ function filterSupplementLists(){
   momentCell.textContent=rules.map(p=>p.timing_text||momentNames[p.moment]||"Sem associação").join(" | ");
   for(const rule of rules){const chip=document.createElement("span");chip.className="tm-supp-table-frequency";chip.textContent=frequencyNames[rule.rule]||rule.rule||"Diária";frequencyCell.append(chip);}
   const actions=document.createElement("td");actions.className="tm-supp-table-actions";
-  const edit=document.createElement("button");edit.type="button";edit.className="tm-supp-library-edit";edit.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L9 17l-4 1 1-4Z"/></svg>';edit.setAttribute("aria-label","Editar "+item.name);edit.title="Editar "+item.name;
+  const edit=document.createElement("button");edit.type="button";edit.className="tm-supp-library-edit";edit.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg>';edit.setAttribute("aria-label","Editar "+item.name);edit.title="Editar "+item.name;
   edit.onclick=()=>{
    $("supp-lib-name").value=item.name;$("supp-lib-dose").value=item.dose;
    $("supp-lib-moment").value=item.moment;$("supp-lib-rule").value=item.rule;

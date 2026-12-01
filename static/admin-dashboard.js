@@ -356,9 +356,9 @@ function ensurePlanningOnlyView(){
   });
   translationsAssetLoad=(async()=>{
    const css=document.createElement("link");css.rel="stylesheet";
-   css.href="/admin-translations-embedded.css?v=33";
+   css.href="/admin-translations-embedded.css?v=34";
    await load(css);
-   for(const src of ["/admin-translations.js?v=22","/admin-translations-plans.js?v=19"]){
+   for(const src of ["/admin-translations.js?v=23","/admin-translations-plans.js?v=20"]){
     const script=document.createElement("script");script.src=src;script.async=false;
     await load(script);
    }
@@ -1431,7 +1431,7 @@ function ensurePlanningOnlyView(){
   };
  }
  function renderTable(data){dashboardPickerCleanup?.();dashboardPickerCleanup=null;const head=$("tm-db-thead"),body=$("tm-db-tbody");head.replaceChildren();body.replaceChildren();const today=data.today;const header=el("tr");const name=el("th","tm-db-name-cell");const searchWrap=el("div","tm-db-search-wrap");const glyph=el("span","tm-db-search-glyph");
- glyph.setAttribute("aria-hidden","true");glyph.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>';
+ glyph.setAttribute("aria-hidden","true");glyph.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>';
  const search=el("input","tm-db-search");search.type="search";search.placeholder="Filtrar jogador";
  search.setAttribute("role","combobox");search.setAttribute("aria-autocomplete","list");
  search.setAttribute("aria-haspopup","listbox");search.setAttribute("aria-controls","tm-db-player-results");

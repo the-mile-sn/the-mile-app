@@ -2,7 +2,7 @@
 [hidden]{display:none!important}
 *,*::before,*::after{box-sizing:border-box}
 html,body{margin:0}
-body.tmf{background:#F5F5F7;color:#141416;font-family:"Inter Tight",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+body.tmf{background:#F5F5F7;color:#141416;font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
 .tmf a{color:#3F526F}
 .tmf a:hover{color:#141416}
 .tmf button,.tmf input,.tmf textarea{font:inherit;color:inherit}

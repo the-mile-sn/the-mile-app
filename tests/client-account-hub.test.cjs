@@ -197,7 +197,7 @@ test("Chef audit uses soft expandable records and player-scoped filters without 
  assert.match(css,/#tm-chef-menu-review \.tm-chef-activity-card\{/);
  assert.match(css,/#tm-chef-menu-review \.tm-chef-activity-card:not\(\[open\]\)>\.tm-chef-activity-detail\{display:none!important\}/);
  assert.match(css,/background:var\(--tm-ui-subcard\);border:0/);
- assert.match(css,/font:400 11px\/1\.2 "Inter Tight"/);
+ assert.match(css,/font:400 11px\/1\.2 "?Inter Tight/);
  assert.doesNotMatch(clientsCss,/#tm-chef-menu-review \.tm-chef-activity-card/);
  assert.match(html,/admin-chefs\.js\?v=\d+/);
  assert.match(html,/admin-chefs\.css\?v=\d+/);

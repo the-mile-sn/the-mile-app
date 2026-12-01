@@ -47,7 +47,7 @@
 #tm-chef-menu-review .tm-chef-activity-filter{
  box-sizing:border-box;min-height:36px;padding:8px 13px;
  background:var(--tm-ui-subcard);border:0;border-radius:11px;
- color:var(--tm-ui-muted);font:500 12px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+ color:var(--tm-ui-muted);font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer;transition:background-color 140ms ease;
 }
 #tm-chef-menu-review .tm-chef-activity-filter[aria-pressed="true"]{
@@ -75,16 +75,16 @@
 #tm-chef-menu-review .tm-chef-activity-date,
 #tm-chef-menu-review .tm-chef-activity-main{min-width:0;display:flex;flex-direction:column;gap:4px}
 #tm-chef-menu-review .tm-chef-activity-date strong{
- font:500 12px/1.3 "Inter Tight",sans-serif;white-space:nowrap
+ font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;white-space:nowrap
 }
 #tm-chef-menu-review .tm-chef-activity-date small{
- font:400 11px/1.3 "Inter Tight",sans-serif;color:var(--tm-ui-muted)
+ font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted)
 }
 #tm-chef-menu-review .tm-chef-activity-title{
- font:500 14px/1.35 "Inter Tight",sans-serif
+ font:500 14px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 #tm-chef-menu-review .tm-chef-activity-subtitle{
- font:400 12px/1.45 "Inter Tight",sans-serif;color:var(--tm-ui-muted);
+ font:400 12px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted);
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden
 }
 #tm-chef-menu-review :is(.tm-chef-activity-status,.tm-chef-count){
@@ -93,7 +93,7 @@
  flex:none;box-sizing:border-box;min-height:26px;padding:0 9px;border-radius:999px;
  background:color-mix(in srgb,var(--tm-event-ink) 7%,transparent);
  border:1px solid color-mix(in srgb,var(--tm-event-ink) 12%,transparent);
- color:var(--tm-event-ink);font:400 11px/1.2 "Inter Tight",sans-serif;white-space:nowrap
+ color:var(--tm-event-ink);font:400 11px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;white-space:nowrap
 }
 #tm-chef-menu-review :is(.tm-chef-activity-status[data-tone="positive"]){--tm-event-ink:#8ed0ab}
 #tm-chef-menu-review :is(.tm-chef-activity-status[data-tone="pending"],.tm-chef-count){--tm-event-ink:#e2c17e}
@@ -114,7 +114,7 @@ html[data-admin-theme="light"] #tm-chef-menu-review .tm-chef-activity-status[dat
  border-top:1px solid var(--tm-ui-divider)
 }
 #tm-chef-menu-review .tm-chef-activity-by{
- color:var(--tm-ui-muted);font:400 12px/1.45 "Inter Tight",sans-serif;margin:0
+ color:var(--tm-ui-muted);font:400 12px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0
 }
 #tm-chef-menu-review .tm-chef-activity-values{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px
@@ -123,13 +123,13 @@ html[data-admin-theme="light"] #tm-chef-menu-review .tm-chef-activity-status[dat
  display:flex;flex-direction:column;gap:4px;min-width:0;overflow-wrap:anywhere
 }
 #tm-chef-menu-review .tm-chef-activity-field-label{
- color:var(--tm-ui-muted);font:400 11px/1.3 "Inter Tight",sans-serif
+ color:var(--tm-ui-muted);font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 #tm-chef-menu-review .tm-chef-activity-field-value{
- color:var(--tm-ui-text);font:500 13px/1.5 "Inter Tight",sans-serif
+ color:var(--tm-ui-text);font:500 13px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif
 }
 #tm-chef-menu-review .tm-chef-activity-notice{
- color:var(--tm-ui-muted);font:400 12px/1.45 "Inter Tight",sans-serif;margin:0
+ color:var(--tm-ui-muted);font:400 12px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0
 }
 #tm-chef-menu-review .tm-chef-activity-actions{
  display:flex;flex-wrap:wrap;gap:8px;align-items:center
@@ -138,7 +138,7 @@ html[data-admin-theme="light"] #tm-chef-menu-review .tm-chef-activity-status[dat
 #tm-chef-menu-review .tm-chef-approve{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #tm-chef-menu-review .tm-chef-approve :is(input,select){
  box-sizing:border-box;width:100%;min-height:43px;padding:9px 11px;
- font:500 16px/1.3 "Inter Tight",sans-serif;color:var(--tm-ui-text);
+ font:500 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-text);
  background:var(--tm-ui-search);border:0;border-radius:11px
 }
 #tm-chef-menu-review .tm-chef-approve small,

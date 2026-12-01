@@ -31,7 +31,7 @@
         Alterações e execução
         <span id="tm-chef-pending" class="tm-chef-count" hidden></span>
       </span>
-      <svg class="tm-menu-accordion-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <svg class="tm-menu-accordion-chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>
     </summary>
     <div class="tm-chef-content tm-menu-history-inner">
       <nav class="tm-chef-activity-filters" aria-label="Filtrar alterações e execução">
@@ -509,7 +509,7 @@
     arrow.setAttribute("aria-hidden","true");
     arrow.setAttribute("class","tm-chef-activity-chevron");
     const path=document.createElementNS("http://www.w3.org/2000/svg","path");
-    path.setAttribute("d","m6 9 6 6 6-6");
+    path.setAttribute("d","M6.5 9.5 12 15l5.5-5.5");
     path.setAttribute("fill","none");path.setAttribute("stroke","currentColor");
     path.setAttribute("stroke-width","1.8");path.setAttribute("stroke-linecap","round");
     path.setAttribute("stroke-linejoin","round");arrow.append(path);

@@ -6,7 +6,7 @@
   --i18n-neutral:#aab4c2;--i18n-pending:#e2c17e;--i18n-attention:#e2a188;
   --i18n-positive:#8ed0ab;--i18n-error:#e5a0ac;
   width:100%;max-width:100%;min-width:0;
-  color:var(--tm-ui-text);font:500 14px/1.5 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-text);font:500 14px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 html[data-admin-theme="light"] .tm-admin-translations-page{
   --i18n-neutral:#607082;--i18n-pending:#8a6327;--i18n-attention:#af6544;
@@ -43,11 +43,11 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   padding:15px 16px;background:var(--tm-ui-subcard);
 }
 .tm-admin-translations-page .i18n-stat strong{
-  display:block;color:var(--tm-ui-text);font:600 25px/1.1 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  display:block;color:var(--tm-ui-text);font:600 25px/1.1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   font-variant-numeric:tabular-nums;letter-spacing:-.025em;
 }
 .tm-admin-translations-page .i18n-stat span{
-  display:block;color:var(--tm-ui-muted);font:400 12px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  display:block;color:var(--tm-ui-muted);font:400 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   margin-top:9px;
 }
 
@@ -61,11 +61,11 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   min-width:0;margin:0 0 18px;
 }
 .tm-admin-translations-page .i18n-section-heading h2{
-  color:var(--tm-ui-text);font:600 17px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-text);font:600 17px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   letter-spacing:-.01em;margin:0;
 }
 .tm-admin-translations-page .i18n-section-heading>span{
-  color:var(--tm-ui-muted);font:400 11px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-muted);font:400 11px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   white-space:nowrap;
 }
 
@@ -81,10 +81,10 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   transition:background-color .15s ease,transform .14s ease;
 }
 .tm-admin-translations-page .i18n-library strong{
-  font:600 14px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;color:var(--tm-ui-text);
+  font:600 14px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-text);
 }
 .tm-admin-translations-page .i18n-library span{
-  font:500 12px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif;color:var(--tm-ui-muted);
+  font:500 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted);
 }
 @media (hover:hover) and (pointer:fine){
   .tm-admin-translations-page button.i18n-library:hover{background:var(--tm-ui-hover)}
@@ -102,7 +102,7 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   display:inline-flex;align-items:center;justify-content:center;
   padding:9px 14px;min-height:38px;border:0;border-radius:12px;
   background:var(--tm-ui-subcard);color:var(--tm-ui-text);
-  font:500 12px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   white-space:nowrap;text-decoration:none;
 }
 @media (hover:hover) and (pointer:fine){
@@ -120,14 +120,14 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   min-width:0;margin:0;padding:9px 13px;
   background:var(--tm-ui-subcard);border:0;border-radius:12px;
   color:var(--tm-ui-muted);
-  font:500 11px/1.25 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 11px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page .i18n-toolbar :is(input,select),
 .tm-admin-translations-page .i18n-field-label select{
   background:transparent;border:0;border-radius:0;box-shadow:none;
   color:var(--tm-ui-text);width:100%;height:24px;min-height:24px;
   padding:0;margin:0;
-  font:500 14px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 14px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page .i18n-toolbar input::placeholder{
   color:var(--tm-ui-muted);opacity:1;font-weight:400;
@@ -142,7 +142,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .i18n-f
 html[data-admin-theme] body #admin-workspace .tm-admin-translations-page :is(.i18n-toolbar,.i18n-field-label) .tm-select-shell>.tm-select-trigger{
   background:transparent!important;border:0!important;border-radius:0!important;
   min-height:25px!important;height:25px!important;padding:0!important;
-  font:500 14px/1.35 "Inter Tight","SF Pro Text",Arial,sans-serif!important;
+  font:500 14px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
 }
 html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-select-panel{
   background:var(--tm-ui-card)!important;
@@ -154,7 +154,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 
 /* Record list: subcard rows, subtle real hover, no decorative row borders. */
 .tm-admin-translations-page .i18n-results-count{
-  color:var(--tm-ui-muted);font:400 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-muted);font:400 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   margin:0 0 10px;
 }
 .tm-admin-translations-page .i18n-results{display:grid;gap:7px}
@@ -167,11 +167,11 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   transition:background-color .15s ease,transform .14s ease;
 }
 .tm-admin-translations-page .i18n-result strong{
-  display:block;color:var(--tm-ui-text);font:600 13px/1.45 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  display:block;color:var(--tm-ui-text);font:600 13px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   overflow-wrap:anywhere;
 }
 .tm-admin-translations-page .i18n-result small{
-  display:block;color:var(--tm-ui-muted);font:400 11px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  display:block;color:var(--tm-ui-muted);font:400 11px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   overflow-wrap:anywhere;margin-top:4px;
 }
 .tm-admin-translations-page .i18n-result-arrow{display:flex;align-items:center;justify-content:center;color:var(--tm-ui-muted)}
@@ -190,7 +190,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   background:color-mix(in srgb,var(--i18n-status-ink) 7%,transparent);
   border:1px solid color-mix(in srgb,var(--i18n-status-ink) 12%,transparent);
   color:var(--i18n-status-ink);
-  font:400 11px/1 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:400 11px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   text-align:center;white-space:nowrap;box-shadow:none;
 }
 .tm-admin-translations-page .i18n-status-pill[data-state="approved"]{--i18n-status-ink:var(--i18n-positive)}
@@ -205,7 +205,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   gap:8px;min-height:40px;padding:9px 15px;
   color:var(--tm-ui-text);background:var(--tm-ui-subcard);
   border:0;border-radius:12px;box-shadow:none;
-  font:500 13px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   text-decoration:none;white-space:nowrap;
   transition:background-color .15s ease,transform .14s ease;
 }
@@ -231,7 +231,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 }
 .tm-admin-translations-page .i18n-pagination span{
   color:var(--tm-ui-muted);min-width:90px;text-align:center;
-  font:400 12px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:400 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 
 /* Review detail uses same card/subcard depth as the rest of Admin. */
@@ -240,7 +240,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   margin:0 0 17px;
 }
 .tm-admin-translations-page .i18n-review-heading h2{
-  color:var(--tm-ui-text);font:600 17px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-text);font:600 17px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   margin:5px 0 0;
 }
 .tm-admin-translations-page .i18n-compare{
@@ -253,22 +253,22 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 .tm-admin-translations-page .i18n-source h3,
 .tm-admin-translations-page .i18n-target label{
   display:block;color:var(--tm-ui-muted);
-  font:500 12px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 12px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   margin:0 0 11px;
 }
 .tm-admin-translations-page .i18n-source p{
-  color:var(--tm-ui-text);font:500 15px/1.5 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-text);font:500 15px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   white-space:pre-wrap;overflow-wrap:anywhere;margin:0;
 }
 .tm-admin-translations-page .i18n-target textarea{
   display:block;width:100%;min-height:112px;padding:11px 13px;
   resize:vertical;border:0;border-radius:12px;
   background:var(--tm-ui-search);color:var(--tm-ui-text);
-  font:400 16px/1.5 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:400 16px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page .i18n-target p,
 .tm-admin-translations-page .i18n-existing p{
-  color:var(--tm-ui-muted);font:400 12px/1.6 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-muted);font:400 12px/1.6 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   margin:10px 0 0;
 }
 .tm-admin-translations-page .i18n-existing{
@@ -280,7 +280,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   flex-wrap:wrap;gap:10px;margin:16px 0 0;
 }
 .tm-admin-translations-page .i18n-review details{
-  margin-top:24px;color:var(--tm-ui-muted);font:400 12px/1.6 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  margin-top:24px;color:var(--tm-ui-muted);font:400 12px/1.6 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page .i18n-review summary{cursor:pointer;font-weight:500}
 .tm-admin-translations-page .i18n-history-entry{
@@ -377,7 +377,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   background:var(--tm-ui-subcard);
 }
 .tm-admin-translations-page .i18n-bulk-review .i18n-section-heading h3{
-  margin:0;font:600 15px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  margin:0;font:600 15px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   color:var(--tm-ui-text);
 }
 .tm-admin-translations-page .i18n-bulk-selection{
@@ -390,7 +390,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 .tm-admin-translations-page :is(.i18n-bulk-select-all,.i18n-bulk-attestation){
   display:flex;align-items:center;gap:10px;
   color:var(--tm-ui-text);cursor:pointer;
-  font:500 12px/1.5 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 12px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page :is(.i18n-bulk-select-all,.i18n-bulk-attestation) input,
 .tm-admin-translations-page .i18n-bulk-row input{
@@ -398,12 +398,12 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 }
 .tm-admin-translations-page .i18n-bulk-filter{
   display:flex;flex-direction:column;gap:5px;color:var(--tm-ui-muted);
-  font:500 11px/1.3 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page .i18n-bulk-filter input{
   min-height:39px;min-width:200px;padding:8px 12px;border:0;border-radius:12px;
   background:var(--tm-ui-search);color:var(--tm-ui-text);
-  font:400 16px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:400 16px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
 }
 .tm-admin-translations-page .i18n-bulk-items{
   display:grid;gap:6px;max-height:490px;overflow-y:auto;overscroll-behavior:contain;
@@ -423,7 +423,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   background:var(--tm-ui-card);border-radius:12px;min-width:0;
 }
 .tm-admin-translations-page .i18n-bulk-recipe-header>strong{
-  font:600 14px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:600 14px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   color:var(--tm-ui-text);overflow-wrap:anywhere;
 }
 .tm-admin-translations-page .i18n-bulk-recipe-header button{
@@ -432,7 +432,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 .tm-admin-translations-page .i18n-bulk-entry{display:block;min-width:0;flex:1}
 .tm-admin-translations-page .i18n-bulk-field{
   display:block;color:var(--tm-ui-muted);
-  font:500 11px/1.4 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  font:500 11px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   margin-bottom:5px;
 }
 .tm-admin-translations-page .i18n-bulk-pair{
@@ -440,11 +440,11 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
   column-gap:20px;row-gap:5px;align-items:start;width:100%;min-width:0;
 }
 .tm-admin-translations-page .i18n-bulk-pair strong{
-  color:var(--tm-ui-text);font:600 13px/1.45 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-text);font:600 13px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   overflow-wrap:anywhere;
 }
 .tm-admin-translations-page .i18n-bulk-pair span{
-  color:var(--tm-ui-text);font:400 13px/1.45 "Inter Tight","SF Pro Text",Arial,sans-serif;
+  color:var(--tm-ui-text);font:400 13px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
   overflow-wrap:anywhere;
 }
 .tm-admin-translations-page .i18n-bulk-attestation{
@@ -743,7 +743,7 @@ dialog.i18n-review-dialog #i18n-history-panel[open]>summary svg{transform:rotate
 /* Translation manager depth: card > subcard > nested content. No reverse surfaces. */
 #i18n-results .i18n-collapsible-record{background:var(--tm-ui-subcard);border-radius:12px;gap:0}
 #i18n-results .i18n-collapsible-record>.i18n-record-fields{margin:0 12px 12px}
-#i18n-results .i18n-record-toggle{display:inline-flex;align-items:center;gap:7px;padding:0;max-width:100%;border:0;background:transparent;text-align:left;font:600 13px/1.45 "Inter Tight","SF Pro Text",Arial,sans-serif;color:var(--tm-ui-text);cursor:pointer;overflow-wrap:anywhere}
+#i18n-results .i18n-record-toggle{display:inline-flex;align-items:center;gap:7px;padding:0;max-width:100%;border:0;background:transparent;text-align:left;font:600 13px/1.45 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-text);cursor:pointer;overflow-wrap:anywhere}
 #i18n-results .i18n-record-toggle svg{flex:none;color:var(--tm-ui-muted);transition:transform .18s}
 #i18n-results .i18n-record-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 #i18n-results .i18n-record-toggle:hover{color:var(--tm-action-secondary-fg)}

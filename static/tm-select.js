@@ -9,7 +9,7 @@ function setup(select){
  const trigger=document.createElement('button');trigger.type='button';trigger.className='tm-select-trigger';
  trigger.setAttribute('aria-haspopup','listbox');trigger.setAttribute('aria-expanded','false');
  const label=document.createElement('span');label.className='tm-select-value';
- const arrow=document.createElement('span');arrow.className='tm-select-chevron';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+ const arrow=document.createElement('span');arrow.className='tm-select-chevron';arrow.setAttribute('aria-hidden','true');arrow.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
  trigger.append(label,arrow);
  const panel=document.createElement('div');panel.className='tm-select-panel';panel.hidden=true;
  const list=document.createElement('div');list.className='tm-select-options';list.setAttribute('role','listbox');
@@ -61,7 +61,7 @@ function setup(select){
      display:'block','box-sizing':'border-box',width:'calc(100% - 16px)',
      height:'44px','min-height':'44px',padding:'0 14px',margin:'8px 8px 14px',
      background:'var(--tm-ui-search, #f0f2f5)',border:'1px solid #dbe0e6',
-     'border-radius':'11px',font:'400 14px/44px "Inter Tight", Arial, sans-serif'
+     'border-radius':'11px',font:'400 14px/44px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif'
     }))input.style.setProperty(property,value,'important');
    }
    input.addEventListener('input',render);
