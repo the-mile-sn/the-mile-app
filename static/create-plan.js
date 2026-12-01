@@ -233,6 +233,15 @@ function alignPlanMacroColumns(){
   if(moreRight!=null)meal.querySelectorAll(".plan-meal-more>.plan-more-button,.plan-option-more>.plan-more-button").forEach(t=>{const d=moreRight-t.getBoundingClientRect().right;if(Math.abs(d)>.5)t.style.setProperty("transform","translateX("+d+"px)","important");});
 }
 window.addEventListener("resize",()=>requestAnimationFrame(alignPlanMacroColumns),{passive:true});
+/* 01/12: a etiqueta «Publicado» fica alinhada por baixo do nome do cliente + tipo de plano. */
+function alignPlanStatusBadge(){
+  const title=document.getElementById("plan-flow-title"),meta=document.querySelector("#plan-editor .plan-editor-meta"),badge=document.getElementById("plan-save-feedback");
+  if(!title||!meta||!badge||!title.offsetParent)return;
+  meta.style.setProperty("padding-left","0px","important");
+  const d=Math.round(title.getBoundingClientRect().left-badge.getBoundingClientRect().left);
+  if(d>0)meta.style.setProperty("padding-left",d+"px","important");
+}
+window.addEventListener("resize",()=>requestAnimationFrame(alignPlanStatusBadge),{passive:true});
 function draw(){
   const tmMobileOptionLayout=window.matchMedia("(max-width:700px)").matches;
   $("plan-player").value=players.find(p=>p.athlete_id===plan.athlete_id)?.id||plan.player_id||"";
@@ -468,7 +477,7 @@ function draw(){
   document.body.classList.toggle("plan-add-open",planAddOpen&&!!addPanel);
   queryAll("[data-add-mode]").forEach(b=>b.onclick=()=>{if(planAddMode===b.dataset.addMode)return;planAddMode=b.dataset.addMode;draw();requestAnimationFrame(()=>(planAddMode==="note"?$("new-plan-note"):$("food-search-input"))?.focus({preventScroll:true}))});
   queryAll("[data-grams-step]").forEach(b=>b.onclick=()=>{const el=$("food-grams");const v=Math.max(1,Math.round((Number(el.value)||0)+Number(b.dataset.gramsStep)));el.value=v;el.dispatchEvent(new Event("input"))});
-  requestAnimationFrame(()=>{alignNutritionHeaders();alignPlanMacroColumns();});
+  requestAnimationFrame(()=>{alignNutritionHeaders();alignPlanMacroColumns();alignPlanStatusBadge();});
   renderPersistence();
   ensurePlanReference();
 }

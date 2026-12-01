@@ -421,3 +421,7 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row.note-row.note-row{padding-left:8px!important}
  :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list>.nutrition-row.note-row.note-row>textarea{font-size:12px!important;line-height:17px!important}
 }
+/* 01/12: totais do plano no editor sem cartão (só os números), como na pré-visualização. */
+:is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor section.stats.four.stats{background:transparent!important;box-shadow:none!important;border:0!important;padding-left:0!important;padding-right:0!important}
+:is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor section.stats.four.stats>.stat{background:transparent!important;box-shadow:none!important}
+:is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor>.plan-overview.plan-overview{background:transparent!important;box-shadow:none!important;border:0!important;padding-left:0!important;padding-right:0!important}
