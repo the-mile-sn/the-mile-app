@@ -240,12 +240,18 @@ function alignPlanStatusBadge(){
   meta.style.setProperty("padding-left","0px","important");
   const d=Math.round(title.getBoundingClientRect().left-badge.getBoundingClientRect().left);
   if(d>0)meta.style.setProperty("padding-left",d+"px","important");
+  /* 01/12: etiqueta logo por baixo do nome (6 px), como uma segunda linha. */
+  meta.style.setProperty("margin-top","0px","important");
+  const gap=Math.round(badge.getBoundingClientRect().top-title.getBoundingClientRect().bottom);
+  if(gap>6)meta.style.setProperty("margin-top",(6-gap)+"px","important");
 }
 window.addEventListener("resize",()=>requestAnimationFrame(alignPlanStatusBadge),{passive:true});
 /* Quando o editor aparece (ou o nome/estado muda), alinhar de novo. */
 (()=>{const t=document.getElementById("plan-flow-title"),f=document.getElementById("plan-save-feedback");const go=()=>requestAnimationFrame(alignPlanStatusBadge);
  if(window.ResizeObserver&&t)new ResizeObserver(go).observe(t);if(window.ResizeObserver&&f)new ResizeObserver(go).observe(f);
  if(t)new MutationObserver(go).observe(t,{childList:true,characterData:true,subtree:true});})();
+/* 01/12: o mesmo para as colunas de macros (ex.: editor aberto a partir da pré-visualização, ainda escondido). */
+(()=>{const m=document.getElementById("meals");if(m&&window.ResizeObserver){let r=0;new ResizeObserver(()=>{cancelAnimationFrame(r);r=requestAnimationFrame(alignPlanMacroColumns);}).observe(m);}})();
 function draw(){
   const tmMobileOptionLayout=window.matchMedia("(max-width:700px)").matches;
   $("plan-player").value=players.find(p=>p.athlete_id===plan.athlete_id)?.id||plan.player_id||"";
