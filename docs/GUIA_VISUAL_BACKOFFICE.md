@@ -470,3 +470,4 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - **Retroceder:** em todas as páginas só a seta ‹ (área de toque 44 px), sem texto; o nome do destino fica no rótulo de acessibilidade («Voltar a Planos»).
 - **Botão de idioma:** sempre com a mesma altura do botão ao lado («Editar», «+ Novo …»), raio 12, ícone 18 px; sem vizinho, 40 px.
 - **Pré-visualização do plano:** só os cartões coloridos das refeições têm fundo; o resumo (cliente, plano, totais) e o grupo das refeições ficam sem cartão.
+- **Editor do plano:** os totais também ficam sem cartão; a etiqueta de estado («Publicado») alinha por baixo do nome do cliente + tipo de plano.

@@ -94,7 +94,7 @@
       el.classList.add('tm-back-icon');
       var st = function (k, v) { el.style.setProperty(k, v, 'important'); };
       st('width', '44px'); st('min-width', '44px'); st('height', '44px'); st('min-height', '44px'); st('padding', '0'); st('margin-left', '-12px');
-      st('display', 'inline-flex'); st('align-items', 'center'); st('justify-content', 'center'); st('font-size', '0'); st('gap', '0');
+      st('align-items', 'center'); st('justify-content', 'center'); st('font-size', '0'); st('gap', '0');
       st('background', 'transparent'); st('border', '0'); st('box-shadow', 'none');
     }
     var noSvg = !el.querySelector('svg');
@@ -133,6 +133,7 @@
     // páginas que aparecem (hidden → visível): voltar a medir os botões de idioma
     var t = 0; new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { document.querySelectorAll(LANG).forEach(lang); }, 60); }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
     window.addEventListener('resize', function () { document.querySelectorAll(LANG).forEach(lang); }, { passive: true });
+    document.addEventListener('click', function () { setTimeout(function () { document.querySelectorAll(LANG).forEach(lang); }, 350); }, true);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
