@@ -1712,7 +1712,7 @@ function injectPostMatchCard(){
   status.textContent=game.answered?playerText("✓ Preenchido","✓ Completed"):playerText("Por preencher","Not completed");
   button.append(icon,title,status);
   const action=document.createElement("button");action.type="button";action.className="post-match-edit";action.setAttribute("aria-label",game.answered?playerText("Editar questionário pós-jogo","Edit post-match questionnaire"):playerText("Preencher questionário pós-jogo","Complete post-match questionnaire"));
-  action.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M15.5 5.5a2.12 2.12 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>';
+  action.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg>';
   card.append(button,action);
   button.disabled=true;
   if(game.answered){card.classList.add("answered");}
@@ -1826,7 +1826,7 @@ function renderWeekWidget(row,date,calendar){
  const {card,head}=dayWidget("day-week-widget",playerText("Semana","Week"));
  const open=document.createElement("button");open.type="button";open.className="day-widget-action";
  open.setAttribute("aria-label",playerText("Abrir vista semanal","Open week view"));
- open.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+ open.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
  open.onclick=()=>{weekReturnDay=date;overviewMode="week";weeklySelection=null;const from=window.tmMotion?.capture(card);overview().then(()=>window.tmMotion?.enter($("weekly-view"),{snapshot:from,returnSelector:"#overview .day-week-widget"})).catch(error);};
  head.append(open);head.onclick=event=>{if(!event.target.closest("button"))open.click();};
  const entry=calendar?.days?.find(x=>x.date===date);
@@ -2029,7 +2029,7 @@ async function renderWeightCard(root,date,calendar=null){
   return;
  }
  // Render the + immediately; only enable interaction once the weight data is confirmed.
- action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+ action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>';
  action.setAttribute("aria-label",playerText("A carregar peso em jejum","Loading fasting weight"));
  action.disabled=true;
  let data;
@@ -2046,12 +2046,12 @@ async function renderWeightCard(root,date,calendar=null){
  if(existing){
   const top=document.createElement("strong");top.textContent=format(current.weight_kg);const unit=document.createElement("span");unit.className="day-widget-unit";unit.textContent=" kg";top.append(unit);value.append(top);
   if(previous){const difference=Number(current.weight_kg)-Number(previous.weight_kg);foot.textContent=(difference>0?"+":difference<0?"−":"±")+format(Math.abs(difference))+playerText(" kg vs. anterior"," kg vs. previous");}
-  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
   action.setAttribute("aria-label",playerText("Ver evolução do peso","View weight trend"));
  }else{
   value.textContent="—";value.classList.add("empty");
   foot.textContent=date===iso(new Date())?playerText("Regista o peso de hoje","Record today's weight"):playerText("Sem registo neste dia","No entry on this day");
-  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';action.setAttribute("aria-label",playerText("Registar peso em jejum","Record fasting weight"));
+  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>';action.setAttribute("aria-label",playerText("Registar peso em jejum","Record fasting weight"));
  }
  const recent=(data.entries||[]).filter(x=>x.weigh_date<=date).slice(-7).map(x=>Number(x.weight_kg));
  if(recent.length>=2){
@@ -2120,7 +2120,7 @@ async function renderWeightCard(root,date,calendar=null){
  }
  // The card opens the weight screen (with or without a weight); only the + / ✕ control opens or closes the entry form.
  const collapsedIcon=action.innerHTML,collapsedLabel=action.getAttribute("aria-label");
- const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+ const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  action.setAttribute("aria-controls",panel.id);
  action.setAttribute("aria-expanded","false");
  const toggleEditor=open=>{
@@ -2423,10 +2423,10 @@ function consumptionSheetMount(host){
  return body;
 }
 function isSkippedMealRecord(record){return !!record&&record.status==='none'&&!record.option_ref&&!!record.prescription?.skipped;}
-function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';return c;}
+function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';return c;}
 function consumptionCircleButton(kind,label,onClick){
  const b=document.createElement('button');b.type='button';b.className='consumption-native-circle consumption-native-'+kind;b.setAttribute('aria-label',label);
- b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+ b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  b.onclick=onClick;return b;
 }
 function consumptionColourName(color){return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
@@ -2588,9 +2588,9 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
     const overlay=document.createElement('div');overlay.className='consumption-grams-wheel-backdrop';
     const sheet=document.createElement('section');sheet.className='consumption-grams-wheel-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',playerText('Ajustar porção','Adjust portion'));
     const top=document.createElement('div');top.className='consumption-grams-wheel-top';
-    const cancel=document.createElement('button');cancel.type='button';cancel.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';cancel.setAttribute('aria-label',playerText('Fechar','Close'));
+    const cancel=document.createElement('button');cancel.type='button';cancel.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';cancel.setAttribute('aria-label',playerText('Fechar','Close'));
     const title=document.createElement('strong');title.textContent=playerText('Porção (g)','Portion (g)');
-    const done=document.createElement('button');done.type='button';done.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';done.setAttribute('aria-label',playerText('Confirmar','Confirm'));top.append(cancel,title,done);
+    const done=document.createElement('button');done.type='button';done.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';done.setAttribute('aria-label',playerText('Confirmar','Confirm'));top.append(cancel,title,done);
     const wrap=document.createElement('div');wrap.className='consumption-grams-wheel-wrap';
     const band=document.createElement('div');band.className='consumption-grams-wheel-band';
     const viewport=document.createElement('div');viewport.className='consumption-grams-wheel';viewport.setAttribute('role','listbox');viewport.setAttribute('aria-label',playerText('Gramas','Grams'));
@@ -2656,15 +2656,15 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
    search.addEventListener('focus',()=>{if(suggestions.childElementCount)suggestions.hidden=false;});
    const searchWrap=document.createElement('div');searchWrap.className='consumption-search-wrap';
     const searchIcon=document.createElement('span');searchIcon.className='consumption-search-symbol';searchIcon.setAttribute('aria-hidden','true');
-    searchIcon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>';
+    searchIcon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>';
     searchWrap.append(search,searchIcon);const inputRow=document.createElement('div');inputRow.className='consumption-add-row';inputRow.style.cssText='display:flex;align-items:center;gap:8px;min-width:0';quantity.style.setProperty('flex','0 0 88px','important');quantity.style.setProperty('width','88px','important');quantity.style.setProperty('min-width','0','important');quantity.style.setProperty('max-width','88px','important');quantity.style.setProperty('padding','10px 8px','important');quantity.style.setProperty('font-size','16px','important');inputRow.append(searchWrap,quantity,add);inputRow.style.width='100%';add.style.setProperty('flex','0 0 38px','important');quantity.style.setProperty('background','rgba(255,255,255,.035)','important');quantity.style.borderRadius='14px';quantity.style.border='0';quantity.style.setProperty('color','var(--text-muted, #b7b3a9)','important');const updateAddState=()=>{add.disabled=!(matches.value&&Number(quantity.value)>0);add.style.opacity=add.disabled?'.4':'1';};quantity.addEventListener('input',updateAddState);search.addEventListener('input',updateAddState);const originalChoose=choose;const chooseWithState=(option)=>{originalChoose(option);updateAddState();};const addTrigger=document.createElement('button');addTrigger.type='button';addTrigger.className='consumption-add-trigger';addTrigger.textContent=playerText('⊕ Adicionar alimento','⊕ Add food');addTrigger.style.cssText='appearance:none;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:inherit!important;padding:4px 0!important;width:auto!important;max-width:max-content!important;min-height:0!important;font:inherit;font-size:14px!important;font-weight:400!important;white-space:nowrap;cursor:pointer';
    const backdrop=document.createElement('div');backdrop.className='consumption-food-sheet-backdrop';backdrop.hidden=true;
    const sheet=document.createElement('section');sheet.className='consumption-food-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',playerText('Adicionar alimento','Add food'));sheet.hidden=true;
    const handle=document.createElement('div');handle.className='consumption-food-sheet-handle';handle.setAttribute('aria-hidden','true');
    const header=document.createElement('div');header.className='consumption-food-sheet-header';
-   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='consumption-food-sheet-close';dismiss.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';dismiss.setAttribute('aria-label',playerText('Fechar','Close'));
+   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='consumption-food-sheet-close';dismiss.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';dismiss.setAttribute('aria-label',playerText('Fechar','Close'));
    const heading=document.createElement('h2');heading.textContent=playerText('Adicionar alimento','Add food');
-   const confirm=document.createElement('button');confirm.type='button';confirm.className='consumption-food-sheet-confirm';confirm.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';confirm.setAttribute('aria-label',playerText('Confirmar alimento','Confirm food'));
+   const confirm=document.createElement('button');confirm.type='button';confirm.className='consumption-food-sheet-confirm';confirm.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';confirm.setAttribute('aria-label',playerText('Confirmar alimento','Confirm food'));
    header.append(dismiss,confirm);
    const foodNote=document.createElement('p');foodNote.className='consumption-food-sheet-note';foodNote.hidden=true;const portionStep=document.createElement('div');portionStep.className='consumption-food-sheet-portion';portionStep.hidden=true;
    const portionLabel=document.createElement('label');portionLabel.textContent=playerText('Porção (g)','Portion (g)');quantity.placeholder='';quantity.setAttribute('inputmode','decimal');portionLabel.append(quantity);
@@ -3275,7 +3275,7 @@ async function overview(){
   }
   if(consumptionEnabled&&color&&options.length){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
-   change.textContent=playerText('Editar consumo','Edit consumption');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','m9 18 6-6-6-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar consumo de ','Edit consumption of ')+names[meal]);
+   change.textContent=playerText('Editar consumo','Edit consumption');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M9.5 6.5 15 12l-5.5 5.5');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar consumo de ','Edit consumption of ')+names[meal]);
    
    change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options,mealRecord);
    section.append(change);
@@ -3459,7 +3459,7 @@ async function menusView(){
   const range=pastCount===1?dayName(first):dayName(first)+playerText(" a "," to ")+dayName(last).toLocaleLowerCase(playerDateLocale());
   label.textContent=range+" · "+(pastCount===1?playerText("1 dia anterior","1 earlier day"):playerText(pastCount+" dias anteriores",pastCount+" earlier days"));
   const chevron=document.createElement("span");chevron.className="menu-past-chevron";chevron.setAttribute("aria-hidden","true");
-  chevron.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+  chevron.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   toggle.append(label,chevron);
   toggle.onclick=()=>{
    const open=pastGroup.hidden;pastGroup.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
@@ -3708,7 +3708,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
   option.append(label);
   if(menu.kind==="category"&&value===menu.value){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
   const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
-  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
   option.append(check);
   option.onclick=()=>{selected=value;error.hidden=true;paint();};
   list.append(option);
@@ -3719,7 +3719,7 @@ function openMenuCategorySheet({menu,meal,tone,date,key}){
   option.append(label);
   if(menu.kind==="text"){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
   const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
-  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
   option.append(check);
   option.onclick=()=>{selected=TEXT;error.hidden=true;paint();textInput.focus({preventScroll:false});};
   list.append(option);
@@ -4030,7 +4030,7 @@ function progressSpark(values){
 }
 function progressChevron(){
  const span=document.createElement("span");span.className="progress-tile-chevron";span.setAttribute("aria-hidden","true");
- span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+ span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
  return span;
 }
 function progressTile({label,unit,values,foot,wide,onOpen}){

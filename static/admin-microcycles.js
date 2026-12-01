@@ -892,7 +892,7 @@ function showOptionEditor(draft,groupIndex,optionIndex,details){
     }
     box.appendChild(nutrientRow);
     const remove=document.createElement("button");remove.type="button";remove.className="meal-line-remove";remove.title="Remover linha";remove.setAttribute("aria-label","Remover linha");
-    remove.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v7m4-7v7"/></svg>';
+    remove.innerHTML='<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg>';
     box.appendChild(remove);
     const edit={type,name,quantity,nutrients,noteTitle,noteText,box,removed:false};
     edits.push(edit);

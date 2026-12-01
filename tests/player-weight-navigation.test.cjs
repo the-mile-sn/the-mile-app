@@ -26,7 +26,7 @@ test("days with no published meals still render weight card",()=>{
 
 test("weight widget opens the entry form with a close X, or the weight screen when a weight exists",()=>{
  assert.match(source,/const collapsedIcon=action\.innerHTML,collapsedLabel=action\.getAttribute\("aria-label"\)/);
- assert.match(source,/const closeIcon=.*M6 6l12 12M18 6L6 18/);
+ assert.match(source,/const closeIcon=.*M7 7l10 10M17 7 7 17/);
  assert.match(source,/action\.innerHTML=open\?closeIcon:collapsedIcon/);
  assert.match(source,/action\.setAttribute\("aria-expanded",String\(open\)\)/);
  assert.match(source,/if\(existing&&panel\.hidden\)\{openWeightDetail\(date,\(\)=>toggleEditor\(true\)\);return;\}/);

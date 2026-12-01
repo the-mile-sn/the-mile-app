@@ -1,4 +1,4 @@
-*{box-sizing:border-box}body{background:#0d0d10;color:#f4f4f7;font:16px system-ui,-apple-system,sans-serif;margin:0}.shell{max-width:960px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;padding:16px 0 28px}.brand{font-size:21px;font-weight:800;letter-spacing:.1em}.brand small{font-size:10px;color:#9a9aa4}.panel,.meal,.day-menu{background:#17171b;border:1px solid #393941;border-radius:16px;padding:20px;margin:12px 0}.welcome h1{margin:0}.welcome p,footer,.status,.hint{color:#a9a9b4}h2{font-size:20px}button,input{font:inherit}button{background:#27272d;border:1px solid #43434c;border-radius:12px;color:#fafafa;padding:11px 15px;cursor:pointer}button[aria-pressed=true],.selected{border-color:#ddd;background:#393940}label{display:block;margin:14px 0}input{display:block;margin-top:8px;width:100%;max-width:400px;padding:13px;color:white;background:#26262c;border:1px solid #474750;border-radius:10px}#tabs,.colors{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.date-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}.date-nav h2{font-size:17px;text-align:center}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:18px 0}.week button{padding:10px 2px;font-size:12px}.meal h3{margin:0 0 12px}.bar{height:9px;border-radius:7px;margin-bottom:12px}.orange{background:#FF8A1F}.yellow{background:#FFC800}.blue{background:#0A84FF}.green{background:#4CD964}.vp{background:#00C853}.red{background:#FF453A}details{border-top:1px solid #38383f;padding:12px 0}summary{cursor:pointer}summary::marker{color:#aaa}.option{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.macro{display:inline-flex;gap:10px;flex-wrap:wrap;font-size:13px;justify-content:flex-end}.kcal{color:#9fc9af}.protein{color:#9bbbd6}.carbs{color:#d9b19b}.fat{color:#d9cb98}.foods{color:#b9b9c2;padding:8px 0;border-bottom:1px solid #303038}.menu-line{background:#24242a;padding:12px;border-radius:10px;margin:12px 0}.menu-line small{display:block;color:#aaa}.dish-img{width:96px;height:96px;object-fit:cover;border-radius:11px}.day-menu{display:grid;gap:14px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row .value{flex:1}.error{color:#f0b7b7}.status{margin:14px 0}@media(max-width:580px){.shell{padding:12px}.week button{font-size:10px;padding:10px 1px}.panel,.meal,.day-menu{padding:14px}.date-nav h2{font-size:14px}}
+*{box-sizing:border-box}body{background:#0d0d10;color:#f4f4f7;font:16px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0}.shell{max-width:960px;margin:auto;padding:20px}header{display:flex;justify-content:space-between;align-items:center;padding:16px 0 28px}.brand{font-size:21px;font-weight:800;letter-spacing:.1em}.brand small{font-size:10px;color:#9a9aa4}.panel,.meal,.day-menu{background:#17171b;border:1px solid #393941;border-radius:16px;padding:20px;margin:12px 0}.welcome h1{margin:0}.welcome p,footer,.status,.hint{color:#a9a9b4}h2{font-size:20px}button,input{font:inherit}button{background:#27272d;border:1px solid #43434c;border-radius:12px;color:#fafafa;padding:11px 15px;cursor:pointer}button[aria-pressed=true],.selected{border-color:#ddd;background:#393940}label{display:block;margin:14px 0}input{display:block;margin-top:8px;width:100%;max-width:400px;padding:13px;color:white;background:#26262c;border:1px solid #474750;border-radius:10px}#tabs,.colors{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.date-nav{display:flex;align-items:center;justify-content:space-between;gap:12px}.date-nav h2{font-size:17px;text-align:center}.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:18px 0}.week button{padding:10px 2px;font-size:12px}.meal h3{margin:0 0 12px}.bar{height:9px;border-radius:7px;margin-bottom:12px}.orange{background:#FF8A1F}.yellow{background:#FFC800}.blue{background:#0A84FF}.green{background:#4CD964}.vp{background:#00C853}.red{background:#FF453A}details{border-top:1px solid #38383f;padding:12px 0}summary{cursor:pointer}summary::marker{color:#aaa}.option{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}.macro{display:inline-flex;gap:10px;flex-wrap:wrap;font-size:13px;justify-content:flex-end}.kcal{color:#9fc9af}.protein{color:#9bbbd6}.carbs{color:#d9b19b}.fat{color:#d9cb98}.foods{color:#b9b9c2;padding:8px 0;border-bottom:1px solid #303038}.menu-line{background:#24242a;padding:12px;border-radius:10px;margin:12px 0}.menu-line small{display:block;color:#aaa}.dish-img{width:96px;height:96px;object-fit:cover;border-radius:11px}.day-menu{display:grid;gap:14px}.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row .value{flex:1}.error{color:#f0b7b7}.status{margin:14px 0}@media(max-width:580px){.shell{padding:12px}.week button{font-size:10px;padding:10px 1px}.panel,.meal,.day-menu{padding:14px}.date-nav h2{font-size:14px}}
 .color-dot{display:inline-block;width:13px;height:13px;border-radius:50%;flex:none}.colors button{display:inline-flex;align-items:center;gap:9px}.expanded-option-macros{display:none}details[open] .expanded-option-macros{display:inline-flex}details summary .option{align-items:center}details summary .option>span:first-child{flex:1}.row .value{min-width:180px}.dish-img{flex:none}
 
 /* Mobile-first refinement of the authenticated player experience */
@@ -2624,7 +2624,7 @@ label.mile-floating-field > input.mile-floating-input:not(:placeholder-shown) + 
  padding-top:12px!important;padding-bottom:12px!important;padding-right:0!important;
  border:0!important;border-radius:0;background:transparent!important;
  color:inherit!important;box-shadow:none!important;
- text-align:left!important;font:500 16px/1.25 system-ui,-apple-system,sans-serif!important;
+ text-align:left!important;font:500 16px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
  cursor:default;
 }
 #overview #day-details .post-match-inline:has(.post-match-inline-form:not([hidden])) .post-match-inline-trigger{
@@ -4027,11 +4027,11 @@ body:has(#login-panel:not([hidden])) #login-panel{margin-top:38px!important}
 .daily-weight-chart-surface .assessment-chart-tick{fill:#9496a1;font-size:10px}
 
 /* PWA session check: do not flash login before checking stored session. */
-.player-session-loading{min-height:45dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;text-align:center;padding:28px 18px;color:#a7abb4;font:500 14px/1.5 "Inter Tight",Arial,sans-serif}
+.player-session-loading{min-height:45dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:17px;text-align:center;padding:28px 18px;color:#a7abb4;font:500 14px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .player-session-loading[hidden]{display:none!important}
 .player-session-loading p{margin:0}
 .player-session-loader{display:block;width:28px;height:28px;border-radius:50%;border:2px solid rgba(169,174,186,.23);border-top-color:#c8ced8;animation:tm-session-spin .8s linear infinite}
-.player-session-loading #player-session-retry{border:1px solid #535862;background:#292b31;color:#f2f4f6;border-radius:12px;padding:11px 20px;font:500 14px "Inter Tight",Arial,sans-serif}
+.player-session-loading #player-session-retry{border:1px solid #535862;background:#292b31;color:#f2f4f6;border-radius:12px;padding:11px 20px;font:500 14px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 @keyframes tm-session-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.player-session-loader{animation:none}}
 
@@ -5252,7 +5252,7 @@ body:has(#player-session-loading:not([hidden])){background:#09090b!important}
  margin:12px 0 0 auto!important;padding:4px 0!important;
  min-height:32px!important;height:auto!important;border:0!important;
  background:transparent!important;color:inherit!important;opacity:1!important;
- font:400 13px/1.3 "Inter Tight",Inter,-apple-system,BlinkMacSystemFont,sans-serif!important;
+ font:400 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
  gap:7px!important;box-shadow:none!important;text-align:right!important;
 }
 #overview #day-details .consumption-change-color::after{content:none!important;display:none!important}
@@ -5264,7 +5264,7 @@ body:has(#player-session-loading:not([hidden])){background:#09090b!important}
 #overview #day-details .daily-meal > .consumption-change-color{
  margin:12px 26px 14px auto!important;
  color:var(--option-body,inherit)!important;
- font:400 13px/1.3 "Inter Tight",Inter,-apple-system,BlinkMacSystemFont,sans-serif!important;
+ font:400 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
 }
 #overview #day-details .daily-meal:has(> .single-meal-option) > .consumption-change-color{
  margin-right:17px!important;
