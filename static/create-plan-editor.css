@@ -425,3 +425,7 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 :is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor section.stats.four.stats{background:transparent!important;box-shadow:none!important;border:0!important;padding-left:0!important;padding-right:0!important}
 :is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor section.stats.four.stats>.stat{background:transparent!important;box-shadow:none!important}
 :is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor>.plan-overview.plan-overview{background:transparent!important;box-shadow:none!important;border:0!important;padding-left:0!important;padding-right:0!important}
+/* 01/12: menos espaço entre a etiqueta de estado e os totais do plano. */
+:is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor .plan-editor-meta{margin-bottom:4px!important}
+:is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor>.plan-overview.plan-overview{padding-top:0!important;margin-top:0!important}
+:is(#tm-plan-page#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor>.plan-overview>section.stats.four.stats{padding-top:8px!important;margin-top:0!important}
