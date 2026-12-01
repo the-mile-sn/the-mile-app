@@ -813,16 +813,6 @@ function ensurePlanningOnlyView(){
    ariaLabel:"Ativar porções visuais para este jogador",
    paths:["M4 5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z","M7 2h13a2 2 0 0 1 2 2v12","m3 17 5-5 4 4 3-3 4 4","M7 9h.01"]
   });
-  // Modo do cliente: só muda a versão da app que o cliente vê. Os dados são os mesmos.
-  permissionRow({
-   key:"wellness_mode",
-   title:"Modo Wellness",
-   description:"O cliente vê a versão Wellness da app. Planos, consumos, pesos e avaliações continuam os mesmos.",
-   enabled:athlete.service_mode==="wellness",
-   activeText:"Ativado",inactiveText:"Desativado",
-   ariaLabel:"Ativar modo Wellness para este cliente",
-   paths:["M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z","M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"]
-  });
   permissions.append(permissionList);
   const settingsActions=el("div","tm-player-settings-actions");
   const settingsSave=el("button","tm-player-settings-save","Guardar definições");
@@ -906,17 +896,81 @@ function ensurePlanningOnlyView(){
   }
   languageSection.append(languageBody);
   permissions.after(languageSection);
+  // Tipo de cliente (01/12/2026): Acompanhamento ou Consulta. Só muda a versão da
+  // app; os dados ficam nos mesmos sítios. Passar a Consulta liga (ou cria) o
+  // perfil de Consulta desta pessoa. O Chef é outro tipo de conta.
+  const typeSection=el("section","tm-player-language-default tm-player-client-type");
+  typeSection.setAttribute("aria-labelledby","tm-player-client-type-title");
+  const typeHeading=el("div","tm-player-permissions-heading");
+  const typeGlyph=el("span","tm-player-permissions-shield");
+  typeGlyph.append(permissionGlyph(["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2","M9 7a4 4 0 1 0 0 .01","M22 21v-2a4 4 0 0 0-3-3.87","M16 3.13a4 4 0 0 1 0 7.75"]));
+  const typeTitle=el("h4","tm-player-permissions-title","Tipo de cliente");
+  typeTitle.id="tm-player-client-type-title";
+  typeHeading.append(typeGlyph,typeTitle);typeSection.append(typeHeading);
+  const typeBody=el("div","tm-player-language-default-body");
+  typeBody.append(el("p","tm-player-language-default-description",
+    "Define a versão da app que o cliente vê. Planos, consumos, pesos e avaliações continuam os mesmos."));
+  let savedType=athlete.service_mode==="consulta"?"consulta":"acompanhamento",selectedType=savedType,savingType=false;
+  const typeOptions=el("div","tm-player-language-default-options");
+  typeOptions.setAttribute("role","group");typeOptions.setAttribute("aria-label","Escolher tipo de cliente");
+  const typeButtons=[];
+  for(const [value,label] of [["acompanhamento","Acompanhamento"],["consulta","Consulta"]]){
+   const button=el("button","tm-player-language-default-choice",label);
+   button.type="button";button.dataset.clientType=value;
+   button.addEventListener("click",()=>{if(savingType||playerProfileEditing)return;selectedType=value;typeFeedback.textContent="";syncTypeControls();});
+   typeButtons.push(button);typeOptions.append(button);
+  }
+  const typeActions=el("div","tm-player-language-default-actions");
+  const saveType=el("button","tm-player-settings-save","Guardar tipo de cliente");saveType.type="button";
+  const typeFeedback=el("p","tm-player-settings-feedback");
+  typeFeedback.setAttribute("role","status");typeFeedback.setAttribute("aria-live","polite");
+  const consultLink=el("button","tm-player-settings-cancel","Abrir perfil de Consulta");consultLink.type="button";
+  consultLink.addEventListener("click",()=>{const cid=playerDetails?.consult_client_id;if(cid)window.tmOpenConsultClient?.(cid);});
+  typeActions.append(saveType,consultLink);
+  function syncTypeControls(){
+   for(const button of typeButtons){
+    button.setAttribute("aria-pressed",String(button.dataset.clientType===selectedType));
+    button.disabled=savingType||playerProfileEditing;
+   }
+   saveType.hidden=selectedType===savedType||playerProfileEditing;saveType.disabled=savingType;
+   consultLink.hidden=!playerDetails?.consult_client_id||selectedType!==savedType;
+  }
+  saveType.addEventListener("click",async()=>{
+   if(savingType||selectedType===savedType||playerProfileEditing||!playerProfile)return;
+   if(selectedType==="consulta"&&!confirm("Passar este cliente a Consulta? O acesso à app fica ativo enquanto houver uma próxima consulta agendada."))return;
+   const token=profileLoadToken,athleteId=playerProfile.id,mode=selectedType;
+   savingType=true;typeFeedback.textContent="";syncTypeControls();
+   try{
+    // Envia os últimos valores GUARDADOS do perfil, nunca dados por guardar.
+    const a={...playerProfile,...(playerDetails||{})};
+    const result=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/profile",{method:"PUT",body:JSON.stringify({
+     name:a.name,sex:a.sex||null,weight_kg:a.weight_kg??null,height_cm:a.height_cm??null,
+     profile_notes:a.profile_notes??"",field_position:a.field_position??null,
+     arm_point:a.arm_point??null,thigh_point:a.thigh_point??null,
+     followup_plan:a.followup_plan??null,followup_renewal_date:a.followup_renewal_date??null,
+     service_mode:mode
+    })});
+    if(token!==profileLoadToken||playerProfile?.id!==athleteId)return;
+    savedType=result.athlete.service_mode;selectedType=savedType;
+    playerProfile.service_mode=savedType;
+    playerDetails={...playerDetails,service_mode:savedType,consult_client_id:result.athlete.consult_client_id||null};
+    typeFeedback.textContent=savedType==="consulta"?"Tipo guardado: Consulta. Perfil de Consulta ligado.":"Tipo guardado: Acompanhamento.";
+   }catch(e){if(token===profileLoadToken)typeFeedback.textContent="Não foi possível guardar: "+e.message;}
+   finally{if(token===profileLoadToken&&playerProfile?.id===athleteId){savingType=false;syncTypeControls();}}
+  });
+  syncTypeControls();
+  typeBody.append(typeOptions,typeActions,typeFeedback);
+  typeSection.append(typeBody);
+  permissions.before(typeSection);
   let savedSettings={
    meal_option_selection_enabled:!!athlete.meal_option_selection_enabled,
-   visual_portions_enabled:!!athlete.visual_portions_enabled,
-   wellness_mode:athlete.service_mode==="wellness"
+   visual_portions_enabled:!!athlete.visual_portions_enabled
   };
   const permissionInputs=[...permissionList.querySelectorAll("[data-player-permission-field]")];
   function readPermissions(){
    return {
     meal_option_selection_enabled:permissionInputs.find(i=>i.dataset.playerPermissionField==="meal_option_selection_enabled").checked,
-    visual_portions_enabled:permissionInputs.find(i=>i.dataset.playerPermissionField==="visual_portions_enabled").checked,
-    wellness_mode:permissionInputs.find(i=>i.dataset.playerPermissionField==="wellness_mode").checked
+    visual_portions_enabled:permissionInputs.find(i=>i.dataset.playerPermissionField==="visual_portions_enabled").checked
    };
   }
   function reflectPermissionChanges(){
@@ -933,7 +987,6 @@ function ensurePlanningOnlyView(){
   settingsSave.addEventListener("click",async()=>{
    if(!playerProfile||playerProfileEditing)return;
    const selectedId=playerProfile.id,selectedToken=profileLoadToken,flags=readPermissions();
-   const serviceMode=flags.wellness_mode?"wellness":"acompanhamento";
    settingsSave.disabled=true;settingsCancel.disabled=true;
    permissionInputs.forEach(input=>input.disabled=true);
    try{
@@ -945,14 +998,12 @@ function ensurePlanningOnlyView(){
      profile_notes:a.profile_notes??"",field_position:a.field_position??null,
      arm_point:a.arm_point??null,thigh_point:a.thigh_point??null,
      followup_plan:a.followup_plan??null,followup_renewal_date:a.followup_renewal_date??null,
-     meal_option_selection_enabled:flags.meal_option_selection_enabled,
-     visual_portions_enabled:flags.visual_portions_enabled,
-     service_mode:serviceMode
+     ...flags
     })});
     if(selectedToken!==profileLoadToken||playerProfile?.id!==selectedId)return;
     savedSettings={...flags};
-    Object.assign(playerProfile,flags,{service_mode:serviceMode});
-    playerDetails={...playerDetails,...flags,service_mode:serviceMode};
+    Object.assign(playerProfile,flags);
+    playerDetails={...playerDetails,...flags};
     settingsActions.hidden=true;
     settingsFeedback.textContent="Definições guardadas.";
     window.setTimeout(()=>{if(selectedToken===profileLoadToken&&settingsFeedback.textContent==="Definições guardadas.")settingsFeedback.textContent="";},4000);
@@ -1231,6 +1282,13 @@ function ensurePlanningOnlyView(){
   renderPlayers();renderPlayerSuggestions();
  }
  window.tmRefreshPlayersList=()=>loadPlayers();
+ // Aberto a partir do perfil de Consulta («Abrir perfil da app»).
+ window.tmOpenPlayerProfile=async aid=>{
+  window.tmDashboardOpenClientsPage?.();
+  await new Promise(resolve=>setTimeout(resolve,0));
+  window.tmSelectClientType?.("acompanhamento");
+  return openPlayerProfile(aid);
+ };
  window.tmRefreshPlayerCards=()=>renderPlayers();
  function openPlayersList(){closeClinical();
   if($("admin-workspace").hidden)return;

@@ -17,6 +17,7 @@ import re
 import secrets
 import sqlite3
 import microcycles_v2
+import consult_app_link_v2
 import chef_accounts_v2
 import chef_collaboration_v2
 import chat_admin_api_v2
@@ -323,6 +324,7 @@ def initialize():
             consult_clients_v2.initialize(c)
             consult_sessions_v2.initialize(c)
             consult_forms_v2.initialize(c)
+            consult_app_link_v2.initialize(c)
         meal_option_selection_v2.initialize(c)
         recipe_library_v2.initialize(c)
         plan_import_v2.initialize(c)
@@ -1691,6 +1693,25 @@ def application(env, start_response):
                         body = read_json(env)
                         status = 'confirmed' if parts[1] == 'confirm' else 'archived'
                         return respond(200, {'version': consult_clients_v2.set_status(c, parts[0], status, body.get('version'), user['id'])})
+                    # Acesso à app de um cliente de Consulta (só quando a equipa ativa).
+                    if len(parts) == 2 and parts[1] == 'app' and method == 'GET':
+                        return respond(200, {'app': consult_app_link_v2.app_status(c, parts[0]),
+                                             'candidates': consult_app_link_v2.candidates(c, parts[0])})
+                    if len(parts) == 2 and parts[1] == 'app-access' and method == 'POST':
+                        try:
+                            status = consult_app_link_v2.create_app_access(c, parts[0], read_json(env), user['id'], password_hash)
+                        except ValueError as exc:
+                            if str(exc) in ('username_exists', 'already_linked'): raise Problem(409, str(exc))
+                            if str(exc) == 'invalid_initial_weight': raise Problem(400, 'invalid_initial_weight')
+                            raise
+                        return respond(201, {'app': status})
+                    if len(parts) == 2 and parts[1] == 'app-link' and method == 'POST':
+                        try:
+                            status = consult_app_link_v2.link(c, parts[0], read_json(env).get('athlete_id'), user['id'])
+                        except ValueError as exc:
+                            if str(exc) in ('already_linked', 'athlete_already_linked'): raise Problem(409, str(exc))
+                            raise
+                        return respond(200, {'app': status})
                     if len(parts) == 2 and parts[1] == 'merge' and method == 'POST':
                         body = read_json(env)
                         return respond(200, {'moved': consult_clients_v2.merge(c, parts[0], body.get('target_id'), user['id'])})
@@ -3075,15 +3096,16 @@ def application(env, start_response):
                 details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
                 if details is None: raise Problem(404,'not_found')
                 if method=='GET':
-                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode'])}})
+                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id)}})
                 body=read_json(env)
                 # Omitted by older Planning profile forms: preserve the saved preference.
                 selection_enabled=body.get('meal_option_selection_enabled',bool(details['meal_option_selection_enabled']))
                 if not isinstance(selection_enabled,bool): raise Problem(400,'invalid_meal_option_selection')
                 visual_portions_enabled=body.get('visual_portions_enabled',bool(details['visual_portions_enabled']))
                 if not isinstance(visual_portions_enabled,bool): raise Problem(400,'invalid_visual_portions_preference')
-                # Modo do cliente: omitido por formulários antigos = mantém o guardado.
+                # Tipo de cliente: omitido por formulários antigos = mantém o guardado.
                 service_mode=body.get('service_mode',microcycles_v2.normalize_service_mode(details['service_mode']))
+                if service_mode=='wellness': service_mode='consulta'
                 if service_mode not in microcycles_v2.SERVICE_MODES: raise Problem(400,'invalid_service_mode')
                 followup=body.get('followup_plan',details['followup_plan'])
                 if followup in ('',None): followup=None
@@ -3109,11 +3131,13 @@ def application(env, start_response):
                     athlete=microcycles_v2.update_athlete_profile(c,athlete_id,body.get('name'),body.get('weight_kg'),body.get('height_cm'),body.get('profile_notes',''),body.get('sex'),body.get('field_position', current['field_position']),body.get('arm_point', current['arm_point']),body.get('thigh_point', current['thigh_point']),commit=False)
                 except ValueError: raise Problem(400,'invalid_athlete_profile')
                 c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=?,service_mode=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),service_mode,athlete_id))
+                # Passar a Consulta liga (ou cria) o perfil de Consulta desta pessoa.
+                consult_client_id=consult_app_link_v2.ensure_for_athlete(c,athlete_id,user['id']) if service_mode=='consulta' else consult_app_link_v2.linked_client_id(c,athlete_id)
                 if linked:
                     if birth is not None:c.execute("UPDATE users SET birth_date=? WHERE id=? AND role='player'",(birth,linked['id']))
                     if photo_bytes is not None:c.execute("UPDATE users SET photo=?,photo_mime=? WHERE id=? AND role='player'",(photo_bytes,photo_mime,linked['id']))
                 c.commit()
-                athlete.update({'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
+                athlete.update({'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
                 return respond(200,{'athlete':athlete})
             if path.startswith('/api/v2/athletes/') and path.endswith('/menus/batch') and method == 'PUT':
                 if not user: raise Problem(401, 'unauthorized')
