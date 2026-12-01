@@ -83,7 +83,7 @@ test("weekly calendar typography matches the smaller player-scale design",()=>{
  assert.match(css,/@media\(max-width:370px\)[^\n]*\.chef-week-day strong\{font-size:17px\}/);
 });
 test("weekly open meal title and foods use approved player typography and colour",()=>{
- assert.match(css,/\.chef-week-detail-meal\{margin:0;color:#f5f5f7;font:500 21px\/1\.25 "Inter Tight"/);
+ assert.match(css,/\.chef-week-detail-meal\{margin:0;color:#f5f5f7;font:500 21px\/1\.25 "?Inter Tight/);
  assert.match(css,/--chef-option-body:color-mix\(in srgb,var\(--chef-tone-ink\) 58%,white 42%\)/);
  assert.match(css,/#screen\.chef-screen-home \.chef-week-detail \.chef-week-meal-body \.chef-option-food\{\s*color:var\(--chef-option-body\)/);
  assert.match(css,/#screen \.chef-option-food\{font-size:14px;font-weight:400;line-height:1\.45/);

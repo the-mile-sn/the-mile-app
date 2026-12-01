@@ -740,7 +740,7 @@ function chefMenuPhoto(item){
  if(photo.complete&&photo.naturalWidth>0)frame.classList.remove("chef-photo-pending");
  const zoom=node("span","chef-photo-zoom");
  zoom.setAttribute("aria-hidden","true");
- zoom.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>';
+ zoom.innerHTML='<svg stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>';
  frame.append(zoom);
  photo.onerror=()=>frame.remove();
  frame.setAttribute("role","button");frame.tabIndex=0;
@@ -1242,7 +1242,7 @@ function renderProfile(root){
  notifications.type="button";
  const bell=node("span","profile-notification-icon");
  bell.setAttribute("aria-hidden","true");
- bell.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9ZM10 21h4"/></svg>';
+ bell.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5h11l-1.3-2.2V10a4.2 4.2 0 0 0-8.4 0v4.3ZM10 19.5a2.1 2.1 0 0 0 4 0"/></svg>';
  const arrow=node("span","profile-action-chevron","›");arrow.setAttribute("aria-hidden","true");
  notifications.append(bell,node("span","profile-notification-label",txt().notifications),arrow);
  notifications.onclick=()=>chefProfileOpenSubpage("notifications");

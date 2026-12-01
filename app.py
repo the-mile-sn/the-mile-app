@@ -697,6 +697,7 @@ def application(env, start_response):
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
             '/tm-nested-corners.js': 'tm-nested-corners.js',
+            '/tm-symbols.js': 'tm-symbols.js', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2',
             '/player-motion.js': 'player-motion.js',
         }
         if method == 'GET' and path == '/ios-launch-1320x2868.png':

@@ -1,6 +1,6 @@
 /* THE MILE / Chef — canonical dark App foundation, adapted from the Player guide. */
 :root{
- --mile-app-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;
+ --mile-app-font:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  font-family:var(--mile-app-font);font-weight:400;font-synthesis:none;color-scheme:dark;
  --mile-type-regular:400;--mile-type-medium:500;--mile-type-semibold:600;
  --mile-radius-card:13px;--mile-radius-open:18px;--mile-card-header:61px;--mile-card-icon:37px;

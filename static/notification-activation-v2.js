@@ -124,7 +124,7 @@ window.tmNotificationActivation=(()=>{
   d.setAttribute("aria-labelledby","tm-notification-activation-title");
   const title=make("h2","",t("Ativar notificações","Enable notifications"));title.id="tm-notification-activation-title";title.tabIndex=-1;title.setAttribute("autofocus","");
   const icon=make("div","tm-notification-sheet-icon");icon.setAttribute("aria-hidden","true");
-  icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9ZM10 21h4"/></svg>';
+  icon.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6.5 16.5h11l-1.3-2.2V10a4.2 4.2 0 0 0-8.4 0v4.3ZM10 19.5a2.1 2.1 0 0 0 4 0"/></svg>';
   const body=make("p","",ctx.audience==="chef"?t("Recebe informações importantes e atualizações.","Receive important information and updates."):t("Recebe informações importantes e atualizações sobre o teu acompanhamento.","Receive important information and updates about your ongoing support."));
   const actions=make("div","tm-notification-activation-actions");
   const yes=make("button","is-primary",t("Ativar notificações","Enable notifications"));yes.type="button";
@@ -136,7 +136,7 @@ window.tmNotificationActivation=(()=>{
   if(ctx.audience!=="chef"){
    const close=make("button","tm-notification-sheet-close");close.type="button";
    close.setAttribute("aria-label",t("Fechar temporariamente","Close temporarily"));
-   close.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+   close.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
    close.onclick=()=>closeTemporarily();
    d.append(close);
    bindSwipeClose(d);
