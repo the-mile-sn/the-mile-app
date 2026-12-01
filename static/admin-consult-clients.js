@@ -180,6 +180,12 @@
       ok.addEventListener("click", async () => { try { await api(`${API}/${id}/confirm`, {method: "POST", body: JSON.stringify({version: c.version})}); openClient(id); } catch (e) { feedback(e.message, true); } });
       actions.append(ok);
     }
+    // Marcar consulta para este cliente: abre o Agendamento com a marcação já ligada a ele.
+    if (c.status !== "archived") {
+      const book = el("button", "tm-cc-primary", "Marcar consulta"); book.type = "button";
+      book.addEventListener("click", () => { window.location.href = "/admin-appointments?new=1&client=" + encodeURIComponent(id); });
+      actions.append(book);
+    }
     header.append(who, actions);
 
     const form = el("form", "tm-cc-form");

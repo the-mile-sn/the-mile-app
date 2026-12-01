@@ -572,3 +572,7 @@ html[data-admin-theme="light"] body.tm-appointments-body #tm-appt-new-booking:ho
 #tm-appt-agenda-list .tm-appt-booking-status{
  color:var(--tm-ui-muted);font-weight:400;font-size:11px;
 }
+/* Marcação a partir de um cliente (01/12/2026): linha com o cliente ligado. */
+.tm-appt-booking-client{font-size:13px!important;color:var(--tm-ui-text)}
+.tm-appt-booking-client strong{font-weight:600}
+.tm-appt-link-button{appearance:none;border:0;background:none;box-shadow:none;padding:0;margin:0;min-height:0;color:var(--tm-ui-muted);font:inherit;text-decoration:underline;cursor:pointer}

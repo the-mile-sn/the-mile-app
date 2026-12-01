@@ -1563,14 +1563,20 @@ def application(env, start_response):
             if path == '/api/v2/admin/appointments/bookings' and method == 'POST':
                 if not user: raise Problem(401, 'unauthorized')
                 admin(user)
+                body = read_json(env)
                 try:
                     identifier = appointments_bookings_v2.create(
-                        c, read_json(env), user['id'])
+                        c, body, user['id'])
+                    # Marcação feita a partir de um cliente: fica logo ligada ao perfil
+                    # de Consulta, sem depender do email (01/12/2026).
+                    consult_id = body.get('consult_client_id') if isinstance(body, dict) else None
+                    if consult_id:
+                        consult_clients_v2.link_booking(c, 'manual', identifier, consult_id, user['id'])
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:
                     raise Problem(409 if str(exc) in ('booking_overlap','checkout_hold_conflict') else 400, str(exc))
-                return respond(201, {'id': identifier})
+                return respond(201, {'id': identifier, 'consult_client_id': consult_id or None})
             if (path.startswith('/api/v2/admin/appointments/bookings/')
                     and path.endswith('/cancel') and method == 'POST'):
                 if not user: raise Problem(401, 'unauthorized')
@@ -3088,6 +3094,16 @@ def application(env, start_response):
                 player_language_defaults_v2.set_initial(c,link['id'],body['language'])
                 c.commit()
                 return respond(200,{'language':body['language']})
+            # «Marcar consulta» a partir de um cliente de app: usa (ou cria) o perfil de Consulta.
+            if path.startswith('/api/v2/athletes/') and path.endswith('/consult-profile') and method == 'POST':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                parts=path.strip('/').split('/')
+                if len(parts)!=5: raise Problem(404,'not_found')
+                try:
+                    return respond(200,{'consult_client_id':consult_app_link_v2.ensure_for_athlete(c,parts[3],user['id'])})
+                except LookupError: raise Problem(404,'not_found')
+                except ValueError as exc: raise Problem(400,str(exc))
             if path.startswith('/api/v2/athletes/') and path.endswith('/profile') and method in ('GET', 'PUT'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
