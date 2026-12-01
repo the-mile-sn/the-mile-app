@@ -128,7 +128,7 @@ try {
     await page.locator("#i18n-results .i18n-result-english").first().waitFor();
     assert.equal(await page.locator("#i18n-results .i18n-result-translation").first().innerText(),snap.english);
     assert.equal(await page.locator("#i18n-results .i18n-result-arrow").count(),0);
-    assert.equal(await page.locator("#i18n-results .i18n-inline-edit svg path").first().getAttribute("d"),"M15.5 5.5 18.5 8.5M4 20l4.3-1 11-11a2.12 2.12 0 0 0-3-3l-11 11L4 20Z");
+    assert.equal(await page.locator("#i18n-results .i18n-inline-edit svg path").first().getAttribute("d"),"M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z");
     await page.getByRole("button",{name:"Editar tradução de "+snap.source,exact:true}).click();
     await page.locator("#i18n-review-dialog[open] #i18n-review:not([hidden])").waitFor();
     await page.waitForFunction(
