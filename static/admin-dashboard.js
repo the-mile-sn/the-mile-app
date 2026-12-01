@@ -63,6 +63,9 @@
  function syncDashboardReturn(){
   if(!dashboardReturnButton)return;
   const detailed=planDetailVisible();
+  // 01/12: dentro de um plano a seta «‹ Planos» aparece sempre, mesmo que antes
+  // se tenha aberto a ficha de um cliente (a seta de baixo está escondida no desktop).
+  if(detailed&&dashboardReturn)dashboardReturn.hidden=false;
   dashboardReturnButton.querySelector("span").textContent=detailed?"Planos":"Início";
   dashboardReturnButton.setAttribute("aria-label",detailed?"Voltar à lista de Planos":"Voltar ao início · Dashboard");
  }
