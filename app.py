@@ -14,6 +14,7 @@ import re
 import secrets
 import sqlite3
 import microcycles_v2
+import consult_access_v2
 import player_menu_changes_v2
 import chef_accounts_v2
 import player_language_v2
@@ -726,6 +727,9 @@ def application(env, start_response):
         with connect() as c:
             now = int(time.time())
             user = c.execute('SELECT u.*,s.csrf,s.expires AS session_expires FROM sessions s JOIN users u ON s.user_id=u.id WHERE s.token=? AND s.expires>? AND u.active=1', (digest(token), now)).fetchone()
+            # Clientes de Consulta: a sessão só vale enquanto houver uma próxima consulta agendada.
+            if user and user['role'] == 'player' and not consult_access_v2.access_allowed(c, user, datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()):
+                user = None
 
             if user and not (SITE_ROLE == 'both' or user['role'] == SITE_ROLE or (SITE_ROLE == 'player' and user['role'] == 'chef')):
                 user = None
@@ -1563,7 +1567,7 @@ def application(env, start_response):
                 player['visual_portions_enabled']=bool(link['visual_portions_enabled']) and (
                     PLAYER_VISUAL_PORTIONS_RELEASE or bool(preview_session))
                 player['sex']=user['sex']
-                # Só escolhe a versão da app (acompanhamento ou wellness).
+                # Só escolhe a versão da app (acompanhamento ou consulta).
                 player['service_mode']=microcycles_v2.normalize_service_mode(link['service_mode'])
                 # Only a language code, never a new UI element, is added.
                 player['language']=player_language_v2.presentation_language(
@@ -2355,6 +2359,8 @@ def application(env, start_response):
                         u = None
                     if not password_valid(password, u['password'] if u else None):
                         raise Problem(401, 'credentials')
+                    if u['role'] == 'player' and not consult_access_v2.access_allowed(c, u, datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()):
+                        raise Problem(403, 'consult_access_ended')
                 else:
                     if SITE_ROLE == 'player':
                         raise Problem(404, 'not_found')
