@@ -1555,7 +1555,7 @@ def application(env, start_response):
             if path == '/api/v2/player/me' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 if user['role'] != 'player': raise Problem(403, 'forbidden')
-                link = c.execute("""SELECT a.id,a.name,a.weight_kg,a.field_position,a.followup_plan,a.followup_renewal_date,a.visual_portions_enabled FROM v2_player_links l
+                link = c.execute("""SELECT a.id,a.name,a.weight_kg,a.field_position,a.followup_plan,a.followup_renewal_date,a.visual_portions_enabled,a.service_mode FROM v2_player_links l
                                     JOIN v2_athletes a ON a.id=l.athlete_id
                                     WHERE l.user_id=?""", (user['id'],)).fetchone()
                 if not link: raise Problem(404, 'player_not_linked')
@@ -1563,6 +1563,8 @@ def application(env, start_response):
                 player['visual_portions_enabled']=bool(link['visual_portions_enabled']) and (
                     PLAYER_VISUAL_PORTIONS_RELEASE or bool(preview_session))
                 player['sex']=user['sex']
+                # Só escolhe a versão da app (acompanhamento ou wellness).
+                player['service_mode']=microcycles_v2.normalize_service_mode(link['service_mode'])
                 # Only a language code, never a new UI element, is added.
                 player['language']=player_language_v2.presentation_language(
                     c,user['id'])
