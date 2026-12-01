@@ -460,6 +460,10 @@ Proposta aprovada no canvas «Editor de planos — backoffice». Implementação
 - Nas bibliotecas (Alimentos, Suplementos, Pratos, Receitas), em desktop e mobile, editar e apagar ficam num menu ⋯ por linha (`tm-row-menu.js/.css`): Editar primeiro, Apagar a vermelho em último. Os botões originais continuam escondidos e fazem a ação.
 - No editor de planos, a refeição fechada mostra ⋯ e a seta de abrir (⌄); editar está dentro do ⋯. Os ícones do conjunto único não são trocados pelos antigos (Hugeicons).
 
+## Agenda do Início (01/12/2026)
+
+- A hora do eixo a menos de 20 min da hora atual esconde-se (ex.: às 14:15 não aparece 14:00), como no Calendário do iOS. A linha da hora atual atualiza-se a cada 30 s.
+
 ## Arredondamentos (01/12/2026)
 
 - **Notas e alimentos com o mesmo tamanho de letra e a mesma margem esquerda** no editor de planos (13 px até 830 px, 12 px no desktop).
