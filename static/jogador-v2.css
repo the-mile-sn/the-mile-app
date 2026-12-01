@@ -5975,3 +5975,27 @@ body.menus-active:has(#player-panel:not([hidden])):has(#recipe-header-back[hidde
    option cards (several options) or with the content and «Cumpri» buttons (single option). */
 #overview #day-details .daily-meal > .consumption-actions--recorded{margin:18px 12px 0!important;width:calc(100% - 24px)!important}
 #overview #day-details .daily-meal:has(> .single-meal-option) > .consumption-actions--recorded{margin:18px 17px 0!important;width:calc(100% - 34px)!important}
+
+/* ===== 01/12: ecrã inteiro (fotografia de carregamento por baixo da barra de estado) =====
+   A página desenha por baixo da hora/bateria (viewport-fit=cover); o conteúdo desce o mesmo que a
+   barra de estado e afasta-se dos lados em horizontal. O ecrã de carregamento (fixo, inset:0) ocupa tudo. */
+body{padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+body:has(#login-panel:not([hidden])){padding-top:0}
+/* barra de navegação: um pouco acima do indicador de início, sem subir demasiado */
+#player-panel #tabs,#player-panel #tabs.tabs-compact{bottom:max(14px,calc(env(safe-area-inset-bottom,0px) - 4px))!important}
+
+/* ===== 01/12: barra de navegação em ecrãs largos (iPhone dobrável aberto na horizontal, iPad) =====
+   Centrada, com largura confortável e sempre fora das margens seguras. */
+@media (min-width:621px){
+ #player-panel #tabs,#player-panel #tabs.tabs-compact{
+  position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;
+  width:min(400px,calc(100% - 32px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))!important;
+  margin:0!important;box-sizing:border-box!important;z-index:30!important
+ }
+ /* espaço no fim da página para o conteúdo não ficar por baixo da barra */
+ #player-panel{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+/* telemóvel na horizontal (pouca altura): barra mais baixa e mais perto do fundo */
+@media (orientation:landscape) and (max-height:500px){
+ #player-panel #tabs,#player-panel #tabs.tabs-compact{bottom:max(8px,env(safe-area-inset-bottom,0px))!important}
+}
