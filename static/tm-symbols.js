@@ -77,3 +77,62 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* 01/12: botões de retroceder só com a seta, e botões de idioma com o mesmo tamanho do «Editar». */
+(function () {
+  'use strict';
+  var BACK = 'button.back,a.back,.plan-back,.tm-subpage-back,.recipe-reader-back,.food-library-back,.tm-cc-back,.tm-back-button';
+  var CH = /^[\s‹←<]+/;
+  function backIcon(el) {
+    if (!(el instanceof Element) || el.closest('.tm-admin-sidebar')) return;
+    var text = (el.textContent || '').replace(CH, '').trim();
+    var label = text ? 'Voltar a ' + text : 'Voltar';
+    if (!el.getAttribute('aria-label')) el.setAttribute('aria-label', label);
+    if (!el.title) el.title = el.getAttribute('aria-label');
+    // Só classes e atributos: o texto fica no DOM (escondido por CSS) para não lutar com quem o escreve.
+    if (!el.classList.contains('tm-back-icon')) {
+      el.classList.add('tm-back-icon');
+      var st = function (k, v) { el.style.setProperty(k, v, 'important'); };
+      st('width', '44px'); st('min-width', '44px'); st('height', '44px'); st('min-height', '44px'); st('padding', '0'); st('margin-left', '-12px');
+      st('display', 'inline-flex'); st('align-items', 'center'); st('justify-content', 'center'); st('font-size', '0'); st('gap', '0');
+      st('background', 'transparent'); st('border', '0'); st('box-shadow', 'none');
+    }
+    var noSvg = !el.querySelector('svg');
+    if (el.classList.contains('tm-back-glyph') !== noSvg) el.classList.toggle('tm-back-glyph', noSvg);
+  }
+  function lang(el) {
+    if (!(el instanceof Element) || !el.offsetParent) return;
+    var hasText = !!(el.textContent || '').trim();
+    var set = function (k, v) { el.style.setProperty(k, v, 'important'); };
+    // Mesma altura do botão ao lado (ex.: «Editar», «+ Novo alimento»); sem vizinho, 40 px.
+    var h = 40;
+    if (el.parentElement) [].forEach.call(el.parentElement.children, function (sib) { if (sib !== el && sib.tagName === 'BUTTON' && sib.offsetHeight > 30 && !sib.matches('.tm-i18n-library-link')) h = Math.round(sib.getBoundingClientRect().height); });
+    if (!h || h < 36 || h > 52) h = 40;
+    set('height', h + 'px'); set('min-height', h + 'px'); set('min-width', h + 'px'); set('border-radius', '12px');
+    set('padding', hasText ? '0 14px' : '0'); set('box-sizing', 'border-box');
+    if (!hasText) set('width', h + 'px');
+    el.querySelectorAll('svg').forEach(function (s) { s.style.setProperty('width', '18px', 'important'); s.style.setProperty('height', '18px', 'important'); });
+  }
+  var LANG = '.tm-i18n-library-link,#tm-plan-preview-language,#preview-edit,.plan-preview-edit';
+  function scan(root) {
+    if (!(root instanceof Element)) return;
+    if (root.matches(BACK)) backIcon(root); root.querySelectorAll(BACK).forEach(backIcon);
+    if (root.matches(LANG)) lang(root); root.querySelectorAll(LANG).forEach(lang);
+    var b = root.closest && root.closest(BACK); if (b && b !== root) backIcon(b);
+    var l = root.closest && root.closest(LANG); if (l && l !== root) lang(l);
+  }
+  function start() {
+    scan(document.body);
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        if (r.type === 'characterData') { var p = r.target.parentElement; if (p) scan(p); return; }
+        if (r.target.nodeType === 1 && r.target.matches(BACK)) backIcon(r.target);
+        r.addedNodes.forEach(function (n) { if (n.nodeType === 1) scan(n); });
+      });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+    // páginas que aparecem (hidden → visível): voltar a medir os botões de idioma
+    var t = 0; new MutationObserver(function () { clearTimeout(t); t = setTimeout(function () { document.querySelectorAll(LANG).forEach(lang); }, 60); }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ['hidden'] });
+    window.addEventListener('resize', function () { document.querySelectorAll(LANG).forEach(lang); }, { passive: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
