@@ -213,7 +213,7 @@ function renderPersistence(){
 }
 const refreshSelectDisplays=()=>queryAll("select").forEach(el=>{el.dispatchEvent(new Event("tm-refresh-select"));window.tmRefreshAdminSelect?.(el);});
 
-const macro=(values,rounded=false)=>'<div class="macro-values">'+values.map((v,i)=>'<span class="macro m'+i+'"><b>'+fmt(v)+'</b><small>'+(i===0?"kcal":"g")+'</small></span>').join("")+'</div>';
+const macro=(values,rounded=false)=>'<div class="macro-values">'+values.map((v,i)=>'<span class="macro m'+i+'"><b>'+(i===0?fmtKcal(v):fmt(v))+'</b><small>'+(i===0?"kcal":"g")+'</small></span>').join("")+'</div>';
 /* Macros na mesma linha (30/11): alinha as colunas da refeição, da opção e da legenda com as dos alimentos (desktop). */
 function alignPlanMacroColumns(){
   const root=document.getElementById("meals");if(!root)return;
