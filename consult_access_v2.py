@@ -39,26 +39,36 @@ def _has_link_column(c):
     return any(row["name"] == "athlete_id" for row in c.execute("PRAGMA table_info(consult_clients)").fetchall())
 
 
-def has_upcoming_consultation(c, athlete_id, today):
+def next_consultation_day(c, athlete_id, today):
+    """Dia da próxima consulta (hoje ou depois) ligada a este perfil de app, ou None."""
     tables = _existing_tables(c)
     # Até o backoffice criar a ligação, nenhum cliente de Consulta tem consulta ligada.
     if not {"consult_clients", "consult_client_bookings"} <= tables or not _has_link_column(c):
-        return False
+        return None
     base = """FROM consult_clients k JOIN consult_client_bookings l
         ON l.org_id=k.org_id AND l.client_id=k.id"""
     where = " WHERE k.athlete_id=? AND k.merged_into IS NULL AND k.status!='archived'"
-    if "appt_bookings" in tables and c.execute(
-            "SELECT 1 " + base + " JOIN appt_bookings b ON b.org_id=l.org_id AND b.id=l.booking_id"
-            + where + " AND l.booking_kind='manual' AND b.status!='cancelled' AND b.day>=? LIMIT 1",
-            (athlete_id, today)).fetchone():
-        return True
-    if {"appt_checkout_holds", "appt_shopify_confirmations"} <= tables and c.execute(
-            "SELECT 1 " + base + " JOIN appt_checkout_holds h ON h.org_id=l.org_id AND h.id=l.booking_id"
+    days = []
+    if "appt_bookings" in tables:
+        row = c.execute(
+            "SELECT MIN(b.day) AS day " + base + " JOIN appt_bookings b ON b.org_id=l.org_id AND b.id=l.booking_id"
+            + where + " AND l.booking_kind='manual' AND b.status!='cancelled' AND b.day>=?",
+            (athlete_id, today)).fetchone()
+        if row and row["day"]:
+            days.append(row["day"])
+    if {"appt_checkout_holds", "appt_shopify_confirmations"} <= tables:
+        row = c.execute(
+            "SELECT MIN(h.day) AS day " + base + " JOIN appt_checkout_holds h ON h.org_id=l.org_id AND h.id=l.booking_id"
             " JOIN appt_shopify_confirmations s ON s.org_id=h.org_id AND s.hold_id=h.id"
-            + where + " AND l.booking_kind='shopify' AND h.day>=? LIMIT 1",
-            (athlete_id, today)).fetchone():
-        return True
-    return False
+            + where + " AND l.booking_kind='shopify' AND h.day>=?",
+            (athlete_id, today)).fetchone()
+        if row and row["day"]:
+            days.append(row["day"])
+    return min(days) if days else None
+
+
+def has_upcoming_consultation(c, athlete_id, today):
+    return next_consultation_day(c, athlete_id, today) is not None
 
 
 def access_allowed(c, user, today):
