@@ -225,4 +225,5 @@ O elemento tocado transforma-se no ecrã seguinte; a interface nunca "salta" de 
 ## Ecrã inteiro e barra de navegação em ecrãs largos (01/12/2026)
 
 - **Ecrã inteiro:** a app desenha por baixo da barra de estado (`viewport-fit=cover`, barra de estado translúcida na app instalada). O ecrã de carregamento (fotografia) ocupa o ecrã todo; o resto do conteúdo desce a altura da barra de estado e, na horizontal, afasta-se das margens seguras.
+- **Rotação:** o manifesto da app instalada deixa de prender a app na vertical (`orientation: any`). Mudanças na barra de estado e na rotação só valem depois de voltar a adicionar a app ao ecrã principal (o iOS guarda estas definições na instalação).
 - **Barra de navegação:** 14 px acima do fundo ou logo acima do indicador de início. Em ecrãs largos (≥ 621 px: iPhone dobrável aberto, iPad) fica centrada com 400 px de largura; com o telemóvel na horizontal (pouca altura) desce para perto do fundo.
