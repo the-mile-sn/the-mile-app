@@ -153,3 +153,55 @@ html[data-admin-theme="light"] .tm-as-dialog::backdrop{background:rgba(20,28,40,
  .tm-as-cutoffs-actions{margin-left:0}
  .tm-as-person{flex-wrap:wrap}
 }
+/* Ficha redesenhada (02/12): cartões como no separador aprovado, pontos de corte discretos, fotografia */
+.tm-as-avatar{position:relative;overflow:hidden}
+.tm-as-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tm-as-person .tm-as-avatar{width:64px;height:64px;font-size:18px}
+.tm-as-cutoffs{margin-top:6px}
+.tm-as-cutoffs-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:0;font-size:12px}
+.tm-as-cutoffs-line .tm-as-scale{font-size:12px;gap:4px 10px}
+.tm-as-cutoffs-line .tm-as-scale-item i{width:8px;height:8px}
+.tm-as .tm-as-link{min-height:0;padding:0;border:0;background:none;color:var(--tm-ui-muted);font:500 12px/1.4 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.tm-as .tm-as-link:hover{color:var(--tm-ui-text)}
+.tm-as-cutoffs .tm-as-cutoffs-edit{margin-top:8px;padding-top:8px}
+.tm-as-cutoffs .tm-as-num-input{width:80px}
+.tm-as-selected-lead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.tm-as-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tm-as .tm-as-metric{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;margin:0;padding:14px 16px;border:2px solid transparent;border-left:4px solid #525965;border-radius:14px;background:#1d1f25;color:var(--tm-ui-text);text-align:left;font:inherit;box-shadow:none}
+.tm-as .tm-as-metric small{font-size:12px;color:var(--tm-ui-muted)}
+.tm-as .tm-as-metric strong{font-size:24px;font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.tm-as .tm-as-metric em{font-style:normal;font-size:12px;color:var(--tm-ui-muted)}
+.tm-as .tm-as-metric.is-primary{cursor:pointer}
+.tm-as .tm-as-metric.is-primary:hover{filter:brightness(1.08)}
+.tm-as .tm-as-metric[aria-pressed="true"]{outline:2px solid var(--series-ink,currentColor);outline-offset:-2px}
+.tm-as .tm-as-metric:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.tm-as .tm-as-trend-favourable{background:#1d2926;border-left-color:#7fc79e}
+.tm-as .tm-as-trend-favourable em{color:#9ed9b6}
+.tm-as .tm-as-trend-steady{background:#29271e;border-left-color:#e1c779}
+.tm-as .tm-as-trend-steady em{color:#ead494}
+.tm-as .tm-as-trend-unfavourable{background:#2b2422;border-left-color:#d89a6a}
+.tm-as .tm-as-trend-unfavourable em{color:#e3aa85}
+.tm-as .tm-as-metric.is-solid{background:var(--tm-skinfold-color);border-left-color:var(--tm-skinfold-color);color:#16201d}
+.tm-as .tm-as-metric.is-solid small,.tm-as .tm-as-metric.is-solid em{color:#16201d;opacity:.85}
+html[data-admin-theme="light"] .tm-as .tm-as-metric{background:#e6eef7;border-left-color:#9aa7b6}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-favourable{background:#e9f5ed;border-left-color:#4f9f73}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-favourable em{color:#28724e}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-steady{background:#fff7e7;border-left-color:#c9a23f}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-steady em{color:#866624}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-unfavourable{background:#fff0e9;border-left-color:#c97a4c}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-unfavourable em{color:#9e542e}
+html[data-admin-theme="light"] .tm-as .tm-as-metric.is-solid{background:var(--tm-skinfold-color);color:#16201d}
+.tm-as-more{border-radius:16px;background:var(--tm-ui-card);padding:4px 16px}
+.tm-as-more>summary{padding:12px 0;font-size:14px;font-weight:600;cursor:pointer}
+.tm-as-more[open]>summary{margin-bottom:4px}
+.tm-as-more .tm-as-metrics{padding-bottom:14px}
+.tm-as-more .tm-as-metric strong{font-size:20px}
+.tm-as-figures{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.tm-as-footnote{margin:10px 0 0;font-size:12px}
+/* Tabela completa: Data e Nome ficam fixos ao deslizar */
+.tm-as-table th:nth-child(n+5){text-align:right}
+.tm-as-table th:nth-child(1),.tm-as-table td:nth-child(1){position:sticky;left:0;z-index:1;background:var(--tm-ui-card)}
+.tm-as-table th:nth-child(2),.tm-as-table td:nth-child(2){position:sticky;left:96px;z-index:1;background:var(--tm-ui-card);box-shadow:6px 0 6px -6px rgba(0,0,0,.35)}
+.tm-as-table td:nth-child(1){min-width:80px}
+@media (max-width:900px){.tm-as-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tm-as-figures{grid-template-columns:1fr}}
+@media (max-width:640px){.tm-as-table th:nth-child(2),.tm-as-table td:nth-child(2){position:static;box-shadow:none}}

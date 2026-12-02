@@ -166,7 +166,8 @@ def _tables(c):
 
 def _athlete_profile(c, athlete_id):
     row = c.execute("""SELECT a.id,a.name,a.height_cm,a.field_position,a.arm_point,a.thigh_point,
-            a.ethnicity,a.skinfold_cutoffs,a.archived_at,COALESCE(u.sex,a.sex) AS sex,u.birth_date
+            a.ethnicity,a.skinfold_cutoffs,a.archived_at,COALESCE(u.sex,a.sex) AS sex,u.birth_date,
+            u.id AS user_id,CASE WHEN u.photo IS NOT NULL THEN 1 ELSE 0 END AS has_photo
         FROM v2_athletes a LEFT JOIN v2_player_links l ON l.athlete_id=a.id
         LEFT JOIN users u ON u.id=l.user_id AND u.role='player' WHERE a.id=?""", (athlete_id,)).fetchone()
     return dict(row) if row else None
@@ -223,6 +224,9 @@ def profile(c, ids, org_id=ORG_ID):
         "arm_point_cm": pick("arm_point_cm", "arm_point"), "thigh_point_cm": pick("thigh_point_cm", "thigh_point"),
         "cutoffs": custom or suggested, "cutoffs_suggested": suggested, "cutoffs_custom": bool(custom),
         "default_equation": default_equation(athlete is not None, sex),
+        # Fotografia do jogador (a mesma do Backoffice); clientes só de consulta ficam com as iniciais.
+        "photo_url": ("/api/players/" + athlete["user_id"] + "/photo")
+        if athlete and athlete.get("user_id") and athlete.get("has_photo") else "",
     }
 
 
@@ -287,8 +291,16 @@ def _with_results(c, record, prof=None, org_id=ORG_ID):
     prof = prof or profile(c, {"athlete_id": record["athlete_id"],
                                "consult_client_id": record["consult_client_id"]}, org_id)
     m = dict(record["measures"])
-    if not m.get("height_cm") and prof.get("height_cm"):
-        m["height_cm"] = float(prof["height_cm"])
+    # Altura: a medida nesta avaliação; senão a última medida antes desta data (crianças crescem);
+    # senão a altura inicial da ficha.
+    record["height_from"] = "assessment" if m.get("height_cm") else ""
+    if not m.get("height_cm"):
+        earlier = _height_before(c, record)
+        if earlier:
+            m["height_cm"], record["height_from"] = earlier, "previous"
+        elif prof.get("height_cm"):
+            m["height_cm"], record["height_from"] = float(prof["height_cm"]), "profile"
+    record["height_cm"] = m.get("height_cm")
     age = body.age_on(prof["birth_date"], record["assessed_on"]) if prof["birth_date"] else None
     equation = record["equation"] or prof["default_equation"]
     record["results"] = body.compute(m, prof["sex"], age, prof["ethnicity"], equation)
@@ -297,6 +309,30 @@ def _with_results(c, record, prof=None, org_id=ORG_ID):
     record["session_closed"] = bool(record.get("consult_session_id")
                                     and _session_closed(c, record["consult_session_id"], org_id))
     return record
+
+
+def _height_before(c, record):
+    ids = {"athlete_id": record.get("athlete_id"), "consult_client_id": record.get("consult_client_id")}
+    if not (ids["athlete_id"] or ids["consult_client_id"]) or not record.get("assessed_on"):
+        return None
+    where, args = _where_person(ids)
+    rows = c.execute("SELECT measures_json FROM body_assessments WHERE " + where +
+                     " AND assessed_on<? ORDER BY assessed_on DESC,created_at DESC",
+                     (*args, record["assessed_on"])).fetchall()
+    for r in rows:
+        try:
+            h = json.loads(r["measures_json"] or "{}").get("height_cm")
+        except ValueError:
+            h = None
+        if h:
+            return float(h)
+    return None
+
+
+def latest_height(c, ids, org_id=ORG_ID):
+    """Altura a propor numa nova avaliação: a última medida, senão a inicial da ficha."""
+    h = _height_before(c, {**ids, "assessed_on": "9999-12-31"})
+    return h or profile(c, ids, org_id).get("height_cm")
 
 
 def history(c, ids, org_id=ORG_ID):
@@ -330,7 +366,9 @@ def person_view(c, key, org_id=ORG_ID):
     ids = resolve_person(c, key, org_id)
     prof, items = history(c, ids, org_id)
     age_now = body.age_on(prof["birth_date"], date.today().isoformat()) if prof["birth_date"] else None
-    return {"person": prof, "assessments": items, "equations": body.equations_for(prof["sex"], age_now)}
+    heights = [a["measures"].get("height_cm") for a in items if a["measures"].get("height_cm")]
+    return {"person": prof, "assessments": items, "equations": body.equations_for(prof["sex"], age_now),
+            "latest_height": heights[-1] if heights else prof.get("height_cm")}
 
 
 def list_page(c, query="", page=1, org_id=ORG_ID):
@@ -353,7 +391,11 @@ def list_page(c, query="", page=1, org_id=ORG_ID):
                       "person": person_key(rec["athlete_id"], rec["consult_client_id"]),
                       "kind": "athlete" if rec["athlete_id"] else "consult", "status": rec["status"],
                       "source": rec["source"], "weight_kg": rec["measures"].get("weight_kg"),
+                      "height_cm": rec.get("height_cm"), "height_from": rec.get("height_from"),
+                      "measures": rec["measures"],
                       "sum8": res["sum8"], "fat_pct": res["fat_pct"], "muscle_kg": res["muscle_kg"],
+                      "bmi": res.get("bmi"), "smi": res.get("smi"), "fat_kg": res.get("fat_kg"),
+                      "girth_sum": res.get("girth_sum"),
                       "incomplete": bool(res["missing_skinfolds"])})
     return {"items": items, "page": page, "pages": max(1, -(-total // PAGE_SIZE)), "total": total}
 
@@ -383,10 +425,6 @@ def _check_day_free(c, ids, assessed_on, exclude_id=None):
 
 def _with_height(c, ids, measures, org_id):
     """Altura medida na avaliação; se não foi medida, fica a da ficha nesse dia."""
-    if not measures.get("height_cm"):
-        height = profile(c, ids, org_id).get("height_cm")
-        if height and 100 <= float(height) <= 230:
-            measures["height_cm"] = round(float(height), 1)
     return measures
 
 
