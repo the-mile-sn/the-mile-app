@@ -144,3 +144,30 @@
  .tr-pdf-table thead{display:table-header-group}
  .tr-pdf-table tr{break-inside:avoid}
 }
+
+@media print{
+ @page tr-current{size:A4 portrait;margin:14mm}
+ .tr-pdf-current{page:tr-current;position:relative}
+ .tr-pdf-current .tr-pdf-team{margin-bottom:4mm}
+ .tr-pdf-current h1{font-size:17px;font-weight:500;margin:0 22mm 1mm 0}
+ .tr-pdf-translation{font-size:12px;color:#888;margin:0;font-weight:500}
+ .tr-pdf-current>.tr-pdf-sub{margin-top:3mm}
+ .tr-pdf-corner-emblem{position:absolute;right:0;top:0;width:19mm;height:19mm;object-fit:contain}
+ .tr-pdf-bar-chart{margin:5mm 0 0;--tr-bar-row:6mm}
+ .tr-pdf-chart-header{display:flex;justify-content:space-between;align-items:center;margin:0 12mm 7mm 32%;gap:8mm}
+ .tr-pdf-chart-header h2{font-size:14px;margin:0 0 1mm;font-weight:500}
+ .tr-pdf-mean{display:flex;flex-direction:column;text-align:right;white-space:nowrap}
+ .tr-pdf-mean span,.tr-pdf-change{font-size:10px;color:#888}
+ .tr-pdf-mean strong{font-size:15px;font-weight:500}
+ .tr-pdf-bar-group+.tr-pdf-bar-group{margin-top:5mm}
+ .tr-pdf-bar-row{display:grid;grid-template-columns:32% 60%;gap:2mm;align-items:center;height:var(--tr-bar-row);break-inside:avoid}
+ .tr-pdf-bar-name{text-align:right;font-size:11px;line-height:1.05;overflow-wrap:anywhere}
+ .tr-pdf-bar-track{position:relative;min-width:0;height:65%}
+ .tr-pdf-bar-fill{height:100%;position:relative}
+ .tr-pdf-bar-value{position:absolute;left:100%;margin-left:2mm;top:50%;transform:translateY(-50%);white-space:nowrap;font-size:11px;color:#1C2633}
+ .tr-pdf-bar-missing{font-size:11px;color:#888}
+ .tr-pdf-bar-axis{display:flex;justify-content:space-between;margin:3mm 6% 0 calc(32% + 2mm);font-size:10px;color:#999}
+ .tr-pdf-bar-legend{display:flex;justify-content:center;gap:4mm;margin-top:5mm;font-size:9px;color:#596675}
+ .tr-pdf-bar-legend span{display:inline-flex;align-items:center;gap:1mm}
+ .tr-pdf-bar-legend i{display:inline-block;width:3mm;height:3mm}
+}
