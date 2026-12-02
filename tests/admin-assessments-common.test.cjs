@@ -18,3 +18,11 @@ test("skin fold colours come from the person's cutoffs, only for players",()=>{
 test("new static files are served by the admin site",()=>{
  for(const f of ["admin-assessments.js","admin-assessments.css","admin-body-figures.js","admin-body-figures.css"])assert.ok(app.includes("'/"+f+"': '"+f+"'"),f);
 });
+test("Evolução keeps the chart approved on 02/12 (series, mean, expand, stacked dates, equal spacing)",()=>{
+ assert.match(js,/const PRIMARY = \["weight", "sum_8", "body_fat", "muscle_index"\]/);
+ assert.match(js,/tm-assessment-series-v1/);
+ assert.match(js,/"Média"/);assert.match(js,/Expandir gráfico/);
+ assert.match(js,/left \+ edgeGap \+ \(right - left - 2 \* edgeGap\) \* i \/ \(rows\.length - 1\)/);
+ assert.match(js,/\["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"\]/);
+ assert.match(js,/s\.key === "sum_8" && p\.kind === "athlete" \? \(\(skinfoldCategory\(v, p\.cutoffs\)/);
+});

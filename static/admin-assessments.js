@@ -252,53 +252,168 @@
   if (a.results.missing_skinfolds.length) wrap.append(el("p", "tm-as-notice", "Faltam pregas: " + a.results.missing_skinfolds.map(k => SKIN_NAMES[k] || k).join(", ") + "."));
   const grid = el("div", "tm-as-grid");
   const before = prev ? prev.measures : {};
-  const main = el("div", "tm-as-stack"); main.append(resultCards(a.results, prev && prev.results, a.measures, before));
-  if (extra) main.append(extra);
-  grid.append(main);
+  grid.append(resultCards(a.results, prev && prev.results, a.measures, before));
   const side = el("div", "tm-as-stack"); side.append(...figures(p, a.measures, a.results, before));
   grid.append(side);
   wrap.append(grid);
+  if (extra) wrap.append(extra); // a evolução ocupa a largura toda
   return wrap;
  }
- const METRICS = [["sum8", "Soma de 8 pregas", "mm"], ["weight_kg", "Peso corporal", "kg"], ["fat_pct", "Gordura corporal", "%"], ["muscle_kg", "Massa muscular", "kg"],
-  ["smi", "Índice de massa muscular", "kg/m²"], ["bmi", "IMC", ""], ["girth_sum", "Soma de perímetros", "cm"]];
- const metricValue = (a, k) => k === "weight_kg" ? a.measures.weight_kg ?? null : a.results[k] ?? null;
+ // Evolução (gráfico aprovado a 02/12 no separador antigo, agora sobre a tabela comum):
+ // até 4 séries com escalas próprias, mesmas datas, pontos igualmente espaçados por ordem das avaliações,
+ // datas em dia/mês/ano, média opcional, valores com rótulos que não se sobrepõem e detalhe ao passar/tocar.
+ const NS = "http://www.w3.org/2000/svg";
+ const svgNode = (tag, attrs = {}, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); if (text !== undefined) n.textContent = String(text); return n; };
+ const ptDate = iso => /^\d{4}-\d{2}-\d{2}$/.test(iso || "") ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : iso;
+ const PRIMARY = ["weight", "sum_8", "body_fat", "muscle_index"];
+ const SERIES = [
+  ["weight", "Peso", "kg", a => a.measures.weight_kg], ["sum_8", "Soma de 8 pregas", "mm", a => a.results.sum8],
+  ["body_fat", "Gordura corporal", "%", a => a.results.fat_pct], ["muscle_index", "Índice de massa muscular", "kg/m²", a => a.results.smi],
+  ["muscle_kg", "Massa muscular", "kg", a => a.results.muscle_kg], ["bmi", "IMC", "", a => a.results.bmi],
+  ["arm_muscle", "Músculo do braço", "cm", a => (a.results.corrected || {}).arm], ["thigh_muscle", "Músculo da coxa", "cm", a => (a.results.corrected || {}).thigh],
+  ["calf_muscle", "Músculo do gémeo", "cm", a => (a.results.corrected || {}).calf], ["sum_perimeters", "Soma de perímetros", "cm", a => a.results.girth_sum],
+  ["thigh_diff", "Diferença entre coxas", "%", a => a.results.thigh_diff_pct],
+  ...FIELDS.skinfolds.map(([k, l, u]) => [k, l, u, a => a.measures[k]]),
+  ...[...FIELDS.girths, ...FIELDS.girthsLeft].map(([k, l, u]) => [k, l, u, a => a.measures[k]]),
+ ];
+ const seriesMeta = key => SERIES.find(m => m[0] === key);
+ const PALETTE = {weight: ["#F5F5F7", "#1C2633"], sum_8: ["#A5AAB5", "#596675"], body_fat: ["#8DAFC6", "#42647A"], muscle_index: ["#CCD5E1", "#526477"]};
+ const DASH = {weight: "none", sum_8: "none", body_fat: "7 4", muscle_index: "2 4"};
+ const ink = key => { const pair = PALETTE[key] || ["#9BD8EB", "#226D88"]; return document.documentElement.dataset.adminTheme === "light" ? pair[1] : pair[0]; };
+ const fmt = v => v == null ? "—" : Number(v).toLocaleString("pt-PT", {maximumFractionDigits: 2});
+ function niceAxis(values) {
+  const lo = Math.min(...values), hi = Math.max(...values), span = Math.max(hi - lo, Math.abs(hi) * .015, .02), rawLo = Math.max(0, lo - span * .08), rawHi = hi + span * .08;
+  const raw = (rawHi - rawLo) / 4, p10 = 10 ** Math.floor(Math.log10(raw));
+  for (const step of [1, 2, 2.5, 5, 10, 20].map(n => n * p10)) { const min = Math.floor(rawLo / step) * step; if (min + 4 * step >= rawHi - 1e-10) return {min, max: min + 4 * step, step}; }
+  return {min: rawLo, max: rawHi, step: (rawHi - rawLo) / 4};
+ }
  function evolutionCard(p, list) {
-  const card = el("section", "tm-as-card");
-  const h = el("div", "tm-as-section-head"); h.append(el("h4", "", "Evolução"));
-  const sel = el("select", "tm-as-select"); sel.setAttribute("aria-label", "Indicador da evolução");
-  for (const [k, l] of METRICS) { const o = el("option", "", l); o.value = k; sel.append(o); }
-  h.append(sel); card.append(h);
-  const plot = el("div", "tm-as-plot"); card.append(plot);
-  const draw = () => {
-   plot.replaceChildren();
-   const [key, , unit] = METRICS.find(x => x[0] === sel.value);
-   const pts = list.map(a => ({a, v: metricValue(a, key)})).filter(x => x.v != null);
-   if (pts.length < 1) { plot.append(el("p", "tm-as-muted", "Sem valores para este indicador.")); return; }
-   const W = Math.max(320, Math.round(plot.clientWidth || 640)), H = 220, L = 44, R = 16, T = 16, B = 34;
-   const vs = pts.map(x => x.v), lo = Math.min(...vs), hi = Math.max(...vs), pad = (hi - lo) * 0.15 || 1;
-   const y0 = lo - pad, y1 = hi + pad;
-   const X = i => pts.length === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (pts.length - 1);
-   const Y = v => T + (y1 - v) * (H - T - B) / (y1 - y0);
-   const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
-   svg.setAttribute("viewBox", "0 0 " + W + " " + H); svg.setAttribute("class", "tm-as-chart"); svg.setAttribute("role", "img");
-   svg.setAttribute("aria-label", "Evolução de " + sel.selectedOptions[0].textContent);
-   const add = (tag, attrs, text) => { const n = document.createElementNS(ns, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; svg.append(n); return n; };
-   for (const v of [y0 + (y1 - y0) * 0.25, y0 + (y1 - y0) * 0.75]) { add("line", {x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: "tm-as-grid-line"}); add("text", {x: L - 6, y: Y(v) + 4, "text-anchor": "end", class: "tm-as-axis"}, num(v)); }
-   if (pts.length > 1) add("polyline", {points: pts.map((x, i) => X(i) + "," + Y(x.v)).join(" "), class: "tm-as-line"});
-   pts.forEach((x, i) => {
-    const cat = key === "sum8" && p.kind === "athlete" ? skinfoldCategory(x.v, p.cutoffs) : null;
-    const dot = add("circle", {cx: X(i), cy: Y(x.v), r: 5, class: "tm-as-point" + (x.a.status !== "published" ? " is-draft" : "")});
-    if (cat) dot.style.fill = cat.color;
-    const tip = document.createElementNS(ns, "title"); tip.textContent = dateLabel(x.a.assessed_on) + " · " + num(x.v) + (unit ? " " + unit : "") + (x.a.status !== "published" ? " (rascunho)" : ""); dot.append(tip);
-    if (pts.length <= 8 || i === 0 || i === pts.length - 1) add("text", {x: X(i), y: H - 10, "text-anchor": "middle", class: "tm-as-axis"}, dateLabel(x.a.assessed_on).split(" ").slice(0, 2).join(" "));
-   });
-   plot.append(svg);
+  const visual = el("section", "tm-as-card tm-as-evo");
+  const head = el("div", "tm-as-evo-head"); head.append(el("h4", "", "Evolução"));
+  const controls = el("div", "tm-as-evo-controls");
+  const range = el("select"); range.setAttribute("aria-label", "Intervalo de avaliações");
+  for (const [v, l] of [["all", "Todas"], ["5", "Últimas 5"], ["8", "Últimas 8"], ["10", "Últimas 10"]]) { const o = el("option", "", l); o.value = v; range.append(o); }
+  const extra = el("select"); extra.setAttribute("aria-label", "Outras métricas");
+  const none = el("option", "", "Outras métricas"); none.value = ""; extra.append(none);
+  for (const [k, l] of SERIES.filter(m => !PRIMARY.includes(m[0]))) { const o = el("option", "", l); o.value = k; extra.append(o); }
+  let showMean = false;
+  const mean = button("tm-as-evo-mean", "", () => { showMean = !showMean; mean.setAttribute("aria-pressed", String(showMean)); draw(); });
+  mean.setAttribute("aria-pressed", "false");
+  const meanIcon = svgNode("svg", {viewBox: "0 0 20 16", width: 16, height: 16, "aria-hidden": "true"}); meanIcon.append(svgNode("path", {d: "M1 8H19", stroke: "currentColor", "stroke-width": 1.8, "stroke-dasharray": "3 2"}));
+  mean.append(meanIcon, document.createTextNode("Média"));
+  const expand = button("tm-as-evo-expand", "", () => { visual.classList.toggle("is-expanded"); syncExpand(); draw(); });
+  const syncExpand = () => {
+   const open = visual.classList.contains("is-expanded");
+   expand.setAttribute("aria-label", open ? "Reduzir gráfico" : "Expandir gráfico"); expand.title = expand.getAttribute("aria-label"); expand.setAttribute("aria-expanded", String(open));
+   const icon = svgNode("svg", {viewBox: "0 0 24 24", width: 20, height: 20, fill: "none", stroke: "currentColor", "stroke-width": 1.7, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"});
+   icon.append(svgNode("path", {d: open ? "M4 4l6 6m0-5v5H5m15 10l-6-6m0 5v-5h5" : "M10 10L4 4m0 5V4h5m5 10l6 6m0-5v5h-5"})); expand.replaceChildren(icon);
   };
-  sel.addEventListener("change", draw);
+  syncExpand();
+  visual.addEventListener("keydown", e => { if (e.key === "Escape" && visual.classList.contains("is-expanded")) expand.click(); });
+  for (const sel of [range, extra]) { const wrap = el("span", "tm-as-evo-select"); wrap.append(sel); controls.append(wrap); }
+  controls.append(mean, expand); head.append(controls); visual.append(head);
+  const pills = el("div", "tm-as-evo-series"); visual.append(pills);
+  const graph = el("div", "tm-as-evo-plot"); visual.append(graph);
+  let selected = ["weight"];
+  try { const saved = JSON.parse(localStorage.getItem("tm-assessment-series-v1") || "null"); if (Array.isArray(saved) && saved.length && saved.every(k => PRIMARY.includes(k))) selected = [...new Set(saved)].slice(0, 4); } catch {}
+  const markerInk = (s, v) => s.key === "sum_8" && p.kind === "athlete" ? ((skinfoldCategory(v, p.cutoffs) || {}).color || s.color) : s.color;
+  const toggle = key => {
+   if (selected.includes(key)) { if (selected.length > 1) selected = selected.filter(k => k !== key); }
+   else { selected = selected.filter(k => PRIMARY.includes(k)); selected.push(key); }
+   extra.value = ""; try { localStorage.setItem("tm-assessment-series-v1", JSON.stringify(selected)); } catch {}
+   draw();
+  };
+  range.onchange = () => draw();
+  extra.onchange = () => { if (extra.value) { selected = [extra.value]; draw(); } };
+  function draw() {
+   pills.replaceChildren(); graph.replaceChildren();
+   for (const key of PRIMARY) { const b = button("", seriesMeta(key)[1], () => toggle(key)); b.style.setProperty("--series-ink", ink(key)); b.setAttribute("aria-pressed", String(selected.includes(key))); pills.append(b); }
+   const rows = range.value === "all" ? list : list.slice(-Number(range.value));
+   const series = selected.map(key => {
+    const meta = seriesMeta(key), values = rows.map(a => { const v = meta[3](a); return v == null || !Number.isFinite(Number(v)) ? null : Number(v); }), valid = values.filter(v => v !== null);
+    return {key, values, valid, meta, color: ink(key), scale: valid.length ? niceAxis(valid) : null};
+   });
+   const drawn = series.filter(s => s.scale);
+   if (!drawn.length) { graph.append(el("p", "tm-as-muted", "Sem medições para as variáveis selecionadas.")); return; }
+   // Reserve only the width each axis needs, plus equal outer padding.
+   const outerPadding = 8, axisGap = 12;
+   const axisWidths = drawn.map(s => { const labels = Array.from({length: 5}, (_, t) => fmt(s.scale.max - t * s.scale.step)); labels.push(s.meta[2] || s.meta[1]); return Math.max(22, ...labels.map(l => String(l).length * 6.8)) + 8; });
+   const sideWidth = idx => outerPadding + idx.reduce((t, j) => t + (axisWidths[j] || 0), 0) + Math.max(0, idx.length - 1) * axisGap;
+   const left = sideWidth(drawn.length >= 3 ? [0, 2] : [0]), rightMargin = sideWidth(drawn.length >= 4 ? [1, 3] : drawn.length >= 2 ? [1] : []), top = 32, bottom = 230, edgeGap = 28;
+   // Largura real do cartão (texto sempre no mesmo tamanho); em ecrãs estreitos desliza na horizontal.
+   const W = Math.max(600, Math.round(graph.clientWidth) || 820, left + rightMargin + 2 * edgeGap + Math.max(0, rows.length - 1) * 32), right = W - rightMargin, H = 286;
+   // Igualmente espaçados pela ordem das avaliações; as datas ficam no eixo.
+   const x = i => rows.length === 1 ? (left + right) / 2 : left + edgeGap + (right - left - 2 * edgeGap) * i / (rows.length - 1);
+   const y = (s, v) => top + (s.scale.max - v) / (s.scale.max - s.scale.min) * (bottom - top);
+   const svg = svgNode("svg", {viewBox: "0 0 " + W + " " + H, role: "group", "aria-label": "Evolução de " + drawn.map(s => s.meta[1]).join(", "), class: "tm-as-evo-svg"});
+   svg.style.touchAction = "pan-y";
+   for (let t = 0; t <= 4; t++) { const cy = top + (bottom - top) * t / 4; svg.append(svgNode("line", {x1: left, x2: right, y1: cy, y2: cy, stroke: "currentColor", opacity: ".13", "stroke-dasharray": "3 5"})); }
+   const meanLabels = [];
+   drawn.forEach((s, j) => {
+    const ax = j === 0 ? left - 8 : j === 1 ? right + 8 : j === 2 ? left - 8 - axisWidths[0] - axisGap : right + 8 + axisWidths[1] + axisGap, anchor = j % 2 === 0 ? "end" : "start";
+    svg.append(svgNode("text", {x: ax, y: 17, "text-anchor": anchor, fill: s.color, "font-size": 12}, s.meta[2] || s.meta[1]));
+    for (let t = 0; t <= 4; t++) svg.append(svgNode("text", {x: ax, y: top + (bottom - top) * t / 4 + 4, "text-anchor": anchor, fill: s.color, "font-size": 12}, fmt(s.scale.max - t * s.scale.step)));
+    let segment = []; const flush = () => { if (segment.length > 1) svg.append(svgNode("polyline", {points: segment.join(" "), fill: "none", stroke: s.color, "stroke-width": 2.3, "stroke-dasharray": DASH[s.key] || "none", "stroke-linejoin": "round"})); segment = []; };
+    s.values.forEach((v, i) => { if (v === null) { flush(); return; } segment.push(x(i) + "," + y(s, v)); }); flush();
+    if (showMean) { const avg = s.valid.reduce((a, b) => a + b, 0) / s.valid.length, cy = y(s, avg); svg.append(svgNode("line", {x1: left, x2: right, y1: cy, y2: cy, stroke: s.color, "stroke-dasharray": "6 5", opacity: ".65"})); meanLabels.push({s, cy, text: "Média " + fmt(avg) + (s.meta[2] ? " " + s.meta[2] : "")}); }
+   });
+   const plotted = drawn.flatMap(s => s.values.flatMap((v, i) => v === null ? [] : [{s, v, i, cx: x(i), cy: y(s, v)}]));
+   const occupied = [], overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+   const hitsPoint = box => plotted.some(q => overlaps(box, {x: q.cx - 6, y: q.cy - 6, w: 12, h: 12}));
+   const placedMeans = [];
+   for (const m of meanLabels.sort((a, b) => a.cy - b.cy)) {
+    const w = Math.max(55, m.text.length * 5.8 + 10); let chosen = null;
+    for (const off of [-9, 15, -24, 30, -39, 45, -54, 60, -69, 75]) { const baseline = m.cy + off, box = {x: right - w - 5, y: baseline - 11, w, h: 15}; if (box.y < top - 10 || box.y + box.h > bottom + 5 || occupied.some(b => overlaps(box, b)) || hitsPoint(box)) continue; chosen = {baseline, box}; break; }
+    if (!chosen) for (let baseline = top + 5; baseline <= bottom; baseline += 16) { const box = {x: right - w - 5, y: baseline - 11, w, h: 15}; if (!occupied.some(b => overlaps(box, b))) { chosen = {baseline, box}; break; } }
+    if (!chosen) continue; occupied.push(chosen.box); placedMeans.push({m, ...chosen});
+   }
+   // Prioridade ao último ponto de cada série; rótulos sem sobreposição.
+   const latest = new Set(drawn.map(s => plotted.filter(q => q.s === s).at(-1)));
+   for (const q of plotted.slice().sort((a, b) => Number(latest.has(b)) - Number(latest.has(a)) || b.i - a.i)) {
+    const value = fmt(q.v), w = Math.max(19, value.length * 6 + 6), priority = latest.has(q);
+    const offsets = priority ? [-10, 18, -26, 34, -42, 50, -58, 66, -74, 82, -90, 98, -106, 114, -122, 130] : [-10, 18];
+    let chosen = null;
+    for (const off of offsets) { const baseline = q.cy + off, box = {x: q.cx - w / 2, y: baseline - 10, w, h: 13}; if (box.y < 20 || box.y + box.h > bottom + 2) continue; if (occupied.some(b => overlaps(box, b)) || plotted.some(o => overlaps(box, {x: o.cx - 5, y: o.cy - 5, w: 10, h: 10}))) continue; chosen = {baseline, box}; break; }
+    if (!chosen && priority) for (let baseline = 32; baseline <= bottom - 2; baseline += 15) { const box = {x: q.cx - w / 2, y: baseline - 10, w, h: 13}; if (!occupied.some(b => overlaps(box, b)) && !plotted.some(o => overlaps(box, {x: o.cx - 5, y: o.cy - 5, w: 10, h: 10}))) { chosen = {baseline, box}; break; } }
+    if (!chosen) continue; occupied.push(chosen.box);
+    if (priority && Math.abs(chosen.baseline - q.cy) > 20) svg.append(svgNode("line", {x1: q.cx, y1: q.cy, x2: q.cx, y2: chosen.baseline + (chosen.baseline < q.cy ? 3 : -10), stroke: markerInk(q.s, q.v), opacity: ".65", "stroke-width": 1}));
+    svg.append(svgNode("text", {x: q.cx, y: chosen.baseline, "text-anchor": "middle", fill: markerInk(q.s, q.v), "font-size": 10, "font-weight": 500, "pointer-events": "none"}, value));
+   }
+   for (const q of plotted) svg.append(svgNode("circle", {cx: q.cx, cy: q.cy, r: 4.2, fill: "var(--tm-as-marker-bg,var(--tm-ui-card,#1e2025))", stroke: markerInk(q.s, q.v), "stroke-width": 2.2}));
+   for (const {m, baseline} of placedMeans) {
+    if (Math.abs(baseline - m.cy) > 16) svg.append(svgNode("path", {d: "M" + right + " " + m.cy + " L" + (right - 3) + " " + (baseline - 4), stroke: m.s.color, fill: "none", opacity: ".7"}));
+    svg.append(svgNode("text", {x: right - 5, y: baseline, "text-anchor": "end", fill: m.s.color, "font-size": 10, "font-weight": 500, stroke: "var(--tm-as-marker-bg,var(--tm-ui-card,#1e2025))", "stroke-width": 3, "paint-order": "stroke", "stroke-linejoin": "round"}, m.text));
+   }
+   const months = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+   rows.forEach((a, i) => { const cx = x(i), parts = String(a.assessed_on).split("-"); const label = svgNode("text", {x: cx, y: bottom + 16, "text-anchor": "middle", fill: "currentColor", opacity: ".7", "font-size": 11, "aria-label": ptDate(a.assessed_on)}); [parts[2], months[Number(parts[1]) - 1], parts[0]].forEach((v, j) => label.append(svgNode("tspan", {x: cx, dy: j === 0 ? 0 : 13}, v || ""))); svg.append(label); });
+   const vertical = svgNode("line", {y1: top, y2: bottom, stroke: "currentColor", opacity: 0, "stroke-dasharray": "3 4", "pointer-events": "none"}); svg.append(vertical);
+   const stage = el("div", "tm-as-evo-stage"); stage.append(svg); graph.append(stage);
+   svg.style.minWidth = W + "px";
+   const tooltip = el("div", "tm-as-evo-tooltip"); tooltip.hidden = true; tooltip.setAttribute("role", "status"); stage.append(tooltip);
+   let current = rows.length - 1, pinned = false;
+   const show = i => {
+    current = i; vertical.setAttribute("x1", x(i)); vertical.setAttribute("x2", x(i)); vertical.setAttribute("opacity", ".55");
+    tooltip.replaceChildren(el("strong", "", ptDate(rows[i].assessed_on) + (rows[i].status !== "published" ? " · rascunho" : "")));
+    for (const s of series) { const item = el("span", "", s.meta[1] + ": " + fmt(s.values[i]) + (s.values[i] !== null && s.meta[2] ? " " + s.meta[2] : "")); item.style.color = s.values[i] === null ? s.color : markerInk(s, s.values[i]); tooltip.append(item); }
+    tooltip.hidden = false;
+    const rect = svg.getBoundingClientRect(), stageRect = stage.getBoundingClientRect(), px = rect.left - stageRect.left + stage.scrollLeft + x(i) / W * rect.width;
+    const min = stage.scrollLeft + 6, max = Math.max(min, stage.scrollLeft + stage.clientWidth - tooltip.offsetWidth - 6);
+    tooltip.style.left = Math.max(min, Math.min(max, px + 10)) + "px"; tooltip.style.top = "6px";
+   };
+   const hide = () => { tooltip.hidden = true; vertical.setAttribute("opacity", 0); };
+   const lookup = e => { const rect = svg.getBoundingClientRect(); if (!rect.width) return; const coord = (e.clientX - rect.left) / rect.width * W; let best = 0; rows.forEach((r, i) => { if (Math.abs(x(i) - coord) < Math.abs(x(best) - coord)) best = i; }); show(best); };
+   svg.setAttribute("tabindex", "0");
+   svg.addEventListener("pointermove", e => { if (e.pointerType === "mouse" && !pinned) lookup(e); });
+   svg.addEventListener("pointerleave", () => { if (!pinned) hide(); });
+   svg.addEventListener("click", e => { pinned = !pinned; if (pinned) lookup(e); else hide(); });
+   svg.addEventListener("focus", () => show(current));
+   svg.addEventListener("blur", () => { pinned = false; hide(); });
+   svg.addEventListener("keydown", e => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(Math.max(0, Math.min(rows.length - 1, current + (e.key === "ArrowLeft" ? -1 : 1)))); } else if (e.key === "Escape") { pinned = false; hide(); } });
+  }
   requestAnimationFrame(draw); // depois de montado, para usar a largura real
-  window.addEventListener("resize", () => { if (plot.isConnected) draw(); });
-  return card;
+  let lastWidth = 0;
+  window.addEventListener("resize", () => { if (visual.isConnected && graph.clientWidth !== lastWidth) { lastWidth = graph.clientWidth; draw(); } });
+  return visual;
  }
 
  /* ---------- janela de avaliação (nova ou editar) ---------- */

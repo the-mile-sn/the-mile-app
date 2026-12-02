@@ -184,6 +184,7 @@
    return;
   }
   if(window.tmAdminRosterReady)await window.tmAdminRosterReady;
+  if(token!==clinicalToken)return;
   syncClinicalSelectors();const original=$("athlete");
   const selected=$("tm-"+kind+"-player");
   if(aid&&Array.from(original.options).some(o=>o.value===aid))selected.value=aid;

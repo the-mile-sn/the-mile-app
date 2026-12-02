@@ -4291,3 +4291,15 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 
 
 
+
+/* Assessment dashboard: scoped to the dedicated administrative page. */
+#tm-assessments-page .tm-assessment-series{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+#tm-assessments-page .tm-assessment-series button{font-family:inherit;font-size:11px;font-weight:400;height:26px;min-height:26px;padding:0 9px;border-radius:999px;background:transparent;border:1px solid color-mix(in srgb,currentColor 12%,transparent);color:var(--tm-ui-text-secondary,#a2a7b0);box-shadow:none}
+#tm-assessments-page .tm-assessment-series button[aria-pressed="true"]{color:var(--series-ink);background:color-mix(in srgb,var(--series-ink) 7%,transparent);border-color:color-mix(in srgb,var(--series-ink) 55%,transparent)}
+
+
+/* Compact assessment chart toolbar, scoped to the dedicated dashboard. */
+
+/* Dates occupy the horizontal axis; exact values are shown only on demand. */
+
+/* The multi-series tooltip uses explicit in-plot coordinates, not the legacy above-point transform. */
