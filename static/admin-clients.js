@@ -25,7 +25,7 @@
   const status=document.getElementById("tm-players-access");
   if(!page||!selector||!value||!chooser||!newButton||!panel||!list||!players||!chefsList||!archive||!profile||!chefProfile||!sharedProfileNav||!sharedBackButton||!dashboardReturn||!consultations||!chefsPanel||!search||!status)return;
 
-  const validTypes=new Set(["all","acompanhamento","consulta","chef"]);
+  const validTypes=new Set(["all","acompanhamento","consulta","chef","teams"]);
   let selected="all";
   const detailVisible=()=>!profile.hidden||!chefProfile.hidden;
   window.tmClientsCurrentType=()=>selected;
@@ -59,6 +59,23 @@
   });
 
 
+  const teamList=document.createElement("div");teamList.className="tm-players-card-list";teamList.hidden=true;list.append(teamList);
+  const teamFilter=document.createElement("select");teamFilter.setAttribute("aria-label","Filtrar por equipa");teamFilter.hidden=true;panel.append(teamFilter);
+  let teamRows=[],teamLoad=0;
+  function renderTeamClients(){
+    teamList.replaceChildren();
+    if(selected!=="teams"||detailVisible())return;
+    const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const term=norm(search.value);
+    const grouped=new Map();
+    for(const r of teamRows){if(teamFilter.value&&r.team_id!==teamFilter.value)continue;if(term&&!norm(r.name+" "+r.club+" "+r.team_name).includes(term))continue;
+      if(!grouped.has(r.id))grouped.set(r.id,{name:r.name,teams:[]});grouped.get(r.id).teams.push(r.club+" · "+r.team_name+(r.position?" · "+r.position:""));
+    }
+    for(const [id,r] of grouped){const card=document.createElement("article");card.className="tm-player-card";const identity=document.createElement("div");identity.className="tm-player-card-identity";const link=document.createElement("button");link.type="button";link.className="tm-p-player";const avatar=document.createElement("span");avatar.className="tm-p-avatar";avatar.textContent=r.name.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();const person=document.createElement("span");person.className="tm-p-identity";const name=document.createElement("strong");name.textContent=r.name;const details=document.createElement("small");details.textContent=r.teams.join(" / ");person.append(name,details);link.append(avatar,person);link.onclick=()=>window.tmOpenTeamClient?.(id);identity.append(link);card.append(identity);teamList.append(card);}
+    if(!grouped.size){const p=document.createElement("p");p.className="tm-p-empty";p.textContent="Nenhum jogador corresponde aos filtros.";teamList.append(p);}
+  }
+  async function loadTeamClients(){const token=++teamLoad;try{const d=await request("/api/v2/team-reports/client-directory");if(token!==teamLoad||selected!=="teams")return;teamRows=d.clients;const previous=teamFilter.value;teamFilter.replaceChildren(new Option("Todas as equipas",""));for(const [id,label] of new Map(teamRows.map(r=>[r.team_id,r.club+" · "+r.team_name])))teamFilter.add(new Option(label,id));if(Array.from(teamFilter.options).some(o=>o.value===previous))teamFilter.value=previous;renderTeamClients();}catch(e){if(selected==="teams")teamList.textContent="Não foi possível carregar jogadores: "+e.message;}}
+  teamFilter.onchange=renderTeamClients;search.addEventListener("input",renderTeamClients);
   function selectType(type){
     if(!validTypes.has(type))return;
     selected=type;
@@ -70,6 +87,8 @@
     if(heading)heading.hidden=isProfile;
     panel.hidden=isProfile;
     list.hidden=isProfile||type==="consulta";
+    teamList.hidden=isProfile||type!=="teams";teamFilter.hidden=isProfile||type!=="teams";
+    if(!isProfile&&type==="teams"&&!page.hidden)loadTeamClients();
     players.hidden=isProfile||(type!=="all"&&type!=="acompanhamento");
     chefsList.hidden=isProfile||(type!=="all"&&type!=="chef");
     archive.hidden=isProfile||(type!=="all"&&type!=="acompanhamento"&&type!=="chef");
@@ -123,7 +142,7 @@
   }
   function syncProfileVisibility(){
     if(detailVisible()){
-      panel.hidden=true;list.hidden=true;archive.hidden=true;
+      panel.hidden=true;list.hidden=true;archive.hidden=true;teamFilter.hidden=true;teamList.hidden=true;
       chefsPanel.hidden=true;consultations.hidden=true;
       if(heading)heading.hidden=true;
     }else{
