@@ -4460,3 +4460,8 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 #tm-assessments-page .tm-assessment-multi .tm-assessment-expand:hover{background:var(--tm-ui-hover,#303239)!important}
 #tm-assessments-page .tm-assessment-multi .tm-assessment-select select:focus-visible,#tm-assessments-page .tm-assessment-multi button.tm-assessment-mean:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 @media(max-width:830px){#tm-assessments-page .tm-assessment-multi .tm-assessment-visual-head{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding-top:3px}#tm-assessments-page .tm-assessment-multi .tm-assessment-visual-head h3{min-height:32px;display:flex;align-items:center;padding-right:40px}#tm-assessments-page .tm-assessment-multi .tm-assessment-expand{position:absolute;right:0;top:3px}#tm-assessments-page .tm-assessment-multi .tm-assessment-chart-controls{gap:6px}#tm-assessments-page .tm-assessment-multi .tm-assessment-select select{max-width:145px}}
+
+/* Dates occupy the horizontal axis; exact values are shown only on demand. */
+#tm-assessments-page .tm-assessment-multi .tm-assessment-chart-stage{overflow-x:auto;overflow-y:hidden;max-width:100%;padding:0}
+#tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;pointer-events:none;white-space:nowrap;padding:8px 10px;border:0;box-shadow:none;border-radius:8px;background:var(--tm-ui-search,#282b33);color:var(--tm-ui-text,#f2f3f5);font-size:11px;line-height:1.4}
+#tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip[hidden]{display:none!important}
