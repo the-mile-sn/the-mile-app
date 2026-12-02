@@ -18,3 +18,5 @@
 #team-report-panel .tr-list-table tbody tr:hover{background:var(--tm-ui-hover)}
 #team-report-panel #tr-detail-view>details,#team-report-panel #tr-detail-view>div.toolbar{background:var(--tm-ui-card);border-radius:12px;padding:14px;margin:10px 0}
 #team-report-panel #tr-detail-view>nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+
+.tr-player-dialog{border:0;border-radius:16px;background:var(--tm-ui-card);color:var(--tm-ui-text);width:min(600px,calc(100vw - 24px));max-height:90dvh;padding:0;overflow:auto;font-family:Inter Tight,system-ui,sans-serif}.tr-player-dialog form{display:grid;gap:14px;padding:24px}.tr-player-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tr-player-dialog label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--tm-ui-muted)}.tr-player-dialog input,.tr-player-dialog select{width:100%;box-sizing:border-box;min-height:40px;padding:9px 12px;border:0;border-radius:10px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 14px Inter Tight,system-ui,sans-serif}@media(max-width:500px){.tr-player-fields{grid-template-columns:1fr}}
