@@ -60,6 +60,25 @@ class TeamReportsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             teams.create_moment(self.c,self.team,"Overlap","2026-08-04","2026-08-05")
 
+    def test_individual_context(self):
+        self.assessment("a","2026-08-01",40)
+        self.assessment("b","2026-08-01",60)
+        self.assessment("a","2026-11-01",35)
+        data=teams.report(self.c,self.team,"sum_8","2026-07-01","2026-12-02")
+        result=teams.contextualize(data,"a")
+        self.assertEqual(result["current"]["value"],35)
+        self.assertEqual(result["history"][0]["comparison"]["squad"]["mean"],50)
+        self.assertEqual(result["history"][0]["comparison"]["squad_percentile"],25)
+        self.assertEqual(result["individual_history"]["mean"],37.5)
+        self.assertIsNone(teams.contextualize(data,"unknown")["current"])
+
+    def test_summary_missing_values(self):
+        self.assessment("a","2026-11-01",35)
+        result=teams.anthropometric_summary(self.c,self.team,"2026-07-01","2026-12-02")
+        fields={r["indicator"]:r for group in result.values() for r in group}
+        self.assertEqual(fields["sum_8"]["statistics"]["mean"],35)
+        self.assertIsNone(fields["weight"]["statistics"]["mean"])
+
     def test_overlap(self):
         with self.assertRaises(ValueError):
             teams.add_membership(self.c,self.team,"a","2026-08-01","MED")
