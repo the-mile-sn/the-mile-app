@@ -113,3 +113,34 @@
 #team-report-panel .tr-ref-bound{font:400 12px Inter Tight,system-ui,sans-serif;text-align:center;color:var(--tm-ui-muted);white-space:nowrap}
 #team-report-panel .tr-ref-copy{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;background:var(--tm-ui-subcard);border-radius:12px;font-size:13px}
 #team-report-panel .tr-ref-copy span{flex:1;min-width:180px}
+
+#team-report-panel #tr-report-dates{display:grid;gap:5px}
+#team-report-panel #tr-report-dates label{display:flex;flex-direction:row;align-items:center;gap:10px;min-height:36px;margin:0;padding:8px 12px;font-size:13px}
+#team-report-panel #tr-report-dates input{width:16px;height:16px;min-height:16px;accent-color:#476B91}
+#team-report-panel .tr-report-history{margin:16px 0}
+#team-report-panel .tr-report-history h3{font-size:14px}
+@media screen{body>#tr-print-sheet{display:none!important}}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ html,body{background:white!important;color:#1C2633!important;overflow:visible!important;height:auto!important;width:auto!important}
+ body:has(>#tr-print-sheet.tr-three-page-report)>:not(#tr-print-sheet){display:none!important}
+ body>#tr-print-sheet.tr-three-page-report{display:block!important;visibility:visible!important;position:static!important;background:white!important;color:#1C2633!important;font:500 10px Inter Tight,Arial,sans-serif;width:100%!important}
+ .tr-three-page-report *{print-color-adjust:exact;-webkit-print-color-adjust:exact;box-sizing:border-box}
+ .tr-pdf-page{break-before:page;background:white!important;color:#1C2633!important}
+ .tr-pdf-page:first-child{break-before:auto}
+ .tr-pdf-team{font-size:11px;color:#596675;margin-bottom:5mm}
+ .tr-pdf-page h1{font-size:22px;margin:0 0 3mm;color:#1C2633}
+ .tr-pdf-page h3{font-size:12px;margin:4mm 0 2mm;break-after:avoid;color:#1C2633}
+ .tr-pdf-sub{color:#596675;margin:0 0 4mm;font-size:10px}
+ .tr-pdf-cover{min-height:175mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+ .tr-pdf-cover h1{font-size:30px;max-width:190mm}
+ .tr-pdf-cover h2{font-size:18px}
+ .tr-pdf-emblem{width:30mm;height:30mm;object-fit:contain;margin-bottom:10mm}
+ .tr-pdf-brand{font-size:22px;font-weight:600;margin-top:15mm}
+ .tr-pdf-table{overflow:visible!important;margin-bottom:3mm}
+ .tr-pdf-table table{width:100%;border-collapse:collapse;font-size:9px;color:#1C2633;background:white}
+ .tr-pdf-table td,.tr-pdf-table th{padding:3px 5px;border-bottom:1px solid #E3E7EE;text-align:left;color:#1C2633}
+ .tr-pdf-table th{background:#F0F2F6;font-weight:500}
+ .tr-pdf-table thead{display:table-header-group}
+ .tr-pdf-table tr{break-inside:avoid}
+}
