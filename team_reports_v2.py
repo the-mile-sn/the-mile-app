@@ -47,7 +47,7 @@ def initialize(c):
 
 def save_reference(c, team_id, indicator, cohort, effective_on, limits):
     valid_date(effective_on)
-    if indicator not in INDICATORS or cohort not in ("GR","FIELD"):
+    if indicator not in INDICATORS or cohort not in ("GR","FIELD","DC","DL","MED","AV"):
         raise ValueError("invalid_reference")
     if not isinstance(limits,list) or len(limits)!=3 or len(stats.clean(limits))!=3:
         raise ValueError("invalid_limits")
@@ -68,8 +68,9 @@ def references(c, team_id):
 def classify(refs, indicator, position, day, value):
     if position not in POSITIONS:
         return None
-    cohort="GR" if position=="GR" else "FIELD"
-    candidates=[r for r in refs if r["indicator"]==indicator and r["cohort"]==cohort and r["effective_on"]<=day]
+    candidates=[r for r in refs if r["indicator"]==indicator and r["cohort"]==position and r["effective_on"]<=day]
+    if not candidates and position!="GR":
+        candidates=[r for r in refs if r["indicator"]==indicator and r["cohort"]=="FIELD" and r["effective_on"]<=day]
     if not candidates:
         return None
     r=max(candidates,key=lambda x:x["effective_on"])
