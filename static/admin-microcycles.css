@@ -362,20 +362,6 @@
 @media(max-width:650px){#menus-panel .menu-planning-card,#tm-menu-recipes-page .menu-library-card{padding:15px}}
 
 /* Assessment review workflow */
-#assessments-admin-panel .assessment-upload{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:18px 0}
-#assessments-admin-panel .assessment-upload label{display:flex;flex-direction:column;gap:8px;min-width:200px;flex:1}
-#assessments-admin-panel input[type=file]{max-width:100%;font-size:13px}
-#assessments-admin-panel .assessment-review-top{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin:22px 0}
-#assessments-admin-panel label{font-size:13px;color:#d4d4d9}
-#assessments-admin-panel .assessment-review-top label,#assessments-admin-panel .assessment-review-grid label{display:flex;flex-direction:column;gap:7px}
-#assessments-admin-panel .assessment-review-top input,#assessments-admin-panel .assessment-review-grid input{width:100%;min-width:0;height:42px;border:1px solid #55555c;background:#27272d;color:white;border-radius:11px;padding:9px 12px;box-sizing:border-box;font-size:14px}
-#assessments-admin-panel .assessment-review-group{padding:17px;background:#1d1d22;border-radius:14px;margin:12px 0}
-#assessments-admin-panel .assessment-review-group h3{margin:0 0 15px;font-size:16px;font-weight:550}
-#assessments-admin-panel .assessment-review-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#assessments-admin-panel .assessment-review-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:24px 0}
-#assessments-admin-panel #assessment-publish{background:white;color:#18181c;border:0;border-radius:999px;padding:12px 20px;font-weight:550}
-#assessments-admin-panel .assessment-history-row{display:block;width:100%;text-align:left;background:#27272e;border:0;border-radius:10px;margin:7px 0;padding:11px 14px;color:#dddde4}
-@media(max-width:650px){#assessments-admin-panel .assessment-review-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#assessments-admin-panel .assessment-review-top{grid-template-columns:1fr}}
 
 
 /* Nutrition plan editor: compact, readable meal rows */
@@ -537,27 +523,11 @@
 
 
 /* Assessment Excel historical import */
-.assessment-excel-import{margin:20px 0;padding:17px;border:1px solid rgba(128,128,128,.25);border-radius:12px}
-.assessment-excel-import h3{margin:0 0 8px}
-.assessment-excel-import .assessment-upload{margin:12px 0}
-#assessment-excel-results{overflow-x:auto;max-height:420px;overflow-y:auto;margin:12px 0}
-.assessment-excel-table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
-.assessment-excel-table th,.assessment-excel-table td{padding:9px 10px;border-bottom:1px solid rgba(128,128,128,.19);vertical-align:top}
-#assessment-excel-feedback{font-size:13px;margin:10px 0}
 
 /* Three aligned general fields and computed summary controls. */
-#assessments-admin-panel .assessment-review-top{grid-template-columns:1fr 1fr 2fr}
-#assessments-admin-panel .assessment-review-grid input[readonly]{opacity:.78;cursor:default;background:#222228}
-@media(max-width:700px){#assessments-admin-panel .assessment-review-top{grid-template-columns:1fr}}
 
 /* Independent assessment history actions */
-.assessment-history-actions{margin:18px 0 10px}
-.assessment-history-entry{display:flex;align-items:center;gap:9px;margin:7px 0}
-.assessment-history-entry .assessment-history-row{flex:1;min-width:0}
-.assessment-delete-button{flex:none;min-height:36px;padding:7px 13px!important;border-radius:9px!important;color:#edafae!important;background:rgba(210,84,84,.09)!important;border:1px solid rgba(210,84,84,.25)!important}
 
-.assessment-missing-row{padding:12px 0;border-bottom:1px solid rgba(128,128,128,.22)}
-.assessment-missing-row ul{margin:9px 0 0;padding-left:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 18px;color:#c9c9d0;font-size:13px}
 
 /* Read-only profile monitoring */
 #profile-monitoring .monitoring-choices{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
@@ -1141,17 +1111,6 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 .tm-clinical-page #profile-monitoring{padding:17px 18px}
 .tm-clinical-page #profile-monitoring>.monitoring-choices{margin-top:0}
 .tm-clinical-page .tm-monitoring-target{background:#29333d;box-shadow:inset 0 0 0 1px #83aecf;border-radius:9px}
-.tm-clinical-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:16px}
-.tm-clinical-metric{padding:16px;border:1px solid #32343c;border-radius:11px;background:#1d1f25;min-width:0}
-.tm-clinical-metric small{display:block;font-size:12px;color:#aaaeb8;margin-bottom:8px}
-.tm-clinical-metric strong{display:block;font-size:21px;font-weight:650;color:#f0f0f2}
-.tm-clinical-metric em{font-style:normal;display:block;color:#9fa9b8;margin-top:5px;font-size:12px}
-.tm-assessment-visual{border:1px solid #32343c;border-radius:12px;padding:17px;background:#1a1b20;margin-bottom:18px}
-.tm-assessment-visual-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.tm-assessment-visual-head h3{margin:0;font-size:15px}
-.tm-assessment-visual-head select{border:1px solid #40424a;border-radius:8px;background:#292b32;padding:8px 10px}
-.tm-assessment-trend-svg{width:100%;height:auto;max-height:220px;display:block;overflow:visible}
-.tm-assessment-trend-note{font-size:12px;color:#aaaeb8}
 .tm-form-answer-summary{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
 .tm-form-answer-summary span{padding:6px 9px;border-radius:8px;background:#292c33;color:#d6d9df;font-size:12px}
 .tm-form-answer-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:9px;margin:12px 0}
@@ -1165,31 +1124,10 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 #admin-workspace .tm-admin-nav-icon{width:30px;min-width:30px}
 #admin-workspace .tm-admin-side-icon{height:29px;width:29px}
 #tm-admin-nav-players .tm-admin-side-icon{height:32px;width:32px}
-.tm-clinical-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.tm-clinical-metric{padding:14px;min-height:91px}
-.tm-clinical-metric-primary{border-color:#647b93;background:#252d38}
-.tm-clinical-metric-primary strong{font-size:24px}
-.tm-assessment-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 15px}
-.tm-assessment-detail{background:#1d1f25;border:1px solid #353740;border-radius:11px;min-width:0;padding:12px}
-.tm-assessment-detail summary{cursor:pointer;font-size:13px;font-weight:600;color:#eceef2}
-.tm-assessment-bars{display:grid;gap:9px;margin-top:14px}
-.tm-assessment-bar-row{display:grid;grid-template-columns:minmax(90px,1.1fr) 2fr 65px;align-items:center;gap:10px;font-size:12px}
-.tm-assessment-bar-row strong{text-align:right;font-size:12px;font-weight:500}
-.tm-assessment-bar-track{height:7px;border-radius:7px;background:#33353d;overflow:hidden}
-.tm-assessment-bar-fill{display:block;height:100%;background:#8faac9;border-radius:7px}
-.tm-assessment-chart-stage{position:relative;max-width:100%}
-.tm-assessment-hover{position:absolute;z-index:2;pointer-events:none;transform:translate(-25%,-100%);background:#303642;padding:7px 10px;border-radius:8px;font-size:12px;white-space:nowrap;color:#fff}
-.tm-assessment-hover[hidden]{display:none!important}
-.tm-assessment-registry-panel{border:1px solid #32343c;border-radius:13px;padding:18px;margin:14px 0;background:#191a1f}
-.tm-assessment-registry-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
-.tm-assessment-registry-heading h3{font-size:16px;margin:0}
-.tm-assessment-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:13px}
-.tm-assessment-filter{min-width:140px;flex:1 1 160px}
-.tm-assessment-filter input,.tm-assessment-filter select{width:100%;height:38px;padding:8px 10px;border:1px solid #3b3d46;border-radius:8px;background:#22242a;color:#efeff2;font-size:12px}
-.tm-assessment-table-scroll,.tm-form-table-scroll{overflow-x:auto;max-width:100%;border-radius:9px}
-.tm-assessment-table,.tm-weight-records,.tm-postmatch-matrix{border-collapse:collapse;width:100%;font-size:12px;color:#e4e5e9}
-.tm-assessment-table th,.tm-weight-records th,.tm-postmatch-matrix th{text-align:left;background:#272930;color:#b7bac3;padding:10px 9px;white-space:nowrap;font-size:11px;font-weight:600}
-.tm-assessment-table td,.tm-weight-records td,.tm-postmatch-matrix td{padding:10px 9px;border-bottom:1px solid #33353d;vertical-align:middle}
+.tm-form-table-scroll{overflow-x:auto;max-width:100%;border-radius:9px}
+.tm-weight-records,.tm-postmatch-matrix{border-collapse:collapse;width:100%;font-size:12px;color:#e4e5e9}
+.tm-weight-records th,.tm-postmatch-matrix th{text-align:left;background:#272930;color:#b7bac3;padding:10px 9px;white-space:nowrap;font-size:11px;font-weight:600}
+.tm-weight-records td,.tm-postmatch-matrix td{padding:10px 9px;border-bottom:1px solid #33353d;vertical-align:middle}
 .tm-clinical-row-actions{white-space:nowrap;text-align:right}
 .tm-clinical-row-actions button{font-size:11px;padding:7px 9px;margin-left:5px;border-radius:8px}
 .tm-unanswered{color:#8f929e;font-style:italic}
@@ -1201,33 +1139,10 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 .tm-clinical-page #monitoring-weight-form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
 .tm-clinical-page #monitoring-weight-form>label{margin:0}
 .tm-clinical-page #monitoring-weight-form>button{align-self:end}
-.tm-assessment-import-section{margin:17px 0 0}
-.tm-assessment-import-section .assessment-excel-import{margin:0}
-.tm-assessment-legacy-list{display:none}
 .tm-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
-@media(max-width:800px){.tm-clinical-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tm-assessment-details{grid-template-columns:1fr}#admin-workspace .tm-admin-nav-link{font-size:13px}}
+@media(max-width:800px){#admin-workspace .tm-admin-nav-link{font-size:13px}}
 
 /* Clinical assessment refinements: unobtrusive semantic colors and readable charts. */
-.tm-clinical-metric{position:relative;transition:border-color .18s ease,background-color .18s ease}
-.tm-clinical-metric.tm-clinical-trend-favourable{border-left:3px solid #7fc79e;background:#1d2926}
-.tm-clinical-metric.tm-clinical-trend-steady{border-left:3px solid #e1c779;background:#29271e}
-.tm-clinical-metric.tm-clinical-trend-unfavourable{border-left:3px solid #d89a6a;background:#2b2422}
-.tm-clinical-metric.tm-clinical-trend-context,.tm-clinical-metric.tm-clinical-trend-unknown{border-left:3px solid #525965}
-.tm-clinical-metric.tm-clinical-trend-favourable em{color:#9ed9b6}
-.tm-clinical-metric.tm-clinical-trend-steady em{color:#ead494}
-.tm-clinical-metric.tm-clinical-trend-unfavourable em{color:#e3aa85}
-.tm-skinfold-category-dot{display:inline-block;width:11px;height:11px;margin-left:8px;vertical-align:middle;border-radius:50%;box-shadow:0 0 0 2px #282c33;flex:none}
-.tm-assessment-detail-body{margin-top:14px;min-width:0}
-.tm-assessment-detail-body select{width:100%;padding:9px 11px;background:#2a2c33;border:1px solid #454852;border-radius:8px;color:#ededf2;margin-bottom:14px}
-.tm-assessment-history-bars{display:flex;flex-direction:column;gap:7px;max-height:350px;overflow:auto;padding-right:5px}
-.tm-assessment-history-bar-row{display:grid;grid-template-columns:95px minmax(65px,1fr) 56px;gap:10px;align-items:center;padding:5px 0}
-.tm-assessment-history-bar-row time{font-size:11px;color:#adb1bc}
-.tm-assessment-history-bar-row strong{font-size:12px;font-weight:550;text-align:right;white-space:nowrap}
-.tm-assessment-history-bar-row .tm-assessment-bar-track{height:22px;background:#292b32;border-radius:5px}
-.tm-assessment-history-bar-row .tm-assessment-bar-fill{background:#a5b7cb;border-radius:5px}
-.tm-assessment-trend-svg{max-height:none;min-height:210px;touch-action:pan-y}
-.tm-assessment-chart-stage{padding:4px;overflow:visible}
-.tm-assessment-hover{border:1px solid #8497a8;box-shadow:0 7px 18px rgba(0,0,0,.3)}
 .tm-answer-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-radius:8px;font-size:12px;line-height:1.35;max-width:100%;white-space:normal;background:#2b3038;color:#d7dce5}
 .tm-answer-badge.tm-answer-positive{background:#24372d;color:#a4ddb8}
 .tm-answer-badge.tm-answer-caution{background:#393424;color:#e6d18c}
@@ -1236,26 +1151,15 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 .tm-answer-badge.tm-answer-missing{background:#282930;color:#9a9ca5}
 .tm-answer-icon{font-weight:750;font-size:14px;line-height:1}
 .tm-form-answer-field .tm-answer-badge{margin-top:3px}
-@media(max-width:620px){.tm-assessment-history-bar-row{grid-template-columns:85px minmax(50px,1fr) 50px;gap:5px}.tm-assessment-detail-body select{font-size:12px}}
 
 /* A closed manual entry must remain hidden despite the flex form layout. */
 #profile-monitoring .monitoring-entry-form[hidden]{display:none!important}
 
 /* Clinical classification is a solid status card, distinct from trend cards. */
-.tm-clinical-metric.tm-skinfold-solid{background:color-mix(in srgb,var(--tm-skinfold-color) 36%,#171b20)!important;border:2px solid var(--tm-skinfold-color)!important;border-left-width:2px!important}
-.tm-clinical-metric.tm-skinfold-solid small,.tm-clinical-metric.tm-skinfold-solid strong,.tm-clinical-metric.tm-skinfold-solid em{color:#f4f5f5!important}
-.tm-assessment-chart-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* Solid clinical classification: opaque category fill rather than a tinted surface. */
-.tm-clinical-metric.tm-skinfold-solid{background:var(--tm-skinfold-color)!important;border-color:var(--tm-skinfold-color)!important}
-.tm-clinical-metric.tm-skinfold-solid small,.tm-clinical-metric.tm-skinfold-solid strong,.tm-clinical-metric.tm-skinfold-solid em{color:#16201d!important}
-.tm-assessment-plot{min-width:0;overflow-x:auto;overflow-y:visible}
-.tm-assessment-chart-stage{min-width:max-content}
 
 /* Restore full-width responsive chart after reverting dense date labels. */
-.tm-assessment-plot{overflow-x:visible}
-.tm-assessment-chart-stage{min-width:0;width:100%}
-.tm-assessment-trend-svg{width:100%;max-width:100%}
 
 /* Compact, unified clinical segmented selector. */
 .tm-clinical-page #profile-monitoring>.monitoring-choices{display:inline-flex;gap:3px;padding:4px;margin:0 0 18px;border:1px solid #3d424b;background:#22252c;border-radius:12px}
@@ -1263,19 +1167,8 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 .tm-clinical-page #profile-monitoring>.monitoring-choices button[aria-pressed="true"]{background:#434956;color:#fff}
 .tm-clinical-page #profile-monitoring>.monitoring-choices button:focus-visible{outline:2px solid #8eafcc;outline-offset:2px}
 /* Collapsed measurement panels with clearer hierarchy and subtle emphasis. */
-.tm-assessment-detail{background:#21252c;border:1px solid #444b58;border-radius:12px;padding:0;overflow:hidden;transition:border-color .18s,background .18s}
-.tm-assessment-detail:hover{border-color:#77889b;background:#262b34}
-.tm-assessment-detail[open]{border-color:#687c91}
-.tm-assessment-detail summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;padding:15px 18px;font-size:14px;font-weight:650;color:#f0f2f5;cursor:pointer}
-.tm-assessment-detail summary::-webkit-details-marker{display:none}
-.tm-assessment-detail summary:after{content:"+";font-size:19px;line-height:1;color:#9bb4cd;font-weight:400}
-.tm-assessment-detail[open] summary:after{content:"−"}
-.tm-assessment-detail summary:focus-visible{outline:2px solid #8eafcc;outline-offset:-3px}
-.tm-assessment-detail-body{padding:0 16px 16px;margin-top:0}
 
 /* Clinical disclosures use chevrons, not add/remove symbols. */
-.tm-assessment-detail summary:after{content:"";display:block;width:9px;height:9px;border-right:2px solid #a5bad0;border-bottom:2px solid #a5bad0;transform:rotate(45deg);margin-right:5px;transition:transform .16s}
-.tm-assessment-detail[open] summary:after{content:"";transform:rotate(225deg)}
 /* Weight evolution uses the same visual language as assessment charts. */
 #profile-monitoring .monitoring-weight-chart{max-width:none;width:100%;box-sizing:border-box;padding:18px 20px}
 .tm-weight-chart-head{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:12px}
@@ -1957,14 +1850,6 @@ label.tm-select-label-container>.tm-two-line-select .tm-select-value{font-size:1
   position:static!important;opacity:1!important;pointer-events:auto!important;
   appearance:auto!important;min-height:39px;height:auto;padding:8px 10px
 }
-#tm-assessments-page .tm-assessment-filter select,
-#tm-assessments-page .tm-assessment-filter input{
-  position:static!important;opacity:1!important;pointer-events:auto!important;
-  appearance:auto!important;height:42px!important;min-height:42px!important;
-  padding:8px 12px!important;border-radius:9px!important;box-sizing:border-box
-}
-#tm-assessments-page .tm-assessment-filters{align-items:stretch;gap:10px}
-#tm-assessments-page .tm-assessment-filter{min-width:145px;min-height:42px}
 #calendar-section .calendar-day-meal-options{margin-top:6px;min-width:0}
 #calendar-section .calendar-day-meal-options>summary{
   list-style:none;cursor:pointer;text-align:center;font-size:11px;font-weight:600;
@@ -1989,10 +1874,6 @@ html[data-admin-theme="light"] #calendar-section .calendar-day-meal-options>summ
 }
 html[data-admin-theme="light"] #calendar-section .calendar-day-meal-option{border-color:#dce3eb}
 html[data-admin-theme="light"] #calendar-section .calendar-day-options-note{color:#667485}
-html[data-admin-theme="light"] #tm-assessments-page .tm-assessment-filter select,
-html[data-admin-theme="light"] #tm-assessments-page .tm-assessment-filter input{
-  background:#fff!important;border-color:#cdd7e3!important;color:#26384a!important
-}
 @media(max-width:1240px){
   #calendar-section .calendar-event-form{grid-template-columns:repeat(3,minmax(0,1fr))}
   #calendar-section .calendar-peri-flags{grid-column:1/3}
@@ -2287,7 +2168,6 @@ html[data-admin-theme="light"] #calendar-section .calendar-wide-options[data-pal
 /* Temporarily hide legacy document import interfaces; keep existing data and handlers intact. */
 #recipe-pdf-toggle,
 #recipe-pdf-panel,
-.tm-assessment-import-section,
 #plan-import-panel,
 #peri-panel,
 #supplements-panel .supp-workflow:has(> a[href="/api/v2/supplement-library/transfer"]),
@@ -2993,7 +2873,7 @@ html[data-admin-theme="light"] #tm-players-page .tm-p-app-action:not(:disabled){
 }
 
 /* Empty clinical status areas should not reserve space. */
-#tm-assessments-error:empty,#tm-forms-error:empty{display:none!important}
+#tm-forms-error:empty{display:none!important}
 
 /* Off day: quiet warm cue; nutritional meal strips remain untouched. */
 .calendar-day.calendar-off{background:#392427;border-color:#c77c7c;outline:none}
@@ -4075,12 +3955,6 @@ html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-ca
 #tm-forms-page #profile-monitoring,
 #tm-forms-page #profile-monitoring .monitoring-weight-chart,
 #tm-forms-page #profile-monitoring .monitoring-entry,
-#tm-assessments-page .tm-assessment-visual,
-#tm-assessments-page .tm-assessment-registry-panel,
-#tm-assessments-page .tm-clinical-metric:not(.tm-skinfold-solid):not(.tm-clinical-metric-primary),
-#tm-forms-page .tm-assessment-visual,
-#tm-forms-page .tm-assessment-registry-panel,
-#assessments-admin-panel .assessment-excel-import,
 #tm-menu-recipes-page .menu-library-section,
 #tm-menu-recipes-page .menu-create-section,
 #tm-menu-recipes-page .dish-edit-card,
@@ -4092,9 +3966,6 @@ html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-ca
  border:0!important;box-shadow:none!important;
 }
 /* The assessment accordion retains hover, open and focus borders. */
-#tm-assessments-page .tm-assessment-detail:not(:hover):not([open]):not(:focus-within){
- border-color:transparent!important;box-shadow:none!important;
-}
 
 
 /* Dashboard + Jogadores · refined borderless surfaces, 12 Nov 2026.
@@ -4422,49 +4293,13 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 
 
 /* Assessment dashboard: scoped to the dedicated administrative page. */
-#tm-assessments-page #tm-assessment-dashboard{display:grid;gap:12px}
-#tm-assessments-page #tm-assessment-dashboard[hidden]{display:none!important}
-#tm-assessments-page .tm-clinical-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-#tm-assessments-page .tm-clinical-metric-primary{font:inherit;text-align:left;cursor:pointer;min-width:0;position:relative;border:2px solid transparent!important;box-shadow:none!important}
-#tm-assessments-page .tm-clinical-metric-primary[aria-pressed="true"]{outline:2px solid var(--series-ink,var(--tm-ui-text,#a2a7b0));outline-offset:-2px}
-#tm-assessments-page .tm-clinical-metric-primary:focus-visible{outline:2px solid #779fcf;outline-offset:2px}
-#tm-assessments-page .tm-assessment-multi{background:var(--tm-ui-subcard,#1e2025);border-radius:14px;padding:16px;min-width:0}
 #tm-assessments-page .tm-assessment-series{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #tm-assessments-page .tm-assessment-series button{font-family:inherit;font-size:11px;font-weight:400;height:26px;min-height:26px;padding:0 9px;border-radius:999px;background:transparent;border:1px solid color-mix(in srgb,currentColor 12%,transparent);color:var(--tm-ui-text-secondary,#a2a7b0);box-shadow:none}
 #tm-assessments-page .tm-assessment-series button[aria-pressed="true"]{color:var(--series-ink);background:color-mix(in srgb,var(--series-ink) 7%,transparent);border-color:color-mix(in srgb,var(--series-ink) 55%,transparent)}
-#tm-assessments-page .tm-assessment-point-detail{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:12px;background:var(--tm-ui-search,#282b33);border-radius:10px;font-size:12px}
-#tm-assessments-page .tm-assessment-mean{display:flex;align-items:center;gap:4px;font-size:12px}
-#tm-assessments-page .tm-assessment-multi input[type=range]{width:100%;accent-color:#779fcf}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-trend-svg{display:block;min-height:0;width:100%;height:auto}
-#tm-assessments-page .tm-assessment-expanded{position:fixed;inset:12px;z-index:10000;overflow:auto;background:var(--tm-ui-card,#15161a)}
-#tm-assessments-page .tm-assessment-secondary .tm-clinical-metrics{margin-top:10px}
-#tm-assessments-page #assessment-new[hidden],#tm-assessments-page .tm-assessment-import-section[hidden]{display:none!important}
-@media(max-width:830px){#tm-assessments-page .tm-clinical-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#tm-assessments-page .tm-assessment-multi{padding:10px}#tm-assessments-page .tm-assessment-chart-stage{overflow-x:auto}#tm-assessments-page .tm-assessment-multi .tm-assessment-trend-svg{min-width:600px}#tm-assessments-page .tm-assessment-expanded{inset:0}}
-@media(prefers-reduced-motion:reduce){#tm-assessments-page .tm-clinical-metric-primary{transition:none}}
 
-#tm-assessments-page .tm-assessment-expand{display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:0;border-radius:10px;background:var(--tm-ui-search);color:var(--tm-ui-text);box-shadow:none}
-#tm-assessments-page .tm-assessment-expand:hover{background:var(--tm-ui-hover)}
-#tm-assessments-page .tm-assessment-expand:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-#tm-assessments-page .tm-assessment-mean input{margin:0;appearance:auto;width:14px;height:14px}
-#tm-assessments-page .tm-assessment-mean{color:var(--tm-ui-text);white-space:nowrap}
 
 /* Compact assessment chart toolbar, scoped to the dedicated dashboard. */
-#tm-assessments-page .tm-assessment-multi .tm-assessment-chart-controls{gap:8px;align-items:center}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-select{position:relative;display:inline-flex;align-items:center;min-width:0}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-select:after{content:"";position:absolute;right:11px;top:50%;width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);pointer-events:none;color:var(--tm-ui-muted,#a2a7b0)}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-select select,#tm-assessments-page .tm-assessment-multi button.tm-assessment-mean{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;border:0!important;border-radius:999px!important;background:var(--tm-ui-search,#282b33)!important;color:var(--tm-ui-text,#f2f3f5);font-family:inherit;font-size:12px!important;font-weight:400!important;line-height:1;box-shadow:none!important;margin:0}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-select select{padding:0 26px 0 12px!important;width:auto;max-width:190px;text-overflow:ellipsis;background-image:none!important}
-#tm-assessments-page .tm-assessment-multi button.tm-assessment-mean{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--tm-ui-muted,#a2a7b0)}
-#tm-assessments-page .tm-assessment-multi button.tm-assessment-mean[aria-pressed="true"]{background:var(--tm-ui-hover,#303239)!important;color:var(--tm-ui-text,#f2f3f5)}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-expand{width:32px;height:32px;min-width:32px;border-radius:10px;background:transparent!important}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-expand:hover{background:var(--tm-ui-hover,#303239)!important}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-select select:focus-visible,#tm-assessments-page .tm-assessment-multi button.tm-assessment-mean:focus-visible{outline:2px solid currentColor;outline-offset:2px}
-@media(max-width:830px){#tm-assessments-page .tm-assessment-multi .tm-assessment-visual-head{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding-top:3px}#tm-assessments-page .tm-assessment-multi .tm-assessment-visual-head h3{min-height:32px;display:flex;align-items:center;padding-right:40px}#tm-assessments-page .tm-assessment-multi .tm-assessment-expand{position:absolute;right:0;top:3px}#tm-assessments-page .tm-assessment-multi .tm-assessment-chart-controls{gap:6px}#tm-assessments-page .tm-assessment-multi .tm-assessment-select select{max-width:145px}}
 
 /* Dates occupy the horizontal axis; exact values are shown only on demand. */
-#tm-assessments-page .tm-assessment-multi .tm-assessment-chart-stage{overflow-x:auto;overflow-y:hidden;max-width:100%;padding:0}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;pointer-events:none;white-space:nowrap;padding:8px 10px;border:0;box-shadow:none;border-radius:8px;background:var(--tm-ui-search,#282b33);color:var(--tm-ui-text,#f2f3f5);font-size:11px;line-height:1.4}
-#tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip[hidden]{display:none!important}
 
 /* The multi-series tooltip uses explicit in-plot coordinates, not the legacy above-point transform. */
-#tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip{transform:none!important;right:auto;bottom:auto;box-sizing:border-box;max-width:calc(100% - 12px);white-space:normal;overflow-wrap:anywhere}

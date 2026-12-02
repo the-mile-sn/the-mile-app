@@ -53,7 +53,7 @@ import assessments_v2
 import monitoring_v2
 import prescription_effective_v2
 import effective_nutrition_v2
-import assessment_excel_v2
+import body_assessments_v2
 import plan_import_v2
 import food_library_v2
 import visual_portions_v2
@@ -408,6 +408,8 @@ def initialize():
                 logging.exception('Read-only live peri event association audit failed')
         supplements_v2.initialize(c)
         assessments_v2.initialize(c)
+        if SITE_ROLE != 'player':
+            body_assessments_v2.initialize(c)
         monitoring_v2.initialize(c)
         c.execute("UPDATE documents SET folder='weekly' WHERE folder='weekly_next'")
         # Preserve scheduled weekly activation timestamps across application restarts.
@@ -745,7 +747,7 @@ def application(env, start_response):
         # Deployment-level separation. The test environment defaults to both.
         # Role authorization remains mandatory on all protected API endpoints.
         if SITE_ROLE == 'player':
-            if (path in ('/admin-chat-v2.js', '/admin-chat-v2.css', '/admin-translations-shortcuts.js', '/admin-translations-shortcuts.css', '/admin-appointments', '/admin-appointments.js', '/admin-appointments-schedule.js', '/admin-appointments-bookings.js', '/admin-appointments-google.js', '/admin-appointments.css', '/admin-work.js', '/admin-work.css', '/admin-microcycles', '/admin-microcycles.js', '/admin-microcycles.css', '/admin-surface-palette.css', '/admin-plans-native.css', '/create-plan-editor.css', '/admin-dashboard.js', '/admin-nav-shell.js', '/admin-mobile-nav.js', '/admin-light-theme.css', '/admin-recipes.js', '/admin-recipes.css', '/admin-chefs.js', '/admin-chefs.css', '/admin-clients.js', '/admin-clients.css', '/admin-consult-clients.js', '/admin-consult-clients.css', '/admin-consultas', '/admin-consultations.js', '/admin-consultations.css', '/visual-portions.js', '/visual-portions.css')
+            if (path in ('/admin-chat-v2.js', '/admin-chat-v2.css', '/admin-translations-shortcuts.js', '/admin-translations-shortcuts.css', '/admin-appointments', '/admin-appointments.js', '/admin-appointments-schedule.js', '/admin-appointments-bookings.js', '/admin-appointments-google.js', '/admin-appointments.css', '/admin-work.js', '/admin-work.css', '/admin-microcycles', '/admin-microcycles.js', '/admin-microcycles.css', '/admin-surface-palette.css', '/admin-plans-native.css', '/create-plan-editor.css', '/admin-dashboard.js', '/admin-nav-shell.js', '/admin-mobile-nav.js', '/admin-light-theme.css', '/admin-recipes.js', '/admin-recipes.css', '/admin-chefs.js', '/admin-chefs.css', '/admin-clients.js', '/admin-clients.css', '/admin-consult-clients.js', '/admin-consult-clients.css', '/admin-consultas', '/admin-consultations.js', '/admin-assessments.js', '/admin-assessments.css', '/admin-body-figures.js', '/admin-body-figures.css', '/admin-consultations.css', '/visual-portions.js', '/visual-portions.css')
                     or path == '/api/v2/athletes'
                     or path.startswith('/api/v2/athletes/')
                     or path.startswith('/api/v2/food-library')
@@ -784,7 +786,7 @@ def application(env, start_response):
             '/pdf-open.css': 'pdf-open.css', '/pdf-open.js': 'pdf-open.js',
             '/admin-consumption.js': 'admin-consumption.js', '/admin-consumption.css': 'admin-consumption.css', '/admin-microcycles': 'admin-microcycles.html', '/admin-microcycles.js': 'admin-microcycles.js', '/admin-microcycles.css': 'admin-microcycles.css', '/admin-surface-palette.css': 'admin-surface-palette.css', '/admin-plans-native.css': 'admin-plans-native.css',
             '/admin-appointments': 'admin-appointments.html', '/admin-appointments.js': 'admin-appointments.js', '/admin-appointments-schedule.js': 'admin-appointments-schedule.js', '/admin-appointments-bookings.js': 'admin-appointments-bookings.js', '/admin-appointments-google.js': 'admin-appointments-google.js', '/admin-appointments.css': 'admin-appointments.css', '/admin-work.js': 'admin-work.js', '/admin-work.css': 'admin-work.css',
-            '/admin-chat-v2.js': 'admin-chat-v2.js', '/admin-notifications-preview.js': 'admin-notifications-preview.js', '/notification-local-translation-v2.js': 'notification-local-translation-v2.js', '/admin-notifications-preview.css': 'admin-notifications-preview.css', '/admin-chat-v2.css': 'admin-chat-v2.css', '/admin-translations-shortcuts.js': 'admin-translations-shortcuts.js', '/admin-translations-shortcuts.css': 'admin-translations-shortcuts.css', '/admin-dashboard.js': 'admin-dashboard.js', '/admin-nav-shell.js': 'admin-nav-shell.js', '/admin-mobile-nav.js': 'admin-mobile-nav.js', '/admin-light-theme.css': 'admin-light-theme.css', '/admin-recipes.js': 'admin-recipes.js', '/admin-recipes.css': 'admin-recipes.css', '/admin-chefs.js': 'admin-chefs.js', '/admin-chefs.css': 'admin-chefs.css', '/admin-clients.js': 'admin-clients.js', '/admin-clients.css': 'admin-clients.css', '/admin-consult-clients.js': 'admin-consult-clients.js', '/admin-consult-clients.css': 'admin-consult-clients.css', '/admin-consultas': 'admin-consultations.html', '/admin-consultations.js': 'admin-consultations.js', '/admin-consultations.css': 'admin-consultations.css', '/tm-design-system.css': 'tm-design-system.css', '/tm-nested-corners.js': 'tm-nested-corners.js', '/tm-search.js': 'tm-search.js', '/tm-buttons.js': 'tm-buttons.js', '/tm-nav.js': 'tm-nav.js', '/tm-symbols.js': 'tm-symbols.js', '/tm-chevron-left.svg': 'tm-chevron-left.svg', '/tm-row-menu.js': 'tm-row-menu.js', '/tm-row-menu.css': 'tm-row-menu.css', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2', '/tm-nav.css': 'tm-nav.css', '/tm-buttons.css': 'tm-buttons.css', '/admin-assessment-popup.js': 'admin-assessment-popup.js', '/admin-assessment-popup.css': 'admin-assessment-popup.css', '/tm-search.css': 'tm-search.css', '/create-plan-editor.css': 'create-plan-editor.css',
+            '/admin-chat-v2.js': 'admin-chat-v2.js', '/admin-notifications-preview.js': 'admin-notifications-preview.js', '/notification-local-translation-v2.js': 'notification-local-translation-v2.js', '/admin-notifications-preview.css': 'admin-notifications-preview.css', '/admin-chat-v2.css': 'admin-chat-v2.css', '/admin-translations-shortcuts.js': 'admin-translations-shortcuts.js', '/admin-translations-shortcuts.css': 'admin-translations-shortcuts.css', '/admin-dashboard.js': 'admin-dashboard.js', '/admin-nav-shell.js': 'admin-nav-shell.js', '/admin-mobile-nav.js': 'admin-mobile-nav.js', '/admin-light-theme.css': 'admin-light-theme.css', '/admin-recipes.js': 'admin-recipes.js', '/admin-recipes.css': 'admin-recipes.css', '/admin-chefs.js': 'admin-chefs.js', '/admin-chefs.css': 'admin-chefs.css', '/admin-clients.js': 'admin-clients.js', '/admin-clients.css': 'admin-clients.css', '/admin-consult-clients.js': 'admin-consult-clients.js', '/admin-consult-clients.css': 'admin-consult-clients.css', '/admin-consultas': 'admin-consultations.html', '/admin-consultations.js': 'admin-consultations.js', '/admin-consultations.css': 'admin-consultations.css', '/tm-design-system.css': 'tm-design-system.css', '/tm-nested-corners.js': 'tm-nested-corners.js', '/tm-search.js': 'tm-search.js', '/tm-buttons.js': 'tm-buttons.js', '/tm-nav.js': 'tm-nav.js', '/tm-symbols.js': 'tm-symbols.js', '/tm-chevron-left.svg': 'tm-chevron-left.svg', '/tm-row-menu.js': 'tm-row-menu.js', '/tm-row-menu.css': 'tm-row-menu.css', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2', '/tm-nav.css': 'tm-nav.css', '/tm-buttons.css': 'tm-buttons.css', '/admin-assessments.js': 'admin-assessments.js', '/admin-body-figures.js': 'admin-body-figures.js', '/admin-assessments.css': 'admin-assessments.css', '/admin-body-figures.css': 'admin-body-figures.css', '/tm-search.css': 'tm-search.css', '/create-plan-editor.css': 'create-plan-editor.css',
             '/plan-draft-import.js': 'plan-draft-import.js', '/food-library': 'food-library.html', '/create-plan': 'create-plan.html', '/create-plan.js': 'create-plan.js', '/create-plan.css': 'create-plan.css', '/nutrition-nav.css': 'nutrition-nav.css', '/nutrition-theme.css': 'nutrition-theme.css', '/nutrition-theme.js': 'nutrition-theme.js', '/food-library.js': 'food-library.js', '/food-library.css': 'food-library.css', '/visual-portions.js': 'visual-portions.js', '/visual-portions.css': 'visual-portions.css',
             '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css',
             '/jogador-v2': 'jogador-v2.html', '/jogador-v2.js': 'jogador-v2.js', '/jogador-v2.css': 'jogador-v2.css',
@@ -3109,10 +3111,10 @@ def application(env, start_response):
                 admin(user)
                 athlete_id=path.split('/')[4]
                 linked=c.execute("SELECT u.id,u.birth_date,u.photo_mime FROM v2_player_links l JOIN users u ON u.id=l.user_id AND u.role='player' WHERE l.athlete_id=?",(athlete_id,)).fetchone()
-                details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
+                details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode,ethnicity FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
                 if details is None: raise Problem(404,'not_found')
                 if method=='GET':
-                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id)}})
+                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id)}})
                 body=read_json(env)
                 # Omitted by older Planning profile forms: preserve the saved preference.
                 selection_enabled=body.get('meal_option_selection_enabled',bool(details['meal_option_selection_enabled']))
@@ -3123,6 +3125,9 @@ def application(env, start_response):
                 service_mode=body.get('service_mode',microcycles_v2.normalize_service_mode(details['service_mode']))
                 if service_mode=='wellness': service_mode='consulta'
                 if service_mode not in microcycles_v2.SERVICE_MODES: raise Problem(400,'invalid_service_mode')
+                # Etnia (equações de Evans e de Lee): omitida por formulários antigos = mantém a guardada.
+                ethnicity=body.get('ethnicity',details['ethnicity'] or 'none')
+                if ethnicity not in ('none','african','asian'): raise Problem(400,'invalid_ethnicity')
                 followup=body.get('followup_plan',details['followup_plan'])
                 if followup in ('',None): followup=None
                 if followup not in (None,'Pro','Elite'): raise Problem(400,'invalid_followup_plan')
@@ -3146,14 +3151,16 @@ def application(env, start_response):
                 try:
                     athlete=microcycles_v2.update_athlete_profile(c,athlete_id,body.get('name'),body.get('weight_kg'),body.get('height_cm'),body.get('profile_notes',''),body.get('sex'),body.get('field_position', current['field_position']),body.get('arm_point', current['arm_point']),body.get('thigh_point', current['thigh_point']),commit=False)
                 except ValueError: raise Problem(400,'invalid_athlete_profile')
-                c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=?,service_mode=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),service_mode,athlete_id))
+                c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=?,service_mode=?,ethnicity=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),service_mode,ethnicity,athlete_id))
+                # A ficha de Consulta ligada é a que entra nos cálculos: mantém a mesma etnia.
+                c.execute("UPDATE consult_clients SET ethnicity=? WHERE athlete_id=?",(ethnicity,athlete_id))
                 # Passar a Consulta liga (ou cria) o perfil de Consulta desta pessoa.
                 consult_client_id=consult_app_link_v2.ensure_for_athlete(c,athlete_id,user['id']) if service_mode=='consulta' else consult_app_link_v2.linked_client_id(c,athlete_id)
                 if linked:
                     if birth is not None:c.execute("UPDATE users SET birth_date=? WHERE id=? AND role='player'",(birth,linked['id']))
                     if photo_bytes is not None:c.execute("UPDATE users SET photo=?,photo_mime=? WHERE id=? AND role='player'",(photo_bytes,photo_mime,linked['id']))
                 c.commit()
-                athlete.update({'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
+                athlete.update({'ethnicity':ethnicity,'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
                 return respond(200,{'athlete':athlete})
             if path.startswith('/api/v2/athletes/') and path.endswith('/menus/batch') and method == 'PUT':
                 if not user: raise Problem(401, 'unauthorized')
@@ -3827,76 +3834,48 @@ def application(env, start_response):
                 link=c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?",(user['id'],)).fetchone()
                 if not link: raise Problem(404,'player_not_linked')
                 return respond(200,{'assessments':assessments_v2.rows(c,link['athlete_id'],public=True),
-                                   'fields':assessments_v2.FIELDS,'averages_fields':assessments_v2.AVERAGES})
-            if path.startswith('/api/v2/athletes/') and '/assessments' in path:
-                if not user: raise Problem(401,'unauthorized')
+                                   'fields':assessments_v2.FIELDS,'averages_fields':assessments_v2.AVERAGES,
+                                   'skinfold_cutoffs':body_assessments_v2.profile(c,body_assessments_v2.resolve_person(c,'a:'+link['athlete_id']))['cutoffs']})
+            # Avaliações: registo comum de jogadores e clientes de consulta (body_assessments_v2).
+            if path == '/api/v2/body-assessments' or path.startswith('/api/v2/body-assessments/'):
+                if not user: raise Problem(401, 'unauthorized')
                 admin(user)
-                bits=path.strip('/').split('/')
-                if len(bits)!=5 or bits[0:3]!=['api','v2','athletes'] or bits[4]!='assessments':
-                    raise Problem(404,'not_found')
-                athlete_id=bits[3]
-                if not c.execute('SELECT id FROM v2_athletes WHERE id=?',(athlete_id,)).fetchone():
-                    raise Problem(404,'not_found')
-                if method=='GET':
-                    return respond(200,{'assessments':assessments_v2.rows(c,athlete_id),
-                                        'fields':assessments_v2.FIELDS,'averages_fields':assessments_v2.AVERAGES})
-                if method=='POST':
-                    payload=json.loads(read_body(env, 29 * 1024 * 1024))
-                    if not isinstance(payload,dict):raise Problem(400,'invalid_request')
-                    if payload.get('action')=='preview':
-                        try:
-                            result=assessments_v2.parse_pdf(payload.get('pdf_base64'))
-                        except ValueError:raise Problem(400,'invalid_assessment_pdf')
-                        result.pop('pdf_bytes',None)
-                        return respond(200,result)
-                    if payload.get('action') in ('excel_preview','excel_import'):
-                        try:
-                            parsed=assessment_excel_v2.preview(payload.get('excel_base64'))
-                            if payload['action']=='excel_preview':
-                                existing={row['assessed_on'] for row in assessments_v2.rows(c,athlete_id)}
-                                for row in parsed['assessments']:
-                                    row['existing']=row['assessed_on'] in existing
-                                return respond(200,parsed)
-                            if payload.get('confirmation')!='IMPORTAR_HISTORICO':
-                                raise ValueError('confirmation_required')
-                            outcome=assessment_excel_v2.import_rows(c,athlete_id,parsed['assessments'])
-                            c.commit()
-                            return respond(200,outcome)
-                        except ValueError as exc:
-                            raise Problem(400,str(exc))
-                    if payload.get('action') in ('excel_missing_preview','excel_fill_missing'):
-                        try:
-                            parsed=assessment_excel_v2.preview(payload.get('excel_base64'))
-                            comparison=assessment_excel_v2.missing_preview(c,athlete_id,parsed['assessments'])
-                            if payload['action']=='excel_missing_preview':
-                                return respond(200,{'assessments':comparison,'count':len(comparison)})
-                            if payload.get('confirmation')!='PREENCHER_CAMPOS_VAZIOS':
-                                raise ValueError('confirmation_required')
-                            outcome=assessment_excel_v2.fill_missing(c,athlete_id,parsed['assessments'])
-                            c.commit()
-                            return respond(200,outcome)
-                        except ValueError as exc:
-                            raise Problem(400,str(exc))
-                    if payload.get('action')=='save':
-                        try:aid=assessments_v2.save(c,athlete_id,payload,user['id'])
-                        except ValueError:raise Problem(400,'invalid_assessment')
-                        return respond(200,{'saved':True,'id':aid})
-                    raise Problem(400,'invalid_action')
-            if path.startswith('/api/v2/athletes/') and path.endswith('/assessments/delete') and method=='POST':
-                if not user:raise Problem(401,'unauthorized')
-                admin(user)
-                bits=path.strip('/').split('/')
-                if len(bits)!=6 or bits[:3]!=['api','v2','athletes'] or bits[4:]!=['assessments','delete']:
-                    raise Problem(404,'not_found')
-                athlete_id=bits[3]
-                payload=read_json(env)
-                record_id=payload.get('id')
-                if not isinstance(record_id,str) or not record_id:raise Problem(400,'invalid_assessment')
-                row=c.execute("SELECT id FROM v2_body_assessments WHERE id=? AND athlete_id=?",(record_id,athlete_id)).fetchone()
-                if not row:raise Problem(404,'assessment_not_found')
-                c.execute("DELETE FROM v2_body_assessments WHERE id=? AND athlete_id=?",(record_id,athlete_id))
-                c.commit()
-                return respond(200,{'deleted':True})
+                parts = path[len('/api/v2/body-assessments'):].strip('/').split('/') if path != '/api/v2/body-assessments' else []
+                params = parse_qs(env.get('QUERY_STRING', ''))
+                arg = lambda name: (params.get(name) or [''])[0]
+                try:
+                    if not parts and method == 'GET':
+                        return respond(200, body_assessments_v2.list_page(c, arg('q'), arg('page') or 1))
+                    if not parts and method == 'POST':
+                        payload = read_json(env)
+                        return respond(200, {'assessment': body_assessments_v2.create(c, payload.get('person'), payload, user['id'])})
+                    if parts == ['people'] and method == 'GET':
+                        return respond(200, {'people': body_assessments_v2.search_people(c, arg('q'))})
+                    if parts == ['person'] and method == 'GET':
+                        return respond(200, body_assessments_v2.person_view(c, arg('key')))
+                    if parts == ['person', 'cutoffs'] and method == 'PUT':
+                        ids = body_assessments_v2.resolve_person(c, arg('key'))
+                        return respond(200, {'person': body_assessments_v2.set_cutoffs(c, ids, read_json(env), user['id'])})
+                    if parts == ['preview'] and method == 'POST':
+                        payload = read_json(env)
+                        return respond(200, {'assessment': body_assessments_v2.preview(c, payload.get('person'), payload)})
+                    if parts == ['review'] and method == 'GET':
+                        return respond(200, body_assessments_v2.review(c))
+                    if parts == ['review', 'apply'] and method == 'POST':
+                        if read_json(env).get('confirmation') != 'APLICAR_RECALCULO':
+                            raise ValueError('confirmation_required')
+                        return respond(200, body_assessments_v2.apply_recalc(c, user['id']))
+                    if len(parts) == 1 and method == 'GET':
+                        return respond(200, {'assessment': body_assessments_v2.get(c, parts[0])})
+                    if len(parts) == 1 and method == 'PUT':
+                        return respond(200, {'assessment': body_assessments_v2.update(c, parts[0], read_json(env), user['id'])})
+                    if len(parts) == 2 and parts[1] == 'delete' and method == 'POST':
+                        return respond(200, body_assessments_v2.delete(c, parts[0]))
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+                except ValueError as exc:
+                    raise Problem(409 if str(exc) in ('stale_assessment', 'date_taken', 'session_closed') else 400, str(exc))
+                raise Problem(404, 'not_found')
             # Chef API: the athlete scope always comes from the authenticated session.
             if path.startswith('/api/v2/chef/'):
                 if SITE_ROLE == 'admin': raise Problem(404,'not_found')

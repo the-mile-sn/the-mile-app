@@ -223,49 +223,30 @@ html[data-admin-theme] :is(.tm-player-search-list,.tm-db-player-results,.tm-clin
 
 /* 5. Assessments and form views: preserve trend and reference colour bands. */
 .tm-clinical-page #profile-monitoring,
-.tm-clinical-picker,
-.tm-assessment-registry-panel,
-.tm-assessment-visual,
-#assessments-admin-panel .assessment-excel-import{
+.tm-clinical-picker{
  background:var(--tm-ui-card)!important;
  border:0!important;box-shadow:none!important;
 }
-.tm-clinical-metric:not(.tm-clinical-metric-primary):not(.tm-skinfold-solid):not([class*="tm-clinical-trend-"]),
-.tm-assessment-detail:not([open]):not(:hover):not(:focus-within),
-#assessments-admin-panel .assessment-review-group,
 #profile-monitoring .monitoring-weight-chart,
 #profile-monitoring .monitoring-entry:not(.tm-monitoring-target){
  background:var(--tm-ui-subcard)!important;box-shadow:none!important;
 }
-.tm-clinical-metric:not([class*="tm-clinical-trend-"]):not(.tm-clinical-metric-primary):not(.tm-skinfold-solid),
 #profile-monitoring .monitoring-weight-chart,
-#profile-monitoring .monitoring-entry:not(.tm-monitoring-target),
-#assessments-admin-panel .assessment-review-group{
+#profile-monitoring .monitoring-entry:not(.tm-monitoring-target){
  border:0!important;
 }
-.tm-assessment-detail:not([open]):not(:hover):not(:focus-within){
- border-color:transparent!important;
-}
 .tm-clinical-search-wrap input,
-.tm-clinical-selector select,
-.tm-assessment-filter :is(input,select),
-.tm-assessment-visual-head select,
-.tm-assessment-detail-body select,
-#assessments-admin-panel .assessment-review-top input,
-#assessments-admin-panel .assessment-review-grid input:not([readonly]){
+.tm-clinical-selector select{
  background:var(--tm-ui-search)!important;
  color:var(--tm-ui-text)!important;
  border:0!important;box-shadow:none!important;
 }
 .tm-clinical-results{background:var(--tm-ui-search)!important;color:var(--tm-ui-text)!important;border:0!important}
 .tm-clinical-option:hover{background:var(--tm-ui-hover)!important}
-#assessments-admin-panel .assessment-history-row{
+:is(.tm-weight-records,.tm-postmatch-matrix) th{
  background:var(--tm-ui-subcard)!important;
 }
-:is(.tm-assessment-table,.tm-weight-records,.tm-postmatch-matrix) th{
- background:var(--tm-ui-subcard)!important;
-}
-:is(.tm-assessment-table,.tm-weight-records,.tm-postmatch-matrix) td{
+:is(.tm-weight-records,.tm-postmatch-matrix) td{
  border-bottom-color:var(--tm-ui-divider)!important;
 }
 
@@ -551,7 +532,7 @@ html[data-admin-theme] :is(#tm-plan-page,.tm-library-layout,#tm-food-library-pag
  outline:2px solid var(--tm-shell-focus,#82a8c9);
  outline-offset:2px;
 }
-html[data-admin-theme] :is(.tm-clinical-search-wrap input,.tm-assessment-filter input,.tm-assessment-filter select):focus-visible{
+html[data-admin-theme] :is(.tm-clinical-search-wrap input):focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9);
  outline-offset:2px;
 }
@@ -573,7 +554,6 @@ html[data-admin-theme] :is(.tm-clinical-search-wrap input,.tm-assessment-filter 
 #admin-account-panel,
 #admin-access-panel,
 #athlete-weight-panel,
-#assessments-admin-panel,
 #plan-import-panel,
 #peri-panel,
 #supplements-panel,
@@ -928,8 +908,6 @@ html[data-admin-theme] body :is(
  #tm-players-page #tm-players-new.tm-action-new,
  #tm-menu-recipes-page #dish-add-toggle.tm-action-new,
  #tm-recipe-library-page #recipe-add.tm-action-new,
- #tm-assessments-page #assessment-new.tm-action-new,
- #assessment-new.tm-action-new,
  .food-library-top #new.tm-action-new,
  #admin-invite-form button.tm-action-new
 ){
@@ -945,8 +923,6 @@ html[data-admin-theme] body :is(
  #tm-players-page #tm-players-new.tm-action-new,
  #tm-menu-recipes-page #dish-add-toggle.tm-action-new,
  #tm-recipe-library-page #recipe-add.tm-action-new,
- #tm-assessments-page #assessment-new.tm-action-new,
- #assessment-new.tm-action-new,
  .food-library-top #new.tm-action-new,
  #admin-invite-form button.tm-action-new
 ):hover:not(:disabled){
@@ -1027,8 +1003,7 @@ html[data-admin-theme] #tm-players-page .tm-players-create :is(input,select){
 }
 /* Form input fields in unframed subpanels inherit the same surface hierarchy. */
 html[data-admin-theme] #tm-players-page .tm-players-settings-slot .tm-access-password-form :is(input,select),
-html[data-admin-theme] #tm-players-page .tm-access-password-form :is(input,select),
-html[data-admin-theme] #assessments-admin-panel .assessment-review-group :is(input:not([readonly]),select){
+html[data-admin-theme] #tm-players-page .tm-access-password-form :is(input,select){
  background:var(--tm-ui-field-on-subcard)!important;
  border:0!important;box-shadow:none!important;
 }
@@ -2168,8 +2143,6 @@ html[data-admin-theme] body :is(
  #tm-players-page #tm-players-new.tm-action-new,
  #tm-menu-recipes-page #dish-add-toggle.tm-action-new,
  #tm-recipe-library-page #recipe-add.tm-action-new,
- #tm-assessments-page #assessment-new.tm-action-new,
- #assessment-new.tm-action-new,
  .food-library-top #new.tm-action-new,
  #admin-invite-form button.tm-action-new
 ){
@@ -9652,8 +9625,7 @@ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-cat
 }
 /* One reusable close control for all Backoffice dialogs. */
 html[data-admin-theme] body :is(
- .tm-library-modal-x,
- #assessment-close,#calendar-event-close,#supp-select-close,
+ .tm-library-modal-x,#calendar-event-close,#supp-select-close,
  #cancel-meal
 ){
  box-sizing:border-box!important;
@@ -9667,8 +9639,7 @@ html[data-admin-theme] body :is(
  font-size:0!important;line-height:1!important;box-shadow:none!important;
 }
 html[data-admin-theme] body :is(
- .tm-library-modal-x,
- #assessment-close,#calendar-event-close,#supp-select-close,
+ .tm-library-modal-x,#calendar-event-close,#supp-select-close,
  #cancel-meal
 ) svg{
  box-sizing:border-box!important;width:15px!important;height:15px!important;

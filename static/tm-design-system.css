@@ -109,8 +109,6 @@ html body #plan-editor .actions #new-plan.tm-action-new,
 html body #tm-players-page #tm-players-new.tm-action-new,
 html body #tm-menu-recipes-page #dish-add-toggle.tm-action-new,
 html body #tm-recipe-library-page #recipe-add.tm-action-new,
-html body #tm-assessments-page #assessment-new.tm-action-new,
-html body #assessment-new.tm-action-new,
 html body .food-library-top #new.tm-action-new,
 html body #admin-invite-form button.tm-action-new{
  background:var(--tm-control-new-bg)!important;
@@ -228,7 +226,6 @@ html[data-admin-theme="light"] body #tm-players-page #tm-players-new.tm-action-n
 html[data-admin-theme="light"] body #tm-recipe-library-page #recipe-add.tm-action-new,
 html[data-admin-theme="light"] body #plan-entry #entry-create.tm-action-new,
 html[data-admin-theme="light"] body .food-library-top #new.tm-action-new,
-html[data-admin-theme="light"] body #assessment-new.tm-action-new,
 html[data-admin-theme="light"] body #tm-menu-recipes-page #dish-add-toggle.tm-action-new{
  background:#eef1f5!important;color:#46576a!important;border-color:#e1e6ed!important;
  box-shadow:none!important;font-weight:500!important;

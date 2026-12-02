@@ -1,0 +1,13 @@
+/* Bonecos das avaliações (pregas e perímetros): Avaliações e Consultas. */
+.tm-cq-body-map{display:block;width:100%;max-width:420px;height:auto;margin:6px auto 0}
+.tm-cq-body-fill{fill:var(--tm-cq-fig,#333336)}
+.tm-cq-body-detail{fill:none;stroke:var(--tm-cq-fig-line,#4a4a4e);stroke-width:1;stroke-linecap:round}
+.tm-cq-body-wear{fill:var(--tm-cq-fig-wear,#3d3d40)}
+.tm-cq-body-straps{fill:none;stroke:var(--tm-cq-fig-wear,#3d3d40);stroke-width:2}
+.tm-cq-body-dot{fill:var(--tm-cq-fig-dot,#f5f5f7)}
+.tm-cq-body-empty{fill:none;stroke:var(--tm-ui-muted);stroke-width:1}
+.tm-cq-body-caption{fill:var(--tm-ui-muted);font:400 11px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+.tm-cq-tape{fill:none;stroke:var(--tm-cq-fig-dot,#f5f5f7);stroke-width:2.4;stroke-linecap:round}
+.tm-cq-tape-lead{fill:none;stroke:var(--tm-ui-muted);stroke-width:.8;stroke-dasharray:2 2}
+.tm-cq-tape-value{fill:var(--tm-ui-text);font:600 11px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+html[data-admin-theme="light"]{--tm-cq-fig:#d9d9de;--tm-cq-fig-line:#b4b4ba;--tm-cq-fig-wear:#c7c7cd;--tm-cq-fig-dot:#3f526f}

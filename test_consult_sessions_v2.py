@@ -111,7 +111,8 @@ class ConsultSessionsTests(unittest.TestCase):
         self.assertEqual(pts["status"], 200, pts)
         view = self.req(f"/bookings/manual/{self.booking}")["body"]
         self.assertEqual((view["client"]["arm_point_cm"], view["client"]["thigh_point_cm"]), (16.5, 24.5))
-        self.assertNotIn("media4", [e["key"] for e in view["equations"]])  # só homens
+        media4 = [e for e in view["equations"] if e["key"] == "media4"][0]
+        self.assertEqual((media4["available"], media4["reason"]), (False, "só para homens"))  # aparece bloqueada
         trend = self.req(f"/clients/{client_id}")["body"]["assessments"]
         self.assertEqual(trend[0]["weight_kg"], 63)
         version = self.req(f"/bookings/manual/{self.booking}")["body"]["session"]["version"]

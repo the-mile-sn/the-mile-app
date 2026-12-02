@@ -4,20 +4,19 @@ const dashboard=fs.readFileSync("static/admin-dashboard.js","utf8");
 const nav=fs.readFileSync("static/admin-nav-shell.js","utf8");
 const admin=fs.readFileSync("static/admin-microcycles.js","utf8");
 test("main navigation has real clinical pages",()=>{
- for(const key of ["assessments","forms"]){assert.equal(nav.split('id=\\"tm-admin-nav-'+key+'\\"').length-1,1);assert.match(html,new RegExp('id="tm-'+key+'-page"'));assert.match(html,new RegExp('id="tm-'+key+'-player"'));}
+ for(const key of ["assessments","forms"]){assert.equal(nav.split('id=\\"tm-admin-nav-'+key+'\\"').length-1,1);assert.match(html,new RegExp('id="tm-'+key+'-page"'));}
+ assert.match(html,/id="tm-forms-player"/); // Avaliações tem pesquisa própria (jogadores e clientes).
 });
 test("shared editors stay singular, not duplicated",()=>{
- for(const id of ["assessments-admin-panel","profile-monitoring","assessment-review-form","monitoring-weight-form","monitoring-game-form"])assert.equal(html.split('id="'+id+'"').length-1,1,id);
- assert.match(dashboard,/\$\("tm-assessments-slot"\)\.append\(assessmentPanel\)/);
+ for(const id of ["profile-monitoring","monitoring-weight-form","monitoring-game-form"])assert.equal(html.split('id="'+id+'"').length-1,1,id);
  assert.match(dashboard,/\$\("tm-forms-slot"\)\.append\(monitoringPanel\)/);
  assert.doesNotMatch(dashboard,/assessmentHome|monitoringHome/);
- assert.match(dashboard,/tm-assessments-slot/);
  assert.match(dashboard,/tm-forms-slot/);
 });
 test("player identity remains tied to existing model selection",()=>{
  assert.match(dashboard,/original\.value=selected\.value/);
  assert.match(dashboard,/if\(!selected\.value\)\{/);
- assert.match(dashboard,/if\(aid\)\{openClinical\(kind,aid\);\}/);
+ assert.match(dashboard,/if\(aid\)\{openClinical\("forms",aid\);\}/);
  assert.match(dashboard,/if\(typeof loadModel==="function"\)await loadModel\(\)/);
  assert.match(dashboard,/if\(token!==clinicalToken\)return/);
 });
@@ -25,12 +24,11 @@ test("legacy clinical and account functions remain available",()=>{
  for(const name of ['admin-account-panel','athlete-weight-panel','backoffice-nav','admin-access-panel'])assert.match(html,new RegExp('id="'+name+'"'));
  assert.match(admin,/function showBackofficeView\(view\)/);
  assert.match(admin,/async function openMonitoring\(kind\)/);
- assert.match(admin,/async function loadAssessmentsAdmin\(\)/);
 });
 
 test("dashboard shortcuts target clinical main pages, not legacy planning",()=>{
  assert.match(dashboard,/window\.tmOpenAdminAssessments=aid=>openClinical\("assessments",aid\)/);
- assert.match(dashboard,/\$\("tm-admin-nav-"\+kind\)\.addEventListener\("click",\(\)=>openClinical\(kind\)\)/);
+ assert.match(dashboard,/\$\("tm-admin-nav-assessments"\)\.addEventListener\("click",\(\)=>openClinical\("assessments"\)\)/);
  assert.match(dashboard,/openClinical\("forms",item\.athlete_id,kind==="pitch"\?"game":"weight"/);
  assert.match(dashboard,/row\.dataset\.monitoringDate===recordDate/);
  assert.doesNotMatch(html,/Os formulários ainda não estão ativos/);
@@ -42,7 +40,7 @@ test("Planeamento has only planning tabs; migrated controls remain single and us
  assert.ok(match,"Planning navigation is present");
  const tabs=[...match[1].matchAll(/data-view="([^"]+)"/g)].map(v=>v[1]);
  assert.deepEqual(tabs,["calendar","supplements","matrix","menus","consumption"]);
- for(const id of ["athlete-weight-panel","profile-monitoring","assessments-admin-panel","admin-account-toggle","admin-access-panel"]){
+ for(const id of ["athlete-weight-panel","profile-monitoring","admin-account-toggle","admin-access-panel"]){
   assert.equal(html.split('id="'+id+'"').length-1,1,id+" must remain mounted once");
  }
  assert.match(dashboard,/function ensurePlanningOnlyView\(\)/);
@@ -56,29 +54,19 @@ test("Planeamento has only planning tabs; migrated controls remain single and us
 });
 
 test("Clinical editors remain in their definitive homes without reparenting or account fetches",()=>{
- assert.equal(dashboard.split('$("tm-assessments-slot").append(assessmentPanel)').length-1,1);
  assert.equal(dashboard.split('$("tm-forms-slot").append(monitoringPanel)').length-1,1);
  assert.doesNotMatch(dashboard,/showBackofficeView\("profile"\)/);
  assert.doesNotMatch(admin,/assessments:\["assessments-admin-panel"\]/);
  assert.doesNotMatch(admin,/if\(view==="assessments"&&model\)loadAssessmentsAdmin/);
- assert.match(dashboard,/if\(typeof showBackofficeView==="function"\)showBackofficeView\("assessments"\)/);
  assert.match(dashboard,/monitoringPanel.hidden=false/);
 });
 
 
-test("Avaliações restores its cards and chart dashboard when opened from the dedicated area",()=>{
- // PR #40 moved the editor permanently but accidentally removed the data load.
- // The dashboard must load before the global registry refresh, for every athlete selection.
- assert.match(dashboard,/if\(kind==="assessments"\)\{[\s\S]*?assessmentPanel\.hidden=false;\s*[\s\S]*?await loadAssessmentsAdmin\(\);\s*if\(token!==clinicalToken\)return;\s*if\(typeof window\.tmRefreshAssessmentRegistry/);
- assert.match(admin,/async function loadAssessmentsAdmin\(\)\{[\s\S]*?renderAssessmentDashboard\(result\.assessments\);/);
- assert.match(admin,/function renderAssessmentDashboard\(records\)\{/);
- assert.match(admin,/host\.append\(metricGrid\)/);
- assert.match(admin,/host\.append\(detailGrid\)/);
- assert.match(admin,/host\.append\(visual\)/);
+test("Avaliações opens the common page (list, or the player's file when one is given)",()=>{
+ assert.match(dashboard,/if\(kind==="assessments"\)\{[\s\S]*?window\.TmAssessments\.open\(aid\?\{athleteId:aid\}:\{\}\)[\s\S]*?return;\s*\}/);
  assert.match(dashboard,/monitoringPanel\.hidden=false/); // Formulários unchanged.
- assert.match(html,/admin-dashboard\.js\?v=\d+/); // Force browsers to load the fix.
+ assert.match(html,/admin-dashboard\.js\?v=\d+/);
 });
-
 test("Modelo legend and matrix stay scoped to their Planning tab, including athlete refresh",()=>{
  const vm=require("node:vm");
  const legend=null;
@@ -258,7 +246,6 @@ test("Appearance is in Definições, uses locally persisted two-state control, a
  assert.match(light,/html\[data-admin-theme="light"\]/);
  assert.doesNotMatch(light,/:root\s*\{/);
  assert.match(light,/\.tm-dashboard/);
- assert.match(light,/\.tm-clinical-metric/);
  assert.match(light,/#tm-admin-legacy/);
 });
 
@@ -281,11 +268,10 @@ test("Player profile uses a top-left back arrow outside the detail card",()=>{
  const css=require("node:fs").readFileSync("static/admin-microcycles.css","utf8");
  assert.match(css,/\.tm-subpage-nav\[hidden\]/);
 });
-test("Light Formulários panel and chart point centers have dedicated contrast styles",()=>{
+test("Light Formulários panel has dedicated contrast styles",()=>{
  const css=require("node:fs").readFileSync("static/admin-light-theme.css","utf8");
  assert.match(css,/html\[data-admin-theme="light"\] #tm-forms-page #profile-monitoring\{/);
  assert.match(css,/#tm-forms-page #profile-monitoring \.monitoring-weight-chart/);
- assert.match(css,/#tm-assessments-page \.tm-assessment-trend-svg circle\[role="button"\]/);
  assert.match(html,/admin-light-theme\.css\?v=\d+/);
 });
 
@@ -324,7 +310,7 @@ test("Jogadores profile has birth date, follow-up plan, renewal and private phot
 });
 
 test("Jogadores follow-up is a select with Pro and Elite only",()=>{
- assert.match(dashboard,/type==="sex"\|\|type==="position"\|\|type==="followup"\?el\("select"\):el\("input"\)/);
+ assert.match(dashboard,/type==="sex"\|\|type==="ethnicity"\|\|type==="position"\|\|type==="followup"\?el\("select"\):el\("input"\)/);
  assert.match(dashboard,/type==="followup"\)\{for\(const v of \["","Pro","Elite"\]\)/);
  assert.match(dashboard,/followup_plan:get\("followup_plan"\)/);
 });
@@ -445,16 +431,12 @@ test("Weekly average is outside month-event accordion and meal controls stay edi
  assert.match(admin,/calendar\/meal-color/);
 });
 
-test("Light mode assessment editing and Planning picker keep readable surfaces",()=>{
+test("Light mode Planning picker keeps readable surfaces",()=>{
  const light=fs.readFileSync("static/admin-light-theme.css","utf8");
  const start=light.indexOf("/* Light theme: assessment editor surfaces and Planning's searchable player list.");
  assert.ok(start>=0,"Scoped light theme fixes are present");
  const rules=light.slice(start);
  for(const selector of [
-  '#assessments-admin-panel .assessment-review-group',
-  '#assessments-admin-panel .assessment-review-grid label',
-  '#assessments-admin-panel .assessment-review-grid .tm-assessment-prior-value',
-  '#assessments-admin-panel .assessment-review-grid input[readonly]',
   '#tm-admin-legacy .tm-planning-results',
   '#tm-admin-legacy .tm-planning-result[aria-selected="true"]',
   '#tm-admin-legacy .tm-planning-result-empty'
@@ -463,7 +445,6 @@ test("Light mode assessment editing and Planning picker keep readable surfaces",
  assert.match(rules,/background:var\(--tm-light-surface\)/);
  assert.match(rules,/background:#e9eef5/);
  assert.match(html,/admin-light-theme\.css\?v=\d+/);
- assert.match(html,/id="assessment-review-form"/);
  assert.match(html,/id="tm-planning-results"/);
 });
 
