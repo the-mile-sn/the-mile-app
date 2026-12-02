@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="pt-PT">
 <head>
+<link rel="stylesheet" href="/tm-type.css?v=1">
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=contain">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="The Mile">
   <meta name="application-name" content="The Mile">
   <meta name="description" content="Área privada The Mile para acesso a planos nutricionais, menus e documentos.">
@@ -14,9 +15,9 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;600;700&display=swap" rel="stylesheet">
+  
+  
+  
   <style>
     html{margin:0;min-height:100%;background:#000;color-scheme:dark}
     body{margin:0;min-height:100%;background:#000}
@@ -34,8 +35,9 @@
       }
     }catch(e){}
   </script>
-  <link rel="stylesheet" href="/style.css?v=160">
-  <script defer src="/app.js?v=160"></script>
+  <link rel="stylesheet" href="/style.css?v=161">
+  <script defer src="/app.js?v=161"></script>
+<link rel="stylesheet" href="/tm-symbols.css?v=1"><script src="/tm-symbols.js?v=1" defer></script>
 </head>
 <body>
 <div id="splash" class="app-splash" aria-hidden="true"><div class="splash-wordmark" role="img" aria-label="The Mile"></div></div>
@@ -44,7 +46,7 @@
     <button id="header-back" type="button" hidden></button>
     <div class="wordmark" role="img" aria-label="The Mile"></div>
     <div class="header-actions">
-      <button id="notification-bell" type="button" hidden aria-label="Notificações"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+      <button id="notification-bell" type="button" hidden aria-label="Notificações"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 16.5h11l-1.3-2.2V10a4.2 4.2 0 0 0-8.4 0v4.3ZM10 19.5a2.1 2.1 0 0 0 4 0"/></svg></button>
       <button id="install" type="button" hidden>Instalar</button>
       <button id="language" type="button">EN</button>
       <button id="logout" type="button" hidden>Sair</button>

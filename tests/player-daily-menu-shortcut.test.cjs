@@ -11,11 +11,13 @@ function setup({initialTab="overview",reducedMotion=false,mealPresent=true}={}){
  const stats={selections:0,shown:[],selectors:[],focused:null,scroll:null,frame:null};
  const fragment=js.slice(start,end);
  const factory=new Function("stats","initialTab","reducedMotion","mealPresent",`
-  let tab=initialTab,menuWeek=null,menuSelectedDate=null;
+  let tab=initialTab,menuWeek=null,menuSelectedDate=null,menuPastOpenWeek=null;
+  const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+  function monday(d){const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
   const document={querySelector(selector){
    stats.selectors.push(selector);
    if(selector.startsWith("#menus-recipe-switch"))return {click(){stats.selections++;}};
-   if(selector.startsWith("#menu-days .day-menu"))return {
+   if(selector.startsWith("#menu-days .menu-week-day"))return {
     scrollIntoView(opts){stats.scroll={kind:"day",opts};},
     querySelector(mealSelector){
      stats.focused=mealSelector;
@@ -53,11 +55,11 @@ test("direct jump selects the right week, day and exact lunch or dinner",async()
   assert.equal(app.context().menuWeek.getDate(),Number(date.slice(-2)));
   assert.equal(typeof app.stats.frame,"function");
   app.stats.frame();
-  assert.equal(app.stats.focused,'.menu-entry[data-meal="'+meal+'"]');
+  assert.equal(app.stats.focused,'.menu-week-row[data-meal="'+meal+'"]');
   assert.equal(app.stats.scroll.kind,"meal");
   assert.equal(app.stats.scroll.opts.block,"center");
   assert.equal(app.stats.scroll.opts.behavior,"smooth");
-  assert.ok(app.stats.selectors.some(s=>s.includes('.day-menu[data-date="'+date+'"]')));
+  assert.ok(app.stats.selectors.some(s=>s.includes('.menu-week-day[data-date="'+date+'"]')));
  }
 });
 test("reduced motion and fallback when a meal card is absent",async()=>{
@@ -81,7 +83,7 @@ test("existing card design, photos and other view asset versions stay isolated",
  assert.match(css,/:focus-visible/);
  assert.match(css,/:active/);
  assert.match(css,/\.meal-menu-card\.has-dish-photo/);
- assert.match(js,/div\.dataset\.meal=meal/);
+ assert.match(js,/row\.dataset\.meal=meal/);
  assert.match(html,/jogador-v2\.js\?v=[^"\s]+/);
  assert.match(html,/jogador-v2\.css\?v=[^"\s]+/);
  assert.match(html,/player-recipes\.js\?v=[^"\s]+/);

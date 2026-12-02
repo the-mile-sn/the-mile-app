@@ -106,3 +106,22 @@ Na demonstração, o conteúdo continua **local, efémero e não enviado**, sem 
 - **Ajuste visual aprovado (21/11):** badge do envelope com 17 px de altura, largura mínima de 17 px (alarga só no `9+`), colocada junto ao canto superior direito do ícone, com fundo vermelho-rosado `#CA4769`, número branco em 10 px/700 e algarismos tabulares. A área de toque do envelope permanece 44 × 44 px.
 - O número vem exclusivamente de `GET /api/v2/chef/chat` e atualiza-se ao entrar na app, a cada 30 segundos com a página visível e ao regressar à app. A leitura efetiva da conversa utiliza `POST /api/v2/chef/chat/read` e o `unread_count` devolvido pelo servidor; o contador desaparece quando o total fica zero.
 - A contagem nunca se mostra na sessão de demonstração, no início de sessão ou na pré-visualização de administrador; termina a atualização de fundo quando a API está desativada. Não há alterações no Backoffice, notificações antigas, push ou política de privacidade neste lote.
+
+## Cantos aninhados (concêntricos) — regra aprovada a 29/11/2026
+
+Aplica-se a **todas** as vistas (App de Jogadores, App de Chefs e Backoffice/Alva) sempre que um elemento arredondado (botão, imagem, ícone, campo, cartão interior, segmento) está dentro de outro elemento arredondado com superfície visível (fundo, borda ou sombra).
+
+1. **Partilhar o centro:** raio interior = raio exterior − distância à aresta. Ex.: cartão 12 px com padding 4 px → elemento 8 px. A folga fica igual em toda a volta, incluindo no canto.
+2. **Contar a borda:** a distância mede-se a partir da aresta **exterior** do contentor, por isso a borda (mesmo de 1 px) também se subtrai: raio interior = exterior − borda − padding.
+3. **Exceção para espaçamentos grandes:** o raio interior nunca desce abaixo de **metade** do raio do contentor (nunca fica quadrado). A partir de uma distância igual ao raio do contentor, o elemento regressa gradualmente ao **seu próprio raio**, que recupera por completo quando a distância chega a **2×** o raio do contentor.
+
+| Distância à aresta (d), contentor de raio R | Raio interior |
+|---|---|
+| d ≤ R/2 | R − d |
+| R/2 < d ≤ R | R/2 |
+| R < d < 2R | transição linear de R/2 até ao raio próprio |
+| d ≥ 2R | raio próprio do elemento |
+
+Exemplos com cartão de 13 px (cartões de refeição): padding 4 → 9 px; padding 6 → 7 px; padding 8 a 13 → 6,5 px; padding ≥ 26 → raio próprio.
+
+**Implementação:** `static/tm-nested-corners.js`, carregado em todas as páginas, mede a posição real de cada elemento e aplica a regra canto a canto, incluindo conteúdo dinâmico (cartões abertos/fechados, folhas, listas). Só ajusta elementos que já têm cantos arredondados (nunca arredonda o que é quadrado) e ignora pills e círculos. Novos componentes ficam automaticamente conformes; não é preciso calcular raios interiores à mão no CSS.

@@ -1,6 +1,6 @@
 'use strict';
-const CACHE = 'the-mile-shell-v124-shared-player-chef';
-const SHELL = ['/', '/style.css?v=145', '/app.js?v=150', '/logo.png', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/pdf-open.html', '/pdf-open.css', '/pdf-open.js'];
+const CACHE = 'the-mile-shell-v129-native-top';
+const SHELL = ['/', '/style.css?v=146', '/app.js?v=151', '/logo.png', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/pdf-open.html', '/pdf-open.css', '/pdf-open.js'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -49,6 +49,20 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; } catch (_) {}
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return;
+  if (payload?.version === 2) {
+    if (typeof payload.id !== 'string' || !/^[a-f0-9]{32}$/.test(payload.id)) return;
+    const template = ["game","weight","birthday","document","assessment","menu"].includes(payload.kind) &&
+      typeof payload.title === 'string' && payload.title.trim() && payload.title.length <= 120 &&
+      typeof payload.body === 'string' && payload.body.trim() && payload.body.length <= 1000;
+    const title = template ? payload.title : 'The Mile';
+    const body = template ? payload.body : (payload.language === 'en-GB' ? 'You have a new notification.' : 'Tens uma nova notificação.');
+    event.waitUntil(self.registration.showNotification(title, {
+      body, icon:'/icon-192.png', badge:'/icon-192.png',
+      tag:'mile-v2-'+payload.id, data:{notificationId:payload.id}
+    }));
+    return;
+  }
   const title = String(payload.title || 'The Mile');
   const options = {body: String(payload.body || ''), icon: '/icon-192.png', badge: '/icon-192.png', tag: String(payload.id || 'mile-notification'), data: {url: '/'}};
   event.waitUntil(self.registration.showNotification(title, options));
@@ -56,7 +70,9 @@ self.addEventListener('push', event => {
 
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const destination = new URL('/?view=notifications', self.location.origin).href;
+  const id = event.notification.data?.notificationId;
+  const isV2 = typeof id === 'string' && /^[a-f0-9]{32}$/.test(id);
+  const destination = new URL(isV2 ? '/?notification='+encodeURIComponent(id) : '/?view=notifications', self.location.origin).href;
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({type:'window', includeUncontrolled:true});
     for (const client of windows) {
@@ -65,7 +81,7 @@ self.addEventListener('notificationclick', event => {
           const target = await client.navigate(destination);
           if (target) return target.focus();
         } catch (_) {
-          try { return client.focus(); } catch (_) {}
+          if (!isV2) { try { return client.focus(); } catch (_) {} }
         }
       }
     }

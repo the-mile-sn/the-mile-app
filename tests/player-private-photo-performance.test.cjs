@@ -25,9 +25,9 @@ test("dish photos are deferred until within observer root margin",()=>{
  assert.match(source,/rootMargin:"180px 0px"/);
  assert.match(source,/if\(!entry\.isIntersecting\)continue/);
  assert.match(source,/dishPhotoObserver\.unobserve\(entry\.target\)/);
- assert.match(source,/photo\.dataset\.playerEpoch=String\(epoch\)/);
- assert.match(source,/photosToObserve\.push\(photo\)/);
- assert.match(source,/dishPhotoObserver\.observe\(photo\)/);
+ // Menus (28/11): list thumbnails load through the shared photo cache, guarded by the session epoch.
+ assert.match(source,/function loadMenuThumb\(frame,dishId,epoch\)\{\s*cachedDishPhoto\(dishId,true\)/);
+ assert.match(source,/if\(epoch!==playerSessionEpoch\|\|!frame\.isConnected&&!frame\.parentNode\)return;/);
  const body=source.slice(source.indexOf("async function menusView("),source.indexOf("function error(",source.indexOf("async function menusView(")));
  assert.doesNotMatch(body,/cachedDishPhoto\(dishId\)/);
 });

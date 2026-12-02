@@ -25,10 +25,10 @@ test("Chef Day and Week selector follows the selected PT/EN language without cha
  assert.match(html,/data-view="week"[^>]*>Semana<\/button>/);
 });
 
-test("Chef and Player share a system font, tokens and dark palette with no remote font dependency",()=>{
- assert.doesNotMatch(html,/fonts\.googleapis\.com|Inter\+Tight/);
- assert.doesNotMatch(css,/Inter Tight/);
- assert.match(css,/--mile-app-font:-apple-system,BlinkMacSystemFont/);
+test("Chef and Player share Inter Tight (01/12: letra única em tudo), tokens and dark palette",()=>{
+ assert.doesNotMatch(html,/fonts\.googleapis\.com/);
+ assert.match(html,/\/tm-type\.css\?v=\d+/);
+ assert.match(css,/--mile-app-font:Inter Tight,-apple-system,BlinkMacSystemFont/);
  for(const [bg,ink] of [["#54281B","#FFA078"],["#493713","#FFD76F"],["#193F60","#8DD0FF"],["#174631","#77E3A4"],["#10251A","#4E996B"]]){
   assert.ok(css.includes(bg)&&css.includes(ink),bg+" Chef colour pair");
  }
@@ -44,7 +44,7 @@ test("Chef message preview assets are explicitly served and never cached as 404s
  assert.match(backend,/'\/chef-chat-demo\.js': 'chef-chat-demo\.js'/);
  assert.match(backend,/'\/chef-chat-demo\.css': 'chef-chat-demo\.css'/);
  assert.match(backend,/'\/chef', '\/chef\.js', '\/chef\.css', '\/chef-chat-demo\.js', '\/chef-chat-demo\.css'/);
- assert.match(sw,/the-mile-shell-v124-shared-player-chef/);
+ assert.match(sw,/the-mile-shell-v129-native-top/);
  assert.match(sw,/'\/chef-chat-demo\.js','\/chef-chat-demo\.css'/);
  assert.match(sw,/if \(response\.ok\) \{/);
  assert.doesNotMatch(html,/chef-chat-demo\.(css|js)\?v=1(?:["&]|$)/);

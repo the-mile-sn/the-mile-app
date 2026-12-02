@@ -14,6 +14,8 @@ import re
 import secrets
 import sqlite3
 import microcycles_v2
+import consult_access_v2
+import player_menu_changes_v2
 import chef_accounts_v2
 import player_language_v2
 import chef_collaboration_v2
@@ -292,6 +294,7 @@ def initialize():
             c.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username) WHERE username IS NOT NULL')
         chef_accounts_v2.enable_role(c)
         microcycles_v2.initialize(c)
+        player_menu_changes_v2.initialize(c)
         chef_accounts_v2.initialize(c)
         player_language_v2.initialize(c)
         chef_collaboration_v2.initialize(c)
@@ -688,12 +691,15 @@ def application(env, start_response):
             '/consumption-preview': 'consumption-preview.html',
             '/consumption-preview.css': 'consumption-preview.css',
             '/consumption-preview.js': 'consumption-preview.js',
-            '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css',
+            '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css', '/notification-inbox-v2.js': 'notification-inbox-v2.js', '/notification-inbox-v2.css': 'notification-inbox-v2.css', '/notification-activation-v2.js': 'notification-activation-v2.js', '/notification-activation-v2.css': 'notification-activation-v2.css',
             '/chef-chat-demo.js': 'chef-chat-demo.js', '/chef-chat-demo.css': 'chef-chat-demo.css',
             '/jogador-v2': 'jogador-v2.html', '/jogador-v2.js': 'jogador-v2.js', '/jogador-v2.css': 'jogador-v2.css',
             '/player-consumption.css': 'player-consumption.css',
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
+            '/tm-nested-corners.js': 'tm-nested-corners.js',
+            '/tm-symbols.js': 'tm-symbols.js', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2',
+            '/player-motion.js': 'player-motion.js',
         }
         if method == 'GET' and path == '/ios-launch-1320x2868.png':
             return respond(200, shift_native_splash_down(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAABSgAAAs0AQAAAACjwb+YAAAFX0lEQVR42u3aP27bZhwG4JeyEKtAgGjokCFohZ6gY4cCUW/iI3Tslq83yBFyFHbrmCOoQIeOSpHBKWSzA21HIh07kGhTQZ5nUGRGoV5+//j7GCcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwGN72Vw5z6vNbR/4vtncvDtv3zTrQ75x8jAXcn3axbCneyDLJHl1fqQpq4fpmqGVnT+OvMePvC2Xg3b8192Wi0HP/rBtOT2GlHesg/PRr/aPKmku7v6Xs63XL2P2/D471pTTQfv9616JJkOWRA/dls1Rp6yrrfvkEbdlSZJyeTQpX9ZJkpNm9fHY9dvOhuPl5SErxiFO64skyc/5rlsUdUuikzqrxTht+VNOkqSqU9U3B9fb99DrHVpeJC9G6vG6HYNPkvy4dYdf3HLys7RX9PgpT9pvz/MkT3t/u7O/rUp7USOknF7dCM92TrbJvD/oJ3sv9AennG2tPFXZPT7LavujT3PV5o+fct4m6qzilx8HbafmnI6SctF+c+e+3dyMhO4uYzJKymV7kmlSlX6lVnY/+m6237by4JTlr2k7DN/l9VZtXib9mVIy/7Dfg4RDU1Z5c9GOubd5f19JdLFv/XFoyklTUqp2olxsTY26SrK83L2gTfJ2r5wH9/hlO5EXTbnq5q0hWTpf9c/1TenRU26uCqDL3XVndVtJtOodeayU5227LZNkVW3dGpfd6TxtL2Y+Rsr1ViW5vuexQr3vFuPglKs2XDnv5ltkshu7XabKbIyU9U60cuczmLL3SjLMxqS6ZVJlultsjLnvKZ9aoGbdp0Tzfv3xePueK8+aW7a29S23oosR2rL55PFp5kM9/P/KnxOlTLJojiXl5edP+2Nsy7pbEh1lylVK2Qx1ssFWonefUUVUo7fluvfzL91iozm+Hh90Pg2Wct4r2n7oV3JH15abIU/2gD3+backWo+esun9N9llZr36p3wJs2f8Hi/TpH08uLXslM58WqZ9GjteW06S5PXd3btI8s2YKesqycnsrlW8ffI6L6OOy5JMpzvlRq/YmCU5W46YcpWz5Pnk7iLvSVKVxYgp13menFU7uTfd1aoqeTLOs42bCXya03LfmPg1v41buSXN7nxZ936to86zZr9b0FBt+V9vf3Hey7Paeh0nZduK7z+jBK1HTNku4uud5XHVG7tJmlHXyzc3L3ePir12bMPuKMrO8tjt26bcOygeOuW/ST7sjtRyW3u/HjVlU5I/7/nM33sOywGdNvdvIl41dQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACO0/8MV9LumUcAZAAAAABJRU5ErkJggg==')), 'image/png')
@@ -721,6 +727,9 @@ def application(env, start_response):
         with connect() as c:
             now = int(time.time())
             user = c.execute('SELECT u.*,s.csrf,s.expires AS session_expires FROM sessions s JOIN users u ON s.user_id=u.id WHERE s.token=? AND s.expires>? AND u.active=1', (digest(token), now)).fetchone()
+            # Clientes de Consulta: a sessão só vale enquanto houver uma próxima consulta agendada.
+            if user and user['role'] == 'player' and not consult_access_v2.access_allowed(c, user, datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()):
+                user = None
 
             if user and not (SITE_ROLE == 'both' or user['role'] == SITE_ROLE or (SITE_ROLE == 'player' and user['role'] == 'chef')):
                 user = None
@@ -742,6 +751,8 @@ def application(env, start_response):
                     raise Problem(404,'preview_account_unavailable')
                 if target['role']=='chef' and not chef_accounts_v2.assigned_athlete(c,target['id']):
                     raise Problem(404,'chef_not_linked')
+                if os.environ.get('MILE_NOTIFICATIONS_PUSH')=='1' and token:
+                    c.execute('DELETE FROM sessions WHERE token=?',(digest(token),))
                 preview_token=secrets.token_urlsafe(32)
                 csrf_preview=secrets.token_urlsafe(24)
                 expires=now+3600
@@ -780,7 +791,7 @@ def application(env, start_response):
             # Chef accounts have a separate, session-scoped API. No legacy
             # player/admin/document endpoints are exposed to professional users.
             if user and user['role']=='chef' and path.startswith('/api/'):
-                if path not in ('/api/me','/api/login','/api/logout','/api/change-password') and not path.startswith('/api/v2/chef/'):
+                if path not in ('/api/me','/api/login','/api/logout','/api/change-password', '/api/v2/notifications/inbox','/api/v2/notifications/open','/api/v2/notifications/activation') and not path.startswith('/api/v2/chef/'):
                     raise Problem(403,'forbidden')
 
             # Players can reschedule ordinary events, but cannot change nutrition or games.
@@ -1484,6 +1495,7 @@ def application(env, start_response):
                         items=chef_collaboration_v2.list_menus(c,aid,(query.get('start') or [''])[0],(query.get('end') or [''])[0])
                     except (ValueError,TypeError):
                         raise Problem(400,'invalid_menu_range')
+                    player_menu_changes_v2.annotate(c,aid,items)
                     items=app_content_i18n_v2.localise_dish_menus(
                         c,items,language=athlete['language'])
                     return respond(200,{'menus':items})
@@ -1548,7 +1560,7 @@ def application(env, start_response):
             if path == '/api/v2/player/me' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 if user['role'] != 'player': raise Problem(403, 'forbidden')
-                link = c.execute("""SELECT a.id,a.name,a.weight_kg,a.field_position,a.followup_plan,a.followup_renewal_date,a.visual_portions_enabled FROM v2_player_links l
+                link = c.execute("""SELECT a.id,a.name,a.weight_kg,a.field_position,a.followup_plan,a.followup_renewal_date,a.visual_portions_enabled,a.service_mode FROM v2_player_links l
                                     JOIN v2_athletes a ON a.id=l.athlete_id
                                     WHERE l.user_id=?""", (user['id'],)).fetchone()
                 if not link: raise Problem(404, 'player_not_linked')
@@ -1556,6 +1568,11 @@ def application(env, start_response):
                 player['visual_portions_enabled']=bool(link['visual_portions_enabled']) and (
                     PLAYER_VISUAL_PORTIONS_RELEASE or bool(preview_session))
                 player['sex']=user['sex']
+                # Só escolhe a versão da app (acompanhamento ou consulta).
+                player['service_mode']=microcycles_v2.normalize_service_mode(link['service_mode'])
+                if player['service_mode']=='consulta':
+                    player['next_consultation']=consult_access_v2.next_consultation_day(
+                        c,link['id'],datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat())
                 # Only a language code, never a new UI element, is added.
                 player['language']=player_language_v2.presentation_language(
                     c,user['id'])
@@ -1980,6 +1997,24 @@ def application(env, start_response):
                     option_ref=body.get('option_ref')
                     timing=body.get('timing')
                     extra_timing=body.get('extra_timing') is True
+                    if body.get('skipped') is True:
+                        # «Não comi esta refeição»: a whole-meal record with no option.
+                        # Never tied to an option, a timing or a player-added moment.
+                        if timing is not None or extra_timing or option_ref is not None or meal_key == 'intra_match':
+                            raise ValueError('invalid_skipped_meal')
+                        if body.get('status') != 'none' or body.get('edits') not in (None, []) or body.get('additional') not in (None, []):
+                            raise ValueError('invalid_skipped_meal')
+                        consumption_records_v2.save_record(
+                            c, athlete_id=link['athlete_id'], meal_date=meal_date,
+                            meal_key=meal_key, event_id=event_id, status='none',
+                            option_ref=None, source_draft_id=source.get('draft_id'),
+                            prescription={'option': None, 'skipped': True,
+                                          'color': source.get('color'),
+                                          'planned_color': source.get('planned_color'),
+                                          'draft_id': source.get('draft_id')},
+                            consumed_foods=[],
+                            nutrition={k: 0 for k in consumption_records_v2.NUTRIENTS})
+                        return respond(200, {'saved': True, 'nutrition': {k: 0 for k in consumption_records_v2.NUTRIENTS}})
                     if extra_timing:
                         if meal_key != 'intra_match' or timing is None:
                             raise ValueError('invalid_extra_timing')
@@ -2098,6 +2133,24 @@ def application(env, start_response):
                     matches=c.execute("SELECT "+selected+" FROM v2_food_library WHERE active=1 AND lower(display_name) LIKE ? ORDER BY display_name LIMIT 30", ('%'+search.lower()+'%',)).fetchall()
                 return respond(200, {'foods': [{**{k: f[k] for k in ('id','display_name','variant','kcal','protein_g','carbs_g','fat_g')}, 'note': (f[note_column] or '') if note_column else ''} for f in matches]})
 
+            # Menus (28/11): the player may swap a *category* menu for another
+            # category, from their own today onwards. Replaces the planned menu.
+            if path == '/api/v2/player/menus/category' and method == 'PUT':
+                if not user: raise Problem(401, 'unauthorized')
+                if user['role'] != 'player': raise Problem(403, 'forbidden')
+                link = c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?", (user['id'],)).fetchone()
+                if not link: raise Problem(404, 'player_not_linked')
+                body = read_json(env)
+                today = (client_local_day(body.get('local_date')) or datetime.now(ZoneInfo('Europe/Lisbon')).date()).isoformat()
+                try:
+                    saved = player_menu_changes_v2.change_category(
+                        c, link['athlete_id'], user['id'], body.get('menu_date'),
+                        body.get('meal'), body.get('value'), today,
+                        body.get('kind') or 'category')
+                except ValueError as exc:
+                    code = str(exc)
+                    raise Problem(404 if code == 'menu_not_category' else 400, code)
+                return respond(200, {'menu': saved})
             # V2 player access: self-only, no athlete id supplied by the client.
             # Accounts are not linked or activated by this read-only endpoint.
             if path in ('/api/v2/player/calendar', '/api/v2/player/menus') and method == 'GET':
@@ -2120,6 +2173,7 @@ def application(env, start_response):
                             key=(menu['menu_date'],menu['meal'])
                             base=class_meals.get(class_by_day.get(menu['menu_date']) or 'Geral',{}).get(menu['meal'])
                             menu['effective_color']=effective.get(menu['menu_date'],{}).get(menu['meal'],{}).get('color')
+                        player_menu_changes_v2.annotate(c,link['athlete_id'],menus)
                         menus=app_content_i18n_v2.localise_dish_menus(
                             c,menus,language=player_language_v2.presentation_language(
                                 c,user['id']))
@@ -2262,10 +2316,10 @@ def application(env, start_response):
                 return respond(200, food_plan_player_v2.player_plans(
                     c, link['athlete_id'],language=language))
             if path == '/api/me' and method == 'GET':
-                # Player PWA: keep the HttpOnly cookie alive across app restarts.
-                # Renew only when the existing session is nearing expiry. Admin
-                # sessions remain short-lived; inactive users remain revoked.
-                if user and user['role'] == 'player' and not preview_session and user['session_expires'] - now <= PLAYER_SESSION_RENEW_WINDOW:
+                # Player and Chef PWAs share the same persistent session policy.
+                # Renew only near expiry. Admin and preview sessions retain
+                # their existing limits; inactive users remain revoked.
+                if user and user['role'] in ('player','chef') and not preview_session and user['session_expires'] - now <= PLAYER_SESSION_RENEW_WINDOW:
                     renewed_token = secrets.token_urlsafe(32)
                     c.execute('UPDATE sessions SET token=?, expires=? WHERE token=? AND user_id=?',
                               (digest(renewed_token), now + PLAYER_SESSION_SECONDS, digest(token), user['id']))
@@ -2274,6 +2328,17 @@ def application(env, start_response):
                 if not user:
                     return respond(200, {'user': None, 'csrf': None})
                 if user['role'] == 'player':
+                    if SITE_ROLE in ('player','both') and not preview_session:
+                        # Optional invitation scheduling must never block access.
+                        c.execute("SAVEPOINT notification_first_access")
+                        try:
+                            from notification_activation_v2 import record_first_access
+                            record_first_access(c,user_id=user['id'],now=now)
+                        except Exception:
+                            c.execute("ROLLBACK TO SAVEPOINT notification_first_access")
+                            logging.warning("Notification first-access scheduling unavailable")
+                        finally:
+                            c.execute("RELEASE SAVEPOINT notification_first_access")
                     data = player_dict(user)
                     data['weight_form_url'] = WEIGHT_FORM_M if user['sex'] == 'M' else WEIGHT_FORM_F if user['sex'] == 'F' else ''
                     data['game_form_url'] = GAME_FORM
@@ -2298,6 +2363,8 @@ def application(env, start_response):
                         u = None
                     if not password_valid(password, u['password'] if u else None):
                         raise Problem(401, 'credentials')
+                    if u['role'] == 'player' and not consult_access_v2.access_allowed(c, u, datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()):
+                        raise Problem(403, 'consult_access_ended')
                 else:
                     if SITE_ROLE == 'player':
                         raise Problem(404, 'not_found')
@@ -2310,9 +2377,14 @@ def application(env, start_response):
                     c.execute('DELETE FROM activations WHERE user_id=?', (a['id'],))
                     c.execute('DELETE FROM sessions WHERE user_id=?', (a['id'],))
                     u = a
+                # A successful app login replaces the current browser session.
+                # When the pilot is enabled, revoke the replaced session, which
+                # also revokes its v2 push subscriptions via the foreign key.
+                if SITE_ROLE in ('player','both') and os.environ.get('MILE_NOTIFICATIONS_PUSH')=='1' and token:
+                    c.execute('DELETE FROM sessions WHERE token=?',(digest(token),))
                 session_token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
                 c.execute('DELETE FROM sessions WHERE expires<=?', (now,))
-                session_seconds = PLAYER_SESSION_SECONDS if u['role'] == 'player' else ADMIN_SESSION_SECONDS
+                session_seconds = PLAYER_SESSION_SECONDS if u['role'] in ('player','chef') else ADMIN_SESSION_SECONDS
                 c.execute('INSERT INTO sessions VALUES(?,?,?,?)', (digest(session_token), u['id'], csrf, now + session_seconds))
                 c.execute('DELETE FROM attempts WHERE key=?', (limit_key,))
                 c.commit()
@@ -2513,6 +2585,102 @@ def application(env, start_response):
                     c.commit()
                     return respond(200, {'ok': True})
                 raise Problem(404, 'not_found')
+
+            # Explicit activation only. Legacy push endpoints remain unchanged.
+            if path == '/api/v2/notifications/activation':
+                if SITE_ROLE not in ('player','both') or os.environ.get('MILE_NOTIFICATIONS_PUSH','') != '1':
+                    raise Problem(404,'not_found')
+                if preview_session:raise Problem(403,'admin_preview_read_only')
+                public_key=os.environ.get('MILE_VAPID_PUBLIC_KEY','')
+                if not public_key or not os.environ.get('MILE_VAPID_PRIVATE_KEY_B64',''):
+                    raise Problem(404,'not_found')
+                if not user or user['role'] not in ('player','chef'):
+                    raise Problem(403,'forbidden')
+                from notification_activation_v2 import recipient_allowed
+                if not recipient_allowed(user['id'],user['role']):raise Problem(404,'not_found')
+                if user['role']=='chef':
+                    if not chef_accounts_v2.assigned_athlete(c,user['id']):
+                        raise Problem(403,'forbidden')
+                elif not c.execute("""SELECT 1 FROM v2_player_links l
+                    JOIN v2_athletes a ON a.id=l.athlete_id
+                    WHERE l.user_id=? AND a.archived_at IS NULL""",(user['id'],)).fetchone():
+                    raise Problem(403,'forbidden')
+                import notification_activation_v2 as activation
+                try:
+                    if method=='GET':
+                        device=(parse_qs(env.get('QUERY_STRING','')).get('device') or [''])[0]
+                        current=activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now)
+                        eligible=True
+                        if user['role']=='player':
+                            eligible=False
+                            c.execute("SAVEPOINT notification_prompt_schedule")
+                            try:
+                                activation.record_first_access(c,user_id=user['id'],now=now)
+                                eligible=activation.prompt_eligible(c,user_id=user['id'],now=now)
+                            except Exception:
+                                c.execute("ROLLBACK TO SAVEPOINT notification_prompt_schedule")
+                                logging.warning("Notification prompt scheduling unavailable")
+                            finally:
+                                c.execute("RELEASE SAVEPOINT notification_prompt_schedule")
+                        return respond(200,{**current,'promptEligible':eligible,'publicKey':public_key})
+                    if method=='POST':
+                        body=read_json(env)
+                        if not isinstance(body,dict):raise Problem(400,'invalid_request')
+                        device=activation.device_id(body.get('device'))
+                        action=body.get('action')
+                        if action=='acknowledge':
+                            activation.acknowledge(c,user_id=user['id'],now=now)
+                        elif action=='activate':
+                            activation.activate(c,user_id=user['id'],device=device,
+                                                subscription=body.get('subscription'),session_token=digest(token),now=now)
+                        elif action=='deactivate':
+                            activation.deactivate(c,user_id=user['id'],device=device)
+                        else:raise Problem(400,'invalid_action')
+                        c.commit()
+                        return respond(200,activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now))
+                    raise Problem(405,'method_not_allowed')
+                except (ValueError,TypeError):
+                    raise Problem(400,'invalid_activation')
+
+            # New notification inbox, isolated and disabled by default.
+            if path in ('/api/v2/notifications/inbox','/api/v2/notifications/open'):
+                if SITE_ROLE not in ('player','both') or os.environ.get('MILE_NOTIFICATIONS_INBOX','') != '1':
+                    raise Problem(404,'not_found')
+                if preview_session:raise Problem(403,'admin_preview_read_only')
+                if not user or user['role'] not in ('player','chef'):
+                    raise Problem(403,'forbidden')
+                from notification_activation_v2 import recipient_allowed
+                if not recipient_allowed(user['id'],user['role']):raise Problem(404,'not_found')
+                if user['role']=='chef':
+                    if not chef_accounts_v2.assigned_athlete(c,user['id']):
+                        raise Problem(403,'forbidden')
+                elif not c.execute("""SELECT 1 FROM v2_player_links l
+                    JOIN v2_athletes a ON a.id=l.athlete_id
+                    WHERE l.user_id=? AND a.archived_at IS NULL""",(user['id'],)).fetchone():
+                    raise Problem(403,'forbidden')
+                import notification_inbox_v2
+                if path.endswith('/inbox') and method=='GET':
+                    return respond(200,{'items':notification_inbox_v2.inbox(c,user['id']),'unread_count':notification_inbox_v2.unread_count(c,user['id'])})
+                if path.endswith('/open') and method=='POST':
+                    body=read_json(env)
+                    if not isinstance(body,dict):raise Problem(400,'invalid_request')
+                    if body == {'action':'mark_all_read'}:
+                        notification_inbox_v2.mark_all_read(c,user['id'],now)
+                        c.commit()
+                        return respond(200,{'unread_count':notification_inbox_v2.unread_count(c,user['id'])})
+                    if body.get('action')=='dismiss':
+                        if set(body)!={'action','id'}:raise Problem(400,'invalid_request')
+                        if not notification_inbox_v2.dismiss(c,recipient_id=user['id'],notification_id=body.get('id'),now=now):
+                            raise Problem(404,'not_found')
+                        c.commit()
+                        return respond(200,{'unread_count':notification_inbox_v2.unread_count(c,user['id'])})
+                    item=notification_inbox_v2.open_notification(c,recipient_id=user['id'],
+                        notification_id=body.get('id'),now=now)
+                    if not item:raise Problem(404,'not_found')
+                    target=notification_inbox_v2.destination(c,user=user,item=item)
+                    c.commit()
+                    return respond(200,{'item':item,'destination':target,'unread_count':notification_inbox_v2.unread_count(c,user['id'])})
+                raise Problem(405,'method_not_allowed')
 
             if path == '/api/push/config' and method == 'GET':
                 if not user or user['role'] != 'player':

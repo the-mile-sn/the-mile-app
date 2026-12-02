@@ -26,7 +26,7 @@ test("days with no published meals still render weight card",()=>{
 
 test("weight widget opens the entry form with a close X, or the weight screen when a weight exists",()=>{
  assert.match(source,/const collapsedIcon=action\.innerHTML,collapsedLabel=action\.getAttribute\("aria-label"\)/);
- assert.match(source,/const closeIcon=.*M6 6l12 12M18 6L6 18/);
+ assert.match(source,/const closeIcon=.*M7 7l10 10M17 7 7 17/);
  assert.match(source,/action\.innerHTML=open\?closeIcon:collapsedIcon/);
  assert.match(source,/action\.setAttribute\("aria-expanded",String\(open\)\)/);
  assert.match(source,/if\(existing&&panel\.hidden\)\{openWeightDetail\(date,\(\)=>toggleEditor\(true\)\);return;\}/);
@@ -84,7 +84,7 @@ test("all player calendars use horizontal swipe navigation without arrow control
  assert.match(source,/function enableWeekSwipe\(element,onShift\)/);
  assert.match(source,/Math\.abs\(dx\)<55\|\|Math\.abs\(dx\)<Math\.abs\(dy\)\*1\.4/);
  assert.match(source,/enableOverviewDaySwipe\(\$\("overview"\)\)/);
- assert.match(source,/enableWeekSwipe\(\$\("menu-week-strip"\),offset=>/);
+ assert.match(source,/enableWeekSwipe\(\$\("menu-days"\),offset=>menusGoToWeek\(offset<0\?-1:1\)\)/);
  assert.doesNotMatch(source,/className="week-arrow"/);
  assert.doesNotMatch(source,/className="weekly-date-nav"/);
  assert.doesNotMatch(html,/id="menu-prev"|id="menu-next"/);
@@ -93,7 +93,8 @@ test("all player calendars use horizontal swipe navigation without arrow control
 test("week navigation always selects Sunday backward and Monday forward",()=>{
  assert.match(source,/function swipeWeekBoundary\(current,offset\)/);
  assert.match(source,/start\.setDate\(start\.getDate\(\)\+\(offset<0\?-1:7\)\)/);
- assert.match(source,/enableWeekSwipe\(\$\("menu-week-strip"\),offset=>\{menuWeek=swipeWeekBoundary\(menuWeek,offset\)/);
+ // Menus (28/11): ‹ › and the list swipe move one whole week; «Hoje» returns to today.
+ assert.match(source,/function menusGoToWeek\(offset\)\{\s*const next=new Date\(monday\(menuWeek\)\);next\.setDate\(next\.getDate\(\)\+offset\*7\);/);
  assert.match(source,/menuSelectedDate=iso\(menuWeek\)/);
  assert.match(source,/function shiftOverviewDay\(offset\)/);
  assert.match(source,/next\.setDate\(next\.getDate\(\)\+offset\)/);
@@ -147,24 +148,24 @@ test("kcal per kg and daily comparison percentages use whole units while macros 
  assert.match(source,/fmt\(total\[key\]\/weight,1\)\+" g\/kg"/);
 });
 
-test("approved palette B is shared by daily, weekly and plan meal views",()=>{
+test("palette 29/11 (carb scale) is shared by daily, weekly and plan meal views",()=>{
  const css=fs.readFileSync("static/jogador-v2.css","utf8");
- for(const [token,hex] of [["orange","#54281B"],["yellow","#493713"],["green","#174631"],["blue","#193F60"]]){
+ for(const [token,hex] of [["orange","#392413"],["yellow","#392F0D"],["green","#1C3E24"],["blue","#0C2745"]]){
   assert.match(css,new RegExp("--meal-"+token+":"+hex,"i"));
  }
- for(const [token,hex] of [["orange","#FFA078"],["yellow","#FFD76F"],["green","#77E3A4"],["blue","#8DD0FF"]]){
+ for(const [token,hex] of [["orange","#FFB36D"],["yellow","#FFDB59"],["green","#8BE69A"],["blue","#78BBFF"]]){
   assert.match(css,new RegExp("--meal-"+token+"-text:"+hex,"i"));
  }
  assert.match(css,/#weekly-view \.weekly-meal:is\(/);
  assert.match(css,/#plans #plan-detail \.plan-overview-meal:is\(/);
  assert.match(css,/#overview \.daily-meal:is\(/);
- for(const inner of ["#623324","#57451E","#24543E","#284D6C"])assert.ok(css.includes("--meal-inner:"+inner));
+ for(const inner of ["#4C2E14","#4C3E0C","#214E2B","#0C3158"])assert.ok(css.includes("--meal-inner:"+inner));
  assert.match(css,/\.weekly-event-card\.weekly-match-with-intra\{\s*background:#F2F2F4!important/);
 });
 
-test("tone-on-tone meal options keep palette B and remove harsh white option texts",()=>{
+test("tone-on-tone meal options keep the palette and remove harsh white option texts",()=>{
  const css=fs.readFileSync("static/jogador-v2.css","utf8");
- for(const hex of ["#623324","#57451E","#24543E","#284D6C"])assert.ok(css.includes(hex));
+ for(const hex of ["#4C2E14","#4C3E0C","#214E2B","#0C3158"])assert.ok(css.includes(hex));
  assert.match(css,/--option-label:color-mix/);
  assert.match(css,/--option-body:color-mix/);
  assert.match(css,/--option-divider:color-mix/);

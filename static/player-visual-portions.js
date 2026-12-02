@@ -188,7 +188,7 @@
   const button=document.createElement("button");button.type="button";button.className="tm-daily-portions-action";
   
   const label=document.createElement("span");label.textContent=tr("Ver porções","View portions");button.append(label);
-  button.append(icon(["m9 18 6-6-6-6"],"tm-portion-arrow-icon"));
+  button.append(icon(["M9.5 6.5 15 12l-5.5 5.5"],"tm-portion-arrow-icon"));
   button.setAttribute("aria-label",tr("Ver porções de ","View portions for ")+(option.title||tr("Opção ","Option ")+option.number)+" — "+mealTitle);
   // The button is appended after the option's foods and notes, never inside
   // <summary>. Native <details> hides it until this specific option opens.

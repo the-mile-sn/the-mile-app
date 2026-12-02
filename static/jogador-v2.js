@@ -1,5 +1,5 @@
 "use strict";
-const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"};
+const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"};
 // Native translations replace text only; never alter HTML/CSS or interactions.
 let playerUiLanguage="pt";
 const playerMealLanguages={
@@ -7,8 +7,8 @@ const playerMealLanguages={
   en:{breakfast:"Breakfast",lunch:"Lunch",snack:"Snack",dinner:"Dinner",supper:"Supper"}
 };
 const playerColourLanguages={
-  pt:{orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"},
-  en:{orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green"}
+  pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"},
+  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green"}
 };
 const playerTextBindings=[
   ["#tabs [data-tab='overview'] > span:last-child","Início","Home"],
@@ -16,6 +16,7 @@ const playerTextBindings=[
   ["#tabs [data-tab='menus'] > span:last-child","Menus","Menus"],
   ["#tabs [data-tab='profile'] > span:last-child","Perfil","Profile"],
   ["#menus-recipe-switch [data-menu-mode='recipes']","Receitas","Recipes"],
+  ["#menus-today","Hoje","Today"],
   ["#player-panel .welcome p","Planeamento nutricional","Nutrition planning"],
   ["#profile-main .profile-plan-detail:first-child > span","Plano de acompanhamento","Support plan"],
   ["#profile-main .profile-renewal-detail > span","Data de renovação","Renewal date"],
@@ -119,6 +120,8 @@ function applyPlayerNativeLanguage(language){
   const label=playerText("Progresso","Progress");
   assessments.setAttribute("aria-label",label);assessments.title=label;
  }
+ document.querySelector("#menus-prev-week")?.setAttribute("aria-label",playerText("Semana anterior","Previous week"));
+ document.querySelector("#menus-next-week")?.setAttribute("aria-label",playerText("Semana seguinte","Next week"));
 }
 let playerSessionEpoch=0;
 let playerLanguageSaving=false;
@@ -200,7 +203,7 @@ function enableWeekSwipe(element,onShift){
  },{passive:false});
 }
 // Day-by-day navigation for the full Planning content area, in both views.
-// The menus week strip keeps its independent, existing week gesture.
+// Menus keeps its own week gesture on the week list (‹ › do the same).
 // A clear directional cue only in Daily mode. Weekly selection remains instant.
 let pendingDailySwipeDirection=0,dailySwipeEntryAnimation=null;
 // True while the Peso em jejum screen covers Início: day swipes are ignored there.
@@ -283,6 +286,8 @@ function animateDailySwipeEntry(){
  ],{duration:320,easing:"cubic-bezier(0.2,0.7,0.2,1)"});
 }
 function revokePlayerView(){
+ window.tmNotificationActivation?.reset();
+ window.tmNotificationInbox?.reset();
  pendingDailySwipeDirection=0;
  dailySwipeEntryAnimation?.cancel();
  dailySwipeEntryAnimation=null;
@@ -305,14 +310,12 @@ function revokePlayerView(){
  calendarEvents=[];periMeals=[];publishedMealChoices={};dayColorOverrides={};supplementsByDay={};playerPostMatchRecords=[];
  effectiveScenarioColorsByDay={};scenarioNutritionPreviewByDay={};scenarioNutritionParityByDay={};
  assessmentRecords=[];assessmentFields={};assessmentAverages=[];assessmentGroup="resumo";
- weeklyContext=null;weeklySelection=null;menuSelectedDate=null;dishIndex=[];
- tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active");closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
+ weeklyContext=null;weeklySelection=null;menuSelectedDate=null;menuPastOpenWeek=null;dishIndex=[];
+ tab="overview";document.body.classList.add("overview-active");document.body.classList.remove("progress-active","menus-active");closeMenuDishPage(false);closeMenuCategorySheet();$("menus-kicker").textContent="";closeProgressPage(false);overviewMode="day";day=new Date();menuWeek=new Date();
  for(const id of ["day-details","week-strip","weekly-view","plan-detail","menu-days","assessment-measurements","progress-kicker","post-match-form-area"]){
   const el=$(id);if(el)el.replaceChildren();
  }
- document.querySelectorAll("#menu-week-strip .week-day").forEach(el=>el.remove());
   mileLastCalendarSelectionByStrip.delete($("week-strip"));
-  mileLastCalendarSelectionByStrip.delete($("menu-week-strip"));
  resetProfileSubpage();
  for(const id of ["profile-photo","header-player-photo"]){const image=$(id);image.hidden=true;image.removeAttribute("src");image.onload=null;image.onerror=null;}
  $("profile-photo-initials").hidden=false;$("avatar-initials").hidden=false;
@@ -398,6 +401,10 @@ const mileSvgPaths={"coffee-03":"<path d=\"M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-
 function mealIcon(name){const el=document.createElement("span");el.className="mile-icon icon-"+name;el.setAttribute("aria-hidden","true");el.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(mileSvgPaths[name]||"")+'</svg>';if(hugeiconsOfficial){const raw=hugeiconsOfficial[hugeiconsNames[name]];if(Array.isArray(raw)){el.replaceChildren(iconToSvg(raw));el.dataset.official="true";}}return el;}
 const hugeiconsNames={"coffee-03":"Coffee03Icon","vegetarian-food":"VegetarianFoodIcon","restaurant-02":"Restaurant02Icon","moon-02":"Moon02Icon","football":"FootballIcon","football-pitch":"FootballPitchIcon","soft-drink-01":"SoftDrink01Icon","pill":"PillIcon","home-09":"Home09Icon","files-01":"Files01Icon","add-circle":"AddCircleIcon","menu-restaurant":"MenuRestaurantIcon","user-03":"User03Icon","key-01":"Key01Icon","door-01":"Door01Icon","chart-03":"Chart03Icon"};
 const hugeiconsOfficial={
+"MinusSignCircleIcon":[
+  ["circle", { cx: "12", cy: "12", r: "10", stroke: "currentColor", strokeWidth: "1.5", key: "0" }],
+  ["path", { d: "M16 12H8", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }]
+],
 "Coffee03Icon":[
   ["path", { d: "M17 11H18C18.9319 11 19.3978 11 19.7654 11.1522C20.2554 11.3552 20.6448 11.7446 20.8478 12.2346C21 12.6022 21 13.0681 21 14C21 14.9319 21 15.3978 20.8478 15.7654C20.6448 16.2554 20.2554 16.6448 19.7654 16.8478C19.3978 17 18.9319 17 18 17H17", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }],
   ["path", { d: "M15 9H5C4.05719 9 3.58579 9 3.29289 9.29289C3 9.58579 3 10.0572 3 11V14C3 16.8089 3 18.2134 3.67412 19.2223C3.96596 19.659 4.34096 20.034 4.77772 20.3259C5.78661 21 7.19108 21 10 21C12.8089 21 14.2134 21 15.2223 20.3259C15.659 20.034 16.034 19.659 16.3259 19.2223C17 18.2134 17 16.8089 17 14V11C17 10.0572 17 9.58579 16.7071 9.29289C16.4142 9 15.9428 9 15 9Z", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "1" }],
@@ -485,6 +492,15 @@ function iconToSvg(nodes){
  const append=(items,parent)=>{for(const node of items||[]){if(!Array.isArray(node))continue;const [tag,props,children]=node;if(typeof tag!=="string"||!["path","circle","rect","line","polyline","polygon","ellipse","g"].includes(tag))continue;const el=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(props||{})){if(k==="key"||k==="ref"||typeof v==="object")continue;el.setAttribute(k.replace(/[A-Z]/g,c=>"-"+c.toLowerCase()),String(v));}parent.append(el);if(Array.isArray(children))append(children,el);}};
  append(nodes,svg);return svg;
 }
+// Menus (28/11): category icons chosen by The Mile. Official Hugeicons data, unchanged from @hugeicons/core-free-icons.
+hugeiconsOfficial["FishSymbolIcon"]=[["path",{"d":"M3 16.0455C4.09676 16.2648 5.63538 16.5182 7.34198 16.658M7.34198 16.658C11.1422 16.9694 15.7753 16.7182 18.2175 14.276C20.6332 11.8603 21.0701 8.78509 20.9916 6.28838C20.9477 4.89219 20.9257 4.1941 20.3658 3.63419C19.8059 3.07429 19.1078 3.05233 17.7116 3.00841C15.2149 2.92988 12.1397 3.36684 9.72401 5.78251C7.28181 8.2247 7.03055 12.8578 7.34198 16.658ZM7.34198 16.658C7.48184 18.3646 7.73518 19.9032 7.95453 21M11.1396 5.07472C11.1677 6.82198 12.025 8.79129 13.6169 10.3831C15.2087 11.975 17.178 12.8323 18.9253 12.8604","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M15.5 6.5V6.375M15.75 6.5C15.75 6.63807 15.6381 6.75 15.5 6.75C15.3619 6.75 15.25 6.63807 15.25 6.5C15.25 6.36193 15.3619 6.25 15.5 6.25C15.6381 6.25 15.75 6.36193 15.75 6.5Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}]];
+hugeiconsOfficial["FishIcon"]=[["path",{"d":"M13.6677 15C13.2984 14.0429 13.1016 13.0373 13.1016 12C13.1016 10.9627 13.2984 9.95713 13.6677 9","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M17.4766 11.25H17.3516M17.6016 11.25C17.6016 11.3881 17.4896 11.5 17.3516 11.5C17.2135 11.5 17.1016 11.3881 17.1016 11.25C17.1016 11.1119 17.2135 11 17.3516 11C17.4896 11 17.6016 11.1119 17.6016 11.25Z","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"1"}],["path",{"d":"M14.04 5.1904C13.9896 5.12737 13.9644 5.09586 13.9397 5.06642C13.3876 4.41078 12.5818 4.02299 11.7256 4.00099C11.6872 4 11.6469 4 11.5663 4C11.4744 4 11.4285 4 11.3977 4.00191C10.6563 4.04786 10.2227 4.85914 10.5957 5.50223C10.6112 5.52897 10.6367 5.56723 10.6876 5.64375L11.1289 6.30648C9.58664 6.73983 7.93907 7.66049 6.21565 9.24228C5.82789 8.45525 4.90374 7.65443 3.93528 7.25496C3.49839 7.07475 3.27995 6.98464 2.85396 7.23183C2.42796 7.47901 2.39065 7.76576 2.31603 8.33925C2.1639 9.50839 2.22569 10.9644 3.04325 12.0007C2.25056 13.0056 2.16815 14.4042 2.30241 15.5537C2.36672 16.1043 2.39888 16.3796 2.86731 16.6244C3.33574 16.8692 3.55248 16.7529 3.98594 16.5202C4.96744 15.9933 6.01367 15.1677 6.21565 14.7577C7.93903 16.3395 9.58656 17.2602 11.1288 17.6937L10.6876 18.3563C10.6367 18.4328 10.6112 18.471 10.5957 18.4978C10.2227 19.1409 10.6563 19.9521 11.3977 19.9981C11.4285 20 11.4744 20 11.5663 20C11.6469 20 11.6872 20 11.7256 19.999C12.5818 19.977 13.3876 19.5892 13.9397 18.9336C13.9644 18.9041 13.9896 18.8726 14.04 18.8096L14.4588 18.2854C14.5751 18.1399 14.6332 18.0671 14.6945 18.012C14.7774 17.9375 14.8433 17.8942 14.9445 17.8477C15.0193 17.8132 15.1281 17.7835 15.3455 17.7241C17.6519 17.0943 19.5401 15.479 20.8483 13.8337C21.4494 13.0776 21.75 12.6996 21.75 12.0008C21.75 11.3019 21.4495 10.9239 20.8483 10.1678C19.5402 8.5224 17.6522 6.90684 15.3461 6.27664C15.1285 6.21719 15.0197 6.18746 14.9448 6.15295C14.8437 6.1064 14.778 6.06318 14.6952 5.98881C14.6338 5.93366 14.5757 5.86085 14.4593 5.71522L14.04 5.1904Z","stroke":"currentColor","fillRule":"evenodd","clipRule":"evenodd","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"2"}]];
+hugeiconsOfficial["DrumstickIcon"]=[["path",{"d":"M7.62879 14.2156L6.17884 15.6655C5.91287 15.9315 5.77988 16.0645 5.64591 16.0982C5.51194 16.1318 5.21548 16.0425 4.62258 15.8637C3.92834 15.6544 3.14427 15.824 2.59565 16.3726C1.80145 17.1668 1.80145 18.4545 2.59565 19.2487C2.73887 19.3919 2.89812 19.5091 3.06762 19.6003C3.60058 19.8871 3.86708 20.0305 3.91902 20.0824C3.97096 20.1343 4.11436 20.4008 4.40116 20.9338C4.49237 21.1033 4.60949 21.2625 4.75271 21.4058C5.54692 22.2 6.83458 22.2 7.62879 21.4058C8.1774 20.8572 8.34705 20.0731 8.13773 19.3788C7.95897 18.7859 7.86958 18.4895 7.90326 18.3555C7.93694 18.2215 8.06993 18.0886 8.3359 17.8226L9.78585 16.3726","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M16.0612 14.2C14.9727 14.2287 13.8455 14.4693 13.0755 15.2393C12.7416 15.5976 12.5747 15.7768 12.4113 15.9026C11.5479 16.5673 10.3534 16.5962 9.45886 15.9741C9.2895 15.8564 9.11409 15.6855 8.76325 15.3437L8.70941 15.2913L8.64251 15.2227C8.313 14.8851 8.14825 14.7163 8.03389 14.5545C7.39361 13.6482 7.42736 12.4283 8.11678 11.5587C8.23991 11.4034 8.41374 11.244 8.76141 10.9252C9.53141 10.1552 9.77198 9.028 9.80065 7.93944C9.84035 6.43235 10.4353 4.93716 11.5855 3.78696C13.9681 1.40434 17.8311 1.40435 20.2137 3.78696C22.5963 6.16958 22.5963 10.0326 20.2137 12.4152C19.0635 13.5654 17.5683 14.1603 16.0612 14.2Z","stroke":"currentColor","fillRule":"evenodd","clipRule":"evenodd","strokeWidth":"1.5","key":"1"}]];
+hugeiconsOfficial["BeefIcon"]=[["circle",{"cx":"8.00006","cy":"10","r":"2","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M2 10C2 13.3137 4.68629 16 8 16C9.05861 16 10.0532 15.7258 10.9166 15.2447C13.1893 13.9781 14.0001 13 18 12C20.2318 11.442 22 10.2091 22 8C22 5.79086 20.2091 4 18 4H8C4.68629 4 2 6.68629 2 10Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}],["path",{"d":"M2.00012 10L2 14C2 17.3137 4.68629 20 8 20C9.05861 20 10.0532 19.7258 10.9166 19.2447C13.1893 17.9781 14.0001 17 18 16C20.2318 15.442 22 14.2091 22 12V8","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"2"}]];
+hugeiconsOfficial["Dish01Icon"]=[["path",{"d":"M2 17H22","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M12 7C12 7 13.5 5.96638 13.5 4.69135C13.5 2.43622 10.5 2.43622 10.5 4.69135C10.5 5.96638 12 7 12 7Z","stroke":"currentColor","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}],["path",{"d":"M3 17L3.62127 19.4851C3.84385 20.3754 4.64382 21 5.56155 21H18.4384C19.3562 21 20.1561 20.3754 20.3787 19.4851L21 17","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"2"}],["path",{"d":"M20.5 14.5C20.0017 10.2768 16.3861 7 12 7C7.61386 7 3.99834 10.2768 3.5 14.5","stroke":"currentColor","strokeLinecap":"round","strokeWidth":"1.5","key":"3"}]];
+hugeiconsOfficial["ShuffleIcon"]=[["path",{"d":"M19.5576 4L20.4551 4.97574C20.8561 5.41165 21.0566 5.62961 20.9861 5.81481C20.9155 6 20.632 6 20.0649 6C18.7956 6 17.2771 5.79493 16.1111 6.4733C15.3903 6.89272 14.8883 7.62517 14.0392 9M3 18H4.58082C6.50873 18 7.47269 18 8.2862 17.5267C9.00708 17.1073 9.50904 16.3748 10.3582 15","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}],["path",{"d":"M19.5576 20L20.4551 19.0243C20.8561 18.5883 21.0566 18.3704 20.9861 18.1852C20.9155 18 20.632 18 20.0649 18C18.7956 18 17.2771 18.2051 16.1111 17.5267C15.2976 17.0534 14.7629 16.1815 13.6935 14.4376L10.7038 9.5624C9.63441 7.81853 9.0997 6.9466 8.2862 6.4733C7.47269 6 6.50873 6 4.58082 6H3","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"1"}]];
+hugeiconsOfficial["StatusIcon"]=[["path",{"d":"M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}]];
+hugeiconsOfficial["VictoryFinger01Icon"]=[["path",{"d":"M8.51708 13.0007L7.96439 10.0432M7.96439 10.0432L6.84918 4.07572C6.67303 3.13311 7.28511 2.22346 8.22351 2.03325C9.17309 1.84078 10.0983 2.45694 10.2885 3.40846L11.5024 9.48123L12.7225 3.40846C12.9127 2.45694 13.8379 1.84078 14.7875 2.03325C15.7259 2.22346 16.2701 3.13795 16.0939 4.08057L15.0677 9.82971M7.96439 10.0432C6.072 11.8178 4.91115 12.8595 4.67339 13.7962C4.40846 14.84 4.18905 15.9851 6.0778 18.2819C6.69951 19.0379 7.22362 19.5625 7.34491 19.7626C7.55609 20.111 8.00331 20.3723 8.00331 22.0023M15.0836 9.84861C17.3452 10.4912 18.8165 11.7103 19.2379 12.5798C19.7074 13.5487 19.5747 15.0057 18.5899 17.4059C18.2014 18.3528 17.7253 18.8915 17.6468 19.112C17.4638 19.6257 17.1848 20.1789 17.3131 21.9783","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","strokeWidth":"1.5","key":"0"}]];
 // Official Hugeicons icon data, unchanged from @hugeicons/core-free-icons.
 hugeiconsOfficial["UndoIcon"]=[
   ["path", { d: "M3 12C3 16.9706 7.02944 21 12 21C16.9706 21 21 16.9706 21 12C21 7.02944 16.9706 3 12 3C8.79275 3 5.97733 4.67765 4.38341 7.20327M3.29339 3.00076L3.46556 5.05452C3.58958 6.53384 3.65159 7.27349 4.13359 7.68914C4.61559 8.10479 5.32673 8.03185 6.74899 7.88595L8.79339 7.67625", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round", strokeWidth: "1.5", key: "0" }]
@@ -514,13 +530,14 @@ async function refreshAfterConsumption(host,meal,eventId){
  }
  await overview();
 }
-function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false}){
+function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false,skipped=false,onEdit=null}){
  const actions=document.createElement('div');actions.className='consumption-actions consumption-actions--recorded';
  const registered=document.createElement('span');registered.className='action-pill action-pill--registered';
- consumptionActionLabel(registered,'CheckmarkCircle02Icon',playerText(' Registado',' Recorded'));registered.setAttribute('aria-label',playerText('Registado: ','Recorded: ')+description);
+ if(skipped){registered.classList.add('action-pill--skipped');consumptionActionLabel(registered,'MinusSignCircleIcon',playerText(' Não consumido',' Not eaten'));registered.setAttribute('aria-label',playerText('Não consumido: ','Not eaten: ')+description);}
+ else{consumptionActionLabel(registered,'CheckmarkCircle02Icon',playerText(' Registado',' Recorded'));registered.setAttribute('aria-label',playerText('Registado: ','Recorded: ')+description);}
  const edit=document.createElement('button');edit.type='button';edit.className='action-pill action-pill--secondary';
  consumptionActionLabel(edit,'Edit02Icon',playerText(' Editar',' Edit'));edit.setAttribute('aria-label',playerText('Editar ','Edit ')+description);
- edit.onclick=()=>openConsumptionEditor(host,date,meal,eventId,optionIndex,consumedColor,timing,optionRef,extraTiming);
+ edit.onclick=()=>onEdit?onEdit():openConsumptionEditor(host,date,meal,eventId,optionIndex,consumedColor,timing,optionRef,extraTiming);
  const undo=document.createElement('button');undo.type='button';undo.className='action-pill action-pill--secondary';
  consumptionActionLabel(undo,'UndoIcon',playerText(' Anular',' Undo'));undo.setAttribute('aria-label',playerText('Anular ','Undo ')+description);
  const feedback=document.createElement('p');feedback.className='consumption-feedback';
@@ -702,7 +719,8 @@ async function session(){
   return;
  }
  if(sessionData.user.role==="chef"){
-  window.location.replace("/chef");
+  const id=window.tmNotificationInbox?.pendingId();
+  window.location.replace("/chef"+(id?"?notification="+encodeURIComponent(id):""));
   return;
  }
  if(sessionData.user.role!=="player"){
@@ -739,11 +757,20 @@ async function session(){
  const preferences=await preferencesPromise;
  me=r.player;
  if(epoch!==playerSessionEpoch)return;
+ document.body.classList.toggle("tm-consulta",isConsultaClient());
  applyPlayerNativeLanguage(me?.language);
  syncPlayerLanguageSelector(preferences);
  const plan=String(me.followup_plan||"").trim();
  $("profile-plan-value").textContent=/^(elite|pro)$/i.test(plan)?plan.charAt(0).toUpperCase()+plan.slice(1).toLowerCase():playerText("Por definir","Not set");
  $("profile-renewal-date").textContent=displayPlayerRenewal(me.followup_renewal_date);
+ // Clientes de Consulta: tipo «Consulta» e data da próxima consulta (o acesso depende dela).
+ const planLabel=document.querySelector("#profile-main .profile-plan-detail:first-child > span"),renewalLabel=document.querySelector("#profile-main .profile-renewal-detail > span");
+ if(isConsultaClient()){
+  if(planLabel)planLabel.textContent=playerText("Tipo de cliente","Client type");
+  $("profile-plan-value").textContent=playerText("Consulta","Consultation");
+  if(renewalLabel)renewalLabel.textContent=playerText("Próxima consulta","Next consultation");
+  $("profile-renewal-date").textContent=me.next_consultation?displayPlayerRenewal(me.next_consultation):playerText("Por marcar","Not booked");
+ }
  $("player-name").textContent=me.name;
  const initials=String(me.name||"TM").trim().split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
  $("profile-display-name").textContent=me.name;
@@ -769,6 +796,20 @@ async function session(){
  $("status").textContent=""; // Never keep a stale pre-login session warning on screen.
  await show(tab);
  if(epoch===playerSessionEpoch)await finishPlayerLoading(epoch);
+ if(epoch===playerSessionEpoch&&me){
+  window.tmNotificationInbox?.start({
+   language:()=>playerUiLanguage,
+   active:()=>epoch===playerSessionEpoch&&!!me&&!$("player-panel").hidden,
+   request:(path,method,body)=>api(path,method==="GET"?{}:{method,headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:JSON.stringify(body)})
+  });
+  window.tmNotificationActivation?.start({
+   language:()=>playerUiLanguage,
+   active:()=>epoch===playerSessionEpoch&&!!me&&!$("player-panel").hidden,
+   request:(path,method,body)=>api(path,method==="GET"?{}:{method,
+    headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:JSON.stringify(body)})
+  });
+  const id=window.tmNotificationInbox?.consumePendingId();if(id)await openPlayerNotificationLink(id);
+ }
 }
 /* Adaptive navigation: hysteresis prevents flicker on short scroll gestures. */
 let mileLastScrollY=0,mileScrollAccum=0,mileScrollDirection=0,mileScrollFrame=0;
@@ -793,6 +834,7 @@ window.addEventListener("scroll",()=>{
  if(!mileScrollFrame)mileScrollFrame=window.requestAnimationFrame(updateAdaptiveNav);
 },{passive:true});
 async function show(t){
+ if(t==="profile")window.tmNotificationInbox?.refresh();
  // Leaving through the tab bar closes an open plan page (no scroll restore: the tab is re-shown fresh).
  if(document.body.classList.contains("plan-page-open")){document.body.classList.remove("plan-page-open");planPageReturn=null;$("plans-prescriptions").querySelector(".plan-page-head")?.remove();}
  if(t!=="overview")pendingDailySwipeDirection=0;
@@ -806,7 +848,8 @@ async function show(t){
  const oldIndex=tabOrder.indexOf(tab),newIndex=tabOrder.indexOf(t);
  const direction=oldIndex<newIndex?1:-1;
  const animateTransition=oldIndex!==newIndex&&oldIndex>=0;
- tab=t;document.body.classList.toggle("profile-active",t==="profile");document.body.classList.toggle("overview-active",t==="overview");document.body.classList.toggle("progress-active",t==="assessments");
+ tab=t;document.body.classList.toggle("profile-active",t==="profile");document.body.classList.toggle("overview-active",t==="overview");document.body.classList.toggle("progress-active",t==="assessments");document.body.classList.toggle("menus-active",t==="menus");
+ closeMenuDishPage(false);closeMenuCategorySheet();
  for(const key of ["overview","plans","assessments","menus","profile"])$(key).hidden=key!==(t==="assessments"?"plans":t);
  window.themileRecipes?.syncHeaderBack?.();
  for(const b of document.querySelectorAll("[data-tab]"))b.setAttribute("aria-pressed",String(b.dataset.tab===t));
@@ -1011,12 +1054,15 @@ function availablePlanEntries(){
  return out;
 }
 function planBadge(entry){
- const badge=document.createElement("span");badge.className="plan-badge"+(entry.tone?" tone-"+entry.tone:" neutral");
- if(entry.tone)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.icon));
+ const coloured=entry.tone&&!entry.neutralPlan;
+ const badge=document.createElement("span");badge.className="plan-badge"+(coloured?" tone-"+entry.tone:" neutral");
+ if(coloured)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.icon));
  return badge;
 }
 function renderPlansWidget(root){
  const entries=availablePlanEntries();if(!entries.length)return;
+ // Clientes de Consulta seguem um plano único: «Plano Geral», sem cores.
+ if(isConsultaClient())for(const entry of entries)if(entry.tone){entry.label=playerText("Plano Geral","General plan");entry.icon="restaurant-02";entry.neutralPlan=true;}
  const heading=document.createElement("div");heading.className="day-section-heading plans-heading";
  const title=document.createElement("h3");title.textContent=playerText("Planos","Plans");heading.append(title);
  const card=document.createElement("section");card.className="plans-widget";card.setAttribute("aria-label",playerText("Planos completos","Full plans"));
@@ -1027,7 +1073,7 @@ function renderPlansWidget(root){
   const name=document.createElement("span");name.className="plans-widget-name";name.textContent=entry.label;
   const sub=document.createElement("span");sub.className="plans-widget-sub";sub.textContent=entry.sub;
   b.append(planBadge(entry),name,sub);
-  b.setAttribute("aria-label",entry.label+(entry.tone?playerText(", hidratos ",", carbohydrates ")+entry.carbs+playerText(" de 4"," of 4"):"")+(entry.sub?", "+entry.sub:""));
+  b.setAttribute("aria-label",entry.label+(entry.tone&&!entry.neutralPlan?playerText(", hidratos ",", carbohydrates ")+entry.carbs+playerText(" de 4"," of 4"):"")+(entry.sub?", "+entry.sub:""));
   b.onclick=()=>openPlanPage(entry);
   row.append(b);
  }
@@ -1061,8 +1107,10 @@ function openPlanPage(entry){
  host.prepend(head);
  detail.replaceChildren();planPhase=null;renderPlanContent(entry.key,detail);
  window.scrollTo({top:0});back.focus({preventScroll:true});
+ window.tmMotion?.enter($("plans"));
 }
 function closePlanPage(){
+ window.tmMotion?.exit($("plans"));
  const ret=planPageReturn;planPageReturn=null;
  document.body.classList.remove("plan-page-open");
  $("plans-prescriptions").querySelector(".plan-page-head")?.remove();$("plan-detail").replaceChildren();
@@ -1660,7 +1708,7 @@ function appendWeeklyEvents(host,dates,session){
 let playerPostMatchRecords=[];
 function injectPostMatchCard(){
  const root=$("day-details");
- if(!root||root.hidden)return;
+ if(!root||root.hidden||isConsultaClient())return;
  root.querySelectorAll(".post-match-inline").forEach(n=>n.remove());
  const date=iso(day);
  const games=playerPostMatchRecords.filter(m=>m.date===date&&m.can_answer);
@@ -1676,7 +1724,7 @@ function injectPostMatchCard(){
   status.textContent=game.answered?playerText("✓ Preenchido","✓ Completed"):playerText("Por preencher","Not completed");
   button.append(icon,title,status);
   const action=document.createElement("button");action.type="button";action.className="post-match-edit";action.setAttribute("aria-label",game.answered?playerText("Editar questionário pós-jogo","Edit post-match questionnaire"):playerText("Preencher questionário pós-jogo","Complete post-match questionnaire"));
-  action.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9M15.5 5.5a2.12 2.12 0 0 1 3 3L8 19l-4 1 1-4Z"/></svg>';
+  action.innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg>';
   card.append(button,action);
   button.disabled=true;
   if(game.answered){card.classList.add("answered");}
@@ -1790,8 +1838,8 @@ function renderWeekWidget(row,date,calendar){
  const {card,head}=dayWidget("day-week-widget",playerText("Semana","Week"));
  const open=document.createElement("button");open.type="button";open.className="day-widget-action";
  open.setAttribute("aria-label",playerText("Abrir vista semanal","Open week view"));
- open.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
- open.onclick=()=>{weekReturnDay=date;overviewMode="week";weeklySelection=null;overview().catch(error);};
+ open.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
+ open.onclick=()=>{weekReturnDay=date;overviewMode="week";weeklySelection=null;const from=window.tmMotion?.capture(card);overview().then(()=>window.tmMotion?.enter($("weekly-view"),{snapshot:from,returnSelector:"#overview .day-week-widget"})).catch(error);};
  head.append(open);head.onclick=event=>{if(!event.target.closest("button"))open.click();};
  const entry=calendar?.days?.find(x=>x.date===date);
  const value=document.createElement("strong");value.className="day-widget-value";value.textContent=playerClassification(entry?.classification||"Geral");card.append(value);
@@ -1817,6 +1865,37 @@ function renderWeekWidget(row,date,calendar){
   :matchDates.size&&[...matchDates].some(key=>key>=iso(mon)&&key<date)?playerText("Sem mais jogos esta semana","No more matches this week"):playerText("Sem jogos esta semana","No matches this week");
  card.append(foot);row.append(card);
 }
+// Clientes de Consulta (01/12): não têm jogos; o widget Semana dá lugar ao widget Treino.
+// Os treinos são só informação: nunca mudam o plano.
+function isConsultaClient(){return me?.service_mode==="consulta";}
+const CONSULTA_TRAINING_KINDS=new Set(["training","gym"]);
+function renderTrainingWidget(row,date,calendar){
+ const {card}=dayWidget("day-week-widget day-training-widget",playerText("Treino","Training"));
+ const trainings=(calendar?.events||[]).filter(e=>CONSULTA_TRAINING_KINDS.has(e.kind));
+ const byDay=new Map();
+ for(const e of trainings){if(!byDay.has(e.event_date))byDay.set(e.event_date,[]);byDay.get(e.event_date).push(e);}
+ const today=byDay.get(date)||[];
+ const value=document.createElement("strong");value.className="day-widget-value";
+ value.textContent=today.length?playerEventTitle(today[0]):playerText("Sem treino","No training");
+ if(!today.length)value.classList.add("empty");
+ card.append(value);
+ const days=document.createElement("div");days.className="day-week-widget-days";
+ const mon=monday(new Date(date+"T12:00:00"));
+ for(let i=0;i<7;i++){
+  const dt=new Date(mon);dt.setDate(mon.getDate()+i);const key=iso(dt),has=byDay.has(key);
+  const b=document.createElement("button");b.type="button";b.className="day-week-widget-day"+(key===date?" selected":"")+(has?" training":"");
+  b.setAttribute("aria-label",dt.toLocaleDateString(playerDateLocale(),{weekday:"long",day:"numeric",month:"long"})+(has?playerText(" · treino"," · training"):""));
+  b.setAttribute("aria-pressed",String(key===date));
+  b.textContent=dt.toLocaleDateString(playerDateLocale(),{weekday:"narrow"}).toLocaleUpperCase(playerDateLocale());
+  b.onclick=()=>{day=dt;weeklySelection=null;overview().catch(error);};
+  days.append(b);
+ }
+ card.append(days);
+ const foot=document.createElement("small");foot.className="day-widget-foot";
+ const session=today[0]?.session==="morning"?playerText("Manhã","Morning"):today[0]?.session==="afternoon"?playerText("Tarde","Afternoon"):"";
+ foot.textContent=today.length?session+(today.length>1?playerText(" · +"+(today.length-1)+" treino"," · +"+(today.length-1)+" training"):""):playerText("Não altera o teu plano","Doesn't change your plan");
+ card.append(foot);row.append(card);
+}
 // Peso em jejum screen (from the Peso widget): Semana / Mês chart, average, min, max, change and recent entries.
 let weightDetailRange="week";
 function closeWeightDetail(){
@@ -1829,6 +1908,7 @@ async function openWeightDetail(date,editToday,host=$("overview")){
  if(!view){view=document.createElement("section");view.id="weight-detail";view.className="weight-detail";}
  if(view.parentNode!==host)host.append(view);
  const fromProgress=host.id==="plans-assessments";
+ const from=window.tmMotion?.capture(document.activeElement?.closest?.(".day-widget,.progress-tile")||null);
  host.classList.add("weight-detail-open");weightDetailOpen=true;view.hidden=false;window.scrollTo({top:0});
  const locale=playerDateLocale(),format=x=>Number(x).toLocaleString(locale,{minimumFractionDigits:1,maximumFractionDigits:1});
  const female=String(me?.sex||"").toUpperCase()==="F";
@@ -1840,7 +1920,7 @@ async function openWeightDetail(date,editToday,host=$("overview")){
   const back=document.createElement("button");back.type="button";back.className="weight-detail-back";
   back.setAttribute("aria-label",fromProgress?playerText("Voltar ao Progresso","Back to Progress"):playerText("Voltar ao Início","Back to Home"));
   const backArrow=document.createElement("span");backArrow.setAttribute("aria-hidden","true");backArrow.textContent="‹";back.append(backArrow);
-  back.onclick=fromProgress?()=>{closeWeightDetail();const y=progressReturnY;requestAnimationFrame(()=>window.scrollTo({top:y}));}:()=>{closeWeightDetail();window.scrollTo({top:0});};
+  back.onclick=fromProgress?()=>{window.tmMotion?.exit(view);closeWeightDetail();const y=progressReturnY;requestAnimationFrame(()=>window.scrollTo({top:y}));}:()=>{window.tmMotion?.exit(view);closeWeightDetail();window.scrollTo({top:0});};
   const title=document.createElement("strong");title.textContent=playerText("Peso em jejum","Fasting weight");
   const edit=document.createElement("button");edit.type="button";edit.className="weight-detail-edit";edit.textContent=playerText("Editar","Edit");
   if(editToday)edit.onclick=()=>{closeWeightDetail();editToday();};else edit.hidden=true;
@@ -1880,6 +1960,7 @@ async function openWeightDetail(date,editToday,host=$("overview")){
    for(const k of ticks){const dt=new Date(start);dt.setDate(start.getDate()+k);const t=el("text",{x:X(iso(dt)),y:H-8,"text-anchor":"middle",class:"weight-detail-tick"});t.textContent=days===7?dt.toLocaleDateString(locale,{weekday:"narrow"}).toLocaleUpperCase(locale):String(dt.getDate());}
    el("polyline",{points:entries.map(x=>X(x.weigh_date).toFixed(1)+","+Y(Number(x.weight_kg)).toFixed(1)).join(" "),class:"weight-detail-line"});
    const detail=document.createElement("p");detail.className="weight-detail-point";detail.setAttribute("aria-live","polite");
+   const points=[];
    entries.forEach((x,i)=>{
     const last=i===entries.length-1,cx=X(x.weigh_date),cy=Y(Number(x.weight_kg));
     el("circle",{cx,cy,r:last?4.5:3,class:last?"weight-detail-dot last":"weight-detail-dot"});
@@ -1890,7 +1971,12 @@ async function openWeightDetail(date,editToday,host=$("overview")){
     const label=new Date(x.weigh_date+"T12:00:00").toLocaleDateString(locale,{weekday:"short",day:"numeric",month:"short"})+" · "+format(x.weight_kg)+" kg"+(flagged?playerText(" · Menstruação"," · Menstruation"):"");
     const touch=el("circle",{cx,cy,r:12,fill:"transparent",tabindex:0,role:"button","aria-label":label});
     const show=()=>{detail.textContent=label;};touch.addEventListener("click",show);touch.addEventListener("focus",show);
+    points.push({cx,cy,label});
    });
+   // Mês (26/11): slide a finger along the chart to run through the entries — a guide line and ring follow the
+   // nearest entry, its date and weight show below the chart, with a light haptic tick per entry. Vertical page
+   // scroll still works (touch-action: pan-y); lifting the finger keeps the last entry shown.
+   if(days===30)weightDetailScrub(svg,points,detail,{top,bottom});
    chartCard.append(svg,detail);
    const stats=document.createElement("div");stats.className="weight-detail-stats";
    const change=values[values.length-1]-values[0];
@@ -1915,7 +2001,36 @@ async function openWeightDetail(date,editToday,host=$("overview")){
    view.append(list);
   }
  };
- await render();
+ const first=render();
+ // Cartão → ecrã inteiro (29/11): o ecrã do peso cresce a partir do widget/mosaico tocado.
+ window.tmMotion?.enter(view,{snapshot:from||undefined,returnSelector:fromProgress?null:"#overview .day-weight-widget"});
+ await first;
+}
+function weightDetailScrub(svg,points,detail,{top,bottom}){
+ if(!points.length)return;
+ const ns="http://www.w3.org/2000/svg";
+ const guide=document.createElementNS(ns,"line");guide.setAttribute("y1",top);guide.setAttribute("y2",bottom);guide.setAttribute("class","weight-detail-scrub-line");
+ const ring=document.createElementNS(ns,"circle");ring.setAttribute("r","6.5");ring.setAttribute("class","weight-detail-scrub-ring");
+ guide.style.visibility=ring.style.visibility="hidden";
+ svg.insertBefore(guide,svg.querySelector(".weight-detail-line"));svg.append(ring);
+ svg.classList.add("weight-detail-scrubbable");
+ let current=-1,active=null;
+ const pick=clientX=>{
+  const matrix=svg.getScreenCTM();if(!matrix)return;
+  const x=(clientX-matrix.e)/matrix.a;
+  let best=0;for(let i=1;i<points.length;i++)if(Math.abs(points[i].cx-x)<Math.abs(points[best].cx-x))best=i;
+  if(best===current)return;
+  if(current>=0)playerHaptic();
+  current=best;const p=points[best];
+  guide.setAttribute("x1",p.cx);guide.setAttribute("x2",p.cx);ring.setAttribute("cx",p.cx);ring.setAttribute("cy",p.cy);
+  guide.style.visibility=ring.style.visibility="visible";detail.textContent=p.label;
+ };
+ svg.addEventListener("pointerdown",event=>{active=event.pointerId;current=-1;pick(event.clientX);});
+ svg.addEventListener("pointermove",event=>{if(active===event.pointerId)pick(event.clientX);});
+ const end=event=>{if(active===event.pointerId)active=null;};
+ svg.addEventListener("pointerup",end);svg.addEventListener("pointercancel",end);
+ // Horizontal finger moves stay on the chart (no Início day swipe, no edge back) while scrubbing.
+ svg.addEventListener("touchmove",event=>{if(active!==null)event.stopPropagation();},{passive:true});
 }
 // Haptic tick for wheels (like the iPhone alarm picker). Android: vibrate. iOS Safari (18+) has no
 // vibrate API but plays the system haptic when a native switch toggles, so a hidden one is toggled.
@@ -1942,7 +2057,7 @@ async function renderWeightCard(root,date,calendar=null){
  const foot=document.createElement("small");foot.className="day-widget-foot";
  const action=document.createElement("button");action.type="button";action.className="daily-weight-action day-widget-action";
  header.append(action);card.append(value,spark,foot);row.append(card);
- renderWeekWidget(row,date,calendar);
+ if(isConsultaClient())renderTrainingWidget(row,date,calendar);else renderWeekWidget(row,date,calendar);
  const editorCard=document.createElement("section");editorCard.className="daily-weight-card day-weight-editor";editorCard.hidden=true;
  const panel=document.createElement("div");panel.className="daily-weight-panel";panel.id="daily-weight-panel-"+date;panel.hidden=true;editorCard.append(panel);
  root.append(row,editorCard);
@@ -1957,7 +2072,7 @@ async function renderWeightCard(root,date,calendar=null){
   return;
  }
  // Render the + immediately; only enable interaction once the weight data is confirmed.
- action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+ action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>';
  action.setAttribute("aria-label",playerText("A carregar peso em jejum","Loading fasting weight"));
  action.disabled=true;
  let data;
@@ -1974,12 +2089,12 @@ async function renderWeightCard(root,date,calendar=null){
  if(existing){
   const top=document.createElement("strong");top.textContent=format(current.weight_kg);const unit=document.createElement("span");unit.className="day-widget-unit";unit.textContent=" kg";top.append(unit);value.append(top);
   if(previous){const difference=Number(current.weight_kg)-Number(previous.weight_kg);foot.textContent=(difference>0?"+":difference<0?"−":"±")+format(Math.abs(difference))+playerText(" kg vs. anterior"," kg vs. previous");}
-  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
   action.setAttribute("aria-label",playerText("Ver evolução do peso","View weight trend"));
  }else{
   value.textContent="—";value.classList.add("empty");
   foot.textContent=date===iso(new Date())?playerText("Regista o peso de hoje","Record today's weight"):playerText("Sem registo neste dia","No entry on this day");
-  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';action.setAttribute("aria-label",playerText("Registar peso em jejum","Record fasting weight"));
+  action.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5.5v13M5.5 12h13"/></svg>';action.setAttribute("aria-label",playerText("Registar peso em jejum","Record fasting weight"));
  }
  const recent=(data.entries||[]).filter(x=>x.weigh_date<=date).slice(-7).map(x=>Number(x.weight_kg));
  if(recent.length>=2){
@@ -2048,7 +2163,7 @@ async function renderWeightCard(root,date,calendar=null){
  }
  // The card opens the weight screen (with or without a weight); only the + / ✕ control opens or closes the entry form.
  const collapsedIcon=action.innerHTML,collapsedLabel=action.getAttribute("aria-label");
- const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+ const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  action.setAttribute("aria-controls",panel.id);
  action.setAttribute("aria-expanded","false");
  const toggleEditor=open=>{
@@ -2238,6 +2353,8 @@ async function openDailyMealInMenus(dateKey,meal){
  if(Number.isNaN(selectedDay.getTime()))return;
  menuWeek=selectedDay;
  menuSelectedDate=dateKey;
+ // A past day of this week is folded: open the fold so the meal can be shown.
+ if(dateKey<iso(new Date()))menuPastOpenWeek=iso(monday(selectedDay));
  // Reuse the actual Menus selector action: this also closes old recipe
  // subpages without changing navigation or recipe permissions.
  document.querySelector('#menus-recipe-switch [data-menu-mode="menus"]')?.click();
@@ -2245,8 +2362,8 @@ async function openDailyMealInMenus(dateKey,meal){
  // Wait for the rendered Menus DOM and any queued scroll restoration.
  window.requestAnimationFrame(()=>{
   if(tab!=="menus"||menuSelectedDate!==dateKey)return;
-  const dayCard=document.querySelector('#menu-days .day-menu[data-date="'+dateKey+'"]');
-  const mealCard=dayCard?.querySelector('.menu-entry[data-meal="'+meal+'"]');
+  const dayCard=document.querySelector('#menu-days .menu-week-day[data-date="'+dateKey+'"]');
+  const mealCard=dayCard?.querySelector('.menu-week-row[data-meal="'+meal+'"]');
   (mealCard||dayCard)?.scrollIntoView({
    behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",
    block:"center"
@@ -2264,6 +2381,8 @@ function consumptionMealTitle(host){
 }
 function consumptionSheetSync(){
  const st=consumptionSheet;if(!st)return;
+ // Pickers (O que comeste? / cores / opções) use the short neutral iOS sheet; the editor keeps the meal colour.
+ st.sheet.classList.toggle('is-native-picker',!!st.body.querySelector('.consumption-native-picker'));
  const panelSave=st.body.querySelector('.consumption-editor .consumption-save');
  st.save.hidden=!panelSave;
  st.save.disabled=!panelSave||panelSave.disabled||!st.dirty;
@@ -2342,50 +2461,113 @@ function consumptionSheetMount(host){
   if(dy>120||(dy>40&&dy/Math.max(1,performance.now()-at)>.5))requestCloseConsumptionSheet();};
  for(const el of [grabber,head]){el.addEventListener('touchstart',startDrag,{passive:true});el.addEventListener('touchmove',moveDrag,{passive:false});el.addEventListener('touchend',endDrag,{passive:true});el.addEventListener('touchcancel',endDrag,{passive:true});}
  document.body.classList.add('consumption-sheet-open');
- requestAnimationFrame(()=>{sheet.classList.add('is-open');backdrop.classList.add('is-open');});
+ // Recolhido → completo (29/11): a folha cresce a partir do cartão da refeição.
+ requestAnimationFrame(()=>{if(!window.tmMotion?.sheet(sheet,backdrop,host)){sheet.classList.add('is-open');backdrop.classList.add('is-open');}});
  return body;
 }
-async function openAlternativeColorPicker(host,mealDate,mealKey,eventId=''){
- const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker';
+function isSkippedMealRecord(record){return !!record&&record.status==='none'&&!record.option_ref&&!!record.prescription?.skipped;}
+function consumptionChevron(){const c=document.createElement('span');c.className='consumption-color-chevron';c.setAttribute('aria-hidden','true');c.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';return c;}
+function consumptionCircleButton(kind,label,onClick){
+ const b=document.createElement('button');b.type='button';b.className='consumption-native-circle consumption-native-'+kind;b.setAttribute('aria-label',label);
+ b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+ b.onclick=onClick;return b;
+}
+function consumptionColourName(color){return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
+/* Native iOS-style header for the consumption pickers (29/11): ‹ in a grey circle on the left
+   (when there is a step to go back to), title + subtitle, × in a grey circle on the right. */
+function consumptionNativeHeader(panel,{title,subtitle='',onBack=null,align='center'}){
+ const header=document.createElement('div');header.className='consumption-native-header is-'+align;
+ const titles=document.createElement('div');titles.className='consumption-native-titles';
+ const strong=document.createElement('strong');strong.textContent=title;titles.append(strong);
+ if(subtitle){const small=document.createElement('span');small.textContent=subtitle;titles.append(small);}
+ const close=consumptionCircleButton('close',playerText('Fechar','Close'),()=>panel.remove());
+ if(align==='left')header.append(titles,close);
+ else header.append(onBack?consumptionCircleButton('back',playerText('Voltar','Back'),onBack):Object.assign(document.createElement('span'),{className:'consumption-native-spacer'}),titles,close);
+ panel.append(header);return header;
+}
+function consumptionPickerMealTitle(host){return consumptionSheet?.title||consumptionMealTitle(host);}
+/* «Editar consumo» at the bottom of the meal (29/11): only what no option covers —
+   «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
+   Each option keeps its own «Editar consumo» and «Cumpri». Short neutral sheet, two capsules. */
+function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=null){
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker consumption-meal-menu';
+ consumptionSheetMount(host).append(panel);
+ consumptionNativeHeader(panel,{title:consumptionPickerMealTitle(host),subtitle:playerText('O que comeste em vez do plano?','What did you eat instead of the plan?'),align:'left'});
+ const other=document.createElement('button');other.type='button';other.className='consumption-native-capsule is-primary consumption-meal-menu-other';
+ other.textContent=playerText('Comi outra cor','I ate another colour');
+ other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
+ if(isConsultaClient())other.hidden=true; // plano único: não há outras cores
+ const skip=document.createElement('button');skip.type='button';skip.className='consumption-native-capsule is-secondary consumption-meal-menu-skip';
+ skip.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
+ const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+ skip.onclick=async()=>{
+  if(previous&&!isSkippedMealRecord(previous)&&!window.confirm(playerText('Já existe um registo para esta refeição. Substituir por «Não comi»?','A record already exists for this meal. Replace it with «Didn\'t eat»?')))return;
+  skip.disabled=true;other.disabled=true;feedback.textContent='';
+  try{
+   await api('/api/v2/player/consumption-records',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':playerCsrf},body:JSON.stringify({date:mealDate,meal:mealKey,event_id:'',skipped:true,status:'none'})});
+   await refreshAfterConsumption(host,mealKey,'');
+  }catch(e){skip.disabled=false;other.disabled=false;feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');error(e);}
+ };
+ const actions=document.createElement('div');actions.className='consumption-native-capsules';actions.append(other,skip);
+ panel.append(actions,feedback);
+}
+async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBack=null){
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar cores disponíveis…','Loading available colours…');panel.append(status);consumptionSheetMount(host).append(panel);
  try{
   const qs=new URLSearchParams({date:mealDate,meal:mealKey,event_id:eventId});
   const data=await api('/api/v2/player/consumption-options?'+qs);
   if(!panel.isConnected)return;
   panel.replaceChildren();
-  const header=document.createElement('div');header.className='consumption-color-header';const title=document.createElement('p');title.textContent=playerText('Que cor consumiste?','Which colour did you consume?');const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar seleção de cor','Close colour selection'));close.onclick=()=>panel.remove();header.append(title,close);panel.append(header);panel.classList.add('consumption-color-picker');
+  consumptionNativeHeader(panel,{title:playerText('Que cor comeste?','Which colour did you eat?'),subtitle:consumptionPickerMealTitle(host),onBack});
   const colors=data.alternative_colors||[];
   if(!colors.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem outras cores com opções publicadas.','No other colours have published options.');panel.append(hint);}
-  for(const color of colors){
-   const button=document.createElement('button');button.type='button';button.className='consumption-cancel';
-   button.classList.add('consumption-color-option','consumption-color-'+color);button.textContent=playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;
-   button.onclick=()=>openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color);
-   panel.append(button);
+  // Same medal as the Início «Planos» widget: one row per colour, highest carbohydrates first.
+  const rank=c=>{const i=PLAN_ORDER.indexOf(c);return i<0?PLAN_ORDER.length:i;};
+  const list=document.createElement('div');list.className='consumption-native-list consumption-color-list';
+  for(const color of [...colors].sort((a,b)=>rank(a)-rank(b))){
+   const label=consumptionColourName(color);
+   const carbs=PLAN_CARB_LEVEL[color]||0;
+   const button=document.createElement('button');button.type='button';
+   button.className='consumption-native-row consumption-color-row consumption-color-'+color;
+   const text=document.createElement('span');text.className='consumption-native-text';
+   const name=document.createElement('span');name.className='consumption-native-name';name.textContent=label;text.append(name);
+   if(carbs){const sub=document.createElement('span');sub.className='consumption-native-sub';sub.textContent=playerText('Hidratos ','Carbohydrates ')+carbs+playerText(' de 4',' of 4');text.append(sub);}
+   button.append(planBadge({tone:color,carbs}),text,consumptionChevron());
+   button.setAttribute('aria-label',label+(carbs?playerText(', hidratos ',', carbohydrates ')+carbs+playerText(' de 4',' of 4'):''));
+   button.onclick=()=>openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack);
+   list.append(button);
+  }
+  if(colors.length){
+   panel.append(list);
+   const planned=data.planned_color||data.color;
+   if(planned){const note=document.createElement('p');note.className='consumption-native-footnote';note.textContent=playerText('Planeado: ','Planned: ')+consumptionColourName(planned)+playerText('. Escolhe a cor que comeste; a seguir escolhes a opção e as quantidades.','. Choose the colour you ate; next you pick the option and the amounts.');panel.append(note);}
   }
  }catch(e){if(panel.isConnected){status.textContent=playerText('Não foi possível carregar as cores.','Could not load colours.');}error(e);}
 }
 
-async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color){
- const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker';
+async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack=null){
+ const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar opções…','Loading options…');panel.append(status);consumptionSheetMount(host).append(panel);
  try{
   const qs=new URLSearchParams({date:mealDate,meal:mealKey,event_id:eventId,consumed_color:color});
   const data=await api('/api/v2/player/consumption-options?'+qs);
   if(!panel.isConnected)return;
   panel.replaceChildren();
-  const header=document.createElement('div');header.className='consumption-color-header';
-  const title=document.createElement('p');title.textContent=playerText('Qual foi a opção consumida?','Which option did you consume?');
-  const close=document.createElement('button');close.type='button';close.className='consumption-color-close';close.textContent='×';close.setAttribute('aria-label',playerText('Fechar','Close'));close.onclick=()=>panel.remove();
-  header.append(title,close);panel.append(header);
+  consumptionNativeHeader(panel,{title:playerText('Qual foi a opção?','Which option?'),subtitle:consumptionPickerMealTitle(host)+' · '+consumptionColourName(color),onBack:()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId,onBack)});
   const options=data.options||[];
-  if(!options.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem opções publicadas nesta cor.','No options published for this colour.');panel.append(hint);}
+  if(!options.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem opções publicadas nesta cor.','No options published for this colour.');panel.append(hint);return;}
+  const section=document.createElement('div');section.className='consumption-native-section';
+  section.append(planBadge({tone:color,carbs:PLAN_CARB_LEVEL[color]||0}),Object.assign(document.createElement('span'),{textContent:playerText('Opções ','Options · ')+consumptionColourName(color)}));
+  const list=document.createElement('div');list.className='consumption-native-list';
   options.forEach((option,index)=>{
-   const button=document.createElement('button');button.type='button';button.className='consumption-alternative-option';
-   button.textContent=option.title||playerText('Opção ','Option ')+(index+1);
+   const button=document.createElement('button');button.type='button';button.className='consumption-native-row consumption-alternative-option';
+   const name=document.createElement('span');name.className='consumption-native-name';name.textContent=option.title||playerText('Opção ','Option ')+(index+1);
+   button.append(name,consumptionChevron());
    button.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,eventId,index,color);
-   panel.append(button);
+   list.append(button);
   });
-  const back=document.createElement('button');back.type='button';back.className='consumption-cancel';back.textContent=playerText('Voltar às cores','Back to colours');back.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId);panel.append(back);
+  panel.append(section,list);
  }catch(e){if(panel.isConnected)status.textContent=playerText('Não foi possível carregar as opções.','Could not load options.');error(e);}
 }
 
@@ -2450,9 +2632,9 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
     const overlay=document.createElement('div');overlay.className='consumption-grams-wheel-backdrop';
     const sheet=document.createElement('section');sheet.className='consumption-grams-wheel-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',playerText('Ajustar porção','Adjust portion'));
     const top=document.createElement('div');top.className='consumption-grams-wheel-top';
-    const cancel=document.createElement('button');cancel.type='button';cancel.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';cancel.setAttribute('aria-label',playerText('Fechar','Close'));
+    const cancel=document.createElement('button');cancel.type='button';cancel.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';cancel.setAttribute('aria-label',playerText('Fechar','Close'));
     const title=document.createElement('strong');title.textContent=playerText('Porção (g)','Portion (g)');
-    const done=document.createElement('button');done.type='button';done.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';done.setAttribute('aria-label',playerText('Confirmar','Confirm'));top.append(cancel,title,done);
+    const done=document.createElement('button');done.type='button';done.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';done.setAttribute('aria-label',playerText('Confirmar','Confirm'));top.append(cancel,title,done);
     const wrap=document.createElement('div');wrap.className='consumption-grams-wheel-wrap';
     const band=document.createElement('div');band.className='consumption-grams-wheel-band';
     const viewport=document.createElement('div');viewport.className='consumption-grams-wheel';viewport.setAttribute('role','listbox');viewport.setAttribute('aria-label',playerText('Gramas','Grams'));
@@ -2518,15 +2700,15 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
    search.addEventListener('focus',()=>{if(suggestions.childElementCount)suggestions.hidden=false;});
    const searchWrap=document.createElement('div');searchWrap.className='consumption-search-wrap';
     const searchIcon=document.createElement('span');searchIcon.className='consumption-search-symbol';searchIcon.setAttribute('aria-hidden','true');
-    searchIcon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>';
+    searchIcon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>';
     searchWrap.append(search,searchIcon);const inputRow=document.createElement('div');inputRow.className='consumption-add-row';inputRow.style.cssText='display:flex;align-items:center;gap:8px;min-width:0';quantity.style.setProperty('flex','0 0 88px','important');quantity.style.setProperty('width','88px','important');quantity.style.setProperty('min-width','0','important');quantity.style.setProperty('max-width','88px','important');quantity.style.setProperty('padding','10px 8px','important');quantity.style.setProperty('font-size','16px','important');inputRow.append(searchWrap,quantity,add);inputRow.style.width='100%';add.style.setProperty('flex','0 0 38px','important');quantity.style.setProperty('background','rgba(255,255,255,.035)','important');quantity.style.borderRadius='14px';quantity.style.border='0';quantity.style.setProperty('color','var(--text-muted, #b7b3a9)','important');const updateAddState=()=>{add.disabled=!(matches.value&&Number(quantity.value)>0);add.style.opacity=add.disabled?'.4':'1';};quantity.addEventListener('input',updateAddState);search.addEventListener('input',updateAddState);const originalChoose=choose;const chooseWithState=(option)=>{originalChoose(option);updateAddState();};const addTrigger=document.createElement('button');addTrigger.type='button';addTrigger.className='consumption-add-trigger';addTrigger.textContent=playerText('⊕ Adicionar alimento','⊕ Add food');addTrigger.style.cssText='appearance:none;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important;color:inherit!important;padding:4px 0!important;width:auto!important;max-width:max-content!important;min-height:0!important;font:inherit;font-size:14px!important;font-weight:400!important;white-space:nowrap;cursor:pointer';
    const backdrop=document.createElement('div');backdrop.className='consumption-food-sheet-backdrop';backdrop.hidden=true;
    const sheet=document.createElement('section');sheet.className='consumption-food-sheet';sheet.setAttribute('role','dialog');sheet.setAttribute('aria-modal','true');sheet.setAttribute('aria-label',playerText('Adicionar alimento','Add food'));sheet.hidden=true;
    const handle=document.createElement('div');handle.className='consumption-food-sheet-handle';handle.setAttribute('aria-hidden','true');
    const header=document.createElement('div');header.className='consumption-food-sheet-header';
-   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='consumption-food-sheet-close';dismiss.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';dismiss.setAttribute('aria-label',playerText('Fechar','Close'));
+   const dismiss=document.createElement('button');dismiss.type='button';dismiss.className='consumption-food-sheet-close';dismiss.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';dismiss.setAttribute('aria-label',playerText('Fechar','Close'));
    const heading=document.createElement('h2');heading.textContent=playerText('Adicionar alimento','Add food');
-   const confirm=document.createElement('button');confirm.type='button';confirm.className='consumption-food-sheet-confirm';confirm.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"/></svg>';confirm.setAttribute('aria-label',playerText('Confirmar alimento','Confirm food'));
+   const confirm=document.createElement('button');confirm.type='button';confirm.className='consumption-food-sheet-confirm';confirm.innerHTML='<svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';confirm.setAttribute('aria-label',playerText('Confirmar alimento','Confirm food'));
    header.append(dismiss,confirm);
    const foodNote=document.createElement('p');foodNote.className='consumption-food-sheet-note';foodNote.hidden=true;const portionStep=document.createElement('div');portionStep.className='consumption-food-sheet-portion';portionStep.hidden=true;
    const portionLabel=document.createElement('label');portionLabel.textContent=playerText('Porção (g)','Portion (g)');quantity.placeholder='';quantity.setAttribute('inputmode','decimal');portionLabel.append(quantity);
@@ -3039,12 +3221,16 @@ async function overview(){
   if(meal==="dinner")appendDailyEvents(root,d,"afternoon",consumptionEnabled,consumptionRecords);
   const color=assignedColor(d,meal,entry?.classification),menu=(meal==="lunch"||meal==="dinner")?(weekMenus.menus||[]).find(x=>x.menu_date===d&&x.meal===meal):null;
   if(!color&&!menu)continue;
-  const section=document.createElement("details");section.className="meal daily-meal"+(color?" tone-"+color:"");
+  // Clientes de Consulta: plano único, cartões neutros (a cor só existe quando há variação).
+  const neutralMeal=isConsultaClient();
+  const section=document.createElement("details");section.className="meal daily-meal"+(color&&!neutralMeal?" tone-"+color:"")+(neutralMeal?" consulta-meal":"");
   const head=document.createElement("summary");head.className="daily-meal-head tm-day-header";const title=document.createElement("strong");title.textContent=names[meal];head.append(title);decorateLabel(head,meal);
-  if(color){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
-  if(consumptionEnabled&&consumptionRecords.some(record=>record.meal_key===meal&&record.meal_date===d&&!record.event_id)){
+  if(color&&!neutralMeal){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
+  const mealRecord=consumptionEnabled?consumptionRecords.find(record=>record.meal_key===meal&&record.meal_date===d&&!record.event_id):null;
+  if(mealRecord){
    const badge=document.createElement('span');badge.className='meal-registered-badge meal-registered-meal-badge';
-   registeredMark(badge,playerText('Refeição registada','Meal recorded'));
+   if(isSkippedMealRecord(mealRecord)){badge.classList.add('is-skipped');badge.replaceChildren(consumptionActionIcon('MinusSignCircleIcon'));badge.setAttribute('role','img');const l=playerText('Refeição não consumida','Meal not eaten');badge.setAttribute('aria-label',l);badge.title=l;}
+   else registeredMark(badge,playerText('Refeição registada','Meal recorded'));
    head.append(badge);
   }
   section.append(head);
@@ -3098,11 +3284,13 @@ async function overview(){
     const optionIndex=otherColor?-1:options.findIndex(option=>option.option_ref===previous.option_ref);
     const optionCard=optionIndex>=0?cards[optionIndex]:null;
     const target=optionCard?.tagName==='DETAILS'?(optionCard.querySelector('.option-body')||optionCard):(optionCard||section);
-    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal]});
+    const skipped=isSkippedMealRecord(previous);
+    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor&&!skipped?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal],skipped,onEdit:skipped?()=>openMealConsumptionMenu(section,d,meal,color,options,previous):null});
     if(optionCard&&options.length===1)target.prepend(tags);else target.append(tags);
     if(optionCard?.tagName==='DETAILS'){
-     const summaryLabel=optionCard.querySelector('summary .plan-option-label');
-     if(summaryLabel){const closedBadge=document.createElement('span');closedBadge.className='meal-registered-badge meal-registered-badge-closed';registeredMark(closedBadge,playerText('Opção registada','Option recorded'));summaryLabel.append(closedBadge);}
+     // The check sits right after «Opção X», not floating in the middle of the card.
+     const summaryNumber=optionCard.querySelector('summary .plan-option-label>small');
+     if(summaryNumber){const closedBadge=document.createElement('span');closedBadge.className='meal-registered-badge meal-registered-badge-closed';registeredMark(closedBadge,playerText('Opção registada','Option recorded'));summaryNumber.append(closedBadge);}
     }
    }
    cards.forEach((card,i)=>{
@@ -3128,14 +3316,14 @@ async function overview(){
      }catch(e){feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');quick.disabled=false;edit.disabled=false;consumptionActionLabel(quick,'CheckmarkCircle02Icon',playerText(' Cumpri',' Done'));error(e);}
     };
     edit.onclick=()=>{edit.disabled=true;openConsumptionEditor(target,d,meal,'',i).finally(()=>{edit.disabled=false;});};
-    if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color)){actions.append(edit,quick);target.append(actions,feedback);}
+    if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color&&!isSkippedMealRecord(previous))){actions.append(edit,quick);target.append(actions,feedback);}
    });
   }
   if(consumptionEnabled&&color&&options.length){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
-   change.textContent=playerText('Alterar cor','Change colour');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','m9 18 6-6-6-6');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Registar consumo de outra cor','Record consumption with a different colour'));
+   change.textContent=playerText('Editar consumo','Edit consumption');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M9.5 6.5 15 12l-5.5 5.5');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar consumo de ','Edit consumption of ')+names[meal]);
    
-   change.onclick=()=>openAlternativeColorPicker(section,d,meal);
+   change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options,mealRecord);
    section.append(change);
   }
   attachSupplements(section,(supplementsByDay[d]||[]).filter(x=>(x.moment===meal||(meal==="lunch"&&x.moment==="lunch_or_dinner"))));
@@ -3277,7 +3465,6 @@ async function menusView(){
  if(pending){
   $("menu-loading").hidden=false;$("menu-days").hidden=true;
   $("menu-loading-week").textContent=start.toLocaleDateString(playerDateLocale(),{day:"numeric",month:"short"})+" – "+end.toLocaleDateString(playerDateLocale(),{day:"numeric",month:"short"});
-  $("menu-week-strip").querySelectorAll(".week-day").forEach(el=>el.remove());
  }
  let m,c,dishResponse;
  try{
@@ -3298,88 +3485,341 @@ async function menusView(){
  const dishNameCounts=new Map();
  for(const dish of dishes)dishNameCounts.set(dish.name_pt,(dishNameCounts.get(dish.name_pt)||0)+1);
  const uniqueDishByName=new Map(dishes.filter(d=>dishNameCounts.get(d.name_pt)===1).map(d=>[d.name_pt,d]));
- const strip=$("menu-week-strip");strip.querySelectorAll(".week-day").forEach(el=>el.remove());
+ $("menus-kicker").textContent=menuWeekKicker(start,end);
  const todayKey=iso(new Date()),isCurrentWeek=todayKey>=iso(start)&&todayKey<=iso(end);
  if(!menuSelectedDate||menuSelectedDate<iso(start)||menuSelectedDate>iso(end))menuSelectedDate=isCurrentWeek?todayKey:iso(start);
- const selectMenuDay=key=>{
-  menuSelectedDate=key;
-  strip.querySelectorAll(".week-day").forEach(el=>{const active=el.dataset.date===key;el.classList.toggle("selected",active);el.setAttribute("aria-pressed",String(active));});
-  document.querySelectorAll("#menu-days .day-menu").forEach(el=>el.classList.toggle("is-selected",el.dataset.date===key));
- };
+ // «Hoje» lights up away from the current week (28/11).
+ $("menus-today").classList.toggle("is-away",!isCurrentWeek);
+ // In the current week, days before today are folded into one row (28/11).
+ let pastCount=0;
+ if(isCurrentWeek)for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);if(iso(d)<todayKey)pastCount++;}
+ const pastOpen=menuPastOpenWeek===startKey;
+ const root=$("menu-days");const fragment=document.createDocumentFragment();
+ const pastGroup=document.createElement("div");pastGroup.className="menu-past-days";pastGroup.id="menu-past-days";pastGroup.hidden=!pastOpen;
+ if(pastCount){
+  const first=new Date(start),last=new Date(start);last.setDate(start.getDate()+pastCount-1);
+  const dayName=x=>{const t=x.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"");return t.charAt(0).toUpperCase()+t.slice(1);};
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="menu-past-toggle";
+  toggle.setAttribute("aria-controls","menu-past-days");toggle.setAttribute("aria-expanded",String(pastOpen));
+  const label=document.createElement("span");
+  const range=pastCount===1?dayName(first):dayName(first)+playerText(" a "," to ")+dayName(last).toLocaleLowerCase(playerDateLocale());
+  label.textContent=range+" · "+(pastCount===1?playerText("1 dia anterior","1 earlier day"):playerText(pastCount+" dias anteriores",pastCount+" earlier days"));
+  const chevron=document.createElement("span");chevron.className="menu-past-chevron";chevron.setAttribute("aria-hidden","true");
+  chevron.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
+  toggle.append(label,chevron);
+  toggle.onclick=()=>{
+   const open=pastGroup.hidden;pastGroup.hidden=!open;toggle.setAttribute("aria-expanded",String(open));
+   menuPastOpenWeek=open?startKey:null;
+  };
+  fragment.append(toggle,pastGroup);
+ }
  for(let i=0;i<7;i++){
-  const dt=new Date(start);dt.setDate(start.getDate()+i);
-  const key=iso(dt),classification=c.days.find(x=>x.date===key)?.classification||"Geral";
-  const button=document.createElement("button");button.type="button";button.className="week-day"+(key===menuSelectedDate?" selected":"")+(key===todayKey?" today":"");button.dataset.date=key;
-  button.setAttribute("aria-pressed",String(key===menuSelectedDate));
-  button.setAttribute("aria-label",dt.toLocaleDateString(playerDateLocale(),{weekday:"long",day:"numeric",month:"long"})+" · "+playerClassification(classification));
-  for(const [cls,value] of [["weekday",dt.toLocaleDateString(playerDateLocale(),{weekday:"short"}).replace(".","").replace(/^./,letter=>letter.toLocaleUpperCase(playerDateLocale()))],["day-number",String(dt.getDate())],["day-classification",playerClassification(classification)]]){
-   const span=document.createElement("span");span.className=cls;span.textContent=value;button.append(span);
-  }
-  button.onclick=()=>{selectMenuDay(key);animateCalendarSelection(strip,key);document.querySelector("#menu-days .day-menu[data-date=\""+key+"\"]")?.scrollIntoView({behavior:"smooth",block:"start"});};
-  strip.append(button);
- }
- animateCalendarSelection(strip,menuSelectedDate);
- const root=$("menu-days");const fragment=document.createDocumentFragment(),photosToObserve=[];for(let i=0;i<7;i++){const d=new Date(start);d.setDate(start.getDate()+i);const key=iso(d),dayClass=c.days.find(x=>x.date===key);const section=document.createElement("section");section.className="day-menu"+(key===menuSelectedDate?" is-selected":"");section.dataset.date=key;const h=document.createElement("div");h.className="menu-day-heading";const title=document.createElement("h3");title.textContent=d.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+d.getDate()+" "+d.toLocaleDateString(playerDateLocale(),{month:"long"})+" "+d.getFullYear();title.textContent=title.textContent.charAt(0).toUpperCase()+title.textContent.slice(1);const sub=document.createElement("span");sub.className="menu-day-subtitle";sub.textContent=playerClassification(dayClass?.classification||"Geral");h.append(title,sub);section.append(h);for(const meal of ["lunch","dinner"]){const menu=m.menus.find(x=>x.menu_date===key&&x.meal===meal);const isUnassigned=!menu;const div=document.createElement("div");div.className="row menu-entry"+(isUnassigned?" menu-entry--unassigned":"");div.dataset.meal=meal;
- const label=document.createElement("strong");label.textContent=names[meal];
- const rowClass=c.classifications.find(x=>x.name===(dayClass?.classification||"Geral"));const override=(c.meal_color_overrides||[]).find(x=>x.meal_date===key&&x.meal===meal);const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:rowClass?.meals?.[meal])):null;
- div.classList.add(color&&color!=="none"?"tone-"+color:"tone-neutral");const title=document.createElement("div");title.className="menu-entry-heading";
- if(color&&color!=="none"){const dot=document.createElement("span");dot.className="color-dot "+color;title.append(dot);}
- title.append(label);
- const body=document.createElement("div");body.className="menu-entry-body";
- const name=document.createElement("span");name.className="value";name.textContent=menu?playerMenuCategoryLabel(menu):playerText("Menu por atribuir","Menu not assigned");if(menu?.kind==="text")name.classList.add("menu-free-text-value");
- const nameColumn=document.createElement("div");nameColumn.className="menu-dish-name-column";nameColumn.append(name);
- body.append(nameColumn);
- if(menu?.kind==="dish"){
-  const dish=menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value);
-  if(dish){
-   const photo=document.createElement("img");
-   photo.className="dish-img";photo.alt=menu.value;photo.loading="lazy";photo.decoding="async";
-   photo.dataset.dishId=dish.id;photo.dataset.recipeCount=String(dish.recipe_count||0);
-   photo.dataset.playerEpoch=String(epoch);
-   const photoFrame=document.createElement("span");photoFrame.className="dish-photo-frame";
-   const zoom=document.createElement("span");zoom.className="dish-photo-zoom";zoom.setAttribute("aria-hidden","true");
-   zoom.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 4.2 4.2"/></svg>';
-   photoFrame.append(photo,zoom);body.append(photoFrame);photosToObserve.push(photo);
-   if(Number(dish.recipe_count||0)>0){
-    const recipeAction=document.createElement("button");recipeAction.type="button";recipeAction.className="menu-view-recipe";
-    recipeAction.textContent=Number(dish.recipe_count||0)>1?playerText("Ver receitas","View recipes"):playerText("Ver receita","View recipe");
-    recipeAction.setAttribute("aria-label",recipeAction.textContent+playerText(" de "," for ")+menu.value);
-    const press=()=>recipeAction.classList.add("is-pressed");
-    const clearPress=()=>{recipeAction.classList.remove("is-pressed");recipeAction.blur();};
-    recipeAction.addEventListener("pointerdown",press);
-    recipeAction.addEventListener("pointerup",()=>{if(recipeAction.dataset.navigating!=="true")clearPress();});
-    recipeAction.addEventListener("pointercancel",clearPress);
-    recipeAction.addEventListener("pointerleave",()=>{if(recipeAction.dataset.navigating!=="true")clearPress();});
-    recipeAction.addEventListener("touchstart",press,{passive:true});
-    recipeAction.addEventListener("touchend",()=>{if(recipeAction.dataset.navigating!=="true")clearPress();},{passive:true});
-    recipeAction.addEventListener("touchcancel",clearPress);
-    recipeAction.addEventListener("click",()=>{
-     if(recipeAction.dataset.navigating==="true")return;
-     recipeAction.dataset.navigating="true";press();
-     window.setTimeout(()=>{
-      // Never leave a hidden menu button in a pressed state when returning.
-      clearPress();
-      recipeAction.dataset.navigating="false";
-      if(window.themileRecipes)window.themileRecipes.openDish(dish.id,menu.value);
-     },120);
-    });
-    nameColumn.append(recipeAction);
+  const d=new Date(start);d.setDate(start.getDate()+i);
+  const key=iso(d),dayClass=c.days.find(x=>x.date===key),classification=playerClassification(dayClass?.classification||"Geral");
+  const rowClass=c.classifications.find(x=>x.name===(dayClass?.classification||"Geral"));
+  const section=document.createElement("section");section.className="menu-week-day"+(key===menuSelectedDate?" is-selected":"")+(key===todayKey?" is-today":"");section.dataset.date=key;
+  const head=document.createElement("div");head.className="menu-week-day-head";
+  const dayLabel=document.createElement("h3");
+  let label=d.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+d.getDate();
+  label=label.charAt(0).toUpperCase()+label.slice(1);
+  dayLabel.textContent=label+(key===todayKey?playerText(" · Hoje"," · Today"):"");
+  const cls=document.createElement("span");cls.className="menu-week-day-class";cls.textContent=classification;
+  head.append(dayLabel,cls);
+  const list=document.createElement("div");list.className="menu-week-list";
+  for(const meal of ["lunch","dinner"]){
+   const menu=m.menus.find(x=>x.menu_date===key&&x.meal===meal);
+   const override=(c.meal_color_overrides||[]).find(x=>x.meal_date===key&&x.meal===meal);
+   const color=menu?(Object.prototype.hasOwnProperty.call(menu,"effective_color")?menu.effective_color:(override?override.color:rowClass?.meals?.[meal])):null;
+   const tone=color&&color!=="none"?color:null;
+   const dish=menu?.kind==="dish"?(menu.dish_id?dishById.get(menu.dish_id):uniqueDishByName.get(menu.value)):null;
+   // Category and free-text menus can be changed by the player from today onwards (28/11).
+   // No menu yet: the player can add one, from today onwards (28/11, «Adicionar menu»).
+   const changeable=(!menu||menu.kind==="category"||menu.kind==="text")&&key>=todayKey;
+   const row=document.createElement(dish||changeable?"button":"div");
+   if(dish||changeable)row.type="button";
+   row.className="menu-week-row "+(tone?"tone-"+tone:"tone-neutral")+(menu?"":" is-unassigned");
+   row.dataset.meal=meal;
+   // Coloured card per meal; every meal has a 56 px image so text always lines up (28/11):
+   // dishes show their photo, categories/presets a Hugeicons icon in a circle.
+   const media=document.createElement("span");media.className="menu-week-thumb";media.setAttribute("aria-hidden","true");
+   if(dish){media.classList.add("is-loading");loadMenuThumb(media,dish.id,epoch);}
+   else{media.classList.add("is-icon");media.append(menuCategoryIcon(menu));}
+   const text=document.createElement("span");text.className="menu-week-text";
+   const mealLine=document.createElement("span");mealLine.className="menu-week-meal";
+   mealLine.textContent=names[meal];
+   const name=document.createElement("span");name.className="menu-week-name";
+   name.textContent=menu?playerMenuCategoryLabel(menu):playerText("Menu por atribuir","Menu not assigned");
+   if(menu?.kind==="text")name.classList.add("is-free-text");
+   text.append(mealLine,name);
+   const recipes=Number(dish?.recipe_count||0);
+   if(recipes>0){
+    const tag=document.createElement("span");tag.className="menu-week-recipe";
+    tag.append(menuBookIcon(),document.createTextNode(recipes>1?playerText(recipes+" receitas",recipes+" recipes"):playerText("Receita","Recipe")));
+    text.append(tag);
    }
+   if(menu?.changed_by_player){
+    const tag=document.createElement("span");tag.className="menu-week-changed";
+    tag.textContent=menu.added_by_player?playerText("Adicionado por ti","Added by you"):playerText("Alterado por ti","Changed by you");
+    text.append(tag);
+   }
+   row.append(media,text);
+   if(changeable){
+    // Same pencil as the Treino card (29/11): editing replaces a menu or adds one;
+    // the sheet title says which («Alterar jantar» / «Adicionar jantar»).
+    const hint=document.createElement("span");hint.className="menu-week-edit";hint.setAttribute("aria-hidden","true");
+    hint.innerHTML=MENU_PENCIL_SVG;
+    row.append(hint);
+    row.setAttribute("aria-label",playerText("Editar ","Edit ")+names[meal].toLocaleLowerCase(playerDateLocale())+(menu?" · "+playerMenuCategoryLabel(menu):playerText(" · menu por atribuir"," · menu not assigned")));
+    row.onclick=()=>openMenuCategorySheet({menu,meal,tone,date:d,key});
+   }
+   if(dish){
+    const chevron=document.createElement("span");chevron.className="menu-week-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="›";
+    row.append(chevron);
+    row.setAttribute("aria-label",names[meal]+" · "+menu.value);
+    row.onclick=()=>openMenuDishPage({dish,menu,meal,tone,date:d,classification});
+   }
+   list.append(row);
   }
+  section.append(head,list);
+  if(i<pastCount)pastGroup.append(section);else fragment.append(section);
  }
- div.append(title,body);section.append(div);}fragment.append(section);}if(renderToken===menuRenderToken){
+ if(renderToken===menuRenderToken){
   root.replaceChildren(fragment);
-  if(dishPhotoObserver){
-   dishPhotoObserver.disconnect();
-   for(const photo of photosToObserve)dishPhotoObserver.observe(photo);
-  }else for(const photo of photosToObserve)activateDishPhoto(photo);
   root.hidden=false;
   $("menu-loading").hidden=true;
   lastMenuPresentationWeek=startKey;
  }
 }
+/* Menus — lista da semana (28/11, proposta B aprovada no canvas).
+   Each meal is one row; a dish row opens its own page (photo, Ver receita). */
+/* Menus (28/11): one Hugeicons icon per menu category, preset and empty state. */
+const PLAYER_MENU_ICONS={"Carne branca":"DrumstickIcon","Carne vermelha":"BeefIcon","Peixe magro":"FishSymbolIcon","Peixe gordo":"FishIcon",
+ "Livre":"VictoryFinger01Icon","Pós-jogo":"FootballPitchIcon","Mix":"ShuffleIcon","Estágio":"Dish01Icon"};
+function menuCategoryIcon(menu){
+ const key=!menu?"StatusIcon":menu.kind==="category"?PLAYER_MENU_ICONS[menu.value]:
+  (menu.kind==="text"&&menu.value.trim()==="Estágio")?"Dish01Icon":null;
+ const span=document.createElement("span");span.className="mile-icon menu-category-icon";span.setAttribute("aria-hidden","true");
+ const raw=key?hugeiconsOfficial[key]:null;
+ if(raw)span.append(iconToSvg(raw));else span.append(mealIcon("restaurant-02"));
+ return span;
+}
+const MENU_PENCIL_SVG="<svg class=\"hugeicon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591\"/><path d=\"M11 20H17\"/></svg>";
+function menuBookIcon(){
+ const span=document.createElement("span");span.className="menu-book-icon";span.setAttribute("aria-hidden","true");
+ span.innerHTML='<svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>';
+ return span;
+}
+function loadMenuThumb(frame,dishId,epoch){
+ cachedDishPhoto(dishId,true).then(src=>{
+  if(epoch!==playerSessionEpoch||!frame.isConnected&&!frame.parentNode)return;
+  if(!src){frame.classList.remove("is-loading");frame.classList.add("is-unavailable");return;}
+  const img=document.createElement("img");img.alt="";img.decoding="async";
+  img.onload=()=>{frame.classList.remove("is-loading");frame.append(img);};
+  img.onerror=()=>{frame.classList.remove("is-loading");frame.classList.add("is-unavailable");};
+  img.src=src;
+ });
+}
+var menuDishReturnScroll=0,menuPastOpenWeek=null;
+/* ‹ Hoje › in the Menus heading replaces the 7-day strip (28/11). */
+function menusGoToWeek(offset){
+ const next=new Date(monday(menuWeek));next.setDate(next.getDate()+offset*7);
+ menuWeek=next;menuSelectedDate=null;menuPastOpenWeek=null;
+ window.scrollTo({top:0,behavior:"instant"});
+ menusView().catch(error);
+}
+async function menusGoToToday(){
+ const todayKey=iso(new Date());
+ if(iso(monday(menuWeek))!==iso(monday(new Date()))){
+  menuWeek=new Date();menuSelectedDate=todayKey;menuPastOpenWeek=null;
+  await menusView();
+ }
+ const target=document.querySelector('#menu-days .menu-week-day[data-date="'+todayKey+'"]');
+ if(target)target.scrollIntoView({behavior:window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches?"auto":"smooth",block:"start"});
+ else window.scrollTo({top:0,behavior:"instant"});
+}
+function closeMenuDishPage(restore=true){
+ const page=$("menu-dish-page");
+ if(!page||page.hidden)return;
+ if(restore)window.tmMotion?.exit(page);
+ page.hidden=true;page.replaceChildren();
+ $("menus").classList.remove("menu-dish-open");
+ if(restore){const y=menuDishReturnScroll;window.requestAnimationFrame(()=>window.scrollTo({top:y,behavior:"instant"}));}
+}
+function openMenuDishPage({dish,menu,meal,tone,date,classification}){
+ const page=$("menu-dish-page"),epoch=playerSessionEpoch;
+ menuDishReturnScroll=Math.max(0,window.scrollY||0);
+ const back=document.createElement("button");back.type="button";back.className="menu-dish-back";
+ back.setAttribute("aria-label",playerText("Voltar aos Menus","Back to Menus"));
+ back.innerHTML='<span aria-hidden="true">‹</span>';
+ back.onclick=()=>closeMenuDishPage(true);
+ const hero=document.createElement("button");hero.type="button";hero.className="menu-dish-hero is-loading";
+ hero.setAttribute("aria-label",playerText("Ampliar fotografia: ","Enlarge photo: ")+menu.value);
+ hero.disabled=true;
+ cachedDishPhoto(dish.id).then(src=>{
+  if(epoch!==playerSessionEpoch||!hero.isConnected)return;
+  if(!src){hero.remove();return;}
+  const img=document.createElement("img");img.alt=menu.value;img.decoding="async";
+  img.onload=()=>{
+   if(!hero.isConnected)return;
+   hero.classList.remove("is-loading");hero.disabled=false;
+   const zoom=document.createElement("span");zoom.className="menu-dish-zoom";zoom.setAttribute("aria-hidden","true");
+   zoom.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>';
+   hero.append(img,zoom);
+   hero.onclick=()=>openDishPhoto(src,menu.value);
+  };
+  img.onerror=()=>hero.remove();
+  img.src=src;
+ });
+ // The pill names only the meal (28/11): no dot and no colour name; the pill keeps the plan colours.
+ const pill=document.createElement("span");pill.className="menu-dish-pill "+(tone?"tone-"+tone:"tone-neutral");
+ pill.textContent=names[meal];
+ const title=document.createElement("h2");title.className="menu-dish-title";title.textContent=playerMenuCategoryLabel(menu);
+ let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"long"});
+ when=when.charAt(0).toUpperCase()+when.slice(1);
+ const sub=document.createElement("p");sub.className="menu-dish-sub";sub.textContent=when+" · "+classification;
+ const info=document.createElement("div");info.className="menu-dish-info";info.append(pill,title,sub);
+ const recipes=Number(dish.recipe_count||0);
+ if(recipes>0){
+  const action=document.createElement("button");action.type="button";action.className="menu-dish-recipe";
+  action.append(menuBookIcon(),document.createTextNode(recipes>1?playerText("Ver receitas","View recipes"):playerText("Ver receita","View recipe")));
+  action.onclick=()=>{if(window.themileRecipes)window.themileRecipes.openDish(dish.id,menu.value);};
+  info.append(action);
+ }
+ page.replaceChildren(back,hero,info);
+ page.hidden=false;
+ $("menus").classList.add("menu-dish-open");
+ window.scrollTo({top:0,behavior:"instant"});
+ // Grelha → página (29/11): a fotografia voa da linha até ao topo da página do prato.
+ window.tmMotion?.enter(page,{imageTo:".menu-dish-hero"});
+}
+/* Alterar menu (28/11): a category or free-text menu can be swapped for a backoffice
+   category or for the player's own text, from the player's today onwards. It replaces
+   the planned menu (chefs and the backoffice see it). Same sheet family as «Editar consumo». */
+const PLAYER_MENU_CATEGORIES=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix"];
+var menuCategorySheet=null;
+function closeMenuCategorySheet(){
+ const st=menuCategorySheet;if(!st)return;menuCategorySheet=null;
+ document.removeEventListener("keydown",st.onKey);
+ window.visualViewport?.removeEventListener("resize",st.onViewport);window.visualViewport?.removeEventListener("scroll",st.onViewport);
+ st.sheet.classList.remove("is-open");st.backdrop.classList.remove("is-open");
+ setTimeout(()=>{st.sheet.remove();st.backdrop.remove();},270);
+ st.previous?.focus?.();
+}
+function openMenuCategorySheet({menu,meal,tone,date,key}){
+ closeMenuCategorySheet();
+ const previous=document.activeElement;
+ const backdrop=document.createElement("div");backdrop.className="consumption-sheet-backdrop";
+ const sheet=document.createElement("section");sheet.className="consumption-sheet menu-change-sheet";
+ sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");
+ const mealLabel=names[meal].toLocaleLowerCase(playerDateLocale());
+ const adding=!menu;
+ menu=menu||{kind:"none",value:""};
+ const titleText=(adding?playerText("Adicionar ","Add "):playerText("Alterar ","Change "))+mealLabel;
+ sheet.setAttribute("aria-label",titleText);
+ const grabber=document.createElement("div");grabber.className="consumption-sheet-grabber";grabber.setAttribute("aria-hidden","true");
+ const head=document.createElement("div");head.className="consumption-sheet-head";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="consumption-sheet-cancel";cancel.textContent=playerText("Cancelar","Cancel");
+ const titles=document.createElement("div");titles.className="consumption-sheet-titles";
+ const title=document.createElement("strong");title.textContent=titleText;
+ let when=date.toLocaleDateString(playerDateLocale(),{weekday:"long"}).replace(/-feira$/,"")+", "+date.getDate()+" "+date.toLocaleDateString(playerDateLocale(),{month:"short"}).replace(".","");
+ when=when.charAt(0).toUpperCase()+when.slice(1);
+ const small=document.createElement("small");small.textContent=when;
+ titles.append(title,small);
+ const save=document.createElement("button");save.type="button";save.className="consumption-sheet-save";save.textContent=playerText("Guardar","Save");save.disabled=true;
+ head.append(cancel,titles,save);
+ const body=document.createElement("div");body.className="consumption-sheet-body";
+ const list=document.createElement("div");list.className="menu-change-list";list.setAttribute("role","radiogroup");list.setAttribute("aria-label",titleText);
+ const TEXT="\u0000text";
+ let selected=menu.kind==="text"?TEXT:menu.value;
+ const error=document.createElement("p");error.className="menu-change-error";error.setAttribute("role","alert");error.hidden=true;
+ // Free text: the player's own words (max. 200), shown under the «Texto livre» option.
+ const textWrap=document.createElement("label");textWrap.className="menu-change-text";
+ const textInput=document.createElement("textarea");textInput.maxLength=200;textInput.rows=2;
+ textInput.placeholder=playerText("Escreve o teu menu","Write your menu");
+ textInput.setAttribute("aria-label",playerText("Texto livre","Free text"));
+ if(menu.kind==="text")textInput.value=menu.value;
+ textWrap.append(textInput);
+ const changed=()=>selected===TEXT
+  ?(textInput.value.trim().length>0&&!(menu.kind==="text"&&textInput.value.trim()===menu.value.trim()))
+  :PLAYER_MENU_CATEGORIES.includes(selected)&&!(menu.kind==="category"&&selected===menu.value);
+ const paint=()=>{
+  for(const option of list.children){const on=option.dataset.value===selected;option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);}
+  textWrap.hidden=selected!==TEXT;
+  save.disabled=!changed();
+ };
+ textInput.addEventListener("input",()=>{error.hidden=true;paint();});
+ for(const value of PLAYER_MENU_CATEGORIES){
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=value;option.setAttribute("role","radio");
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerMenuCategoryLabel({kind:"category",value});
+  option.append(label);
+  if(menu.kind==="category"&&value===menu.value){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=value;error.hidden=true;paint();};
+  list.append(option);
+ }
+ {
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";option.dataset.value=TEXT;option.setAttribute("role","radio");
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=playerText("Texto livre","Free text");
+  option.append(label);
+  if(menu.kind==="text"){const now=document.createElement("span");now.className="menu-change-current";now.textContent=playerText("Atual","Current");option.append(now);}
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=TEXT;error.hidden=true;paint();textInput.focus({preventScroll:false});};
+  list.append(option);
+ }
+ body.append(list,textWrap,error);
+ sheet.append(grabber,head,body);
+ const onKey=e=>{if(e.key==="Escape")closeMenuCategorySheet();};
+ document.addEventListener("keydown",onKey);
+ // iPhone keyboard: keep the sheet (and the free-text field) above it.
+ const onViewport=()=>{
+  const vv=window.visualViewport;if(!vv)return;
+  const covered=Math.max(0,window.innerHeight-vv.height-vv.offsetTop);
+  sheet.style.bottom=covered?covered+"px":"";
+  if(covered&&document.activeElement===textInput)textInput.scrollIntoView({block:"nearest"});
+ };
+ window.visualViewport?.addEventListener("resize",onViewport);window.visualViewport?.addEventListener("scroll",onViewport);
+ cancel.onclick=closeMenuCategorySheet;backdrop.onclick=closeMenuCategorySheet;
+ save.onclick=async()=>{
+  if(save.disabled)return;
+  const epoch=playerSessionEpoch;
+  save.disabled=true;cancel.disabled=true;save.textContent=playerText("A guardar…","Saving…");
+  try{
+   await api("/api/v2/player/menus/category",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
+    body:JSON.stringify(selected===TEXT
+     ?{menu_date:key,meal,kind:"text",value:textInput.value.trim(),local_date:iso(new Date())}
+     :{menu_date:key,meal,kind:"category",value:selected,local_date:iso(new Date())})});
+   if(epoch!==playerSessionEpoch)return;
+   // The new category must show in Menus and on Início straight away.
+   overviewSnapshot=null;
+   for(const path of [...overviewReadCache.keys()])if(path.startsWith("/api/v2/player/menus?"))overviewReadCache.delete(path);
+   closeMenuCategorySheet();
+   if(tab==="menus")await menusView();
+   consumptionSheetToast(adding?playerText("Menu adicionado","Menu added"):playerText("Menu alterado","Menu changed"));
+  }catch(err){
+   if(err.stale||epoch!==playerSessionEpoch)return;
+   save.textContent=playerText("Guardar","Save");cancel.disabled=false;save.disabled=!changed();
+   error.textContent=err.message==="menu_change_closed"
+    ?playerText("Este dia já passou e o menu já não pode ser alterado.","This day has passed and the menu can no longer be changed.")
+    :playerText("Não foi possível alterar o menu. Tenta novamente.","Could not change the menu. Please try again.");
+   error.hidden=false;
+  }
+ };
+ paint();
+ document.body.append(backdrop,sheet);
+ menuCategorySheet={sheet,backdrop,onKey,onViewport,previous};
+ requestAnimationFrame(()=>{if(!window.tmMotion?.sheet(sheet,backdrop,null)){backdrop.classList.add("is-open");sheet.classList.add("is-open");}cancel.focus({preventScroll:true});});
+}
+function menuWeekKicker(start,end){
+ const sameMonth=start.getMonth()===end.getMonth();
+ const month=x=>x.toLocaleDateString(playerDateLocale(),{month:"long"});
+ return sameMonth?start.getDate()+" – "+end.getDate()+" "+month(end):start.getDate()+" "+month(start)+" – "+end.getDate()+" "+month(end);
+}
 function error(e){if(e.stale||e.status===401)return;$("status").textContent=e.message||String(e);}
-$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent="Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-week-strip"),offset=>{menuWeek=swipeWeekBoundary(menuWeek,offset);menuSelectedDate=iso(menuWeek);menusView().catch(error);});enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
+$("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent=err.message==="consult_access_ended"?playerText("Não tens nenhuma consulta agendada. Marca a próxima consulta para voltares a ter acesso à app.","You have no upcoming consultation. Book your next one to access the app again."):"Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{window.tmMotion?.exit($("weekly-view"));const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
 for(const button of document.querySelectorAll("#profile-language-selector button[data-language]")){
  button.onclick=()=>updatePlayerLanguageChoice(button.dataset.language);
 }
@@ -3389,15 +3829,73 @@ function resetProfilePassword(){
 }
 function resetProfileSubpage(){
  resetProfilePassword();
+ window.tmNotificationInbox?.clear($("profile-notifications-page"));
+ window.tmNotificationActivation?.clearProfile($("profile-notifications-page"));
  $("profile-main").hidden=false;
  $("profile-notifications-page").hidden=true;
  $("profile-password-page").hidden=true;
 }
-function openProfileSubpage(page){
+async function navigatePlayerNotification(target){
+ const epoch=playerSessionEpoch;
+ const active=()=>epoch===playerSessionEpoch&&!!me;
+ const validDay=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(new Date(value+"T12:00:00").getTime());
+ if(!active()||!target)return false;
+ if(target.kind==="weight"||target.kind==="game"){
+  const key=target.kind==="weight"?iso(new Date()):target.date;
+  day=validDay(key)?new Date(key+"T12:00:00"):new Date();
+  overviewMode="day";weeklySelection=null;
+  await show("overview");
+  if(!active()||tab!=="overview")return false;
+  if(target.kind==="weight"){
+   await cachedOverviewRead("/api/v2/player/weight?date="+iso(day)).catch(()=>null);
+   if(!active()||tab!=="overview")return false;
+   const button=$("day-details").querySelector(".daily-weight-action");
+   if(button&&!button.disabled){button.click();button.scrollIntoView({block:"nearest"});}
+  }else{
+   await loadPlayerPostMatch();
+   if(!active()||tab!=="overview")return false;
+   const card=[...$("day-details").querySelectorAll(".post-match-inline")].find(x=>x.dataset.matchId===target.id);
+   const button=card?.querySelector(".post-match-edit");
+   if(button){button.click();card.scrollIntoView({block:"nearest"});}
+  }
+  return true;
+ }
+ if(target.kind==="menu"){
+  menuWeek=validDay(target.week)?new Date(target.week+"T12:00:00"):new Date();
+  menuSelectedDate=iso(menuWeek);
+  document.querySelector('#menus-recipe-switch [data-menu-mode="menus"]')?.click();
+  await show("menus");return active();
+ }
+ if(target.kind==="assessment"){
+  assessmentGroup="resumo";await show("assessments");return active();
+ }
+ if(target.kind==="document"&&typeof target.id==="string"&&/^[a-f0-9]{32}$/.test(target.id)){
+  location.assign("/pdf-open.html?id="+encodeURIComponent(target.id));return true;
+ }
+ return false;
+}
+async function openPlayerNotificationLink(id){
+ const epoch=playerSessionEpoch;
+ if(epoch===playerSessionEpoch&&me){await show("profile");openProfileSubpage("notifications",id);}
+}
+function openProfileSubpage(page,initialId=null){
  resetProfilePassword();
  $("profile-main").hidden=true;
  $("profile-notifications-page").hidden=page!=="notifications";
  $("profile-password-page").hidden=page!=="password";
+ if(page==="notifications"){
+  const epoch=playerSessionEpoch;
+  window.tmNotificationActivation?.mount($("profile-notifications-page"));
+  window.tmNotificationInbox?.mount({
+   container:$("profile-notifications-page"),language:()=>playerUiLanguage,navigate:navigatePlayerNotification,initialId,
+   active:()=>epoch===playerSessionEpoch&&!!me&&!$("profile-notifications-page").hidden&&!$("player-panel").hidden,
+   request:(path,method,body)=>api(path,method==="GET"?{}:{method,
+    headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:JSON.stringify(body)})
+  });
+ }else{
+  window.tmNotificationInbox?.clear($("profile-notifications-page"));
+  window.tmNotificationActivation?.clearProfile($("profile-notifications-page"));
+ }
  window.scrollTo?.(0,0);
 }
 $("profile-notifications-open").onclick=()=>openProfileSubpage("notifications");
@@ -3580,7 +4078,7 @@ function progressSpark(values){
 }
 function progressChevron(){
  const span=document.createElement("span");span.className="progress-tile-chevron";span.setAttribute("aria-hidden","true");
- span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+ span.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
  return span;
 }
 function progressTile({label,unit,values,foot,wide,onOpen}){
@@ -3846,6 +4344,7 @@ function progressChartCard(key,unit,group){
  return card;
 }
 function openProgressPage(page){
+ const switching=!!progressPage; // ‹ › entre medidas: sem crescer a partir de um cartão
  if(!progressPage)progressReturnY=window.scrollY;
  progressPage={...page,group:assessmentGroup};
  const host=$("plans-assessments"),view=$("progress-page");host.classList.add("progress-page-open");view.hidden=false;view.replaceChildren();view.ontouchstart=view.ontouchend=null;
@@ -3899,9 +4398,11 @@ function openProgressPage(page){
   if(mapped)progressSkinfoldPager(view,key,progressPage.group);
  }
  window.scrollTo({top:0});back.focus({preventScroll:true});
+ if(!switching)window.tmMotion?.enter(view);
 }
 function closeProgressPage(restore=true){
  if(!progressPage)return;
+ if(restore)window.tmMotion?.exit($("progress-page"));
  progressPage=null;
  const view=$("progress-page");view.hidden=true;view.replaceChildren();$("plans-assessments").classList.remove("progress-page-open");
  if(restore){const y=progressReturnY;requestAnimationFrame(()=>window.scrollTo({top:y}));}
@@ -3911,7 +4412,7 @@ for(const button of document.querySelectorAll("[data-assessment-tab]"))button.on
 
 /* Swipe back (25/11): on every page with a ‹ back button, a swipe from the left edge to the right
    does the same as the button. The page follows the finger; the button's own handler does the navigation. */
-const PLAYER_BACK_SELECTORS=["#progress-page:not([hidden]) .progress-back","#weight-detail:not([hidden]) .weight-detail-back",
+const PLAYER_BACK_SELECTORS=["#menu-dish-page:not([hidden]) .menu-dish-back","#progress-page:not([hidden]) .progress-back","#weight-detail:not([hidden]) .weight-detail-back",
  ".plan-page-head .plan-page-back","#overview-back:not([hidden])","#recipe-header-back:not([hidden])",".profile-page-back"];
 function visibleBackButton(){
  for(const selector of PLAYER_BACK_SELECTORS){

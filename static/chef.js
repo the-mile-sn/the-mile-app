@@ -48,10 +48,10 @@ const labels = {
     passwordFailed:"Could not change the password. Check your current password and try again."
   }
 };
-const tone = {orange:"#ea8a2b", yellow:"#dec34c", blue:"#6c9ad5", green:"#52ad78", vp:"#2d9768"};
+const tone = {red:"#FF453A", orange:"#FF8A1F", yellow:"#FFC800", blue:"#0A84FF", green:"#4CD964", vp:"#00C853"}; // palette 29/11 (strong)
 const colorText = {
-  pt:{orange:"Laranja", yellow:"Amarelo", blue:"Azul", green:"Verde", vp:"Verde preparação"},
-  en:{orange:"Orange", yellow:"Yellow", blue:"Blue", green:"Green", vp:"Preparation green"}
+  pt:{red:"Vermelho", orange:"Laranja", yellow:"Amarelo", blue:"Azul", green:"Verde", vp:"Verde preparação"},
+  en:{red:"Red", orange:"Orange", yellow:"Yellow", blue:"Blue", green:"Green", vp:"Preparation green"}
 };
 const mealOrder = ["breakfast","lunch","snack","dinner","supper"];
 const mealNames = {
@@ -135,6 +135,15 @@ async function init(){
     prescriptions=(await request("/api/v2/chef/plans")).options_by_color||{};
     show("chef");
     await loadWeek();
+    if(!previewReadOnly){
+     const actor=sessionUser;
+     window.tmNotificationInbox?.start({language:()=>lang,active:()=>!!actor&&sessionUser===actor&&!previewReadOnly&&!el("chef-view").hidden,request});
+     window.tmNotificationActivation?.start({
+      audience:"chef",language:()=>lang,active:()=>!!actor&&sessionUser===actor&&!previewReadOnly&&!el("chef-view").hidden,request
+     });
+     const pending=window.tmNotificationInbox?.consumePendingId();
+     if(pending)await openChefNotificationLink(pending);
+    }
   }catch(err){
     if(err.status===401){location.replace("/");}
     else {el("loading-view").textContent=txt().fail;}
@@ -731,7 +740,7 @@ function chefMenuPhoto(item){
  if(photo.complete&&photo.naturalWidth>0)frame.classList.remove("chef-photo-pending");
  const zoom=node("span","chef-photo-zoom");
  zoom.setAttribute("aria-hidden","true");
- zoom.innerHTML='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/></svg>';
+ zoom.innerHTML='<svg stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>';
  frame.append(zoom);
  photo.onerror=()=>frame.remove();
  frame.setAttribute("role","button");frame.tabIndex=0;
@@ -760,7 +769,12 @@ function appendChefMenuDish(host,item,emptyLabel){
   ?chefDishCategoryLabel(original)
   :item?.kind==="text"&&lang==="en"&&original.trim()==="Estágio"
    ?"Training camp":original;
- wrap.append(node("div",item?"chef-dish-name":"chef-dish-pending",display));
+ const nameEl=node("div",item?"chef-dish-name":"chef-dish-pending",display);
+ // Menus (28/11): a category the player swapped shows who changed it.
+ if(item?.changed_by_player)nameEl.append(node("span","chef-menu-player-change",item.added_by_player
+  ?(lang==="pt"?"Adicionado pelo jogador":"Added by the player")
+  :(lang==="pt"?"Alterado pelo jogador":"Changed by the player")));
+ wrap.append(nameEl);
  const photo=chefMenuPhoto(item);if(photo)wrap.append(photo);
  host.append(wrap);
 }
@@ -1106,12 +1120,44 @@ function chefProfileHeader(page,title){
  heading.append(back,node("h2","",title));
  page.append(heading);
 }
+let chefNotificationInitialId=null;
+async function navigateChefNotification(target){
+ const actor=sessionUser;
+ if(!actor||previewReadOnly||target?.kind!=="menu")return false;
+ const week=target.week;
+ if(typeof week==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(week)){
+  const date=new Date(week+"T12:00:00");
+  if(!Number.isNaN(date.getTime()))selectedDay=date;
+ }
+ chefWeekSelection=null;
+ await loadWeek();
+ if(sessionUser!==actor||previewReadOnly)return false;
+ changeChefTab("menus");
+ window.scrollTo?.(0,0);
+ return true;
+}
+async function openChefNotificationLink(id){
+ const actor=sessionUser;
+ if(sessionUser===actor&&!previewReadOnly){
+  changeChefTab("profile");chefNotificationInitialId=id;
+  chefProfileOpenSubpage("notifications");
+ }
+}
 function renderChefNotifications(page){
  const section=node("section","profile-subpage");
  chefProfileHeader(section,txt().notifications);
  const empty=node("div","profile-notifications-empty");
  empty.append(node("p","",txt().notificationsEmpty));
  section.append(empty);page.append(section);
+ const actor=sessionUser;
+ if(!previewReadOnly)window.tmNotificationActivation?.mount(section);
+ if(!previewReadOnly)window.tmNotificationInbox?.mount({
+  container:section,language:()=>lang,navigate:navigateChefNotification,initialId:chefNotificationInitialId,
+  active:()=>!!actor&&sessionUser===actor&&chefProfileSubpage==="notifications"&&!previewReadOnly,
+  request
+ });
+ chefNotificationInitialId=null;
+
 }
 function renderChefPassword(page){
  const section=node("section","profile-subpage");
@@ -1196,7 +1242,7 @@ function renderProfile(root){
  notifications.type="button";
  const bell=node("span","profile-notification-icon");
  bell.setAttribute("aria-hidden","true");
- bell.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9ZM10 21h4"/></svg>';
+ bell.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16.5h11l-1.3-2.2V10a4.2 4.2 0 0 0-8.4 0v4.3ZM10 19.5a2.1 2.1 0 0 0 4 0"/></svg>';
  const arrow=node("span","profile-action-chevron","›");arrow.setAttribute("aria-hidden","true");
  notifications.append(bell,node("span","profile-notification-label",txt().notifications),arrow);
  notifications.onclick=()=>chefProfileOpenSubpage("notifications");
@@ -1221,6 +1267,8 @@ async function chefLogout(button){
  button.disabled=true;
  try{
   await request("/api/logout","POST",{});
+  window.tmNotificationActivation?.reset();
+  window.tmNotificationInbox?.reset();
   csrf="";sessionUser=null;chef=null;player=null;
   location.replace("/");
  }catch(error){
@@ -1300,6 +1348,7 @@ function render(){
   window.themileChefChatDemo?.setLanguage(lang);
   syncChefSelection(el("chef-view-mode"));
   syncChefSelection(nav);
+  window.tmNotificationInbox?.paint();
   animateChefSwipeEntry();
 }
 /* The Player's 500ms directional page entry, not an unapproved
@@ -1317,7 +1366,7 @@ function changeChefTab(next){
  // A pending scroll frame belongs to the old page and must not repaint this tab.
  if(chefScrollFrame){window.cancelAnimationFrame(chefScrollFrame);chefScrollFrame=0;}
  chefScrollAccum=0;chefScrollDirection=0;chefLastScrollY=Math.max(0,window.scrollY||0);
- activeTab=next;render();
+ activeTab=next;render();if(next==="profile")window.tmNotificationInbox?.refresh();
  if(!window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches&&typeof screen.animate==="function")
   screen.animate([
    {transform:"translateX("+(direction*24)+"px)",opacity:.55},

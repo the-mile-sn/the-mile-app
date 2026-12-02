@@ -1,13 +1,13 @@
 /* THE MILE / Chef — canonical dark App foundation, adapted from the Player guide. */
 :root{
- --mile-app-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,Arial,sans-serif;
+ --mile-app-font:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  font-family:var(--mile-app-font);font-weight:400;font-synthesis:none;color-scheme:dark;
  --mile-type-regular:400;--mile-type-medium:500;--mile-type-semibold:600;
  --mile-radius-card:13px;--mile-radius-open:18px;--mile-card-header:61px;--mile-card-icon:37px;
  --surface:#242429;--muted:#a9a9b4;--line:#38383f;--soft:#29292e;--chef-ink:#f5f5f7;--chef-neutral:#303035;
- --meal-orange:#54281B;--meal-yellow:#493713;--meal-green:#174631;--meal-blue:#193F60;--meal-vp:#10251A;
- --meal-orange-text:#FFA078;--meal-yellow-text:#FFD76F;--meal-green-text:#77E3A4;--meal-blue-text:#8DD0FF;--meal-vp-text:#4E996B;
- --meal-vp-inner:#1B392A
+ --meal-orange:#392413;--meal-yellow:#392F0D;--meal-green:#1C3E24;--meal-blue:#0C2745;--meal-vp:#094D27;
+ --meal-orange-text:#FFB36D;--meal-yellow-text:#FFDB59;--meal-green-text:#8BE69A;--meal-blue-text:#78BBFF;--meal-vp-text:#59DB8F;
+ --meal-vp-inner:#085C2C
 }
 *,*::before,*::after{box-sizing:border-box}
 html{min-height:100%;font-size:16px}
@@ -568,10 +568,10 @@ textarea.chef-input{min-height:68px;resize:vertical}
 @media(prefers-reduced-motion:reduce){.chef-chevron,.chef-option-arrow{transition:none}}
 
 /* Player Planos/Dia palette B: identical deep inner tones and text hierarchy. */
-.tone-orange{--chef-tone:var(--meal-orange);--chef-tone-ink:var(--meal-orange-text);--chef-inner:#623324}
-.tone-yellow{--chef-tone:var(--meal-yellow);--chef-tone-ink:var(--meal-yellow-text);--chef-inner:#57451E}
-.tone-green{--chef-tone:var(--meal-green);--chef-tone-ink:var(--meal-green-text);--chef-inner:#24543E}
-.tone-blue{--chef-tone:var(--meal-blue);--chef-tone-ink:var(--meal-blue-text);--chef-inner:#284D6C}
+.tone-orange{--chef-tone:var(--meal-orange);--chef-tone-ink:var(--meal-orange-text);--chef-inner:#4C2E14}
+.tone-yellow{--chef-tone:var(--meal-yellow);--chef-tone-ink:var(--meal-yellow-text);--chef-inner:#4C3E0C}
+.tone-green{--chef-tone:var(--meal-green);--chef-tone-ink:var(--meal-green-text);--chef-inner:#214E2B}
+.tone-blue{--chef-tone:var(--meal-blue);--chef-tone-ink:var(--meal-blue-text);--chef-inner:#0C3158}
 .tone-vp{--chef-tone:var(--meal-vp);--chef-tone-ink:var(--meal-vp-text);--chef-inner:var(--meal-vp-inner)}
 .tone-neutral{--chef-tone:#303035;--chef-tone-ink:#f2f2f5;--chef-inner:#45454b}
 /* Exactly Player's semantic ink hierarchy, shared by every Chef meal context. */
@@ -764,7 +764,7 @@ textarea.chef-input{min-height:68px;resize:vertical}
  color:var(--chef-tone-ink);
 }
 #screen.chef-screen-home .chef-execution-feedback:empty{display:none}
-/* Approved player meal colours: green #174631/#24543e, blue #193f60/#284d6c.
+/* Approved player meal colours (palette 29/11): surface + slightly lighter inner.
    The editor sits a shade darker than the outer card, never charcoal/black. */
 #screen.chef-screen-home .chef-meal-body .chef-execution-form{
  box-sizing:border-box;
@@ -911,3 +911,27 @@ textarea.chef-input{min-height:68px;resize:vertical}
   margin-left:7px;padding:3px 7px;font-size:10px;
  }
 }
+
+/* Menus (28/11): category swapped by the player. */
+.chef-meal-dish .chef-menu-player-change{display:block;margin-top:3px;font-size:12px;font-weight:500;color:#aaaab4}
+
+/* ===== Paleta dos planos — escala de hidratos (29/11, canvas «Paleta — atual vs proposta») =====
+   Vermelho (menos hidratos) → Laranja → Amarelo → Azul → Verde → Verde preparação (mais hidratos).
+   Each plan has four tokens: strong (solid identity: bars, squares, dots), text (labels on dark),
+   surface (card fill) and inner (nested surface). Surfaces get more intense as carbs rise. */
+:root{
+ --meal-red-strong:#FF453A;--meal-red:#341617;--meal-red-text:#FF867F;--meal-red-inner:#471A1A;
+ --meal-orange-strong:#FF8A1F;--meal-orange:#392413;--meal-orange-text:#FFB36D;--meal-orange-inner:#4C2E14;
+ --meal-yellow-strong:#FFC800;--meal-yellow:#392F0D;--meal-yellow-text:#FFDB59;--meal-yellow-inner:#4C3E0C;
+ --meal-blue-strong:#0A84FF;--meal-blue:#0C2745;--meal-blue-text:#78BBFF;--meal-blue-inner:#0C3158;
+ --meal-green-strong:#4CD964;--meal-green:#1C3E24;--meal-green-text:#8BE69A;--meal-green-inner:#214E2B;
+ --meal-vp-strong:#00C853;--meal-vp:#094D27;--meal-vp-text:#59DB8F;--meal-vp-inner:#085C2C;
+}
+.tone-red{--meal-strong:var(--meal-red-strong)}
+.tone-orange{--meal-strong:var(--meal-orange-strong)}
+.tone-yellow{--meal-strong:var(--meal-yellow-strong)}
+.tone-blue{--meal-strong:var(--meal-blue-strong)}
+.tone-green{--meal-strong:var(--meal-green-strong)}
+.tone-vp{--meal-strong:var(--meal-vp-strong)}
+.tone-red{--meal-ink:var(--meal-red-text);--meal-inner:var(--meal-red-inner)}
+.tone-red{--chef-tone:var(--meal-red);--chef-tone-ink:var(--meal-red-text);--chef-inner:var(--meal-red-inner)}
