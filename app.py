@@ -1314,6 +1314,21 @@ def application(env, start_response):
                             body.get('start'), body.get('end'))
                         c.commit()
                         return respond(201, {'id': mid})
+                if len(parts) == 5 and parts[4] == 'summary' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
+                    def param(key, default=''):
+                        return q.get(key, [default])[0]
+                    return respond(200, {'summary': team_reports_v2.anthropometric_summary(
+                        c, parts[3], param('start'), param('end'), param('formula_note'),
+                        param('collective') == '1')})
+                if len(parts) == 5 and parts[4] == 'individual' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
+                    def param(key, default=''):
+                        return q.get(key, [default])[0]
+                    data = team_reports_v2.report(c, parts[3], param('indicator'),
+                        param('start'), param('end'), param('formula_note'))
+                    return respond(200, team_reports_v2.contextualize(
+                        data, param('athlete_id'), param('collective') == '1'))
                 if len(parts) == 5 and parts[4] == 'statistics' and method == 'GET':
                     q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
                     def param(key, default=''):
