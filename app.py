@@ -3703,6 +3703,13 @@ def application(env, start_response):
                         team_reports_v2.edit_team(c, parts[3], body.get('club'), body.get('name'), body.get('emblem'))
                         c.commit()
                         return respond(200, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'new-player' and method == 'POST':
+                    try:
+                        aid=team_reports_v2.create_team_player(c,parts[3],read_json(env))
+                    except ValueError as exc:
+                        raise Problem(400,str(exc))
+                    c.commit()
+                    return respond(201,{'id':aid})
                 if len(parts) == 5 and parts[4] == 'members':
                     if method == 'GET':
                         return respond(200, {'members': team_reports_v2.memberships(c, parts[3])})
@@ -3760,6 +3767,9 @@ def application(env, start_response):
                 if method == 'GET':
                     # Admin-only metadata for the shared player pickers. No photo blobs in JSON.
                     roster = microcycles_v2.list_athletes(c)
+                    if parse_qs(env.get('QUERY_STRING','')).get('include_team_only') != ['1']:
+                        excluded=team_reports_v2.exclusive_team_ids(c)
+                        roster=[a for a in roster if a['id'] not in excluded]
                     linked_photos = {
                         row['athlete_id']: row for row in c.execute(
                             """SELECT l.athlete_id,l.user_id,(u.photo IS NOT NULL) AS has_photo
