@@ -4465,3 +4465,6 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 #tm-assessments-page .tm-assessment-multi .tm-assessment-chart-stage{overflow-x:auto;overflow-y:hidden;max-width:100%;padding:0}
 #tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;pointer-events:none;white-space:nowrap;padding:8px 10px;border:0;box-shadow:none;border-radius:8px;background:var(--tm-ui-search,#282b33);color:var(--tm-ui-text,#f2f3f5);font-size:11px;line-height:1.4}
 #tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip[hidden]{display:none!important}
+
+/* The multi-series tooltip uses explicit in-plot coordinates, not the legacy above-point transform. */
+#tm-assessments-page .tm-assessment-multi .tm-assessment-inline-tooltip{transform:none!important;right:auto;bottom:auto;box-sizing:border-box;max-width:calc(100% - 12px);white-space:normal;overflow-wrap:anywhere}
