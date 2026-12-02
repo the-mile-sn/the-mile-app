@@ -24,7 +24,7 @@ function trTable(root,headers,rows){
   const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
   headers.forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th);});head.append(hr);table.append(head);
   const body=document.createElement("tbody");
-  rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(x=>{const td=document.createElement("td");if(x&&typeof x==="object"){td.textContent=x.text??"—";if(trBandColors[x.band]){td.style.background=trBandColors[x.band];td.style.color="#242824";td.title="Faixa "+x.band;}}else td.textContent=x??"—";tr.append(td);});body.append(tr);});
+  rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(x=>{const td=document.createElement("td");if(x&&typeof x==="object"){if(x.action){const b=document.createElement("button");b.type="button";b.className="tm-action-secondary";b.textContent=x.text;b.onclick=x.action;td.append(b);}else td.textContent=x.text??"—";if(trBandColors[x.band]){td.style.background=trBandColors[x.band];td.style.color="#242824";td.title="Faixa "+x.band;}}else td.textContent=x??"—";tr.append(td);});body.append(tr);});
   table.append(body);wrap.append(table);root.append(wrap);
 }
 async function trMembers(){
@@ -32,7 +32,7 @@ async function trMembers(){
   $("tr-emblem-preview").hidden=true;$("tr-emblem-preview").removeAttribute("src");
   if(!$("tr-team").value){$("tr-status").textContent="Cria uma equipa para começar.";return;}
   const path=trPath();const d=await request(path+"/members");if(path!==trPath())return;
-  trTable(root,["Cliente","Posição","Entrada","Saída"],d.members.map(m=>[m.name,m.position,m.started_on,m.ended_on]));
+  trTable(root,["Cliente","Posição","Entrada","Saída"],d.members.map(m=>[{text:m.name,action:()=>{ $("tr-individual-player").value=m.athlete_id;$("tr-individual").click();}},m.position,m.started_on,m.ended_on]));
   trFill($("tr-individual-player"),[...new Map(d.members.map(m=>[m.athlete_id,m.name])).entries()],$("tr-individual-player").value);
   const details=await request(path);if(!$("tr-team").value||path!==trPath())return;
   $("tr-detail-title").textContent=details.team.club+" · "+details.team.name;
@@ -112,7 +112,11 @@ async function trSettings(path){
   if(!$("tr-team").value||path!==trPath())return;
   $("tr-refs").replaceChildren();$("tr-moments").replaceChildren();
   trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="GR"?"GR":"Campo",r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
-  trTable($("tr-moments"),["Momento","Início","Fim"],moments.moments.map(m=>[m.name,m.started_on,m.ended_on]));
+  $("tr-moment-roster").hidden=true;
+  for(const m of moments.moments){
+    const b=document.createElement("button");b.type="button";b.className="tm-action-secondary tr-moment-link";b.textContent=m.name+" · "+m.started_on+(m.started_on===m.ended_on?"":" a "+m.ended_on);
+    b.onclick=()=>trMomentRoster(path,m.id).catch(trError);$("tr-moments").append(b);
+  }
   for(const id of ["tr-ref-date","tr-moment-start","tr-moment-end"])if(!$(id).value)$(id).value=isoDay(new Date());
 }
 trAction("tr-ref-save",async()=>{
@@ -342,6 +346,21 @@ $("tr-add-player").onclick=()=>{
  }catch(err){msg.textContent=err.message;}finally{save.disabled=false;}};
  dialog.showModal();
 };
+async function trMomentRoster(path,id){
+ const data=await request(path+"/moments/"+encodeURIComponent(id)+"/roster");if(path!==trPath())return;
+ const root=$("tr-moment-roster");root.hidden=false;root.replaceChildren();
+ trTitle(root,data.moment.name);
+ const count=data.players.filter(p=>p.status==="published").length;
+ const progress=document.createElement("p");progress.textContent=count+" de "+data.players.length+" jogadores avaliados";root.append(progress);
+ const bar=document.createElement("progress");bar.max=Math.max(1,data.players.length);bar.value=count;bar.style.width="100%";root.append(bar);
+ const labels={published:"Avaliado",draft:"Rascunho",pending:"Por avaliar"};
+ const open=async(p,record)=>{
+  try{const today=isoDay(new Date());await window.TmAssessments.openTeamAssessment({athleteId:p.athlete_id,recordId:record?.id,start:p.start,end:p.end,day:today<p.start?p.start:today>p.end?p.end:today,mount:$("team-report-panel"),saved:()=>trMomentRoster(path,id)});}
+  catch(e){trError(e);}
+ };
+ const rows=data.players.map(p=>[p.name,p.position,labels[p.status],{text:p.assessments.length?"Editar avaliação":"Avaliar",action:()=>open(p,p.assessments.find(a=>a.status==="published")||p.assessments[0])}]);
+ trTable(root,["Jogador","Posição","Estado",""],rows);
+}
 window.tmOpenTeamReports=async aid=>{
  if(!aid)return trList();
  try{const d=await request(trBase+"/client-directory");const member=d.clients.find(r=>r.id===aid);if(!member)return trList();
