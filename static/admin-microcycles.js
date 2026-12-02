@@ -4750,9 +4750,10 @@ function renderAssessmentDashboard(records){
   const drawn=series.filter(s=>s.scale);
   if(!drawn.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem medições publicadas para as variáveis selecionadas.";graph.append(p);return;}
   const left=drawn.length>=3?130:70,rightMargin=drawn.length>=4?130:drawn.length>=2?70:35,top=32,bottom=230;
-  const W=Math.max(820,left+rightMargin+Math.max(0,rows.length-1)*32),right=W-rightMargin,H=286;
+  const edgeGap=28;
+  const W=Math.max(820,left+rightMargin+2*edgeGap+Math.max(0,rows.length-1)*32),right=W-rightMargin,H=286;
   // Equal spacing by assessment order; dates remain available as labels and detail.
-  const x=i=>left+(right-left)*(rows.length===1?.5:i/(rows.length-1));
+  const x=i=>rows.length===1?(left+right)/2:left+edgeGap+(right-left-2*edgeGap)*i/(rows.length-1);
   const y=(s,v)=>top+(s.scale.max-v)/(s.scale.max-s.scale.min)*(bottom-top);
   const svg=tmAssessmentSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"group","aria-label":"Evolução de "+drawn.map(s=>s.meta[1]).join(", "),class:"tm-assessment-trend-svg"});svg.style.touchAction="pan-y";
   for(let t=0;t<=4;t++){const cy=top+(bottom-top)*t/4;svg.append(tmAssessmentSvg("line",{x1:left,x2:right,y1:cy,y2:cy,stroke:"currentColor",opacity:".13","stroke-dasharray":"3 5"}));}
@@ -4773,7 +4774,7 @@ function renderAssessmentDashboard(records){
   const ordered=plotted.slice().sort((a,b)=>Number(latestPoints.has(b))-Number(latestPoints.has(a))||b.i-a.i);
   for(const p of ordered){
    const value=clinicalFormat(p.v),w=Math.max(19,value.length*6+6),priority=latestPoints.has(p);
-   const cx=Math.max(left+w/2,Math.min(right-w/2,p.cx));
+   const cx=p.cx;
    const offsets=priority?[-10,18,-26,34,-42,50,-58,66,-74,82,-90,98,-106,114,-122,130]:[-10,18];
    let chosen=null;
    for(const offset of offsets){const baseline=p.cy+offset,box={x:cx-w/2,y:baseline-10,w,h:13};if(box.y<20||box.y+box.h>bottom+2)continue;if(occupied.some(b=>overlaps(box,b))||plotted.some(q=>overlaps(box,{x:q.cx-5,y:q.cy-5,w:10,h:10})))continue;chosen={baseline,box};break;}
