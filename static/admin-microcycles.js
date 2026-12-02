@@ -4742,7 +4742,7 @@ function renderAssessmentDashboard(records){
  function drawChart(){
   pills.replaceChildren();graph.replaceChildren();
   for(const key of primary){const button=document.createElement("button");button.type="button";button.textContent=available.find(m=>m[0]===key)[1];button.style.setProperty("--series-ink",ink(key));button.setAttribute("aria-pressed",String(selected.includes(key)));button.onclick=()=>toggle(key);pills.append(button);}
-  metricGrid.querySelectorAll("[data-series]").forEach(card=>card.setAttribute("aria-pressed",String(selected.includes(card.dataset.series))));
+  metricGrid.querySelectorAll("[data-series]").forEach(card=>{card.setAttribute("aria-pressed",String(selected.includes(card.dataset.series)));card.style.setProperty("--series-ink",ink(card.dataset.series));});
   const rows=range.value==="all"?published:published.slice(-Number(range.value));
   const series=selected.map(key=>{const values=rows.map(r=>clinicalNumber(r.measurements?.[key]));const valid=values.filter(v=>v!==null);return {key,values,valid,meta:available.find(m=>m[0]===key),color:ink(key),scale:valid.length?axis(valid):null};});
   const drawn=series.filter(s=>s.scale);
@@ -4788,7 +4788,7 @@ function renderAssessmentRegistry(){
   const row=document.createElement("tr");
   for(const v of [assessmentPtDate(r.assessed_on),r.athlete_name,...registryFields.map(([key])=>clinicalFormat(clinicalNumber(r.measurements?.[key]))),r.status==="published"?"Publicada":"Rascunho"]){const td=document.createElement("td");td.textContent=v;row.append(td);}
   const actions=document.createElement("td");actions.className="tm-clinical-row-actions";
-  const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=async()=>{if(assessmentSelectedPlayer()!==r.athlete_id){await window.tmOpenAdminAssessments(r.athlete_id);if(assessmentSelectedPlayer()!==r.athlete_id||$("athlete").value!==r.athlete_id)return;}assessmentPdf="";assessmentUploadedFor="";renderAssessmentForm(r);$("assessment-review-form").scrollIntoView({behavior:"smooth",block:"nearest"});};
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=async()=>{if(assessmentSelectedPlayer()!==r.athlete_id){await window.tmOpenAdminAssessments(r.athlete_id);}if(assessmentSelectedPlayer()!==r.athlete_id||$("athlete").value!==r.athlete_id)return;assessmentPdf="";assessmentUploadedFor="";renderAssessmentForm(r);$("assessment-review-form").scrollIntoView({behavior:"smooth",block:"nearest"});};
   const remove=document.createElement("button");remove.type="button";remove.textContent="Eliminar";remove.className="assessment-delete-button";
   remove.onclick=async()=>{if(!window.confirm("Eliminar definitivamente a avaliação de "+assessmentPtDate(r.assessed_on)+" de "+r.athlete_name+"?"))return;remove.disabled=true;try{await request("/api/v2/athletes/"+encodeURIComponent(r.athlete_id)+"/assessments/delete",{method:"POST",body:JSON.stringify({id:r.id})});await refreshAssessmentRegistry();if($("athlete").value===r.athlete_id)await loadAssessmentsAdmin();}catch(e){$("assessment-excel-feedback").textContent="Erro ao eliminar: "+e.message;remove.disabled=false;}};
   actions.append(edit,remove);row.append(actions);body.append(row);
@@ -4809,7 +4809,8 @@ async function refreshAssessmentRegistry(){
  if(aid&&response.some(item=>item.status==="rejected"))throw new Error("Não foi possível carregar as avaliações do jogador.");
  assessmentRegistryCache.sort((a,b)=>b.assessed_on.localeCompare(a.assessed_on));renderAssessmentRegistry();
 }
-for(const id of ["tm-assessment-filter-text","tm-assessment-filter-player","tm-assessment-filter-status","tm-assessment-filter-date"])$(id).addEventListener("input",renderAssessmentRegistry);
+for(const id of ["tm-assessment-filter-text","tm-assessment-filter-status","tm-assessment-filter-date"])$(id).addEventListener("input",renderAssessmentRegistry);
+$("tm-assessment-filter-player").addEventListener("change",()=>window.tmOpenAdminAssessments($("tm-assessment-filter-player").value));
 window.tmRefreshAssessmentRegistry=refreshAssessmentRegistry;
 window.tmResetAssessmentScope=()=>{++assessmentRegistryRequest;++assessmentLoadRequest;assessmentRegistryCache=[];assessmentPriorRecords=[];assessmentHistoryAverages={};$("tm-assessment-dashboard").replaceChildren();$("assessment-history").replaceChildren();syncAssessmentRegistryScope();};
 async function loadAssessmentsAdmin(){
