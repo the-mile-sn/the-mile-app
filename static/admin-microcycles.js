@@ -4792,10 +4792,12 @@ function renderAssessmentDashboard(records){
  };
  select.addEventListener("change",drawChart);range.addEventListener("change",drawChart);drawChart();host.append(visual);
 }
-let assessmentRegistryCache=[];
+let assessmentRegistryCache=[],assessmentRegistryRequest=0,assessmentLoadRequest=0;
+function assessmentSelectedPlayer(){return $("tm-assessments-player")?.value||"";}
+function syncAssessmentRegistryScope(){const select=$("tm-assessment-filter-player"),aid=assessmentSelectedPlayer();select.value=aid;select.disabled=!!aid;renderAssessmentRegistry();}
 function renderAssessmentRegistry(){
  const host=$("tm-assessment-registry");if(!host)return;host.replaceChildren();
- const text=$("tm-assessment-filter-text").value.toLocaleLowerCase("pt-PT").trim(),athlete=$("tm-assessment-filter-player").value,status=$("tm-assessment-filter-status").value,date=$("tm-assessment-filter-date").value;
+ const text=$("tm-assessment-filter-text").value.toLocaleLowerCase("pt-PT").trim(),athlete=assessmentSelectedPlayer()||$("tm-assessment-filter-player").value,status=$("tm-assessment-filter-status").value,date=$("tm-assessment-filter-date").value;
  const rows=assessmentRegistryCache.filter(r=>(!athlete||r.athlete_id===athlete)&&(!status||r.status===status)&&(!date||r.assessed_on===date)&&(!text||(r.athlete_name+" "+r.assessed_on).toLocaleLowerCase("pt-PT").includes(text)));
  const table=document.createElement("table");table.className="tm-assessment-table";
  const registryFields=[["weight","Peso","kg"],...ASSESSMENT_GROUPS[2][2],...ASSESSMENT_GROUPS[3][2]];
@@ -4804,7 +4806,7 @@ function renderAssessmentRegistry(){
   const row=document.createElement("tr");
   for(const v of [assessmentPtDate(r.assessed_on),r.athlete_name,...registryFields.map(([key])=>clinicalFormat(clinicalNumber(r.measurements?.[key]))),r.status==="published"?"Publicada":"Rascunho"]){const td=document.createElement("td");td.textContent=v;row.append(td);}
   const actions=document.createElement("td");actions.className="tm-clinical-row-actions";
-  const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=async()=>{if($("athlete").value!==r.athlete_id){$("athlete").value=r.athlete_id;await loadModel();await window.tmOpenAdminAssessments(r.athlete_id);}assessmentPdf="";assessmentUploadedFor="";renderAssessmentForm(r);$("assessment-review-form").scrollIntoView({behavior:"smooth",block:"nearest"});};
+  const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=async()=>{if(assessmentSelectedPlayer()!==r.athlete_id){await window.tmOpenAdminAssessments(r.athlete_id);if(assessmentSelectedPlayer()!==r.athlete_id||$("athlete").value!==r.athlete_id)return;}assessmentPdf="";assessmentUploadedFor="";renderAssessmentForm(r);$("assessment-review-form").scrollIntoView({behavior:"smooth",block:"nearest"});};
   const remove=document.createElement("button");remove.type="button";remove.textContent="Eliminar";remove.className="assessment-delete-button";
   remove.onclick=async()=>{if(!window.confirm("Eliminar definitivamente a avaliação de "+assessmentPtDate(r.assessed_on)+" de "+r.athlete_name+"?"))return;remove.disabled=true;try{await request("/api/v2/athletes/"+encodeURIComponent(r.athlete_id)+"/assessments/delete",{method:"POST",body:JSON.stringify({id:r.id})});await refreshAssessmentRegistry();if($("athlete").value===r.athlete_id)await loadAssessmentsAdmin();}catch(e){$("assessment-excel-feedback").textContent="Erro ao eliminar: "+e.message;remove.disabled=false;}};
   actions.append(edit,remove);row.append(actions);body.append(row);
@@ -4812,21 +4814,26 @@ function renderAssessmentRegistry(){
  table.append(body);host.append(table);if(!rows.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem avaliações para os filtros selecionados.";host.append(p);}
 }
 async function refreshAssessmentRegistry(){
- const select=$("tm-assessment-filter-player"),source=$("athlete"),prior=select.value;
+ const token=++assessmentRegistryRequest,select=$("tm-assessment-filter-player"),source=$("athlete"),aid=assessmentSelectedPlayer();
+ assessmentRegistryCache=[];
  select.replaceChildren();const option=document.createElement("option");option.value="";option.textContent="Todos os jogadores";select.append(option);
  const athletes=Array.from(source.options).filter(o=>o.value);
  for(const a of athletes){const copy=document.createElement("option");copy.value=a.value;copy.textContent=a.textContent;select.append(copy);}
- select.value=Array.from(select.options).some(o=>o.value===prior)?prior:"";
- const response=await Promise.allSettled(athletes.map(a=>request("/api/v2/athletes/"+encodeURIComponent(a.value)+"/assessments")));
- assessmentRegistryCache=[];
- response.forEach((item,i)=>{if(item.status==="fulfilled")for(const r of item.value.assessments||[])assessmentRegistryCache.push({...r,athlete_id:athletes[i].value,athlete_name:athletes[i].textContent});});
+ syncAssessmentRegistryScope();
+ const scoped=aid?athletes.filter(a=>a.value===aid):athletes;
+ const response=await Promise.allSettled(scoped.map(a=>request("/api/v2/athletes/"+encodeURIComponent(a.value)+"/assessments")));
+ if(token!==assessmentRegistryRequest||aid!==assessmentSelectedPlayer())return;
+ response.forEach((item,i)=>{if(item.status==="fulfilled")for(const r of item.value.assessments||[])assessmentRegistryCache.push({...r,athlete_id:scoped[i].value,athlete_name:scoped[i].textContent});});
+ if(aid&&response.some(item=>item.status==="rejected"))throw new Error("Não foi possível carregar as avaliações do jogador.");
  assessmentRegistryCache.sort((a,b)=>b.assessed_on.localeCompare(a.assessed_on));renderAssessmentRegistry();
 }
 for(const id of ["tm-assessment-filter-text","tm-assessment-filter-player","tm-assessment-filter-status","tm-assessment-filter-date"])$(id).addEventListener("input",renderAssessmentRegistry);
 window.tmRefreshAssessmentRegistry=refreshAssessmentRegistry;
+window.tmResetAssessmentScope=()=>{++assessmentRegistryRequest;++assessmentLoadRequest;assessmentRegistryCache=[];assessmentPriorRecords=[];assessmentHistoryAverages={};$("tm-assessment-dashboard").replaceChildren();$("assessment-history").replaceChildren();syncAssessmentRegistryScope();};
 async function loadAssessmentsAdmin(){
- const athleteId=$("athlete").value;if(!athleteId)return;
+ const athleteId=$("athlete").value,token=++assessmentLoadRequest;if(!athleteId)return;
  const result=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/assessments");
+ if(token!==assessmentLoadRequest||$("athlete").value!==athleteId)return;
  const wrap=$("assessment-history");wrap.replaceChildren();
  assessmentPriorRecords=result.assessments.filter(x=>x.status==="published");
  const published=assessmentPriorRecords;
