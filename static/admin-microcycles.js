@@ -1593,10 +1593,13 @@ function trTable(root,headers,rows){
 }
 async function trMembers(){
   const root=$("tr-members");root.replaceChildren();trData=null;trGeneration++;$("tr-result").replaceChildren();
+  $("tr-emblem-preview").hidden=true;$("tr-emblem-preview").removeAttribute("src");
   if(!$("tr-team").value){$("tr-status").textContent="Cria uma equipa para começar.";return;}
   const path=trPath();const d=await request(path+"/members");if(path!==trPath())return;
   trTable(root,["Cliente","Posição","Entrada","Saída"],d.members.map(m=>[m.name,m.position,m.started_on,m.ended_on]));
   trFill($("tr-individual-player"),[...new Map(d.members.map(m=>[m.athlete_id,m.name])).entries()],$("tr-individual-player").value);
+  const details=await request(path);if(!$("tr-team").value||path!==trPath())return;
+  if(details.team.image_base64){$("tr-emblem-preview").src="data:image/png;base64,"+details.team.image_base64;$("tr-emblem-preview").hidden=false;}
   await trSettings(path);
   $("tr-status").textContent="Seleciona o período e consulta os resultados.";
 }
@@ -1659,7 +1662,7 @@ async function trLoad(){
   trRender();
 }
 function trAction(id,fn){$(id).addEventListener("click",async()=>{const b=$(id);b.disabled=true;try{await fn();}catch(e){trError(e);}finally{b.disabled=false;}});}
-trAction("tr-create",async()=>{const d=await request(trBase,{method:"POST",body:JSON.stringify({club:$("tr-club").value,name:$("tr-name").value})});$("tr-club").value="";$("tr-name").value="";await trInit(d.id);});
+trAction("tr-create",async()=>{const emblem=await trReadEmblem($("tr-emblem-file"));const d=await request(trBase,{method:"POST",body:JSON.stringify({club:$("tr-club").value,name:$("tr-name").value,emblem})});$("tr-club").value="";$("tr-name").value="";$("tr-emblem-file").value="";await trInit(d.id);});
 trAction("tr-add",async()=>{await request(trPath()+"/members",{method:"POST",body:JSON.stringify({athlete_id:$("tr-athlete").value,position:$("tr-position").value||null,started_on:$("tr-entry").value,ended_on:$("tr-exit").value||null})});await trMembers();});
 trAction("tr-load",trLoad);
 $("tr-team").addEventListener("change",()=>trMembers().catch(trError));
@@ -1730,7 +1733,7 @@ function trPrint(){
   if(!selections.some(c=>c.checked)){trError(Error("Seleciona pelo menos uma secção"));return;}
   const old=document.getElementById("tr-print-sheet");if(old)old.remove();
   const sheet=document.createElement("article");sheet.id="tr-print-sheet";
-  const title=document.createElement("h1");title.textContent="the mile. · "+$("tr-team").selectedOptions[0].textContent;sheet.append(title);
+  const title=document.createElement("h1");title.textContent="the mile. · "+$("tr-team").selectedOptions[0].textContent;sheet.append(title);const emblem=$("tr-emblem-preview");if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.style.cssText="width:48px;height:48px;object-fit:contain;float:right";sheet.prepend(img);}
   const subtitle=document.createElement("p");subtitle.textContent=$("tr-indicator").selectedOptions[0].textContent+" · "+$("tr-status").textContent;sheet.append(subtitle);
   groups.forEach((g,i)=>{if(selections[i].checked)g.nodes.forEach(n=>sheet.append(n.cloneNode(true)));});
   const style=document.createElement("style");style.textContent="@page{size:A4 landscape;margin:12mm}@media screen{#tr-print-sheet{display:none!important}}@media print{html,body{background:white!important;color:#222!important;width:auto!important;height:auto!important;overflow:visible!important}body> :not(#tr-print-sheet){display:none!important}#tr-print-sheet{display:block!important;position:static!important;width:100%!important;color:#222!important;background:white!important;font:500 11px Inter Tight,system-ui,sans-serif}#tr-print-sheet h1{font-size:20px;color:#222!important}#tr-print-sheet h3{font-size:15px;color:#222!important;margin:20px 0 8px;break-after:avoid}#tr-print-sheet table{width:100%;border-collapse:collapse;font-size:10px;table-layout:auto}#tr-print-sheet td,#tr-print-sheet th{padding:5px;border-bottom:1px solid #ccc;text-align:left;color:#222!important}#tr-print-sheet thead{display:table-header-group}#tr-print-sheet tr{break-inside:avoid}#tr-print-sheet div{overflow:visible!important}#tr-print-sheet svg{max-width:100%!important;height:auto;break-inside:avoid}#tr-print-sheet .hint{color:#555!important}#tr-print-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}";sheet.prepend(style);document.body.append(sheet);
@@ -1820,3 +1823,26 @@ function trAnatomy(root,summary){
  }
  root.append(svg);const note=document.createElement("p");note.className="hint";note.textContent="Representação esquemática; cada média utiliza apenas os valores disponíveis. Consultar a tabela para todos os indicadores.";root.append(note);
 }
+
+async function trReadEmblem(input){
+ const file=input.files?.[0];if(!file)return null;
+ if(file.size>2000000)throw Error("Emblema: máximo 2 MB");
+ if(!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error("Escolhe PNG, JPG ou WebP");
+ const bytes=new Uint8Array(await file.arrayBuffer());let text="";
+ for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
+ return btoa(text);
+}
+trAction("tr-edit",async()=>{
+ const path=trPath(),d=await request(path);if(path!==trPath())return;
+ const dialog=document.createElement("dialog"),form=document.createElement("form");form.method="dialog";
+ const heading=document.createElement("h3");heading.textContent="Editar equipa";form.append(heading);
+ function field(label,type,value){const wrap=document.createElement("label"),input=document.createElement("input");input.type=type;wrap.textContent=label;wrap.style.display="block";if(type!=="file")input.value=value||"";wrap.append(input);form.append(wrap);return input;}
+ const club=field("Clube","text",d.team.club),name=field("Equipa","text",d.team.name),file=field("Novo emblema","file");file.accept="image/png,image/jpeg,image/webp";club.required=name.required=true;club.maxLength=name.maxLength=120;
+ if(d.team.image_base64){const image=document.createElement("img");image.src="data:image/png;base64,"+d.team.image_base64;image.alt="Emblema atual";image.style.cssText="width:64px;height:64px;object-fit:contain";form.append(image);}
+ const remove=field("Remover emblema","checkbox");remove.value="1";
+ const msg=document.createElement("p");msg.setAttribute("role","status");form.append(msg);
+ const cancel=document.createElement("button"),save=document.createElement("button");cancel.type="button";cancel.textContent="Cancelar";save.type="submit";save.textContent="Guardar";form.append(cancel,save);dialog.append(form);document.body.append(dialog);
+ cancel.onclick=()=>dialog.close();dialog.addEventListener("close",()=>dialog.remove());
+ form.addEventListener("submit",async e=>{e.preventDefault();save.disabled=true;try{const emblem=remove.checked?"":await trReadEmblem(file);await request(path,{method:"PUT",body:JSON.stringify({club:club.value,name:name.value,emblem})});dialog.close();await trInit(d.team.id);}catch(err){msg.textContent=err.message;}finally{save.disabled=false;}});
+ dialog.showModal();
+});
