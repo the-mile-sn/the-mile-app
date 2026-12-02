@@ -4750,8 +4750,7 @@ function renderAssessmentDashboard(records){
   const drawn=series.filter(s=>s.scale);
   if(!drawn.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem medições publicadas para as variáveis selecionadas.";graph.append(p);return;}
   const left=drawn.length>=3?130:70,rightMargin=drawn.length>=4?130:drawn.length>=2?70:35,top=32,bottom=230;
-  const W=Math.max(820,left+rightMargin+Math.max(0,rows.length-1)*16),right=W-rightMargin;
-  const rotateDates=rows.length>1&&(right-left)/(rows.length-1)<66,H=rotateDates?305:270;
+  const W=Math.max(820,left+rightMargin+Math.max(0,rows.length-1)*32),right=W-rightMargin,H=286;
   // Equal spacing by assessment order; dates remain available as labels and detail.
   const x=i=>left+(right-left)*(rows.length===1?.5:i/(rows.length-1));
   const y=(s,v)=>top+(s.scale.max-v)/(s.scale.max-s.scale.min)*(bottom-top);
@@ -4772,7 +4771,8 @@ function renderAssessmentDashboard(records){
   for(const p of plotted.slice().sort((a,b)=>b.i-a.i)){const value=clinicalFormat(p.v),w=Math.max(19,value.length*6+6);for(const offset of [-10,16]){const box={x:p.cx-w/2,y:p.cy+offset-10,w,h:13};if(box.x<left-5||box.x+box.w>right+5||box.y<20||box.y+box.h>bottom+2)continue;const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;if(occupied.some(b=>intersects(box,b))||plotted.some(q=>intersects(box,{x:q.cx-5,y:q.cy-5,w:10,h:10})))continue;occupied.push(box);svg.append(tmAssessmentSvg("text",{x:p.cx,y:p.cy+offset,"text-anchor":"middle",fill:markerInk(p.s,p.v),"font-size":10,"font-weight":500,"pointer-events":"none"},value));break;}}
   for(const p of plotted)svg.append(tmAssessmentSvg("circle",{cx:p.cx,cy:p.cy,r:4.2,fill:"var(--tm-assessment-marker-bg,var(--tm-ui-subcard,#1e2025))",stroke:markerInk(p.s,p.v),"stroke-width":2.2}));
   for(const {m,baseline,box} of placedMeans){if(Math.abs(baseline-m.cy)>16)svg.append(tmAssessmentSvg("path",{d:"M"+right+" "+m.cy+" L"+(right-3)+" "+(baseline-4),stroke:m.s.color,fill:"none",opacity:".7"}));svg.append(tmAssessmentSvg("text",{x:right-5,y:baseline,"text-anchor":"end",fill:m.s.color,"font-size":10,"font-weight":500,stroke:"var(--tm-assessment-marker-bg,var(--tm-ui-subcard,#1e2025))","stroke-width":3,"paint-order":"stroke","stroke-linejoin":"round"},m.text));}
-  rows.forEach((row,i)=>{const cx=x(i),cy=bottom+12;svg.append(tmAssessmentSvg("text",{x:cx,y:rotateDates?cy:bottom+21,"text-anchor":rotateDates?"end":"middle",...(rotateDates?{transform:"rotate(-90 "+cx+" "+cy+")"}:{}),fill:"currentColor",opacity:".7","font-size":11},assessmentPtDate(row.assessed_on)));});
+  const months=["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+  rows.forEach((row,i)=>{const cx=x(i),parts=String(row.assessed_on).split("-");const label=tmAssessmentSvg("text",{x:cx,y:bottom+16,"text-anchor":"middle",fill:"currentColor",opacity:".7","font-size":11,"aria-label":assessmentPtDate(row.assessed_on)});const values=[parts[2],months[Number(parts[1])-1],parts[0]];values.forEach((value,j)=>label.append(tmAssessmentSvg("tspan",{x:cx,dy:j===0?0:13},value||"")));svg.append(label);});
   const vertical=tmAssessmentSvg("line",{y1:top,y2:bottom,stroke:"currentColor",opacity:0,"stroke-dasharray":"3 4","pointer-events":"none"});svg.append(vertical);
   const stage=document.createElement("div");stage.className="tm-assessment-chart-stage";stage.append(svg);graph.append(stage);let surface=visual;while(surface){const bg=getComputedStyle(surface).backgroundColor;if(bg&&bg!=="transparent"&&bg!=="rgba(0, 0, 0, 0)"){svg.style.setProperty("--tm-assessment-marker-bg",bg);break;}surface=surface.parentElement;}
   // Keep the plot clean; exact values are available on demand inside the chart.
