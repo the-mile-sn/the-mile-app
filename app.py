@@ -3733,8 +3733,19 @@ def application(env, start_response):
                         return respond(200, {'references': team_reports_v2.references(c, parts[3])})
                     if method == 'POST':
                         body = read_json(env)
-                        team_reports_v2.save_reference(c, parts[3], body.get('indicator'),
-                            body.get('cohort'), body.get('effective_on'), body.get('limits'))
+                        matrix=body.get('positions')
+                        try:
+                            if matrix is not None:
+                                if not isinstance(matrix,dict) or not matrix or not set(matrix).issubset({'GR','DC','DL','MED','AV'}):
+                                    raise ValueError('invalid_positions')
+                                for position,limits in matrix.items():
+                                    team_reports_v2.save_reference(c,parts[3],body.get('indicator'),position,body.get('effective_on'),limits)
+                            else:
+                                team_reports_v2.save_reference(c, parts[3], body.get('indicator'),
+                                    body.get('cohort'), body.get('effective_on'), body.get('limits'))
+                        except ValueError as exc:
+                            c.rollback()
+                            raise Problem(400,str(exc))
                         c.commit()
                         return respond(201, {'ok': True})
                 if len(parts) == 7 and parts[4] == 'moments' and parts[6] == 'roster' and method == 'GET':
