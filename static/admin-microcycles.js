@@ -4714,7 +4714,9 @@ function renderAssessmentDashboard(records){
  // Multi-series evolution, with independent readable scales and shared dates.
  const primary=["weight","sum_8","body_fat","muscle_index"];
  const available=[...assessmentMetrics,...ASSESSMENT_GROUPS[2][2],...ASSESSMENT_GROUPS[3][2]];
- const palette={weight:["#A5D9B4","#317154"],sum_8:["#A0B4DF","#265C9D"],body_fat:["#C5B1D6","#75409C"],muscle_index:["#D6AE92","#A65728"]};
+ const palette={weight:["#F5F5F7","#1C2633"],sum_8:["#A5AAB5","#596675"],body_fat:["#8DAFC6","#42647A"],muscle_index:["#CCD5E1","#526477"]};
+ const dash={weight:"none",sum_8:"none",body_fat:"7 4",muscle_index:"2 4"};
+ const markerInk=(s,v)=>s.key==="sum_8"?(tmSkinfoldCategory(v,model?.athlete?.field_position,model?.athlete?.sex)?.color||s.color):s.color;
  const ink=key=>{const pair=palette[key]||["#9BD8EB","#226D88"];return document.documentElement.dataset.adminTheme==="light"?pair[1]:pair[0];};
  let selected=["weight"];try{const saved=JSON.parse(localStorage.getItem("tm-assessment-series-v1")||"null");if(Array.isArray(saved)&&saved.length&&saved.every(k=>primary.includes(k)))selected=[...new Set(saved)].slice(0,4);}catch{}
  const visual=document.createElement("section");visual.className="tm-assessment-visual tm-assessment-multi";
@@ -4727,7 +4729,7 @@ function renderAssessmentDashboard(records){
  const empty=document.createElement("option");empty.value="";empty.textContent="Outras métricas";extra.append(empty);
  for(const [key,label] of available.filter(m=>!primary.includes(m[0]))){const option=document.createElement("option");option.value=key;option.textContent=label;extra.append(option);}
  const mean=document.createElement("label");mean.className="tm-assessment-mean";const meanInput=document.createElement("input");meanInput.type="checkbox";mean.append(meanInput,document.createTextNode(" Média"));
- const fullscreen=document.createElement("button");fullscreen.type="button";fullscreen.textContent="Expandir";fullscreen.onclick=()=>{visual.classList.toggle("tm-assessment-expanded");fullscreen.textContent=visual.classList.contains("tm-assessment-expanded")?"Fechar":"Expandir";drawChart();};
+ const fullscreen=document.createElement("button");fullscreen.type="button";fullscreen.className="tm-assessment-expand";function syncExpand(){const open=visual.classList.contains("tm-assessment-expanded");fullscreen.setAttribute("aria-label",open?"Reduzir gráfico":"Expandir gráfico");fullscreen.title=fullscreen.getAttribute("aria-label");fullscreen.setAttribute("aria-expanded",String(open));const icon=tmAssessmentSvg("svg",{viewBox:"0 0 24 24",width:20,height:20,fill:"none",stroke:"currentColor","stroke-width":1.7,"stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});icon.append(tmAssessmentSvg("path",{d:open?"M4 4l6 6m0-5v5H5m15 10l-6-6m0 5v-5h5":"M10 10L4 4m0 5V4h5m5 10l6 6m0-5v5h-5"}));fullscreen.replaceChildren(icon);}syncExpand();fullscreen.onclick=()=>{visual.classList.toggle("tm-assessment-expanded");syncExpand();drawChart();};visual.addEventListener("keydown",e=>{if(e.key==="Escape"&&visual.classList.contains("tm-assessment-expanded"))fullscreen.click();});
  controls.append(range,extra,mean,fullscreen);header.append(heading,controls);visual.append(header);
  const pills=document.createElement("div");pills.className="tm-assessment-series";visual.append(pills);
  const graph=document.createElement("div");graph.className="tm-assessment-plot";visual.append(graph);
@@ -4756,17 +4758,20 @@ function renderAssessmentDashboard(records){
   drawn.forEach((s,j)=>{const ax=j===0?left-8:j===1?right+8:j===2?left-65:right+65,anchor=j%2===0?"end":"start";
    svg.append(tmAssessmentSvg("text",{x:ax,y:17,"text-anchor":anchor,fill:s.color,"font-size":12},s.meta[2]|| (s.key==="muscle_index"?"IMM":s.meta[1])));
    for(let t=0;t<=4;t++)svg.append(tmAssessmentSvg("text",{x:ax,y:top+(bottom-top)*t/4+4,"text-anchor":anchor,fill:s.color,"font-size":12},clinicalFormat(s.scale.max-t*s.scale.step)));
-   let segment=[];const flush=()=>{if(segment.length>1)svg.append(tmAssessmentSvg("polyline",{points:segment.join(" "),fill:"none",stroke:s.color,"stroke-width":2.3,"stroke-linejoin":"round"}));segment=[];};
+   let segment=[];const flush=()=>{if(segment.length>1)svg.append(tmAssessmentSvg("polyline",{points:segment.join(" "),fill:"none",stroke:s.color,"stroke-width":2.3,"stroke-dasharray":dash[s.key]||"none","stroke-linejoin":"round"}));segment=[];};
    s.values.forEach((v,i)=>{if(v===null){flush();return;}segment.push(x(i)+","+y(s,v));});flush();
    if(meanInput.checked){const avg=s.valid.reduce((a,b)=>a+b,0)/s.valid.length;svg.append(tmAssessmentSvg("line",{x1:left,x2:right,y1:y(s,avg),y2:y(s,avg),stroke:s.color,"stroke-dasharray":"6 5",opacity:".65"}));}
-   s.values.forEach((v,i)=>{if(v!==null)svg.append(tmAssessmentSvg("circle",{cx:x(i),cy:y(s,v),r:3.2,fill:s.color}));});
+   
   });
+  const plotted=drawn.flatMap(s=>s.values.flatMap((v,i)=>v===null?[]:[{s,v,i,cx:x(i),cy:y(s,v)}]));
+  const occupied=[];for(const p of plotted.slice().sort((a,b)=>b.i-a.i)){const value=clinicalFormat(p.v),w=Math.max(19,value.length*6+6);for(const offset of [-10,16]){const box={x:p.cx-w/2,y:p.cy+offset-10,w,h:13};if(box.x<left-5||box.x+box.w>right+5||box.y<20||box.y+box.h>bottom+2)continue;const intersects=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;if(occupied.some(b=>intersects(box,b))||plotted.some(q=>intersects(box,{x:q.cx-5,y:q.cy-5,w:10,h:10})))continue;occupied.push(box);svg.append(tmAssessmentSvg("text",{x:p.cx,y:p.cy+offset,"text-anchor":"middle",fill:markerInk(p.s,p.v),"font-size":10,"font-weight":500,"pointer-events":"none"},value));break;}}
+  for(const p of plotted)svg.append(tmAssessmentSvg("circle",{cx:p.cx,cy:p.cy,r:4.2,fill:"var(--tm-assessment-marker-bg,var(--tm-ui-subcard,#1e2025))",stroke:markerInk(p.s,p.v),"stroke-width":2.2}));
   const labels=[...new Set([0,Math.floor((rows.length-1)/2),rows.length-1])];for(const i of labels)svg.append(tmAssessmentSvg("text",{x:x(i),y:253,"text-anchor":i===0?"start":i===rows.length-1?"end":"middle",fill:"currentColor",opacity:".7","font-size":11},assessmentPtDate(rows[i].assessed_on)));
   const vertical=tmAssessmentSvg("line",{y1:top,y2:bottom,stroke:"currentColor",opacity:".55","stroke-dasharray":"3 4"});svg.append(vertical);
-  const stage=document.createElement("div");stage.className="tm-assessment-chart-stage";stage.append(svg);graph.append(stage);
+  const stage=document.createElement("div");stage.className="tm-assessment-chart-stage";stage.append(svg);graph.append(stage);let surface=visual;while(surface){const bg=getComputedStyle(surface).backgroundColor;if(bg&&bg!=="transparent"&&bg!=="rgba(0, 0, 0, 0)"){svg.style.setProperty("--tm-assessment-marker-bg",bg);break;}surface=surface.parentElement;}
   const detail=document.createElement("div");detail.className="tm-assessment-point-detail";detail.setAttribute("aria-live","polite");graph.append(detail);
   const slider=document.createElement("input");slider.type="range";slider.min=0;slider.max=rows.length-1;slider.step=1;slider.value=rows.length-1;slider.setAttribute("aria-label","Consultar avaliação");graph.append(slider);
-  function show(i){vertical.setAttribute("x1",x(i));vertical.setAttribute("x2",x(i));slider.value=i;detail.replaceChildren();const date=document.createElement("strong");date.textContent=assessmentPtDate(rows[i].assessed_on);detail.append(date);for(const s of series){const item=document.createElement("span");item.style.color=s.color;item.textContent=s.meta[1]+": "+clinicalFormat(s.values[i])+(s.values[i]!==null&&s.meta[2]?" "+s.meta[2]:"");detail.append(item);}}
+  function show(i){vertical.setAttribute("x1",x(i));vertical.setAttribute("x2",x(i));slider.value=i;detail.replaceChildren();const date=document.createElement("strong");date.textContent=assessmentPtDate(rows[i].assessed_on);detail.append(date);for(const s of series){const item=document.createElement("span");item.style.color=s.values[i]===null?s.color:markerInk(s,s.values[i]);item.textContent=s.meta[1]+": "+clinicalFormat(s.values[i])+(s.values[i]!==null&&s.meta[2]?" "+s.meta[2]:"");detail.append(item);}}
   slider.oninput=()=>show(Number(slider.value));const lookup=e=>{const rect=svg.getBoundingClientRect();if(!rect.width)return;const coord=(e.clientX-rect.left)/rect.width*W;let best=0;rows.forEach((r,i)=>{if(Math.abs(x(i)-coord)<Math.abs(x(best)-coord))best=i;});show(best);};svg.addEventListener("pointermove",lookup);svg.addEventListener("click",lookup);show(rows.length-1);
  }
  metricGrid.querySelectorAll("[data-series]").forEach(card=>{card.onclick=()=>toggle(card.dataset.series);});
