@@ -4652,11 +4652,11 @@ function renderAssessmentDashboard(records){
   const note=document.createElement("p");note.className="hint";note.textContent="Sem avaliações publicadas para apresentar o dashboard.";host.append(note);return;
  }
  const metricGrid=document.createElement("div");metricGrid.className="tm-clinical-metrics";
- for(const [key,label,unit] of assessmentMetrics){
+ for(const [key,label,unit] of assessmentMetrics.slice().sort((a,b)=>{const order=["weight","sum_8","body_fat","muscle_index"];return (order.includes(a[0])?order.indexOf(a[0]):4)-(order.includes(b[0])?order.indexOf(b[0]):4);})){
   const values=published.map(r=>clinicalNumber(r.measurements?.[key])).filter(v=>v!==null);
   const current=values.length?values.at(-1):null,previous=values.length>1?values.at(-2):null;
   const trend=tmClinicalTrend(key,current,previous);
-  const card=document.createElement("div");card.className="tm-clinical-metric tm-clinical-trend-"+trend;
+  const main=["weight","sum_8","body_fat","muscle_index"].includes(key);const card=document.createElement(main?"button":"div");card.className="tm-clinical-metric tm-clinical-trend-"+trend;if(main){card.type="button";card.dataset.series=key;card.classList.add("tm-clinical-metric-primary");}
   if(key==="sum_8"){const category=tmSkinfoldCategory(current,model?.athlete?.field_position,model?.athlete?.sex);if(category){card.classList.add("tm-skinfold-solid");card.style.setProperty("--tm-skinfold-color",category.color);card.style.borderColor=category.color;card.classList.remove("tm-clinical-trend-"+trend);}}
   const title=document.createElement("small");title.textContent=label;card.append(title);
   if(key==="sum_8"&&current!==null){
@@ -4673,7 +4673,7 @@ function renderAssessmentDashboard(records){
   if(trend==="unfavourable")diff.title="Evolução desfavorável segundo o sentido definido pela equipa";
   card.append(number,diff);metricGrid.append(card);
  }
- host.append(metricGrid);
+ const secondary=document.createElement("details");secondary.className="tm-assessment-detail tm-assessment-secondary";const secondaryTitle=document.createElement("summary");secondaryTitle.textContent="Outros indicadores";secondary.append(secondaryTitle);const secondaryGrid=document.createElement("div");secondaryGrid.className="tm-clinical-metrics";Array.from(metricGrid.children).filter(card=>!card.dataset.series).forEach(card=>secondaryGrid.append(card));secondary.append(secondaryGrid);host.append(metricGrid,secondary);
  // Detail panels show the history of ONE selected skinfold or perimeter:
  // one horizontal bar per real dated measurement, dates at the left.
  const detailGrid=document.createElement("div");detailGrid.className="tm-assessment-details";
@@ -4711,86 +4711,68 @@ function renderAssessmentDashboard(records){
   content.append(selector,graphic);details.append(content);detailGrid.append(details);
  }
  host.append(detailGrid);
- // One chart with direct hit testing across the full plot, keyboard-focusable
- // data points, visible data labels and a historical mean reference line.
- const visual=document.createElement("section");visual.className="tm-assessment-visual";
+ // Multi-series evolution, with independent readable scales and shared dates.
+ const primary=["weight","sum_8","body_fat","muscle_index"];
+ const available=[...assessmentMetrics,...ASSESSMENT_GROUPS[2][2],...ASSESSMENT_GROUPS[3][2]];
+ const palette={weight:["#A5D9B4","#317154"],sum_8:["#A0B4DF","#265C9D"],body_fat:["#C5B1D6","#75409C"],muscle_index:["#D6AE92","#A65728"]};
+ const ink=key=>{const pair=palette[key]||["#9BD8EB","#226D88"];return document.documentElement.dataset.adminTheme==="light"?pair[1]:pair[0];};
+ let selected=["weight"];try{const saved=JSON.parse(localStorage.getItem("tm-assessment-series-v1")||"null");if(Array.isArray(saved)&&saved.length&&saved.every(k=>primary.includes(k)))selected=[...new Set(saved)].slice(0,4);}catch{}
+ const visual=document.createElement("section");visual.className="tm-assessment-visual tm-assessment-multi";
  const header=document.createElement("div");header.className="tm-assessment-visual-head";
  const heading=document.createElement("h3");heading.textContent="Evolução";
- const select=document.createElement("select");select.setAttribute("aria-label","Métrica do gráfico");
- const available=[...assessmentMetrics,...ASSESSMENT_GROUPS[2][2],...ASSESSMENT_GROUPS[3][2]];
- for(const [key,label]of available){const option=document.createElement("option");option.value=key;option.textContent=label;select.append(option);}
- const range=document.createElement("select");range.setAttribute("aria-label","Intervalo de avaliações");for(const [value,label] of [["10","Últimas 10"],["all","Todas"]]){const option=document.createElement("option");option.value=value;option.textContent=label;range.append(option);}
- const controls=document.createElement("div");controls.className="tm-assessment-chart-controls";controls.append(range,select);header.append(heading,controls);visual.append(header);
+ const controls=document.createElement("div");controls.className="tm-assessment-chart-controls";
+ const range=document.createElement("select");range.setAttribute("aria-label","Intervalo de avaliações");
+ for(const [value,label] of [["all","Todas"],["5","Últimas 5"],["8","Últimas 8"],["10","Últimas 10"]]){const option=document.createElement("option");option.value=value;option.textContent=label;range.append(option);}
+ const extra=document.createElement("select");extra.setAttribute("aria-label","Outras métricas");
+ const empty=document.createElement("option");empty.value="";empty.textContent="Outras métricas";extra.append(empty);
+ for(const [key,label] of available.filter(m=>!primary.includes(m[0]))){const option=document.createElement("option");option.value=key;option.textContent=label;extra.append(option);}
+ const mean=document.createElement("label");mean.className="tm-assessment-mean";const meanInput=document.createElement("input");meanInput.type="checkbox";mean.append(meanInput,document.createTextNode(" Média"));
+ const fullscreen=document.createElement("button");fullscreen.type="button";fullscreen.textContent="Expandir";fullscreen.onclick=()=>{visual.classList.toggle("tm-assessment-expanded");fullscreen.textContent=visual.classList.contains("tm-assessment-expanded")?"Fechar":"Expandir";drawChart();};
+ controls.append(range,extra,mean,fullscreen);header.append(heading,controls);visual.append(header);
+ const pills=document.createElement("div");pills.className="tm-assessment-series";visual.append(pills);
  const graph=document.createElement("div");graph.className="tm-assessment-plot";visual.append(graph);
- const drawChart=()=>{
-  graph.replaceChildren();
-  const key=select.value,unit=available.find(m=>m[0]===key)?.[2]||"";
-  const pointsAll=published.map(r=>({date:r.assessed_on,value:clinicalNumber(r.measurements?.[key])})).filter(p=>p.value!==null);
-  const points=range.value==="10"?pointsAll.slice(-10):pointsAll;
-  if(points.length<2){const p=document.createElement("p");p.className="hint";p.textContent="São necessárias duas avaliações publicadas com esta métrica.";graph.append(p);return;}
-  const W=760,H=250,left=43,right=23,top=34,bottom=39;
-  const vals=points.map(p=>p.value),lowest=Math.min(...vals),highest=Math.max(...vals);
-  // Eixo em unidades (30/11): intervalos inteiros que cobrem os valores com folga.
-  const spread=Math.max(0.6,highest-lowest),rawLo=lowest-spread*.21,rawHi=highest+spread*.21;
-  const axisStep=Math.max(1,Math.ceil((rawHi-rawLo)/4)),lo=Math.floor(rawLo/axisStep)*axisStep,ticks=Math.max(4,Math.ceil((rawHi-lo)/axisStep)),hi=lo+axisStep*ticks;
-  const plotRight=W-right,plotBottom=H-bottom,chartHeight=plotBottom-top;
-  const x=i=>left+(plotRight-left)*i/(points.length-1);
-  const y=v=>top+(hi-v)/(hi-lo)*chartHeight;
-  const coords=points.map((p,i)=>({x:x(i),y:y(p.value)}));
-  const svg=tmAssessmentSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Evolução de "+select.selectedOptions[0].textContent,class:"tm-assessment-trend-svg"});
-  svg.style.touchAction="pan-y";
-  const hit=tmAssessmentSvg("rect",{x:0,y:0,width:W,height:H,fill:"transparent","pointer-events":"all"});svg.append(hit);
-  for(let i=0;i<=ticks;i++){
-   const level=lo+axisStep*i,cy=y(level);
-   svg.append(tmAssessmentSvg("line",{x1:left,y1:cy,x2:plotRight,y2:cy,stroke:"#41434c","stroke-width":"1","stroke-dasharray":"3 5",opacity:".65"}));
-   svg.append(tmAssessmentSvg("text",{x:left-8,y:cy+4,"text-anchor":"end",fill:"#9fa6b2","font-size":"11"},String(Math.round(level))));
-  }
-  const avg=vals.reduce((total,value)=>total+value,0)/vals.length,meanY=y(avg);
-  svg.append(tmAssessmentSvg("line",{x1:left,y1:meanY,x2:plotRight,y2:meanY,stroke:"#a5aab5","stroke-width":"1.2","stroke-dasharray":"6 6",opacity:".84"}));
-  svg.append(tmAssessmentSvg("text",{x:plotRight-5,y:Math.max(top+12,meanY-7),"text-anchor":"end",fill:"#c1c6d0","font-size":"11"},"Média "+Math.round(avg)+(unit?" "+unit:"")));
-  const line=tmAssessmentSvg("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:"#F5F5F7","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round",class:"tm-assessment-trend-line"});svg.append(line);
-  // Show a small number of reference dates to preserve graph readability.
-  const labelIndices=Array.from(new Set([0,Math.floor((points.length-1)/2),points.length-1]));
-  for(const i of labelIndices)svg.append(tmAssessmentSvg("text",{x:coords[i].x,y:H-13,"text-anchor":i===0?"start":i===points.length-1?"end":"middle",fill:"#a9aeb7","font-size":"11"},assessmentPtDate(points[i].date)));
-  const vertical=tmAssessmentSvg("line",{x1:coords.at(-1).x,y1:top,x2:coords.at(-1).x,y2:plotBottom,stroke:"#8fa8b4","stroke-dasharray":"4 5",opacity:"0"});
-  const focusPoint=tmAssessmentSvg("circle",{cx:coords.at(-1).x,cy:coords.at(-1).y,r:8,stroke:"#dff4ea","stroke-width":"2",fill:"none",opacity:0});
-  svg.append(vertical,focusPoint);
-  const tooltip=document.createElement("div");tooltip.className="tm-assessment-hover";tooltip.hidden=true;
-  let pinned=false;
-  const show=i=>{
-   const c=coords[i];vertical.setAttribute("x1",c.x);vertical.setAttribute("x2",c.x);vertical.setAttribute("opacity",".8");
-   focusPoint.setAttribute("cx",c.x);focusPoint.setAttribute("cy",c.y);focusPoint.setAttribute("opacity","1");
-   tooltip.textContent=assessmentPtDate(points[i].date)+" · "+clinicalFormat(points[i].value)+(unit?" "+unit:"");
-   if(key==="sum_8"){const category=tmSkinfoldCategory(points[i].value,model?.athlete?.field_position,model?.athlete?.sex);tooltip.style.borderColor=category.color;}else tooltip.style.borderColor="#8497a8";
-   tooltip.style.left=Math.max(8,Math.min(79,c.x/W*100))+"%";
-   tooltip.style.top=Math.max(8,c.y/H*100-7)+"%";tooltip.hidden=false;
-  };
-  let nearest=points.length-1;
-  const lookup=e=>{
-   const box=svg.getBoundingClientRect();
-   if(!box.width)return;
-   const coord=(e.clientX-box.left)/box.width*W;
-   nearest=coords.reduce((best,p,i)=>Math.abs(p.x-coord)<Math.abs(coords[best].x-coord)?i:best,0);show(nearest);
-  };
-  svg.addEventListener("pointermove",lookup);
-  svg.addEventListener("pointerleave",()=>{if(!pinned){tooltip.hidden=true;vertical.setAttribute("opacity",0);focusPoint.setAttribute("opacity",0);}});
-  svg.addEventListener("click",e=>{lookup(e);pinned=!pinned;});
-  const step=Math.max(1,Math.ceil(points.length/14));
-  coords.forEach((c,i)=>{
-   const color=key==="sum_8"?tmSkinfoldCategory(points[i].value,model?.athlete?.field_position,model?.athlete?.sex).color:"#9fd8ba";
-   const dot=tmAssessmentSvg("circle",{cx:c.x,cy:c.y,r:4.6,fill:"#1a1b20",stroke:color,"stroke-width":"2.5",tabindex:"0",role:"button","aria-label":assessmentPtDate(points[i].date)+": "+clinicalFormat(points[i].value)+" "+unit});
-   dot.addEventListener("focus",()=>{nearest=i;show(i);});
-   dot.addEventListener("blur",()=>{if(!pinned)tooltip.hidden=true;});
-   dot.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pinned=!pinned;show(i);}});
-   svg.append(dot);
-   if(i%step===0||i===coords.length-1){
-    svg.append(tmAssessmentSvg("text",{x:c.x,y:Math.max(17,c.y-13),"text-anchor":"middle",fill:key==="sum_8"?color:"#c8ead6","font-size":"11","font-weight":"600","pointer-events":"none"},clinicalFormat(points[i].value)));
-   }
+ function toggle(key){if(selected.includes(key)){if(selected.length>1)selected=selected.filter(k=>k!==key);}else{selected=selected.filter(k=>primary.includes(k));selected.push(key);}extra.value="";try{localStorage.setItem("tm-assessment-series-v1",JSON.stringify(selected));}catch{}drawChart();}
+ function axis(values){
+  const lo=Math.min(...values),hi=Math.max(...values),span=Math.max(hi-lo,Math.abs(hi)*.015,.02),rawLo=Math.max(0,lo-span*.08),rawHi=hi+span*.08;
+  const raw=(rawHi-rawLo)/4,p=10**Math.floor(Math.log10(raw));
+  const steps=[1,2,2.5,5,10,20].map(n=>n*p);
+  for(const step of steps){const min=Math.floor(rawLo/step)*step;if(min+4*step>=rawHi-1e-10)return {min,max:min+4*step,step};}
+  return {min:rawLo,max:rawHi,step:(rawHi-rawLo)/4};
+ }
+ function drawChart(){
+  pills.replaceChildren();graph.replaceChildren();
+  for(const key of primary){const button=document.createElement("button");button.type="button";button.textContent=available.find(m=>m[0]===key)[1];button.style.setProperty("--series-ink",ink(key));button.setAttribute("aria-pressed",String(selected.includes(key)));button.onclick=()=>toggle(key);pills.append(button);}
+  metricGrid.querySelectorAll("[data-series]").forEach(card=>card.setAttribute("aria-pressed",String(selected.includes(card.dataset.series))));
+  const rows=range.value==="all"?published:published.slice(-Number(range.value));
+  const series=selected.map(key=>{const values=rows.map(r=>clinicalNumber(r.measurements?.[key]));const valid=values.filter(v=>v!==null);return {key,values,valid,meta:available.find(m=>m[0]===key),color:ink(key),scale:valid.length?axis(valid):null};});
+  const drawn=series.filter(s=>s.scale);
+  if(!drawn.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem medições publicadas para as variáveis selecionadas.";graph.append(p);return;}
+  const W=820,H=270,left=drawn.length>=3?130:70,right=W-(drawn.length>=4?130:drawn.length>=2?70:25),top=32,bottom=230;
+  const dates=rows.map(r=>Date.parse(r.assessed_on+"T00:00:00Z")),first=dates[0],last=dates.at(-1);
+  const x=i=>last>first?left+(right-left)*(dates[i]-first)/(last-first):left+(right-left)/2;
+  const y=(s,v)=>top+(s.scale.max-v)/(s.scale.max-s.scale.min)*(bottom-top);
+  const svg=tmAssessmentSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"group","aria-label":"Evolução de "+drawn.map(s=>s.meta[1]).join(", "),class:"tm-assessment-trend-svg"});svg.style.touchAction="pan-y";
+  for(let t=0;t<=4;t++){const cy=top+(bottom-top)*t/4;svg.append(tmAssessmentSvg("line",{x1:left,x2:right,y1:cy,y2:cy,stroke:"currentColor",opacity:".13","stroke-dasharray":"3 5"}));}
+  drawn.forEach((s,j)=>{const ax=j===0?left-8:j===1?right+8:j===2?left-65:right+65,anchor=j%2===0?"end":"start";
+   svg.append(tmAssessmentSvg("text",{x:ax,y:17,"text-anchor":anchor,fill:s.color,"font-size":12},s.meta[2]|| (s.key==="muscle_index"?"IMM":s.meta[1])));
+   for(let t=0;t<=4;t++)svg.append(tmAssessmentSvg("text",{x:ax,y:top+(bottom-top)*t/4+4,"text-anchor":anchor,fill:s.color,"font-size":12},clinicalFormat(s.scale.max-t*s.scale.step)));
+   let segment=[];const flush=()=>{if(segment.length>1)svg.append(tmAssessmentSvg("polyline",{points:segment.join(" "),fill:"none",stroke:s.color,"stroke-width":2.3,"stroke-linejoin":"round"}));segment=[];};
+   s.values.forEach((v,i)=>{if(v===null){flush();return;}segment.push(x(i)+","+y(s,v));});flush();
+   if(meanInput.checked){const avg=s.valid.reduce((a,b)=>a+b,0)/s.valid.length;svg.append(tmAssessmentSvg("line",{x1:left,x2:right,y1:y(s,avg),y2:y(s,avg),stroke:s.color,"stroke-dasharray":"6 5",opacity:".65"}));}
+   s.values.forEach((v,i)=>{if(v!==null)svg.append(tmAssessmentSvg("circle",{cx:x(i),cy:y(s,v),r:3.2,fill:s.color}));});
   });
-  const stage=document.createElement("div");stage.className="tm-assessment-chart-stage";stage.append(svg,tooltip);graph.append(stage);
+  const labels=[...new Set([0,Math.floor((rows.length-1)/2),rows.length-1])];for(const i of labels)svg.append(tmAssessmentSvg("text",{x:x(i),y:253,"text-anchor":i===0?"start":i===rows.length-1?"end":"middle",fill:"currentColor",opacity:".7","font-size":11},assessmentPtDate(rows[i].assessed_on)));
+  const vertical=tmAssessmentSvg("line",{y1:top,y2:bottom,stroke:"currentColor",opacity:".55","stroke-dasharray":"3 4"});svg.append(vertical);
+  const stage=document.createElement("div");stage.className="tm-assessment-chart-stage";stage.append(svg);graph.append(stage);
+  const detail=document.createElement("div");detail.className="tm-assessment-point-detail";detail.setAttribute("aria-live","polite");graph.append(detail);
+  const slider=document.createElement("input");slider.type="range";slider.min=0;slider.max=rows.length-1;slider.step=1;slider.value=rows.length-1;slider.setAttribute("aria-label","Consultar avaliação");graph.append(slider);
+  function show(i){vertical.setAttribute("x1",x(i));vertical.setAttribute("x2",x(i));slider.value=i;detail.replaceChildren();const date=document.createElement("strong");date.textContent=assessmentPtDate(rows[i].assessed_on);detail.append(date);for(const s of series){const item=document.createElement("span");item.style.color=s.color;item.textContent=s.meta[1]+": "+clinicalFormat(s.values[i])+(s.values[i]!==null&&s.meta[2]?" "+s.meta[2]:"");detail.append(item);}}
+  slider.oninput=()=>show(Number(slider.value));const lookup=e=>{const rect=svg.getBoundingClientRect();if(!rect.width)return;const coord=(e.clientX-rect.left)/rect.width*W;let best=0;rows.forEach((r,i)=>{if(Math.abs(x(i)-coord)<Math.abs(x(best)-coord))best=i;});show(best);};svg.addEventListener("pointermove",lookup);svg.addEventListener("click",lookup);show(rows.length-1);
+ }
+ metricGrid.querySelectorAll("[data-series]").forEach(card=>{card.onclick=()=>toggle(card.dataset.series);});
+ range.onchange=drawChart;meanInput.onchange=drawChart;extra.onchange=()=>{if(extra.value){selected=[extra.value];drawChart();}};
+ host.insertBefore(visual,secondary);drawChart();
 
- };
- select.addEventListener("change",drawChart);range.addEventListener("change",drawChart);drawChart();host.append(visual);
 }
 let assessmentRegistryCache=[],assessmentRegistryRequest=0,assessmentLoadRequest=0;
 function assessmentSelectedPlayer(){return $("tm-assessments-player")?.value||"";}
@@ -4861,9 +4843,9 @@ async function loadAssessmentsAdmin(){
  }
 }
 $("assessment-close").onclick=()=>{if(window.confirm("Fechar a avaliação? As alterações não guardadas serão perdidas."))$("assessment-review-form").hidden=true;};
-$("assessment-new").onclick=()=>{assessmentPdf="";assessmentUploadedFor="";renderAssessmentForm({});$("assessment-review-form").scrollIntoView({behavior:"smooth",block:"start"});};
+$("assessment-new").onclick=()=>{if(!assessmentSelectedPlayer()||$("athlete").value!==assessmentSelectedPlayer())return;assessmentPdf="";assessmentUploadedFor="";renderAssessmentForm({});$("assessment-review-form").scrollIntoView({behavior:"smooth",block:"start"});};
 async function saveAssessmentAdmin(publish){
- const msg=$("assessment-save-feedback"),athleteId=$("athlete").value;msg.textContent="";
+ const msg=$("assessment-save-feedback"),athleteId=$("athlete").value;msg.textContent="";if(!assessmentSelectedPlayer()||assessmentSelectedPlayer()!==athleteId){msg.textContent="Seleciona o jogador.";return;}
  const measurements={},averages={};
  const height=assessmentValue("assess-field-height");if(height)measurements.height=height;
  for(const [group,,fields] of ASSESSMENT_GROUPS){
