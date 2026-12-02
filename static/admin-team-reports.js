@@ -8,7 +8,7 @@ async function trInit(prefer){
   const d=await request(trBase);
   trFill($("tr-team"),d.teams.map(t=>[t.id,t.club+" · "+t.name]),prefer||$("tr-team").value);
 
-  const roster=await request("/api/v2/athletes");
+  const roster=await request("/api/v2/athletes?include_team_only=1");
   trFill($("tr-athlete"),roster.athletes.map(a=>[a.id,a.name]),$("tr-athlete").value);
   trFill($("tr-indicator"),Object.values(d.fields).flat().map(([k,l,u])=>[k,l+(u?" ("+u+")":"")]),$("tr-indicator").value||"sum_8");
   const today=isoDay(new Date());
@@ -310,5 +310,37 @@ $("tr-create-form").addEventListener("submit",async e=>{
  try{const emblem=await trReadEmblem($("tr-emblem-file"));await request(trBase,{method:"POST",body:JSON.stringify({club:$("tr-club").value,name:$("tr-name").value,emblem})});$("tr-create-dialog").close();await trList();}
  catch(err){$("tr-create-error").textContent=err.message;}finally{button.disabled=false;}
 });
+
+$("tr-add-player").onclick=()=>{
+ const path=trPath(),dialog=document.createElement("dialog");dialog.className="tm-clients-choice-dialog tr-player-dialog";
+ const form=document.createElement("form");form.className="tm-clients-choice-inner";dialog.append(form);document.body.append(dialog);
+ const title=document.createElement("h2");title.textContent="Adicionar jogador";form.append(title);
+ const mode=document.createElement("select");for(const [v,l] of [["existing","Associar cliente existente"],["new","Criar novo jogador"]])trOption(mode,v,l);form.append(mode);
+ const fields=document.createElement("div");fields.className="tr-player-fields";form.append(fields);
+ const msg=document.createElement("p");msg.setAttribute("role","status");form.append(msg);
+ const actions=document.createElement("div");actions.className="tr-modal-actions";const cancel=document.createElement("button"),save=document.createElement("button");cancel.type="button";cancel.textContent="Cancelar";save.type="submit";save.textContent="Guardar";actions.append(cancel,save);form.append(actions);
+ let controls={};
+ function field(key,label,type,opts){const wrap=document.createElement("label");wrap.textContent=label;const input=document.createElement(type==="select"?"select":"input");if(type==="select"){trOption(input,"","Selecionar");for(const [v,l] of opts)trOption(input,v,l);}else input.type=type;wrap.append(input);fields.append(wrap);controls[key]=input;return input;}
+ function paint(){
+ fields.replaceChildren();controls={};
+ if(mode.value==="existing"){const a=field("athlete_id","Cliente","select",Array.from($("tr-athlete").options).filter(o=>o.value).map(o=>[o.value,o.textContent]));a.required=true;}
+ else{
+ field("name","Nome","text").required=true;
+ field("photo","Fotografia","file").accept="image/png,image/jpeg,image/webp";
+ field("ethnicity","Etnia","select",[["none","C0"],["african","N1"]]).required=true;
+ field("sex","Sexo","select",[["M","Homem · H1"],["F","Mulher · M0"]]).required=true;
+ field("birth_date","Data de nascimento","date").required=true;
+ for(const [key,label] of [["height_m","Altura (m)"],["arm_distance","Distância braço (cm)"],["arm_point","Ponto braço (cm)"],["thigh_distance","Distância coxa (cm)"],["thigh_point","Ponto coxa (cm)"]]){const n=field(key,label,"number");n.step="0.01";n.min="0";n.required=key==="height_m";}
+ }
+ field("position","Posição em campo","select",[["GR","Guarda-redes"],["DC","Defesa central"],["DL","Defesa lateral"],["MED","Médio"],["AV","Avançado"]]).required=true;
+ const start=field("started_on","Data de entrada","date");start.value=isoDay(new Date());start.required=true;
+ }
+ mode.onchange=paint;paint();cancel.onclick=()=>dialog.close();dialog.addEventListener("close",()=>dialog.remove());
+ form.onsubmit=async e=>{e.preventDefault();save.disabled=true;msg.textContent="";try{
+ const payload={};for(const [key,input] of Object.entries(controls))payload[key]=key==="photo"?await trReadEmblem(input):input.value;
+ await request(path+(mode.value==="new"?"/new-player":"/members"),{method:"POST",body:JSON.stringify(payload)});dialog.close();await trInit($("tr-team").value);
+ }catch(err){msg.textContent=err.message;}finally{save.disabled=false;}};
+ dialog.showModal();
+};
 window.tmOpenTeamReports=trList;
 })();
