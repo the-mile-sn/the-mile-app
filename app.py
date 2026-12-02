@@ -3321,6 +3321,8 @@ def application(env, start_response):
                 admin(user)
                 today=datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()
                 result=admin_players_v2.overview(c,today,access_valid)
+                excluded=team_reports_v2.exclusive_team_ids(c)
+                result['players']=[p for p in result['players'] if p['id'] not in excluded]
                 if (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
                     allowed=athlete_care_team_v2.mine(c,user['id'])
                     result['players']=[p for p in result['players'] if p['id'] in allowed]
@@ -3684,6 +3686,13 @@ def application(env, start_response):
                     tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
                     c.commit()
                     return respond(201, {'id': tid})
+                if len(parts) == 4 and parts[3] == 'client-directory' and method == 'GET':
+                    rows=c.execute("""SELECT a.id,a.name,t.id AS team_id,t.club,t.name AS team_name,m.position
+                        FROM v2_athletes a JOIN v2_report_memberships m ON m.athlete_id=a.id
+                        JOIN v2_report_teams t ON t.id=m.team_id
+                        WHERE a.archived_at IS NULL AND m.started_on<=? AND (m.ended_on IS NULL OR m.ended_on>=?)
+                        ORDER BY a.name,t.club,t.name""",(datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat(),datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat())).fetchall()
+                    return respond(200,{'clients':[dict(r) for r in rows]})
                 if len(parts) == 4 and parts[3] == 'exclusive-clients' and method == 'GET':
                     return respond(200, {'athlete_ids': sorted(team_reports_v2.exclusive_team_ids(c))})
                 if len(parts) == 5 and parts[3] == 'clients':
