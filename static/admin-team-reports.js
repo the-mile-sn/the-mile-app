@@ -342,5 +342,10 @@ $("tr-add-player").onclick=()=>{
  }catch(err){msg.textContent=err.message;}finally{save.disabled=false;}};
  dialog.showModal();
 };
-window.tmOpenTeamReports=trList;
+window.tmOpenTeamReports=async aid=>{
+ if(!aid)return trList();
+ try{const d=await request(trBase+"/client-directory");const member=d.clients.find(r=>r.id===aid);if(!member)return trList();
+ $("tr-list-view").hidden=true;$("tr-detail-view").hidden=false;await trInit(member.team_id);$("tr-individual-player").value=aid;
+ }catch(e){trError(e);}
+};
 })();
