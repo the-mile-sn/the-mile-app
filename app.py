@@ -1363,7 +1363,8 @@ def application(env, start_response):
                 link=c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?",(user['id'],)).fetchone()
                 if not link: raise Problem(404,'player_not_linked')
                 return respond(200,{'assessments':assessments_v2.rows(c,link['athlete_id'],public=True),
-                                   'fields':assessments_v2.FIELDS,'averages_fields':assessments_v2.AVERAGES})
+                                   'fields':assessments_v2.FIELDS,'averages_fields':assessments_v2.AVERAGES,
+                                   'skinfold_cutoffs':assessments_v2.skinfold_cutoffs(c,link['athlete_id'])})
             if path.startswith('/api/v2/athletes/') and '/assessments' in path:
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)

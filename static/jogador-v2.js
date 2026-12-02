@@ -3434,14 +3434,15 @@ $("player-session-retry").onclick();
 
 
 /* Player anthropometry data. Only clinician-published measurements are shown. */
-let assessmentRecords=[],assessmentFields={},assessmentAverages=[],assessmentGroup="resumo";
+let assessmentRecords=[],assessmentFields={},assessmentAverages=[],assessmentGroup="resumo",assessmentCutoffs=null;
 const assessNumber=value=>Number(value).toLocaleString(playerDateLocale(),{minimumFractionDigits:1,maximumFractionDigits:1});
-// Clinical sum-of-8 skinfold colours, matching the Backoffice.
-function playerSkinfoldCategory(value,fieldPosition="",sex="M"){
+// Clinical sum-of-8 skinfold colours, matching the Backoffice. Cutoffs adjusted for this
+// player in the Backoffice win; otherwise the suggestion by sex and goalkeeper (+5 mm).
+function playerSkinfoldCategory(value,fieldPosition="",sex="M",cutoffs=null){
  const n=Number(value);if(value===null||value===""||!Number.isFinite(n))return null;
  const base=String(sex||"").trim().toUpperCase()==="F"?[65,70,80]:[45,55,60];
  const offset=String(fieldPosition||"").trim().toUpperCase()==="GR"?5:0;
- const [darkMax,yellowMin,redMin]=base.map(limit=>limit+offset);
+ const [darkMax,yellowMin,redMin]=cutoffs?[cutoffs.dark_max,cutoffs.yellow_min,cutoffs.red_min]:base.map(limit=>limit+offset);
  if(n>=redMin)return {color:"#E17878",code:"red"};
  if(n>=yellowMin)return {color:"#E7C268",code:"yellow"};
  if(n>darkMax)return {color:"#A4D9AE",code:"light-green"};
@@ -3456,6 +3457,7 @@ async function loadPlayerAssessments(){
  assessmentRecords=response.assessments||[];
  assessmentFields=response.fields||{};
  assessmentAverages=response.averages_fields||[];
+ assessmentCutoffs=response.skinfold_cutoffs||null;
  renderPlayerAssessments();
 }
 
@@ -3501,7 +3503,7 @@ function buildAssessmentTrend(points,unit,axisStep,isSkinfoldSum=false){
  add("polyline",{points:coords.map(p=>p.join(",")).join(" ")},"assessment-chart-line");
  const labels=[],dots=[];
  coords.forEach(([cx,cy],i)=>{
-  const category=isSkinfoldSum?playerSkinfoldCategory(visible[i].value,me?.field_position,me?.sex):null;
+  const category=isSkinfoldSum?playerSkinfoldCategory(visible[i].value,me?.field_position,me?.sex,assessmentCutoffs):null;
   const dot=add("circle",{cx,cy,r:4.5},"assessment-chart-point");
   if(category){dot.style.stroke=category.color;dot.dataset.category=category.code;}
   dots.push(dot);
