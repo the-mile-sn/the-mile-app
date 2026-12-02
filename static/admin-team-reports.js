@@ -35,6 +35,7 @@ async function trMembers(){
   trTable(root,["Cliente","Posição","Entrada","Saída"],d.members.map(m=>[m.name,m.position,m.started_on,m.ended_on]));
   trFill($("tr-individual-player"),[...new Map(d.members.map(m=>[m.athlete_id,m.name])).entries()],$("tr-individual-player").value);
   const details=await request(path);if(!$("tr-team").value||path!==trPath())return;
+  $("tr-detail-title").textContent=details.team.club+" · "+details.team.name;
   if(details.team.image_base64){$("tr-emblem-preview").src="data:image/png;base64,"+details.team.image_base64;$("tr-emblem-preview").hidden=false;}
   await trSettings(path);
   $("tr-status").textContent="Seleciona o período e consulta os resultados.";
@@ -98,7 +99,7 @@ async function trLoad(){
   trRender();
 }
 function trAction(id,fn){$(id).addEventListener("click",async()=>{const b=$(id);b.disabled=true;try{await fn();}catch(e){trError(e);}finally{b.disabled=false;}});}
-trAction("tr-create",async()=>{const emblem=await trReadEmblem($("tr-emblem-file"));const d=await request(trBase,{method:"POST",body:JSON.stringify({club:$("tr-club").value,name:$("tr-name").value,emblem})});$("tr-club").value="";$("tr-name").value="";$("tr-emblem-file").value="";await trInit(d.id);});
+
 trAction("tr-add",async()=>{await request(trPath()+"/members",{method:"POST",body:JSON.stringify({athlete_id:$("tr-athlete").value,position:$("tr-position").value||null,started_on:$("tr-entry").value,ended_on:$("tr-exit").value||null})});await trMembers();});
 trAction("tr-load",trLoad);
 $("tr-team").addEventListener("change",()=>trMembers().catch(trError));
@@ -283,5 +284,31 @@ trAction("tr-edit",async()=>{
  dialog.showModal();
 });
 
-window.tmOpenTeamReports=()=>trInit().catch(trError);
+async function trList(){
+ $("tr-detail-view").hidden=true;$("tr-list-view").hidden=false;trGeneration++;trData=null;
+ const root=$("tr-team-list");root.replaceChildren();$("tr-list-status").textContent="";
+ try{
+  const d=await request(trBase);
+  if(!d.teams.length)return;
+  const table=document.createElement("table");table.className="tm-as-table tr-list-table";
+  const head=document.createElement("thead"),hr=document.createElement("tr");
+  for(const title of ["Clube","Equipa",""]){const th=document.createElement("th");th.textContent=title;hr.append(th);}head.append(hr);table.append(head);
+  const body=document.createElement("tbody");
+  for(const t of d.teams){
+   const row=document.createElement("tr");row.tabIndex=0;row.setAttribute("role","link");
+   const open=async()=>{ $("tr-list-view").hidden=true;$("tr-detail-view").hidden=false;$("tr-detail-title").textContent=t.club+" · "+t.name;try{await trInit(t.id);}catch(e){trError(e);}};
+   row.onclick=open;row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}};
+   for(const value of [t.club,t.name,"›"]){const td=document.createElement("td");td.textContent=value;row.append(td);}body.append(row);
+  }table.append(body);root.append(table);
+ }catch(e){$("tr-list-status").textContent="Não foi possível carregar equipas: "+e.message;}
+}
+$("tr-new").onclick=()=>{$("tr-create-form").reset();$("tr-create-error").textContent="";$("tr-create-dialog").showModal();};
+$("tr-cancel").onclick=()=>$("tr-create-dialog").close();
+$("tr-back").onclick=trList;
+$("tr-create-form").addEventListener("submit",async e=>{
+ e.preventDefault();const button=$("tr-create");button.disabled=true;
+ try{const emblem=await trReadEmblem($("tr-emblem-file"));await request(trBase,{method:"POST",body:JSON.stringify({club:$("tr-club").value,name:$("tr-name").value,emblem})});$("tr-create-dialog").close();await trList();}
+ catch(err){$("tr-create-error").textContent=err.message;}finally{button.disabled=false;}
+});
+window.tmOpenTeamReports=trList;
 })();
