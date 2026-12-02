@@ -50,6 +50,7 @@ import day_colors_v2
 import peri_v2
 import supplements_v2
 import assessments_v2
+import team_reports_v2
 import monitoring_v2
 import prescription_effective_v2
 import effective_nutrition_v2
@@ -410,6 +411,7 @@ def initialize():
         assessments_v2.initialize(c)
         if SITE_ROLE != 'player':
             body_assessments_v2.initialize(c)
+            team_reports_v2.initialize(c)
         monitoring_v2.initialize(c)
         c.execute("UPDATE documents SET folder='weekly' WHERE folder='weekly_next'")
         # Preserve scheduled weekly activation timestamps across application restarts.
@@ -3666,6 +3668,90 @@ def application(env, start_response):
                 except ValueError:
                     raise Problem(400,'invalid_dashboard_week')
                 return respond(200,result)
+            if path == '/api/v2/team-reports' or path.startswith('/api/v2/team-reports/'):
+                if not user:
+                    raise Problem(401, 'unauthorized')
+                admin(user)
+                if SITE_ROLE == 'player' or preview_session:
+                    raise Problem(403, 'forbidden')
+                parts = path.strip('/').split('/')
+                if len(parts) == 3 and method == 'GET':
+                    return respond(200, {'teams': team_reports_v2.list_teams(c),
+                                         'fields': assessments_v2.FIELDS})
+                if len(parts) == 3 and method == 'POST':
+                    body = read_json(env)
+                    tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
+                    c.commit()
+                    return respond(201, {'id': tid})
+                if len(parts) == 4 and parts[3] == 'exclusive-clients' and method == 'GET':
+                    return respond(200, {'athlete_ids': sorted(team_reports_v2.exclusive_team_ids(c))})
+                if len(parts) == 5 and parts[3] == 'clients':
+                    aid=parts[4]
+                    if method == 'GET':
+                        return respond(200, team_reports_v2.client_team_context(c,aid))
+                    if method == 'PUT':
+                        body=read_json(env)
+                        team_reports_v2.set_client_services(c,aid,body.get('individual_followup'),body.get('individual_consultation'))
+                        c.commit()
+                        return respond(200, team_reports_v2.client_team_context(c,aid))
+                if len(parts) == 4:
+                    if method == 'GET':
+                        return respond(200, {'team': team_reports_v2.team_details(c, parts[3])})
+                    if method == 'PUT':
+                        body = read_json(env)
+                        team_reports_v2.edit_team(c, parts[3], body.get('club'), body.get('name'), body.get('emblem'))
+                        c.commit()
+                        return respond(200, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'members':
+                    if method == 'GET':
+                        return respond(200, {'members': team_reports_v2.memberships(c, parts[3])})
+                    if method == 'POST':
+                        body = read_json(env)
+                        team_reports_v2.add_membership(c, parts[3], body.get('athlete_id'),
+                            body.get('started_on'), body.get('position'), body.get('ended_on'))
+                        c.commit()
+                        return respond(201, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'references':
+                    if method == 'GET':
+                        return respond(200, {'references': team_reports_v2.references(c, parts[3])})
+                    if method == 'POST':
+                        body = read_json(env)
+                        team_reports_v2.save_reference(c, parts[3], body.get('indicator'),
+                            body.get('cohort'), body.get('effective_on'), body.get('limits'))
+                        c.commit()
+                        return respond(201, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'moments':
+                    if method == 'GET':
+                        return respond(200, {'moments': team_reports_v2.moments(c, parts[3])})
+                    if method == 'POST':
+                        body = read_json(env)
+                        mid = team_reports_v2.create_moment(c, parts[3], body.get('name'),
+                            body.get('start'), body.get('end'))
+                        c.commit()
+                        return respond(201, {'id': mid})
+                if len(parts) == 5 and parts[4] == 'summary' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
+                    def param(key, default=''):
+                        return q.get(key, [default])[0]
+                    return respond(200, {'summary': team_reports_v2.anthropometric_summary(
+                        c, parts[3], param('start'), param('end'), param('formula_note'),
+                        param('collective') == '1')})
+                if len(parts) == 5 and parts[4] == 'individual' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
+                    def param(key, default=''):
+                        return q.get(key, [default])[0]
+                    data = team_reports_v2.report(c, parts[3], param('indicator'),
+                        param('start'), param('end'), param('formula_note'))
+                    return respond(200, team_reports_v2.contextualize(
+                        data, param('athlete_id'), param('collective') == '1'))
+                if len(parts) == 5 and parts[4] == 'statistics' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
+                    def param(key, default=''):
+                        return q.get(key, [default])[0]
+                    return respond(200, team_reports_v2.report(c, parts[3], param('indicator'),
+                        param('start'), param('end'), param('formula_note')))
+                raise Problem(404, 'not_found')
+
             if path == '/api/v2/athletes':
                 if not user:
                     raise Problem(401, 'unauthorized')
