@@ -1594,6 +1594,7 @@ async function trMembers(){
   if(!$("tr-team").value){$("tr-status").textContent="Cria uma equipa para começar.";return;}
   const path=trPath();const d=await request(path+"/members");if(path!==trPath())return;
   trTable(root,["Cliente","Posição","Entrada","Saída"],d.members.map(m=>[m.name,m.position,m.started_on,m.ended_on]));
+  await trSettings(path);
   $("tr-status").textContent="Seleciona o período e consulta os resultados.";
 }
 const trFmt=x=>x==null?"—":Number(x).toLocaleString("pt-PT",{maximumFractionDigits:1});
@@ -1624,18 +1625,23 @@ function trBoxes(root,groups){
 }
 function trRender(){
   const root=$("tr-result");root.replaceChildren();if(!trData)return;
-  const d=trData,cur=d.current;
+  const collective=$("tr-context").value==="moments";
+  const history=collective?trData.moments.map(m=>({...m,date:m.name+" · "+m.started_on})):trData.history;
+  const current=collective?(history.at(-1)||null):trData.current;
+  if(!current&&trView==="now"){trTitle(root,"Sem momentos coletivos no período.");return;}
+  const d={...trData,history},cur=current;
   $("tr-now").setAttribute("aria-pressed",String(trView==="now"));$("tr-history").setAttribute("aria-pressed",String(trView==="history"));
   if(trView==="now"){
-    trTitle(root,"Último valor disponível no período · "+cur.rows.length+"/"+cur.eligible+" jogadores");
+    trTitle(root,(collective?cur.name+" · "+cur.started_on+" a "+cur.ended_on:"Último valor disponível no período")+" · "+cur.rows.length+"/"+cur.eligible+" jogadores");
     const groups=[["Plantel",cur.statistics.squad],...Object.entries(cur.statistics.positions)];
     trBoxes(root,groups);trStats(root,groups);
     trTitle(root,"Distribuição individual");
     trTable(root,["Jogador","Posição","Data","Valor","Percentil plantel","Percentil posição"],[...cur.rows].sort((a,b)=>b.value-a.value).map(r=>{const s=cur.statistics.individual[r.athlete_id];return [r.name,r.position,r.assessed_on,trFmt(r.value),trFmt(s.squad_percentile),trFmt(s.position_percentile)];}));
   }else{
     const names=new Map();d.history.forEach(h=>h.rows.forEach(r=>names.set(r.athlete_id,r.name)));
-    trTitle(root,"Distribuição por data de avaliação");const moments=d.history.map(h=>[h.date,h.statistics.squad]);trBoxes(root,moments);trStats(root,moments);
+    trTitle(root,collective?"Distribuição por momento coletivo":"Distribuição por data de avaliação");const moments=d.history.map(h=>[h.date,h.statistics.squad]);trBoxes(root,moments);trStats(root,moments);
     trTitle(root,"Matriz comparativa");trTable(root,["Jogador",...d.history.map(h=>h.date)],[...names].map(([id,name])=>[name,...d.history.map(h=>trFmt(h.rows.find(r=>r.athlete_id===id)?.value))]));
+    if(collective)trTitle(root,"Estatística de todos os registos do período (não limitada aos momentos)");
     trTitle(root,"Variabilidade individual");const individual=Object.entries(d.overview.individual).map(([id,s])=>[names.get(id)||id,s]);trBoxes(root,individual);trStats(root,individual);
     trTitle(root,"Overview");const overview=[["Todas as avaliações",d.overview.all_assessments],["Médias individuais",d.overview.athlete_means]];trBoxes(root,overview);trStats(root,overview);
     trTitle(root,"Evolução por posição");trTable(root,["Data","GR","DC","DL","MED","AV"],d.history.map(h=>[h.date,...["GR","DC","DL","MED","AV"].map(p=>trFmt(h.statistics.positions[p].mean))]));
@@ -1657,3 +1663,23 @@ $("tr-team").addEventListener("change",()=>trMembers().catch(trError));
 for(const id of ["tr-indicator","tr-start","tr-end","tr-method"])$(id).addEventListener("change",()=>{trGeneration++;trData=null;$("tr-result").replaceChildren();$("tr-status").textContent="Carrega em Consultar para atualizar.";});
 $("tr-now").addEventListener("click",()=>{trView="now";trRender();});
 $("tr-history").addEventListener("click",()=>{trView="history";trRender();});
+
+async function trSettings(path){
+  const [refs,moments]=await Promise.all([request(path+"/references"),request(path+"/moments")]);
+  if(!$("tr-team").value||path!==trPath())return;
+  $("tr-refs").replaceChildren();$("tr-moments").replaceChildren();
+  trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="GR"?"GR":"Campo",r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
+  trTable($("tr-moments"),["Momento","Início","Fim"],moments.moments.map(m=>[m.name,m.started_on,m.ended_on]));
+  for(const id of ["tr-ref-date","tr-moment-start","tr-moment-end"])if(!$(id).value)$(id).value=isoDay(new Date());
+}
+trAction("tr-ref-save",async()=>{
+  const limits=["tr-ref-1","tr-ref-2","tr-ref-3"].map(id=>$(id).value.trim());
+  if(limits.some(v=>v===""))throw Error("Preenche os três limites");
+  await request(trPath()+"/references",{method:"POST",body:JSON.stringify({indicator:$("tr-indicator").value,cohort:$("tr-ref-group").value,effective_on:$("tr-ref-date").value,limits:limits.map(Number)})});
+  await trMembers();
+});
+trAction("tr-moment-save",async()=>{
+  await request(trPath()+"/moments",{method:"POST",body:JSON.stringify({name:$("tr-moment-name").value,start:$("tr-moment-start").value,end:$("tr-moment-end").value})});
+  $("tr-moment-name").value="";await trMembers();
+});
+$("tr-context").addEventListener("change",trRender);
