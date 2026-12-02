@@ -13,7 +13,7 @@ class ReferenceWeightTests(unittest.TestCase):
         self.db.execute("CREATE TABLE v2_athletes (id TEXT PRIMARY KEY, weight_kg REAL)")
         self.db.execute("INSERT INTO v2_athletes VALUES (?,?)",(self.athlete,85))
         self.db.execute("CREATE TABLE v2_daily_weighins (athlete_id TEXT, weigh_date TEXT, weight_kg REAL)")
-        self.db.execute("CREATE TABLE v2_body_assessments (athlete_id TEXT, assessed_on TEXT, measurements TEXT, status TEXT)")
+        self.db.execute("CREATE TABLE body_assessments (athlete_id TEXT, assessed_on TEXT, measures_json TEXT, status TEXT)")
         self.day="2026-10-30"
 
     def tearDown(self):
@@ -23,8 +23,8 @@ class ReferenceWeightTests(unittest.TestCase):
         self.db.execute("INSERT INTO v2_daily_weighins VALUES (?,?,?)", (self.athlete,day,value))
 
     def assess(self, day, value, status="draft"):
-        self.db.execute("INSERT INTO v2_body_assessments VALUES (?,?,?,?)",
-                        (self.athlete,day,json.dumps({"weight":value}),status))
+        self.db.execute("INSERT INTO body_assessments VALUES (?,?,?,?)",
+                        (self.athlete,day,json.dumps({"weight_kg":value}),status))
 
     def result(self):
         return monitoring_v2.reference_weight(self.db,self.athlete,self.day)

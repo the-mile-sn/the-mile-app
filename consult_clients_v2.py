@@ -290,6 +290,10 @@ def update(c, client_id, payload, actor, org_id=ORG_ID, now=None):
     detail = {"fields": sorted(changed)}
     if "ethnicity" in changed:
         detail["ethnicity"] = changed["ethnicity"]
+        # Perfil de app ligado: a mesma pessoa, a mesma etnia (cálculos das Avaliações).
+        if "ethnicity" in _columns(c, "v2_athletes"):
+            c.execute("UPDATE v2_athletes SET ethnicity=? WHERE id=(SELECT athlete_id FROM consult_clients "
+                      "WHERE org_id=? AND id=?)", (changed["ethnicity"], org_id, client_id))
     _audit(c, org_id, client_id, actor, "updated", detail, now)
     return version + 1
 

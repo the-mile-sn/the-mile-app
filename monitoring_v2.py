@@ -79,21 +79,15 @@ def reference_weight(c,athlete_id,on_date):
     previous=c.execute("""SELECT weigh_date,weight_kg FROM v2_daily_weighins
         WHERE athlete_id=? AND weigh_date<=? ORDER BY weigh_date DESC LIMIT 1""",
         (athlete_id,on_date)).fetchone()
-    assessments=c.execute("""SELECT assessed_on,measurements FROM v2_body_assessments
-        WHERE athlete_id=? AND assessed_on<=? ORDER BY assessed_on DESC""",
-        (athlete_id,on_date)).fetchall()
-    for assessment in assessments:
-        try:
-            value=json.loads(assessment["measurements"]).get("weight")
-        except (TypeError,ValueError,AttributeError):
-            continue
-        if value is not None and isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value) and value>0:
-            # Outside the recent 7-day weigh-in window, use the newest
-            # valid measurement across the two sources, never future data.
-            if not previous or assessment["assessed_on"]>previous["weigh_date"]:
-                return {"weight_kg":value,"source":"assessment","record_count":1,
-                        "source_date":assessment["assessed_on"]}
-            break
+    # Avaliações: tabela comum (body_assessments_v2), rascunhos incluídos.
+    import body_assessments_v2
+    assessment=body_assessments_v2.reference_weight(c,athlete_id,on_date)
+    if assessment and math.isfinite(assessment["weight_kg"]):
+        # Outside the recent 7-day weigh-in window, use the newest
+        # valid measurement across the two sources, never future data.
+        if not previous or assessment["assessed_on"]>previous["weigh_date"]:
+            return {"weight_kg":assessment["weight_kg"],"source":"assessment","record_count":1,
+                    "source_date":assessment["assessed_on"]}
     if previous:
         return {"weight_kg":previous["weight_kg"],"source":"latest_older",
                 "record_count":1,"source_date":previous["weigh_date"]}

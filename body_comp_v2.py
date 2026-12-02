@@ -1,33 +1,43 @@
-"""Composição corporal dos clientes de consulta (cálculos do servidor).
+"""Composição corporal: o único módulo de cálculo das avaliações (jogadores e consultas).
 
 Equações iguais às da folha «Registo de avaliações» da The Mile; a massa
 muscular usa a equação de Lee et al. (2000) tal como no estudo
-(−0,048 × idade; etnia afrodescendente +1,1). Funções puras, sem base de dados.
+(−0,048 × idade; etnia afrodescendente +1,1, asiática −2,0).
+As avaliações guardam só medições diretas; tudo o resto é calculado aqui.
+Funções puras, sem base de dados.
 """
 import math
 
 SKINFOLDS = ("subscapular", "triceps", "biceps", "suprailiac", "supraspinal", "abdominal", "thigh", "calf")
+# Perímetros como na folha: lado direito (Q..Z) e lado esquerdo (AA..AF).
 GIRTHS = ("arm_relaxed", "arm_flexed", "chest", "waist", "abdominal_girth", "hip",
-          "thigh_mid", "calf_girth", "arm_relaxed_left", "thigh_mid_left", "calf_girth_left")
+          "thigh_high", "thigh_mid", "thigh_low", "calf_girth",
+          "arm_relaxed_left", "arm_flexed_left", "thigh_high_left", "thigh_mid_left", "thigh_low_left",
+          "calf_girth_left")
 BASICS = ("weight_kg", "height_cm")
 LIMITS = {"weight_kg": (20, 300), "height_cm": (100, 230)}
 SKINFOLD_RANGE = (1, 80)
 GIRTH_RANGE = (10, 200)
 
 EQUATIONS = {
-    # chave: (rótulo, sexos)
-    "peterson": ("Peterson", "MF"),
-    "media4": ("Média de 4 (Reilly, Faulkner, Evans, Withers)", "M"),
-    "durnin": ("Durnin-Womersley", "MF"),
-    "jackson_pollock": ("Jackson e Pollock", "MF"),
-    "brook": ("Brook", "MF"),
-    "evans": ("Evans (3 pregas)", "MF"),
-    "faulkner": ("Faulkner", "M"),
-    "reilly": ("Reilly", "M"),
-    "slaughter": ("Slaughter", "MF"),
-    "withers": ("Withers", "M"),
+    # chave: (rótulo, sexos, idade mínima, idade máxima) — idades dos estudos originais;
+    # None = sem limite. Fora destes limites a equação aparece bloqueada.
+    "peterson": ("Peterson", "MF", 18, 55),
+    "media4": ("Média de 4 (Reilly, Faulkner, Evans, Withers)", "M", None, None),
+    "durnin": ("Durnin-Womersley", "MF", 16, None),
+    "jackson_pollock": ("Jackson e Pollock", "MF", 18, 61),
+    "brook": ("Brook", "MF", None, 11),
+    "evans": ("Evans (3 pregas)", "MF", None, None),
+    "faulkner": ("Faulkner", "M", None, None),
+    "reilly": ("Reilly", "M", None, None),
+    "slaughter": ("Slaughter", "MF", 8, 18),
+    "withers": ("Withers", "M", None, None),
 }
-DEFAULT_EQUATION = "peterson"
+DEFAULT_EQUATION = "peterson"      # clientes de consulta
+ATHLETE_EQUATION = "media4"        # jogadores
+MIN_FAT = 0.04                     # como na folha: só se usa a % MG acima de 4%
+SKINFOLD_SUGGESTION = {"M": (45, 55, 60), "F": (65, 70, 80)}  # verde escuro ≤, amarelo ≥, vermelho ≥
+GOALKEEPER_OFFSET = 5
 
 _DURNIN = {
     "M": [(17, 1.1533, 0.0643), (20, 1.162, 0.063), (30, 1.1631, 0.0632), (40, 1.1422, 0.0544),
@@ -35,6 +45,45 @@ _DURNIN = {
     "F": [(17, 1.1369, 0.0598), (20, 1.1549, 0.0678), (30, 1.1599, 0.0717), (40, 1.1423, 0.0632),
           (50, 1.1333, 0.0612), (999, 1.1339, 0.0645)],
 }
+
+
+def equation_status(key, sex, age):
+    """Se a equação se aplica a esta pessoa; quando não, porquê (para a mostrar bloqueada)."""
+    label, sexes, low, high = EQUATIONS[key]
+    reason = ""
+    if sex and sex not in sexes:
+        reason = "só para homens" if sexes == "M" else "só para mulheres"
+    elif age is not None and low is not None and age < low:
+        reason = "a partir dos %d anos" % low
+    elif age is not None and high is not None and age > high:
+        reason = ("dos %d aos %d anos" % (low, high)) if low else "até aos %d anos" % high
+    return {"key": key, "label": label, "available": not reason, "reason": reason}
+
+
+def equations_for(sex, age):
+    return [equation_status(k, sex, age) for k in EQUATIONS]
+
+
+def skinfold_suggestion(sex, field_position=""):
+    """Pontos de corte sugeridos para a soma das 8 pregas (mm)."""
+    base = SKINFOLD_SUGGESTION["F" if sex == "F" else "M"]
+    offset = GOALKEEPER_OFFSET if str(field_position or "").strip().upper() == "GR" else 0
+    dark_max, yellow_min, red_min = (v + offset for v in base)
+    return {"dark_max": dark_max, "yellow_min": yellow_min, "red_min": red_min}
+
+
+def clean_cutoffs(raw):
+    if not isinstance(raw, dict) or set(raw) != {"dark_max", "yellow_min", "red_min"}:
+        raise ValueError("invalid_cutoffs")
+    out = {}
+    for key in ("dark_max", "yellow_min", "red_min"):
+        v = raw[key]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or not 10 <= v <= 300:
+            raise ValueError("invalid_cutoffs")
+        out[key] = round(float(v), 1)
+    if not out["dark_max"] < out["yellow_min"] < out["red_min"]:
+        raise ValueError("invalid_cutoffs")
+    return out
 
 
 def clean_measures(raw):
@@ -143,7 +192,7 @@ def lee_muscle_mass(height_m, sex, age, ethnic, arm, thigh, calf):
 
 
 def compute(measures, sex, age, ethnic="none", equation=None):
-    """Resultados da avaliação a partir das medições e dos dados do perfil."""
+    """Resultados da avaliação a partir das medições e dos dados do perfil (ficha do cliente)."""
     m = dict(measures or {})
     sex = sex if sex in ("M", "F") else ""
     weight = m.get("weight_kg")
@@ -154,7 +203,9 @@ def compute(measures, sex, age, ethnic="none", equation=None):
            "bmi": round(bmi, 1) if bmi else None,
            "equation": None, "fat_pct": None, "fat_kg": None, "lean_kg": None,
            "muscle_kg": None, "muscle_pct": None, "smi": None, "ffmi": None,
-           "equations": {}, "corrected": {}, "girth_sum": None, "missing": []}
+           "equations": {}, "corrected": {}, "girth_sum": None, "thigh_diff_pct": None,
+           "missing": [], "missing_skinfolds": [k for k in SKINFOLDS if not m.get(k)],
+           "equation_blocked": ""}
     if not sex:
         res["missing"].append("sex")
     if not age:
@@ -165,9 +216,12 @@ def compute(measures, sex, age, ethnic="none", equation=None):
         m["_ethnic"] = 1 if ethnic == "african" else 0
         eqs = fat_equations(m, sex, age, height_m, bmi)
         res["equations"] = {k: round(v * 100, 1) for k, v in eqs.items()}
-        chosen = equation if equation in EQUATIONS and sex in EQUATIONS[equation][1] else DEFAULT_EQUATION
+        chosen = equation if equation in EQUATIONS else DEFAULT_EQUATION
         res["equation"] = chosen
-        if chosen in eqs and eqs[chosen] > 0.03:
+        status = equation_status(chosen, sex, age)
+        if not status["available"]:
+            res["equation_blocked"] = status["reason"]
+        elif chosen in eqs and eqs[chosen] > MIN_FAT:
             pct = eqs[chosen]
             res["fat_pct"] = round(pct * 100, 1)
             if weight:
@@ -186,6 +240,10 @@ def compute(measures, sex, age, ethnic="none", equation=None):
             res["corrected"][key] = round(value, 1)
     if arm and thigh and calf:
         res["girth_sum"] = round(arm + thigh + calf, 1)
+    thigh_left = corrected_girth(m.get("thigh_mid_left"), m.get("thigh"))
+    if thigh and thigh_left:
+        # Como na folha: (coxa dir − coxa esq) / coxa dir, em perímetros musculares.
+        res["thigh_diff_pct"] = round((thigh - thigh_left) * 100 / thigh, 1)
     muscle = lee_muscle_mass(height_m, sex, age, ethnic, arm, thigh, calf)
     if muscle:
         res["muscle_kg"] = round(muscle, 1)

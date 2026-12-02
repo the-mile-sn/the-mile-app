@@ -1,7 +1,7 @@
 """Composição corporal: equações iguais à folha «Registo de avaliações»; Lee como no estudo."""
 import unittest
 
-import consult_body_comp_v2 as bc
+import body_comp_v2 as bc
 
 MALE = {"subscapular": 11.3, "triceps": 6.2, "biceps": 3.5, "suprailiac": 15.6, "supraspinal": 8.5,
         "abdominal": 15.2, "thigh": 6.6, "calf": 4.5, "arm_relaxed": 32.8, "thigh_mid": 62.4,

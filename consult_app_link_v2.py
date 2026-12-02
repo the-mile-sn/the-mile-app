@@ -119,6 +119,7 @@ def link(c, client_id, athlete_id, actor, org_id=ORG_ID, now=None):
               "WHERE org_id=? AND id=?", (athlete_id, actor, now, org_id, client_id))
     c.execute("UPDATE v2_athletes SET service_mode='consulta' WHERE id=?", (athlete_id,))
     clients._audit(c, org_id, client_id, actor, "app_linked", {"athlete_id": athlete_id}, now)
+    _join_assessments(c, client_id, athlete_id, org_id)
     return app_status(c, client_id, org_id)
 
 
@@ -156,8 +157,10 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
               (row["height_cm"], athlete["id"]))
     c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "
               "WHERE org_id=? AND id=?", (athlete["id"], actor, now, org_id, client_id))
+    c.execute("UPDATE v2_athletes SET ethnicity=? WHERE id=?", (row["ethnicity"] or "none", athlete["id"]))
     clients._audit(c, org_id, client_id, actor, "app_access_created",
                    {"athlete_id": athlete["id"], "username": username}, now)
+    _join_assessments(c, client_id, athlete["id"], org_id)
     return app_status(c, client_id, org_id)
 
 
@@ -176,8 +179,24 @@ def ensure_for_athlete(c, athlete_id, actor, org_id=ORG_ID):
                "birth_date": (user["birth_date"] if user else None) or "",
                "height_cm": height if height and 50 <= height <= 250 else None}
     client_id = clients.create(c, payload, actor, org_id)
-    c.execute("UPDATE consult_clients SET athlete_id=? WHERE org_id=? AND id=?",
-              (athlete_id, org_id, client_id))
+    c.execute("UPDATE consult_clients SET athlete_id=?,ethnicity=? WHERE org_id=? AND id=?",
+              (athlete_id, _athlete_ethnicity(athlete), org_id, client_id))
     clients._audit(c, org_id, client_id, actor, "app_linked",
                    {"athlete_id": athlete_id, "from": "acompanhamento"})
+    _join_assessments(c, client_id, athlete_id, org_id)
     return client_id
+
+
+def _athlete_ethnicity(athlete):
+    try:
+        value = athlete["ethnicity"]
+    except (KeyError, IndexError):
+        value = None
+    return value if value in ("none", "african", "asian") else "none"
+
+
+def _join_assessments(c, client_id, athlete_id, org_id):
+    """As avaliações das duas fichas passam a ser da mesma pessoa (tabela comum das Avaliações)."""
+    import body_assessments_v2
+    if "body_assessments" in body_assessments_v2._tables(c):
+        body_assessments_v2.attach_athlete(c, client_id, athlete_id, org_id)
