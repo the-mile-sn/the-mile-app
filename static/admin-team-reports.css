@@ -20,3 +20,42 @@
 #team-report-panel #tr-detail-view>nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 
 .tr-player-dialog{border:0;border-radius:16px;background:var(--tm-ui-card);color:var(--tm-ui-text);width:min(600px,calc(100vw - 24px));max-height:90dvh;padding:0;overflow:auto;font-family:Inter Tight,system-ui,sans-serif}.tr-player-dialog form{display:grid;gap:14px;padding:24px}.tr-player-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tr-player-dialog label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--tm-ui-muted)}.tr-player-dialog input,.tr-player-dialog select{width:100%;box-sizing:border-box;min-height:40px;padding:9px 12px;border:0;border-radius:10px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 14px Inter Tight,system-ui,sans-serif}@media(max-width:500px){.tr-player-fields{grid-template-columns:1fr}}
+
+/* Team workspace: official backoffice surfaces and type hierarchy. */
+#team-report-panel .tr-header{display:flex;align-items:center;gap:12px;margin:8px 0 18px;flex-wrap:wrap}
+#team-report-panel .tr-header>div{flex:1;min-width:180px}
+#team-report-panel .tr-header h2{font-size:22px;font-weight:600;margin:0}
+#team-report-panel .tr-header p{font-size:13px;color:var(--tm-ui-muted);margin:3px 0 0}
+#team-report-panel .tr-tabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding:3px;background:var(--tm-ui-card);border-radius:12px;width:max-content;max-width:100%;box-sizing:border-box}
+#team-report-panel .tr-tabs button{white-space:nowrap;border:0;box-shadow:none;background:transparent;color:var(--tm-ui-muted);font:500 14px Inter Tight,system-ui,sans-serif;padding:9px 16px;border-radius:10px;min-height:38px}
+#team-report-panel .tr-tabs button[aria-pressed=true]{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
+#team-report-panel .tr-overview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:12px;align-items:start}
+#team-report-panel .tr-widget{background:var(--tm-ui-card);border:0;box-shadow:none;border-radius:16px;padding:16px;min-width:0}
+#team-report-panel .tr-widget-roster{grid-column:1/-1}
+#team-report-panel .tr-widget-stats{grid-column:2;grid-row:2/4}
+#team-report-panel .tr-widget-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+#team-report-panel .tr-widget-head h3{flex:1;font-size:16px;font-weight:600;margin:0;white-space:nowrap}
+#team-report-panel .tr-widget-head input,#team-report-panel .tr-widget-head select{width:auto;max-width:100%;min-width:130px}
+#team-report-panel .tr-widget p{font-size:13px;color:var(--tm-ui-muted)}
+#team-report-panel .tr-widget table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;white-space:nowrap}
+#team-report-panel .tr-widget td,#team-report-panel .tr-widget th{padding:11px 12px;border-bottom:1px solid var(--tm-ui-subcard);text-align:left}
+#team-report-panel .tr-widget th{font-size:11px;font-weight:500;color:var(--tm-ui-muted)}
+#team-report-panel .tr-widget tbody tr:last-child td{border-bottom:0}
+#team-report-panel .tr-widget progress{display:block;width:100%;height:6px;margin:12px 0;accent-color:#317154}
+#team-report-panel .tr-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#team-report-panel .tr-kpis>div{display:flex;flex-direction:column;gap:5px;background:var(--tm-ui-subcard);border-radius:12px;padding:12px}
+#team-report-panel .tr-kpis strong{font-weight:600;font-size:23px;font-variant-numeric:tabular-nums}
+#team-report-panel .tr-kpis span,#team-report-panel .tr-kpis small{color:var(--tm-ui-muted);font-size:12px}
+#team-report-panel .tr-settings-dialog{border:0;border-radius:18px;box-shadow:none;padding:20px;background:var(--tm-ui-card);color:var(--tm-ui-text);width:min(600px,calc(100vw - 24px));max-height:88dvh;overflow:auto;box-sizing:border-box}
+#team-report-panel .tr-settings-dialog::backdrop{background:rgba(0,0,0,.76)}
+#team-report-panel .tr-dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+#team-report-panel .tr-dialog-head h3{font-size:18px;font-weight:600;margin:0}
+#team-report-panel .tr-dialog-head button{background:transparent;border:0;box-shadow:none;color:var(--tm-ui-muted);font-size:22px;padding:4px 8px}
+#team-report-panel .tr-settings-dialog label{margin:8px 0;background:var(--tm-ui-subcard);padding:10px 12px;border-radius:12px;min-height:52px;box-sizing:border-box}
+#team-report-panel .tr-settings-dialog label :is(input,select){background:transparent!important;border:0;padding:4px 0;min-height:28px}
+#team-report-panel .tr-settings-dialog .toolbar{align-items:stretch}
+#team-report-panel .tr-settings-dialog .toolbar label{margin:0}
+#team-report-panel .tr-settings-dialog .toolbar button{align-self:end}
+#team-report-panel [data-tr-view=stats]>nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#team-report-panel .tr-moment-link{margin:4px}
+@media(max-width:830px){#team-report-panel .tr-overview{grid-template-columns:minmax(0,1fr)}#team-report-panel .tr-widget-roster,#team-report-panel .tr-widget-stats{grid-column:auto;grid-row:auto}#team-report-panel .tr-header h2{font-size:19px}#team-report-panel .tr-tabs{width:100%}#team-report-panel .tr-tabs button{padding:8px 10px}#team-report-panel input:focus,#team-report-panel select:focus{font-size:16px}}
