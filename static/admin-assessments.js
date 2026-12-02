@@ -472,7 +472,7 @@
  }
 
  /* ---------- janela de avaliação (nova ou editar) ---------- */
- async function openForm(record, key) {
+ async function openForm(record, key, teamContext = null) {
   say("");
   dialog.replaceChildren();
   const top = el("div", "tm-as-dialog-head");
@@ -513,7 +513,7 @@
   const m = {...((record && record.measures) || {})};
   // Nova avaliação: propõe a última altura medida (ou a inicial da ficha); é editável — as crianças crescem.
   if (!record && !m.height_cm && (view.latest_height || p.height_cm)) m.height_cm = view.latest_height || p.height_cm;
-  let equation = (record && record.equation) || p.default_equation, assessedOn = (record && record.assessed_on) || new Date().toISOString().slice(0, 10);
+  let equation = (record && record.equation) || p.default_equation, assessedOn = (record && record.assessed_on) || (teamContext && teamContext.day) || new Date().toISOString().slice(0, 10);
   const prevOf = () => list.filter(a => a.assessed_on < assessedOn && (!record || a.id !== record.id)).at(-1) || null;
   const fromConsult = record && record.source === "consult";
   const sub = el("p", "tm-as-muted", p.name + " · " + kindLabel(p.kind) + (fromConsult ? " · registada numa consulta" : ""));
@@ -522,6 +522,7 @@
   const line = el("div", "tm-as-form-top");
   const dl = el("label", "tm-as-field"); dl.append(el("span", "tm-as-muted", "Data"));
   const dateInput = el("input", "tm-as-date-input"); dateInput.type = "date"; dateInput.value = assessedOn; dateInput.disabled = fromConsult;
+  if(teamContext){dateInput.min=teamContext.start;dateInput.max=teamContext.end;}
   dateInput.addEventListener("change", () => { assessedOn = dateInput.value; dirty = true; drawRegister(); schedule(); });
   dl.append(dateInput);
   const el2 = el("label", "tm-as-field"); el2.append(el("span", "tm-as-muted", "Equação da % MG"));
@@ -600,12 +601,14 @@
   }
   const actions = el("div", "tm-as-dialog-actions");
   const save = async status => {
+   if(teamContext && (assessedOn < teamContext.start || assessedOn > teamContext.end)){notice.textContent="A data tem de pertencer ao momento coletivo.";return;}
    const payload = {measures: m, equation, status, points: points || undefined};
    if (!fromConsult) payload.assessed_on = assessedOn;
    try {
     const r = record ? await api("/" + record.id, "PUT", {...payload, version: record.version}) : await api("", "POST", {...payload, person: key});
     dirty = false; dialog.close();
     say(status === "published" ? "Avaliação publicada." : "Rascunho guardado.");
+    if(teamContext){await teamContext.saved?.(r.assessment);return;}
     await openPerson(key, r.assessment.id); await loadReview();
    } catch (e) { notice.textContent = message(e); }
   };
@@ -627,5 +630,12 @@
    else await showList(1);
   } catch (e) { say("Não foi possível carregar: " + message(e), true); }
  }
- window.TmAssessments = {open};
+ async function openTeamAssessment(opts){
+  const record=opts.recordId?(await api("/"+encodeURIComponent(opts.recordId))).assessment:null;
+  // Reparent the same dialog to the visible team workspace; restore it on close.
+  const home=dialog.parentNode;opts.mount.append(dialog);
+  dialog.addEventListener("close",()=>home.append(dialog),{once:true});
+  try{await openForm(record,"a:"+opts.athleteId,opts);}catch(e){if(dialog.open)dialog.close();else home.append(dialog);throw e;}
+ }
+ window.TmAssessments = {open,openTeamAssessment};
 })();
