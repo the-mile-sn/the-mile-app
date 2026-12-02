@@ -170,7 +170,14 @@ def _athlete_profile(c, athlete_id):
             u.id AS user_id,CASE WHEN u.photo IS NOT NULL THEN 1 ELSE 0 END AS has_photo
         FROM v2_athletes a LEFT JOIN v2_player_links l ON l.athlete_id=a.id
         LEFT JOIN users u ON u.id=l.user_id AND u.role='player' WHERE a.id=?""", (athlete_id,)).fetchone()
-    return dict(row) if row else None
+    if not row:
+        return None
+    result=dict(row)
+    if not result.get("birth_date") and "v2_report_player_details" in _tables(c):
+        details=c.execute("SELECT birth_date FROM v2_report_player_details WHERE athlete_id=?",(athlete_id,)).fetchone()
+        if details:
+            result["birth_date"]=details["birth_date"]
+    return result
 
 
 def _client_profile(c, client_id, org_id=ORG_ID):
