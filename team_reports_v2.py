@@ -1,6 +1,9 @@
 """Internal team reporting storage. Existing athlete assessments remain unchanged."""
 from datetime import date
 import secrets
+import base64
+import io
+from PIL import Image, ImageOps
 import assessments_v2
 import team_statistics_v2 as stats
 
@@ -11,6 +14,9 @@ def initialize(c):
     c.execute("""CREATE TABLE IF NOT EXISTS v2_report_teams (
         id TEXT PRIMARY KEY, club TEXT NOT NULL, name TEXT NOT NULL,
         UNIQUE(club,name))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_report_emblems (
+        team_id TEXT PRIMARY KEY REFERENCES v2_report_teams(id),
+        image_base64 TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_report_memberships (
         team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
         athlete_id TEXT NOT NULL REFERENCES v2_athletes(id),
@@ -76,19 +82,21 @@ def moments(c,team_id):
         WHERE team_id=? ORDER BY started_on""",(team_id,)).fetchall()]
 
 
-def create_team(c, club, name):
+def create_team(c, club, name, emblem=None):
     club, name = str(club or "").strip(), str(name or "").strip()
     if not club or not name or max(len(club),len(name)) > 120:
         raise ValueError("invalid_team")
     key = secrets.token_hex(16)
     c.execute("INSERT INTO v2_report_teams(id,club,name) VALUES(?,?,?)",
               (key,club,name))
+    if emblem is not None:
+        save_emblem(c,key,emblem)
     return key
 
 
 def list_teams(c):
     return [dict(r) for r in c.execute(
-        "SELECT id,club,name FROM v2_report_teams ORDER BY club,name").fetchall()]
+        "SELECT t.id,t.club,t.name,CASE WHEN e.team_id IS NULL THEN 0 ELSE 1 END AS has_emblem FROM v2_report_teams t LEFT JOIN v2_report_emblems e ON e.team_id=t.id ORDER BY t.club,t.name").fetchall()]
 
 
 def valid_date(value):
@@ -233,3 +241,43 @@ def anthropometric_summary(c,team_id,start,end,formula_note=None,collective=Fals
                                   "statistics":stat,"previous":prior,
                                   "eligible":current["eligible"] if current else 0})
     return result
+
+
+def save_emblem(c,team_id,encoded):
+    if encoded == "":
+        c.execute("DELETE FROM v2_report_emblems WHERE team_id=?",(team_id,))
+        return
+    if not isinstance(encoded,str) or len(encoded)>2800000:
+        raise ValueError("invalid_emblem")
+    try:
+        raw=base64.b64decode(encoded,validate=True)
+        with Image.open(io.BytesIO(raw)) as im:
+            if im.format not in ("PNG","JPEG","WEBP") or im.width*im.height>4000000:
+                raise ValueError("invalid_emblem")
+            im=ImageOps.exif_transpose(im).convert("RGBA")
+            im.thumbnail((512,512),Image.Resampling.LANCZOS)
+            out=io.BytesIO()
+            im.save(out,format="PNG")
+        encoded=base64.b64encode(out.getvalue()).decode("ascii")
+    except Exception as exc:
+        raise ValueError("invalid_emblem") from exc
+    c.execute("""INSERT INTO v2_report_emblems(team_id,image_base64) VALUES(?,?)
+        ON CONFLICT(team_id) DO UPDATE SET image_base64=excluded.image_base64""",(team_id,encoded))
+
+
+def team_details(c,team_id):
+    row=c.execute("""SELECT t.id,t.club,t.name,e.image_base64 FROM v2_report_teams t
+        LEFT JOIN v2_report_emblems e ON e.team_id=t.id WHERE t.id=?""",(team_id,)).fetchone()
+    if not row:
+        raise ValueError("unknown_team")
+    return dict(row)
+
+
+def edit_team(c,team_id,club,name,emblem=None):
+    team_details(c,team_id)
+    club,name=str(club or "").strip(),str(name or "").strip()
+    if not club or not name or max(len(club),len(name))>120:
+        raise ValueError("invalid_team")
+    c.execute("UPDATE v2_report_teams SET club=?,name=? WHERE id=?",(club,name,team_id))
+    if emblem is not None:
+        save_emblem(c,team_id,emblem)
