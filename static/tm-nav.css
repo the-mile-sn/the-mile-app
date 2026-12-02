@@ -17,7 +17,7 @@
  html body .tm-admin-sidebar.tm-nav-grouped [data-tm-nav-order="42"]{order:42}
  html body .tm-admin-sidebar.tm-nav-grouped [data-tm-nav-order="50"]{order:50}
  html body .tm-admin-sidebar.tm-nav-grouped [data-tm-nav-order="51"]{order:51}
- html body .tm-admin-sidebar.tm-nav-grouped .tm-admin-side-nav :is(#tm-admin-nav-forms#tm-admin-nav-forms,#tm-admin-nav-translations#tm-admin-nav-translations){display:none!important;order:90}
+ html body .tm-admin-sidebar.tm-nav-grouped .tm-admin-side-nav :is(#tm-admin-nav-forms#tm-admin-nav-forms,#tm-admin-nav-translations#tm-admin-nav-translations,#tm-admin-nav-teams#tm-admin-nav-teams){display:none!important;order:90}
  /* títulos das categorias: 13 px, regular, cinzento */
  html body .tm-admin-sidebar.tm-nav-grouped .tm-admin-nav-heading{display:block!important;position:relative;padding:14px 12px 4px;font-size:13px;font-weight:400;line-height:18px;letter-spacing:0;text-transform:none;color:#8e9097;white-space:nowrap;pointer-events:none}
  html[data-admin-theme="light"] body .tm-admin-sidebar.tm-nav-grouped .tm-admin-nav-heading{color:#6b7280}
