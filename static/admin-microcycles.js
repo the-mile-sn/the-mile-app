@@ -4749,7 +4749,11 @@ function renderAssessmentDashboard(records){
   const series=selected.map(key=>{const values=rows.map(r=>clinicalNumber(r.measurements?.[key]));const valid=values.filter(v=>v!==null);return {key,values,valid,meta:available.find(m=>m[0]===key),color:ink(key),scale:valid.length?axis(valid):null};});
   const drawn=series.filter(s=>s.scale);
   if(!drawn.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem medições publicadas para as variáveis selecionadas.";graph.append(p);return;}
-  const left=drawn.length>=3?130:70,rightMargin=drawn.length>=4?130:drawn.length>=2?70:35,top=32,bottom=230;
+  // Reserve only the width actually needed by each axis, plus equal outer padding.
+  const outerPadding=8,axisGap=12;
+  const axisWidths=drawn.map(s=>{const labels=Array.from({length:5},(_,t)=>clinicalFormat(s.scale.max-t*s.scale.step));labels.push(s.meta[2]||(s.key==="muscle_index"?"IMM":s.meta[1]));return Math.max(22,...labels.map(label=>String(label).length*6.8))+8;});
+  const sideWidth=indices=>outerPadding+indices.reduce((sum,j)=>sum+(axisWidths[j]||0),0)+Math.max(0,indices.length-1)*axisGap;
+  const left=sideWidth(drawn.length>=3?[0,2]:[0]),rightMargin=sideWidth(drawn.length>=4?[1,3]:drawn.length>=2?[1]:[]),top=32,bottom=230;
   const edgeGap=28;
   const W=Math.max(820,left+rightMargin+2*edgeGap+Math.max(0,rows.length-1)*32),right=W-rightMargin,H=286;
   // Equal spacing by assessment order; dates remain available as labels and detail.
@@ -4758,7 +4762,7 @@ function renderAssessmentDashboard(records){
   const svg=tmAssessmentSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"group","aria-label":"Evolução de "+drawn.map(s=>s.meta[1]).join(", "),class:"tm-assessment-trend-svg"});svg.style.touchAction="pan-y";
   for(let t=0;t<=4;t++){const cy=top+(bottom-top)*t/4;svg.append(tmAssessmentSvg("line",{x1:left,x2:right,y1:cy,y2:cy,stroke:"currentColor",opacity:".13","stroke-dasharray":"3 5"}));}
   const meanLabels=[];
-  drawn.forEach((s,j)=>{const ax=j===0?left-8:j===1?right+8:j===2?left-65:right+65,anchor=j%2===0?"end":"start";
+  drawn.forEach((s,j)=>{const ax=j===0?left-8:j===1?right+8:j===2?left-8-axisWidths[0]-axisGap:right+8+axisWidths[1]+axisGap,anchor=j%2===0?"end":"start";
    svg.append(tmAssessmentSvg("text",{x:ax,y:17,"text-anchor":anchor,fill:s.color,"font-size":12},s.meta[2]|| (s.key==="muscle_index"?"IMM":s.meta[1])));
    for(let t=0;t<=4;t++)svg.append(tmAssessmentSvg("text",{x:ax,y:top+(bottom-top)*t/4+4,"text-anchor":anchor,fill:s.color,"font-size":12},clinicalFormat(s.scale.max-t*s.scale.step)));
    let segment=[];const flush=()=>{if(segment.length>1)svg.append(tmAssessmentSvg("polyline",{points:segment.join(" "),fill:"none",stroke:s.color,"stroke-width":2.3,"stroke-dasharray":dash[s.key]||"none","stroke-linejoin":"round"}));segment=[];};
