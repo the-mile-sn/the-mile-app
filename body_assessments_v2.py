@@ -227,7 +227,10 @@ def profile(c, ids, org_id=ORG_ID):
 
 
 def default_equation(is_athlete, sex):
-    return body.ATHLETE_EQUATION if is_athlete and sex != "F" else body.DEFAULT_EQUATION
+    """Jogadores: Média de 4; jogadoras: Evans (3 pregas, população atlética); consultas: Peterson."""
+    if is_athlete:
+        return body.ATHLETE_FEMALE_EQUATION if sex == "F" else body.ATHLETE_EQUATION
+    return body.DEFAULT_EQUATION
 
 
 def set_cutoffs(c, ids, payload, actor, org_id=ORG_ID):

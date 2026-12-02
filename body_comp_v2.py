@@ -35,6 +35,7 @@ EQUATIONS = {
 }
 DEFAULT_EQUATION = "peterson"      # clientes de consulta
 ATHLETE_EQUATION = "media4"        # jogadores
+ATHLETE_FEMALE_EQUATION = "evans"  # jogadoras (a Média de 4 só existe para homens)
 MIN_FAT = 0.04                     # como na folha: só se usa a % MG acima de 4%
 SKINFOLD_SUGGESTION = {"M": (45, 55, 60), "F": (65, 70, 80)}  # verde escuro ≤, amarelo ≥, vermelho ≥
 GOALKEEPER_OFFSET = 5

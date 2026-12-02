@@ -121,6 +121,12 @@ class BodyAssessmentsTests(unittest.TestCase):
         self.assertEqual(gone["status"], 200)
         self.assertNotIn("2026-11-20", self.legacy_rows())
 
+    def test_female_player_defaults_to_evans(self):
+        created = self.admin.request("/api/v2/athletes", "POST", {
+            "name": "Ana Lateral", "username": "analateral", "password": "password-secure-123", "sex": "F", "weight_kg": 60})
+        key = "a:" + created["body"]["athlete"]["id"]
+        self.assertEqual(self.req("/person?key=" + key)["body"]["person"]["default_equation"], "evans")
+
     def test_preview_does_not_save(self):
         r = self.req("/preview", "POST", {"person": self.key, "assessed_on": "2026-11-01", "measures": FULL})
         self.assertEqual(r["status"], 200, r)
