@@ -41,7 +41,7 @@ html[data-admin-theme="light"] :where(.gridbox,.day-meal,.import-option,.meal-li
 html[data-admin-theme="light"] :where(th,.calendar-day span,.day-meal span,#import-review pre,.import-structured-line,.player-sim-menu small,.player-meal-average small,.calendar-unified-heading span,.peri-state){
   color:var(--tm-light-muted);
 }
-html[data-admin-theme="light"] :where(th,.tm-assessment-table th){border-color:var(--tm-light-border)}
+html[data-admin-theme="light"] :where(th){border-color:var(--tm-light-border)}
 html[data-admin-theme="light"] :where(td,.import-structured-line,.plan-simple-row,.monitoring-entry){border-color:var(--tm-light-border)}
 html[data-admin-theme="light"] td select,
 html[data-admin-theme="light"] .option-editor select,
@@ -113,7 +113,6 @@ html[data-admin-theme="light"] .player-menu-day{background:var(--tm-light-surfac
 html[data-admin-theme="light"] .peri-plan-section,
 html[data-admin-theme="light"] .peri-history,
 html[data-admin-theme="light"] .option-editor,
-html[data-admin-theme="light"] .assessment-review-group,
 html[data-admin-theme="light"] .calendar-unified-event{background:var(--tm-light-surface-muted)}
 html[data-admin-theme="light"] #peri-panel .peri-state{color:#79581f}
 html[data-admin-theme="light"] .plan-simple-info small.is-published,
@@ -124,19 +123,8 @@ html[data-admin-theme="light"] .nutrient-carbs{color:#a45e2b}
 html[data-admin-theme="light"] .nutrient-fat{color:#887029}
 html[data-admin-theme="light"] #supplements-panel .supp-associated-row,
 html[data-admin-theme="light"] .supp-match-exclusion{background:var(--tm-light-surface);border-color:var(--tm-light-border)}
-html[data-admin-theme="light"] #assessments-admin-panel label,
 html[data-admin-theme="light"] #profile-monitoring .monitoring-entry,
 html[data-admin-theme="light"] #profile-monitoring .monitoring-entry-form label{color:var(--tm-light-text)}
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-top input,
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-grid input{
-  background:var(--tm-light-surface);color:var(--tm-light-text);border-color:var(--tm-light-border)
-}
-html[data-admin-theme="light"] #assessments-admin-panel #assessment-publish{
-  background:#253c50;color:#fff
-}
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-history-row{
-  background:var(--tm-light-surface-muted);color:var(--tm-light-text)
-}
 html[data-admin-theme="light"] #profile-monitoring .monitoring-choices button[aria-pressed="true"]{
   background:#dce7f1;color:#1e3b56;border-color:#a9bed0
 }
@@ -265,38 +253,19 @@ html[data-admin-theme="light"] #tm-admin-legacy #backoffice-nav button[aria-pres
 html[data-admin-theme="light"] #tm-admin-legacy #backoffice-nav button:hover:not([aria-pressed="true"]){
   background:#f1f4f7;color:#243649
 }
-html[data-admin-theme="light"] .tm-clinical-selector,
-html[data-admin-theme="light"] .tm-clinical-metric small,
-html[data-admin-theme="light"] .tm-clinical-metric em{color:var(--tm-light-muted)}
-html[data-admin-theme="light"] .tm-clinical-metric,
-html[data-admin-theme="light"] .tm-assessment-detail,
-html[data-admin-theme="light"] .tm-assessment-visual,
-html[data-admin-theme="light"] .tm-assessment-registry-panel,
+html[data-admin-theme="light"] .tm-clinical-selector{color:var(--tm-light-muted)}
 html[data-admin-theme="light"] .tm-form-answer-field{
   background:var(--tm-light-surface);border-color:var(--tm-light-border)
 }
-html[data-admin-theme="light"] .tm-clinical-metric strong,
-html[data-admin-theme="light"] .tm-assessment-detail summary,
 html[data-admin-theme="light"] .tm-form-answer-field strong{color:var(--tm-light-text)}
-html[data-admin-theme="light"] .tm-clinical-metric-primary{background:#e6eef7;border-color:#a8bfd5}
-html[data-admin-theme="light"] .tm-clinical-trend-favourable{background:#e9f5ed}
-html[data-admin-theme="light"] .tm-clinical-trend-steady{background:#fff7e7}
-html[data-admin-theme="light"] .tm-clinical-trend-unfavourable{background:#fff0e9}
-html[data-admin-theme="light"] .tm-clinical-trend-favourable em{color:#28724e}
-html[data-admin-theme="light"] .tm-clinical-trend-steady em{color:#866624}
-html[data-admin-theme="light"] .tm-clinical-trend-unfavourable em{color:#9e542e}
-html[data-admin-theme="light"] .tm-assessment-visual-head select,
-html[data-admin-theme="light"] .tm-assessment-detail-body select,
-html[data-admin-theme="light"] .tm-assessment-filter input,
-html[data-admin-theme="light"] .tm-assessment-filter select,
 html[data-admin-theme="light"] .tm-clinical-selector select{
   background:var(--tm-light-surface);border-color:var(--tm-light-border);color:var(--tm-light-text)
 }
-html[data-admin-theme="light"] :where(.tm-assessment-table,.tm-weight-records,.tm-postmatch-matrix){color:var(--tm-light-text)}
-html[data-admin-theme="light"] :where(.tm-assessment-table th,.tm-weight-records th,.tm-postmatch-matrix th){
+html[data-admin-theme="light"] :where(.tm-weight-records,.tm-postmatch-matrix){color:var(--tm-light-text)}
+html[data-admin-theme="light"] :where(.tm-weight-records th,.tm-postmatch-matrix th){
   background:#eef1f5;color:#526173
 }
-html[data-admin-theme="light"] :where(.tm-assessment-table td,.tm-weight-records td,.tm-postmatch-matrix td){border-color:var(--tm-light-border)}
+html[data-admin-theme="light"] :where(.tm-weight-records td,.tm-postmatch-matrix td){border-color:var(--tm-light-border)}
 html[data-admin-theme="light"] .tm-form-answer-field{background:#f1f3f7}
 html[data-admin-theme="light"] .tm-form-answer-summary span,
 html[data-admin-theme="light"] .tm-answer-badge{background:#e9edf3;color:#3a4b5e}
@@ -305,9 +274,6 @@ html[data-admin-theme="light"] .tm-answer-caution{background:#fff0c9;color:#7b60
 html[data-admin-theme="light"] .tm-answer-negative{background:#fde6e3;color:#a5433b}
 html[data-admin-theme="light"] .tm-answer-neutral{background:#e1edf9;color:#305b84}
 html[data-admin-theme="light"] .tm-answer-missing{background:#edf0f3;color:#687486}
-html[data-admin-theme="light"] .tm-assessment-bar-track{background:#e8edf2}
-html[data-admin-theme="light"] .tm-assessment-history-bar-row .tm-assessment-bar-track{background:#e8edf2}
-html[data-admin-theme="light"] .tm-assessment-hover{background:#263d54;color:#fff}
 
 /* Settings: small, accessible two-choice segmented selector. */
 .tm-settings-appearance p{margin:6px 0 16px;max-width:570px}
@@ -370,9 +336,6 @@ html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .monitoring-re
 
 /* Assessment points: hollow-looking markers on white, preserving clinical
    outlines; the unchanged dark theme still uses its original fills. */
-html[data-admin-theme="light"] #tm-assessments-page .tm-assessment-trend-svg circle[role="button"]{
- fill:#ffffff
-}
 html[data-admin-theme="light"] #tm-players-page .tm-subpage-back{color:#4f657c}
 html[data-admin-theme="light"] #tm-players-page .tm-subpage-back:hover{background:#e6ebf2;color:#1c3854}
 
@@ -420,24 +383,6 @@ html[data-admin-theme="light"] #calendar-section .day-preview .day-meal-no-color
 
 /* Light theme: assessment editor surfaces and Planning's searchable player list.
    The base dark styles use ID selectors, so these overrides need equivalent scope. */
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-group{
- background:#f3f5f8;
- border:1px solid var(--tm-light-border);
- color:var(--tm-light-text);
-}
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-group h3,
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-grid label{
- color:var(--tm-light-text);
-}
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-grid .tm-assessment-prior-value{
- color:var(--tm-light-muted);
-}
-html[data-admin-theme="light"] #assessments-admin-panel .assessment-review-grid input[readonly]{
- background:#e9edf3;
- color:var(--tm-light-text);
- border-color:var(--tm-light-border);
- opacity:1;
-}
 html[data-admin-theme="light"] #tm-admin-legacy .tm-planning-results{
  background:var(--tm-light-surface);
  border-color:var(--tm-light-border);
@@ -718,4 +663,3 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-table tbody td.tm-db-today b
  border:1.5px dashed #b49b66!important;padding:8.5px 6.5px!important;
 }
 html[data-admin-theme="light"] #tm-dashboard .tm-db-pending-hint{color:#8c7144}
-html[data-admin-theme="light"] #tm-assessments-page .tm-assessment-trend-svg .tm-assessment-trend-line{stroke:#1d2330}

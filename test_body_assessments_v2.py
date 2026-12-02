@@ -121,6 +121,13 @@ class BodyAssessmentsTests(unittest.TestCase):
         self.assertEqual(gone["status"], 200)
         self.assertNotIn("2026-11-20", self.legacy_rows())
 
+    def test_preview_does_not_save(self):
+        r = self.req("/preview", "POST", {"person": self.key, "assessed_on": "2026-11-01", "measures": FULL})
+        self.assertEqual(r["status"], 200, r)
+        self.assertEqual(r["body"]["assessment"]["age"], 26)
+        self.assertIsNotNone(r["body"]["assessment"]["results"]["muscle_kg"])
+        self.assertEqual(self.req()["body"]["total"], 0)
+
     def test_custom_cutoffs_and_reset(self):
         bad = self.req("/person/cutoffs?key=" + self.key, "PUT",
                        {"cutoffs": {"dark_max": 60, "yellow_min": 55, "red_min": 70}})

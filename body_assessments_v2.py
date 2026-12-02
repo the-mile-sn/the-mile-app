@@ -291,6 +291,8 @@ def _with_results(c, record, prof=None, org_id=ORG_ID):
     record["results"] = body.compute(m, prof["sex"], age, prof["ethnicity"], equation)
     record["equation"] = equation
     record["age"] = age
+    record["session_closed"] = bool(record.get("consult_session_id")
+                                    and _session_closed(c, record["consult_session_id"], org_id))
     return record
 
 
@@ -307,6 +309,18 @@ def get(c, assessment_id, org_id=ORG_ID):
     if not row:
         raise LookupError("assessment_not_found")
     return _with_results(c, _decode(row), None, org_id)
+
+
+def preview(c, key, payload, org_id=ORG_ID):
+    """Resultados calculados sem gravar (para a janela de nova avaliação)."""
+    if not isinstance(payload, dict):
+        raise ValueError("invalid_request")
+    ids = resolve_person(c, key, org_id)
+    measures = _with_height(c, ids, body.clean_measures(payload.get("measures") or {}), org_id)
+    record = {"id": None, "athlete_id": ids["athlete_id"], "consult_client_id": ids["consult_client_id"],
+              "assessed_on": _clean_date(payload.get("assessed_on") or date.today().isoformat()),
+              "measures": measures, "equation": _clean_equation(payload.get("equation"))}
+    return _with_results(c, record, None, org_id)
 
 
 def person_view(c, key, org_id=ORG_ID):

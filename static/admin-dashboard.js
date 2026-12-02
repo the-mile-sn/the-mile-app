@@ -109,9 +109,9 @@
   }
  }
  const clinicalPages={assessments:$("tm-assessments-page"),forms:$("tm-forms-page")};
- const assessmentPanel=$("assessments-admin-panel"),monitoringPanel=$("profile-monitoring");
+ const monitoringPanel=$("profile-monitoring");
  // Clinical editors have a single permanent home outside Planeamento.
- $("tm-assessments-slot").append(assessmentPanel);
+ // Avaliações (02/12) tem a sua própria página (admin-assessments.js): jogadores e clientes.
  $("tm-forms-slot").append(monitoringPanel);
  let clinicalToken=0;
  function closeClinical(){
@@ -121,7 +121,7 @@
  }
  function syncClinicalSelectors(){
   const original=$("athlete");
-  for(const kind of ["assessments","forms"]){
+  for(const kind of ["forms"]){
    const select=$("tm-"+kind+"-player"),value=select.value;select.replaceChildren();
    const empty=document.createElement("option");empty.value="";empty.textContent="Selecionar jogador";select.append(empty);
    for(const option of original.options){const o=document.createElement("option");o.value=option.value;o.textContent=option.textContent;o.dataset.userId=option.dataset.userId||"";o.dataset.hasPhoto=option.dataset.hasPhoto||"false";select.append(o);}
@@ -152,14 +152,14 @@
   if(!list.children.length)list.append(el("div","tm-clinical-empty","Nenhum jogador encontrado."));
   list.hidden=false;search.setAttribute("aria-expanded","true");
  }
- for(const kind of ["assessments","forms"]){
+ for(const kind of ["forms"]){
   const search=$("tm-"+kind+"-search");
   search.addEventListener("focus",()=>{if($("tm-"+kind+"-player").value&&search.value===$("tm-"+kind+"-player").selectedOptions[0]?.textContent)search.select();drawClinicalResults(kind);});
   search.addEventListener("input",()=>{
    if(!search.value.trim()&&$("tm-"+kind+"-player").value){
     $("tm-"+kind+"-player").value="";
     syncClinicalPicker(kind);
-    if(kind==="assessments"){$("assessments-admin-panel").hidden=true;}else{$("profile-monitoring").hidden=true;}
+    $("profile-monitoring").hidden=true;
     $("tm-"+kind+"-error").textContent="";
     return;
    }
@@ -167,16 +167,22 @@
   });
   search.addEventListener("keydown",e=>{if(e.key==="Escape"){syncClinicalPicker(kind);}else if(e.key==="Enter"){const first=$("tm-"+kind+"-results").querySelector("button");if(first&&!$("tm-"+kind+"-results").hidden){e.preventDefault();first.click();}}});
  }
- document.addEventListener("pointerdown",e=>{for(const kind of ["assessments","forms"]){if(!e.target.closest('[data-clinical-picker="'+kind+'"]')){$("tm-"+kind+"-results").hidden=true;$("tm-"+kind+"-search").setAttribute("aria-expanded","false");}}});
+ document.addEventListener("pointerdown",e=>{for(const kind of ["forms"]){if(!e.target.closest('[data-clinical-picker="'+kind+'"]')){$("tm-"+kind+"-results").hidden=true;$("tm-"+kind+"-search").setAttribute("aria-expanded","false");}}});
  async function openClinical(kind,aid,monitoringKind,recordDate){
   if($("admin-workspace").hidden)return;
   closeClinical();const token=++clinicalToken;
   section.hidden=true;playersPage.hidden=true;legacy.hidden=true;
-  const page=clinicalPages[kind],feedback=$("tm-"+kind+"-error");page.hidden=false;navActive($("tm-admin-nav-"+kind));feedback.textContent="";
+  const page=clinicalPages[kind],feedback=$("tm-"+kind+"-error");page.hidden=false;navActive($("tm-admin-nav-"+kind));if(feedback)feedback.textContent="";
   // On phones, position the newly opened view before async data loads.
   // Never scroll the viewport after the user may have focused its search.
   const mobileClinical=window.matchMedia("(max-width: 830px)").matches;
   if(mobileClinical&&!aid&&!recordDate)window.scrollTo({top:0,behavior:"instant"});
+  if(kind==="assessments"){
+   // Avaliações: lista comum (jogadores e clientes); com jogador indicado abre a ficha dele.
+   if(window.TmAssessments)await window.TmAssessments.open(aid?{athleteId:aid}:{});
+   if(token===clinicalToken&&!mobileClinical)window.scrollTo({top:0,behavior:"smooth"});
+   return;
+  }
   if(window.tmAdminRosterReady)await window.tmAdminRosterReady;
   syncClinicalSelectors();const original=$("athlete");
   const selected=$("tm-"+kind+"-player");
@@ -188,15 +194,7 @@
   try{
    if(typeof loadModel==="function")await loadModel();
    if(token!==clinicalToken)return;
-   if(kind==="assessments"){
-    if(typeof showBackofficeView==="function")showBackofficeView("assessments");
-    assessmentPanel.hidden=false;
-    // Restore the assessment dashboard/cards: dedicated navigation owns this load.
-    if(typeof loadAssessmentsAdmin!=="function")throw new Error("Editor de avaliações indisponível.");
-    await loadAssessmentsAdmin();
-    if(token!==clinicalToken)return;
-    if(typeof window.tmRefreshAssessmentRegistry==="function")window.tmRefreshAssessmentRegistry().catch(e=>{feedback.textContent="Não foi possível carregar a tabela global: "+e.message;});
-   }else{
+   {
     // No legacy profile switch or account fetch is needed for Formulários.
     monitoringPanel.hidden=false;
     const selectedKind=monitoringKind==="game"?"game":"weight";
@@ -211,10 +209,9 @@
   }catch(err){if(token===clinicalToken)feedback.textContent="Não foi possível carregar: "+err.message;}
   if(token===clinicalToken&&!deepLinked&&!mobileClinical)window.scrollTo({top:0,behavior:"smooth"});
  }
- for(const kind of ["assessments","forms"]){
-  $("tm-admin-nav-"+kind).addEventListener("click",()=>openClinical(kind));
-  $("tm-"+kind+"-player").addEventListener("change",e=>{const aid=e.target.value;if(aid){openClinical(kind,aid);}});
- }
+ $("tm-admin-nav-assessments").addEventListener("click",()=>openClinical("assessments"));
+ $("tm-admin-nav-forms").addEventListener("click",()=>openClinical("forms"));
+ $("tm-forms-player").addEventListener("change",e=>{const aid=e.target.value;if(aid){openClinical("forms",aid);}});
  window.tmOpenAdminAssessments=aid=>openClinical("assessments",aid);
  window.tmOpenAdminForms=aid=>openClinical("forms",aid);
  function openDashboard(){closeClinical();if($("admin-workspace").hidden)return;legacy.hidden=true;playersPage.hidden=true;section.hidden=false;navActive(dash);load().catch(err=>showError(err));window.tmDashboardAgendaRefresh?.();window.scrollTo({top:0,behavior:"smooth"});}
@@ -529,7 +526,9 @@ function ensurePlanningOnlyView(){
   if(event.target.open)loadArchivedPlayers().catch(err=>{$("tm-players-archived-feedback").textContent=err.message;});
  });
  const profilePanel=$("tm-players-profile"),playersTable=playersPage.querySelector(".tm-players-panel:not(#tm-players-profile)"),profileNav=$("tm-players-profile-nav"),playersHeader=playersPage.querySelector(".tm-players-heading-minimal");
- const profileFields=[["Nome","name","text"],["Sexo","sex","sex"],["Peso inicial (kg)","weight_kg","number"],["Posição em campo","field_position","position"],["Ponto braço (cm)","arm_point","number"],["Ponto coxa (cm)","thigh_point","number"],["Data de nascimento","birth_date","date"],["Plano de acompanhamento","followup_plan","followup"],["Data de renovação do acompanhamento","followup_renewal_date","date"],["Notas internas","profile_notes","textarea"]];
+ // Etnia: entra nas equações de Evans e de Lee (Avaliações).
+ const ETHNICITY_LABELS={none:"Caucasiana/outra",african:"Afrodescendente",asian:"Asiática"};
+ const profileFields=[["Nome","name","text"],["Sexo","sex","sex"],["Etnia (cálculos das avaliações)","ethnicity","ethnicity"],["Peso inicial (kg)","weight_kg","number"],["Posição em campo","field_position","position"],["Ponto braço (cm)","arm_point","number"],["Ponto coxa (cm)","thigh_point","number"],["Data de nascimento","birth_date","date"],["Plano de acompanhamento","followup_plan","followup"],["Data de renovação do acompanhamento","followup_renewal_date","date"],["Notas internas","profile_notes","textarea"]];
  let loadingPhotoPreviewSeq=0,stagedLoadingPhoto=null,playerLoadingPhotoEditing=false;
  function updateLoadingPhotoSaveState(){
   const button=$("tm-player-loading-photo-save");
@@ -734,14 +733,15 @@ function ensurePlanningOnlyView(){
    const wrapper=el("label","profile-info-card");wrapper.style.cssText="display:flex;flex-direction:column;gap:8px;padding:15px;border:1px solid #36363c;border-radius:12px;min-width:0";
    wrapper.append(el("small","",caption));
    if(!playerProfileEditing){
-    const v=athlete[key];wrapper.append(el("strong","",v==null||v===""?"Por preencher":key==="sex"?(v==="F"?"Feminino":v==="M"?"Masculino":"Por definir"):String(v)+(key==="weight_kg"?" kg":key==="height_cm"?" cm":"")));
+    const v=athlete[key];wrapper.append(el("strong","",v==null||v===""?"Por preencher":key==="sex"?(v==="F"?"Feminino":v==="M"?"Masculino":"Por definir"):key==="ethnicity"?(ETHNICITY_LABELS[v]||ETHNICITY_LABELS.none):String(v)+(key==="weight_kg"?" kg":key==="height_cm"?" cm":"")));
    }else{
-    const field=type==="textarea"?el("textarea"):type==="sex"||type==="position"||type==="followup"?el("select"):el("input");
+    const field=type==="textarea"?el("textarea"):type==="sex"||type==="ethnicity"||type==="position"||type==="followup"?el("select"):el("input");
     if(type==="sex"){for(const [v,t] of [["","Por definir"],["F","Feminino"],["M","Masculino"]]){const o=el("option","",t);o.value=v;field.append(o);}}
+    else if(type==="ethnicity"){for(const [v,t] of Object.entries(ETHNICITY_LABELS)){const o=el("option","",t);o.value=v;field.append(o);}}
     else if(type==="position"){for(const v of ["","GR","DD","DE","DC","MDC","MC","MOC","ED","EE","PL","Outro"]){const o=el("option","",v||"Por definir");o.value=v;field.append(o);}}
     else if(type==="followup"){for(const v of ["","Pro","Elite"]){const o=el("option","",v||"Por definir");o.value=v;field.append(o);}}
     else if(type!=="textarea"){field.type=type;if(type==="number"){field.min=key==="weight_kg"?"20":"0";field.max=key==="weight_kg"?"250":key==="arm_point"?"100":key==="thigh_point"?"150":"230";field.step="0.1";}}
-    field.value=athlete[key]??"";field.dataset.playerProfileField=key;field.style.width="100%";wrapper.append(field);
+    field.value=athlete[key]??(key==="ethnicity"?"none":"");field.dataset.playerProfileField=key;field.style.width="100%";wrapper.append(field);
    }
    host.append(wrapper);
   }
@@ -1079,10 +1079,10 @@ function ensurePlanningOnlyView(){
   try{
    const selectedId=playerProfile.id,selectedToken=profileLoadToken;
    const result=await request("/api/v2/athletes/"+encodeURIComponent(selectedId)+"/profile",{method:"PUT",body:JSON.stringify({
-    name:get("name").trim(),sex:get("sex")||null,weight_kg:rawWeight===""?null:Number(rawWeight),height_cm:playerProfile.height_cm??null,profile_notes:get("profile_notes"),field_position:get("field_position"),arm_point:get("arm_point")===""?null:Number(get("arm_point")),thigh_point:get("thigh_point")===""?null:Number(get("thigh_point")),birth_date:get("birth_date"),followup_plan:get("followup_plan"),followup_renewal_date:get("followup_renewal_date"),meal_option_selection_enabled:!!playerDetails?.meal_option_selection_enabled,visual_portions_enabled:!!playerDetails?.visual_portions_enabled,...(playerPhotoData?{photo:playerPhotoData}:{})
+    name:get("name").trim(),sex:get("sex")||null,weight_kg:rawWeight===""?null:Number(rawWeight),height_cm:playerProfile.height_cm??null,profile_notes:get("profile_notes"),field_position:get("field_position"),arm_point:get("arm_point")===""?null:Number(get("arm_point")),thigh_point:get("thigh_point")===""?null:Number(get("thigh_point")),birth_date:get("birth_date"),ethnicity:get("ethnicity")||"none",followup_plan:get("followup_plan"),followup_renewal_date:get("followup_renewal_date"),meal_option_selection_enabled:!!playerDetails?.meal_option_selection_enabled,visual_portions_enabled:!!playerDetails?.visual_portions_enabled,...(playerPhotoData?{photo:playerPhotoData}:{})
    })});
    if(selectedToken!==profileLoadToken||playerProfile?.id!==selectedId)return;
-   playerProfile=result.athlete;playerDetails={...playerDetails,birth_date:result.athlete.birth_date,followup_plan:result.athlete.followup_plan,followup_renewal_date:result.athlete.followup_renewal_date,meal_option_selection_enabled:result.athlete.meal_option_selection_enabled,visual_portions_enabled:result.athlete.visual_portions_enabled,has_photo:result.athlete.has_photo,user_id:result.athlete.user_id};
+   playerProfile=result.athlete;playerDetails={...playerDetails,birth_date:result.athlete.birth_date,ethnicity:result.athlete.ethnicity,followup_plan:result.athlete.followup_plan,followup_renewal_date:result.athlete.followup_renewal_date,meal_option_selection_enabled:result.athlete.meal_option_selection_enabled,visual_portions_enabled:result.athlete.visual_portions_enabled,has_photo:result.athlete.has_photo,user_id:result.athlete.user_id};
    playerProfileEditing=false;playerPhotoData=null;$("tm-players-profile-photo-upload").value="";displayPlayerProfile();
    $("tm-players-profile-feedback").textContent="Perfil guardado.";
    if(typeof window.tmSyncPlanningAthleteProfile==="function")window.tmSyncPlanningAthleteProfile(playerProfile);

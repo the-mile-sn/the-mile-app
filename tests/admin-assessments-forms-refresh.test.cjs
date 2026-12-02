@@ -3,25 +3,12 @@ const html=fs.readFileSync("static/admin-microcycles.html","utf8");
 const js=fs.readFileSync("static/admin-microcycles.js","utf8");
 const dashboard=fs.readFileSync("static/admin-dashboard.js","utf8");
 const css=fs.readFileSync("static/admin-microcycles.css","utf8");
-test("assessment page orders dashboard then registry then import",()=>{
- const a=html.indexOf('id="tm-assessment-dashboard"'),b=html.indexOf('id="tm-assessment-registry"'),c=html.indexOf('class="tm-assessment-import-section"');
- assert.ok(a>=0&&a<b&&b<c);assert.equal(html.split('id="assessment-excel"').length-1,1);assert.equal(html.split('id="assessment-review-form"').length-1,1);
-});
-test("metric priority, one chart with selectable complete assessments and no thresholds",()=>{
- assert.match(js,/const assessmentMetrics=ASSESSMENT_GROUPS\[1\]\[2\]/);
- assert.match(js,/for\(const \[key,label,unit\] of assessmentMetrics\)/);
- assert.match(js,/card\.classList\.add\("tm-skinfold-solid"\)/);
- assert.match(css,/\.tm-clinical-metric\.tm-skinfold-solid/);
- assert.match(js,/const published=records\.filter\(r=>r\.status==="published"\)/);
- assert.match(js,/\[\.\.\.assessmentMetrics,\.\.\.ASSESSMENT_GROUPS\[2\]\[2\],\.\.\.ASSESSMENT_GROUPS\[3\]\[2\]\]/);
- assert.match(js,/className="tm-assessment-hover"/);
- assert.doesNotMatch(js,/const SKINFOLD_CUTOFFS/);
-});
-test("registry is global and filterable without duplicating assessments",()=>{
- assert.match(js,/Promise\.allSettled\(athletes\.map\(a=>request\("\/api\/v2\/athletes\/"/);
- for(const key of ["tm-assessment-filter-text","tm-assessment-filter-player","tm-assessment-filter-status","tm-assessment-filter-date"])assert.match(html,new RegExp('id="'+key+'"'));
- assert.match(js,/window\.tmRefreshAssessmentRegistry=refreshAssessmentRegistry/);
- assert.match(dashboard,/window\.tmRefreshAssessmentRegistry/);
+test("Avaliações is one common page, mounted by its own module",()=>{
+ assert.match(html,/<section id="tm-assessments-page" class="tm-clinical-page" hidden aria-label="Avaliações de jogadores e clientes">/);
+ assert.match(html,/admin-body-figures\.js\?v=\d+/);assert.match(html,/admin-assessments\.js\?v=\d+/);
+ for(const id of ["assessments-admin-panel","assessment-review-form","assessment-excel","tm-assessment-registry"])assert.equal(html.split('id="'+id+'"').length-1,0,id+" (old editor) must be gone");
+ assert.doesNotMatch(js,/loadAssessmentsAdmin|refreshAssessmentRegistry|\/api\/v2\/athletes\/"\+encodeURIComponent\(athleteId\)\+"\/assessments/);
+ assert.match(dashboard,/window\.TmAssessments\.open\(aid\?\{athleteId:aid\}:\{\}\)/);
 });
 test("post match matrix preserves unanswered values and existing record operations",()=>{
  assert.match(js,/tm-postmatch-matrix/);
@@ -30,7 +17,6 @@ test("post match matrix preserves unanswered values and existing record operatio
  assert.match(js,/deleteMonitoringWeight\(record\.weigh_date\)/);
  assert.match(js,/monitoring-game-cancel/);
 });
-test("legacy editor and clinical account endpoints stay intact",()=>{
- for(const key of ["assessment-publish","assessment-draft","assessment-excel-fill-preview","admin-account-panel","profile-monitoring","monitoring-game-form","monitoring-weight-form"])assert.equal(html.split('id="'+key+'"').length-1,1);
- assert.match(css,/tm-assessment-details/);
+test("clinical account endpoints stay intact",()=>{
+ for(const key of ["admin-account-panel","profile-monitoring","monitoring-game-form","monitoring-weight-form"])assert.equal(html.split('id="'+key+'"').length-1,1);
 });
