@@ -28,6 +28,7 @@ import prescription_effective_v2
 import peri_v2
 import supplements_v2
 import assessments_v2
+import team_reports_v2
 import weight_reference_v2
 import plan_import_v2
 import food_plan_player_v2
@@ -345,6 +346,7 @@ def initialize():
         report_internal_translation_readiness(c)
         supplements_v2.initialize(c)
         assessments_v2.initialize(c)
+        team_reports_v2.initialize(c)
         weight_reference_v2.ensure_weighins_table(c)
         c.execute("UPDATE documents SET folder='weekly' WHERE folder='weekly_next'")
         # Preserve scheduled weekly activation timestamps across application restarts.
@@ -1269,6 +1271,38 @@ def application(env, start_response):
                 if not microcycles_v2.delete_match(c, parts[4], parts[6]):
                     raise Problem(404, 'not_found')
                 return respond(200, {'ok': True})
+
+            if path == '/api/v2/team-reports' or path.startswith('/api/v2/team-reports/'):
+                if not user:
+                    raise Problem(401, 'unauthorized')
+                admin(user)
+                if SITE_ROLE == 'player' or preview_session:
+                    raise Problem(403, 'forbidden')
+                parts = path.strip('/').split('/')
+                if len(parts) == 3 and method == 'GET':
+                    return respond(200, {'teams': team_reports_v2.list_teams(c),
+                                         'fields': assessments_v2.FIELDS})
+                if len(parts) == 3 and method == 'POST':
+                    body = read_json(env)
+                    tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'))
+                    c.commit()
+                    return respond(201, {'id': tid})
+                if len(parts) == 5 and parts[4] == 'members':
+                    if method == 'GET':
+                        return respond(200, {'members': team_reports_v2.memberships(c, parts[3])})
+                    if method == 'POST':
+                        body = read_json(env)
+                        team_reports_v2.add_membership(c, parts[3], body.get('athlete_id'),
+                            body.get('started_on'), body.get('position'), body.get('ended_on'))
+                        c.commit()
+                        return respond(201, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'statistics' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
+                    def param(key, default=''):
+                        return q.get(key, [default])[0]
+                    return respond(200, team_reports_v2.report(c, parts[3], param('indicator'),
+                        param('start'), param('end'), param('formula_note')))
+                raise Problem(404, 'not_found')
 
             if path == '/api/v2/athletes':
                 if not user:
