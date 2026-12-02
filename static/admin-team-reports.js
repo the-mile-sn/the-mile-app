@@ -71,7 +71,7 @@ function trRender(){
   const root=$("tr-result");root.replaceChildren();if(!trData)return;
   const collective=$("tr-context").value==="moments";
   const history=collective?trData.moments.map(m=>({...m,date:m.name+" · "+m.started_on})):trData.history;
-  const current=collective?(history.at(-1)||null):trData.current;
+  const current=collective?(history.find(m=>m.id===$("tr-stat-moment").value)||history.at(-1)||null):trData.current;
   if(!current&&trView==="now"){trTitle(root,"Sem momentos coletivos no período.");return;}
   const d={...trData,history},cur=current;
   $("tr-now").setAttribute("aria-pressed",String(trView==="now"));$("tr-history").setAttribute("aria-pressed",String(trView==="history"));
@@ -105,13 +105,16 @@ trAction("tr-add",async()=>{await request(trPath()+"/members",{method:"POST",bod
 trAction("tr-load",trLoad);
 $("tr-team").addEventListener("change",()=>trMembers().catch(trError));
 for(const id of ["tr-indicator","tr-start","tr-end","tr-method"])$(id).addEventListener("change",()=>{trGeneration++;trData=null;$("tr-result").replaceChildren();$("tr-status").textContent="Carrega em Consultar para atualizar.";});
-$("tr-now").addEventListener("click",()=>{trView="now";trRender();});
-$("tr-history").addEventListener("click",()=>{trView="history";trRender();});
+$("tr-now").addEventListener("click",()=>trShowEvaluation().catch(trError));
+$("tr-stat-moment").addEventListener("change",()=>trShowEvaluation().catch(trError));
+$("tr-history").addEventListener("click",()=>{trView="history";trLoad().catch(trError);});
 
 async function trSettings(path){
   const [refs,moments]=await Promise.all([request(path+"/references"),request(path+"/moments")]);
   if(!$("tr-team").value||path!==trPath())return;
   trReferenceRows=refs.references;
+  trStatMoments=moments.moments;
+  trFill($("tr-stat-moment"),trStatMoments.map(m=>[m.id,m.name+" · "+trDay(m.started_on)]),trStatMoments.some(m=>m.id===$("tr-stat-moment").value)?$("tr-stat-moment").value:trStatMoments.at(-1)?.id);
   $("tr-refs").replaceChildren();$("tr-moments").replaceChildren();
   trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="FIELD"?"Campo (geral)":r.cohort,r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
   $("tr-moment-roster").hidden=true;
@@ -122,7 +125,7 @@ async function trSettings(path){
   }
   for(const id of ["tr-ref-date","tr-moment-start","tr-moment-end"])if(!$(id).value)$(id).value=isoDay(new Date());
 }
-let trReferenceRows=[];
+let trReferenceRows=[],trStatMoments=[];
 const trRefPositions=["GR","DC","DL","MED","AV"];
 let trRefInitial={},trRefInputs={},trRefOutputs={},trRefAsked="";
 function trRefValues(p){return trRefInputs[p].map(i=>i.value.trim());}
@@ -185,6 +188,34 @@ trAction("tr-moment-save",async()=>{
 });
 $("tr-context").addEventListener("change",trRender);
 
+async function trShowEvaluation(){
+ const moment=trStatMoments.find(m=>m.id===$("tr-stat-moment").value);
+ if(!moment){$("tr-result").textContent="Ainda não existem momentos de avaliação.";return;}
+ const path=trPath(),generation=++trGeneration,root=$("tr-result");
+ trView="now";trData=null;root.textContent="A carregar avaliação…";
+ $("tr-now").setAttribute("aria-pressed","true");$("tr-history").setAttribute("aria-pressed","false");
+ const previous=trStatMoments.filter(m=>m.started_on<moment.started_on).at(-1);
+ const indicator=$("tr-indicator").value||"sum_8";
+ const params=new URLSearchParams({indicator,start:previous?.started_on||moment.started_on,end:moment.ended_on,formula_note:$("tr-method").value});
+ const [data,roster]=await Promise.all([request(path+"/statistics?"+params),request(path+"/moments/"+encodeURIComponent(moment.id)+"/roster")]);
+ if(generation!==trGeneration||path!==trPath()||$("team-report-panel").hidden)return;
+ trData=data;const current=data.moments.find(m=>m.id===moment.id);
+ if(!current){root.textContent="Sem resultados disponíveis.";return;}
+ root.replaceChildren();$("tr-status").textContent="";
+ const card=document.createElement("section");card.className="tr-evaluation-chart";root.append(card);
+ const head=document.createElement("div");head.className="tr-eval-head";card.append(head);
+ const heading=document.createElement("div");trReportText(heading,"h3",moment.name+" · "+trDay(moment.started_on));trReportText(heading,"p",$("tr-indicator").selectedOptions[0]?.textContent||"Soma de pregas");head.append(heading);
+ const avg=document.createElement("div");avg.className="tr-eval-average";trReportText(avg,"span","Média do plantel");trReportText(avg,"strong",trFmt(current.statistics.squad.mean));head.append(avg);
+ const prior=data.moments.find(m=>m.id===previous?.id);
+ if(prior){const pairs=current.rows.map(r=>[r.value,prior.rows.find(p=>p.athlete_id===r.athlete_id)?.value]).filter(p=>p.every(Number.isFinite));if(pairs.length){const before=pairs.reduce((n,p)=>n+p[1],0),now=pairs.reduce((n,p)=>n+p[0],0);if(before!==0)trReportText(avg,"small",(now>=before?"+":"")+trFmt((now-before)/before*100)+"% · n="+pairs.length);}}
+ const colors={1:"#5C963F",2:"#95C67E",3:"#FFD768",4:"#F4AE65"},max=Math.max(1,...current.rows.map(r=>r.value)),scale=Math.ceil(max/10)*10||10;
+ for(const [label,players] of [["Guarda-redes",roster.players.filter(p=>p.position==="GR")],["Jogadores de campo",roster.players.filter(p=>p.position!=="GR")]]){
+ if(!players.length)continue;const group=document.createElement("div");group.className="tr-eval-group";card.append(group);trReportText(group,"h4",label);
+ const rows=players.map(p=>({p,r:current.rows.find(r=>r.athlete_id===p.athlete_id)})).sort((a,b)=>(b.r?.value??-Infinity)-(a.r?.value??-Infinity)||a.p.name.localeCompare(b.p.name,"pt"));
+ for(const {p,r} of rows){const row=document.createElement("div");row.className="tr-eval-row";group.append(row);trReportText(row,"span",p.name,"tr-eval-name");const track=document.createElement("div");track.className="tr-eval-track";row.append(track);if(Number.isFinite(r?.value)){const bar=document.createElement("div");bar.className="tr-eval-bar";bar.style.width=Math.max(0,r.value/scale*100)+"%";bar.style.background=colors[r.reference_band]||"#A2A7B0";track.append(bar);}trReportText(row,"span",trFmt(r?.value),"tr-eval-value");}
+ }
+ const legend=document.createElement("div");legend.className="tr-eval-legend";for(const [i,label] of ["Ótimo","Bom","Aceitável","A melhorar","Sem referência"].entries()){const item=document.createElement("span"),dot=document.createElement("i");dot.style.background=colors[i+1]||"#A2A7B0";item.append(dot,document.createTextNode(label));legend.append(item);}card.append(legend);
+}
 function trBars(root,rows){
  const sorted=[...rows].sort((a,b)=>b.value-a.value);
  if(!sorted.length)return;
@@ -424,7 +455,7 @@ function trTab(tab){
  for(const node of document.querySelectorAll("#team-report-panel [data-tr-view]"))node.hidden=node.dataset.trView!==tab;
  for(const b of document.querySelectorAll("#team-report-panel [data-tr-tab]"))b.setAttribute("aria-pressed",String(b.dataset.trTab===tab));
 }
-for(const b of document.querySelectorAll("#team-report-panel [data-tr-tab],#team-report-panel [data-tr-go]"))b.onclick=()=>trTab(b.dataset.trTab||b.dataset.trGo);
+for(const b of document.querySelectorAll("#team-report-panel [data-tr-tab],#team-report-panel [data-tr-go]"))b.onclick=()=>{const tab=b.dataset.trTab||b.dataset.trGo;trTab(tab);if(tab==="stats")trShowEvaluation().catch(trError);};
 for(const b of document.querySelectorAll("#team-report-panel [data-tr-close]"))b.onclick=()=>$(b.dataset.trClose).close();
 $("tr-settings").onclick=()=>$("tr-settings-dialog").showModal();
 $("tr-open-refs").onclick=()=>{$("tr-settings-dialog").close();trRefLoad();$("tr-refs-dialog").showModal();};
