@@ -79,6 +79,19 @@ class TeamReportsTests(unittest.TestCase):
         self.assertEqual(fields["sum_8"]["statistics"]["mean"],35)
         self.assertIsNone(fields["weight"]["statistics"]["mean"])
 
+    def test_service_visibility_is_explicit_and_independent(self):
+        self.assertEqual(teams.exclusive_team_ids(self.c),set())
+        teams.set_client_services(self.c,"a",False,False)
+        self.assertEqual(teams.exclusive_team_ids(self.c),{"a"})
+        self.assertEqual(len(teams.client_team_context(self.c,"a")["memberships"]),1)
+        teams.set_client_services(self.c,"a",True,False)
+        self.assertEqual(teams.exclusive_team_ids(self.c),set())
+        teams.set_client_services(self.c,"a",False,True)
+        self.assertEqual(teams.exclusive_team_ids(self.c),set())
+        self.assertIsNone(teams.client_services(self.c,"b"))
+        with self.assertRaises(ValueError):
+            teams.set_client_services(self.c,"a","false",False)
+
     def test_overlap(self):
         with self.assertRaises(ValueError):
             teams.add_membership(self.c,self.team,"a","2026-08-01","MED")
