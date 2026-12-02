@@ -73,7 +73,7 @@ def classify(refs, indicator, position, day, value):
     if not candidates:
         return None
     r=max(candidates,key=lambda x:x["effective_on"])
-    return sum(value>=r[k] for k in ("low","middle","high"))+1
+    return 1 if value<r["low"] else 2 if value<r["middle"] else 3 if value<=r["high"] else 4
 
 
 def create_moment(c, team_id, name, start, end):
