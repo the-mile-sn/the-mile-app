@@ -523,6 +523,8 @@ def list_clients(c, query="", status="active", org_id=ORG_ID, today=None):
         raise ValueError("invalid_query")
     sql = "SELECT * FROM consult_clients WHERE org_id=? AND merged_into IS NULL"
     params = [org_id]
+    from body_assessments_v2 import _team_exclusion
+    sql += _team_exclusion(c,"consult_clients.athlete_id")
     if status == "active":
         sql += " AND status!='archived'"
     elif status != "all":
