@@ -39,6 +39,27 @@ class TeamReportsTests(unittest.TestCase):
         self.assertEqual(result["history"][0]["statistics"]["squad"]["mean"],50)
         self.assertEqual(result["overview"]["athlete_means"]["mean"],48.75)
 
+    def test_reference_history(self):
+        teams.save_reference(self.c,self.team,"sum_8","FIELD","2026-07-01",[30,40,50])
+        teams.save_reference(self.c,self.team,"sum_8","FIELD","2026-10-01",[40,50,60])
+        self.assessment("a","2026-08-01",45)
+        self.assessment("a","2026-11-01",45)
+        result=teams.report(self.c,self.team,"sum_8","2026-07-01","2026-12-02")
+        self.assertEqual(result["history"][0]["rows"][0]["reference_band"],3)
+        self.assertEqual(result["history"][1]["rows"][0]["reference_band"],2)
+
+    def test_collective_window(self):
+        teams.create_moment(self.c,self.team,"Avaliação 1","2026-08-01","2026-08-04")
+        self.assessment("a","2026-08-01",40)
+        self.assessment("a","2026-08-02",42)
+        self.assessment("b","2026-08-03",60)
+        result=teams.report(self.c,self.team,"sum_8","2026-07-01","2026-12-02")
+        m=result["moments"][0]
+        self.assertEqual(m["statistics"]["squad"]["n"],2)
+        self.assertEqual(m["statistics"]["squad"]["mean"],51)
+        with self.assertRaises(ValueError):
+            teams.create_moment(self.c,self.team,"Overlap","2026-08-04","2026-08-05")
+
     def test_overlap(self):
         with self.assertRaises(ValueError):
             teams.add_membership(self.c,self.team,"a","2026-08-01","MED")
