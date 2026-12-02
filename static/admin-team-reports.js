@@ -113,7 +113,7 @@ async function trSettings(path){
   if(!$("tr-team").value||path!==trPath())return;
   trReferenceRows=refs.references;
   $("tr-refs").replaceChildren();$("tr-moments").replaceChildren();
-  trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="GR"?"GR":"Campo",r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
+  trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="FIELD"?"Campo (geral)":r.cohort,r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
   $("tr-moment-roster").hidden=true;
   trRenderHomeMoment(path,moments.moments);
   for(const m of moments.moments){
@@ -123,29 +123,61 @@ async function trSettings(path){
   for(const id of ["tr-ref-date","tr-moment-start","tr-moment-end"])if(!$(id).value)$(id).value=isoDay(new Date());
 }
 let trReferenceRows=[];
-function trRefSync(){
- const inputs=["tr-ref-1","tr-ref-2","tr-ref-3"].map(id=>$(id));
- const raw=inputs.map(i=>i.value.trim()), nums=raw.map(Number);
- for(const [i,id] of ["tr-ref-from-2","tr-ref-from-3","tr-ref-from-4"].entries())$(id).textContent=raw[i]===""?"—":raw[i].replace(".",",");
- const filled=raw.every(v=>v!=="")&&nums.every(Number.isFinite), valid=filled&&nums[0]<nums[1]&&nums[1]<nums[2];
- $("tr-ref-save").disabled=!valid||!$("tr-ref-date").value;
- $("tr-ref-feedback").textContent=filled&&!valid?"Os três limites devem estar por ordem crescente.":"";
- return valid?nums:null;
+const trRefPositions=["GR","DC","DL","MED","AV"];
+let trRefInitial={},trRefInputs={},trRefOutputs={},trRefAsked="";
+function trRefValues(p){return trRefInputs[p].map(i=>i.value.trim());}
+function trRefValid(v){return v.every(x=>x!=="")&&v.every(x=>Number.isFinite(Number(x)))&&Number(v[0])<Number(v[1])&&Number(v[1])<Number(v[2]);}
+function trRefSync(changed){
+ let invalid=false,dirty=false;
+ for(const p of trRefPositions){
+  const v=trRefValues(p);
+  trRefOutputs[p].forEach((o,i)=>o.textContent=v[i]===""?"—":v[i].replace(".",","));
+  const touched=JSON.stringify(v)!==JSON.stringify(trRefInitial[p]);
+  dirty=dirty||touched;
+  if(touched&&!trRefValid(v))invalid=true;
+ }
+ const dc=trRefValues("DC"),signature=JSON.stringify(dc);
+ if(changed==="DC"){
+  if(trRefValid(dc)&&signature!==JSON.stringify(trRefInitial.DC)&&signature!==trRefAsked)$("tr-ref-copy").hidden=false;
+  else $("tr-ref-copy").hidden=true;
+ }
+ $("tr-ref-save").disabled=invalid||!dirty||!$("tr-ref-date").value||!$("tr-ref-indicator").value;
+ $("tr-ref-feedback").textContent=invalid?"Preenche os três limites por ordem crescente em cada posição alterada.":"";
 }
 function trRefLoad(){
- const row=trReferenceRows.filter(r=>r.indicator===$("tr-ref-indicator").value&&r.cohort===$("tr-ref-group").value&&r.effective_on<=$("tr-ref-date").value).sort((a,b)=>b.effective_on.localeCompare(a.effective_on))[0];
- ["tr-ref-1","tr-ref-2","tr-ref-3"].forEach((id,i)=>$(id).value=row?row[["low","middle","high"][i]]:"");
- trRefSync();
+ const root=$("tr-ref-matrix");root.replaceChildren();trRefInitial={};trRefInputs={};trRefOutputs={};trRefAsked="";$("tr-ref-copy").hidden=true;
+ const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
+ for(const title of ["Classificação",...trRefPositions]){const th=document.createElement("th");th.textContent=title;hr.append(th);}head.append(hr);table.append(head);
+ for(const p of trRefPositions){
+  const rows=trReferenceRows.filter(r=>r.indicator===$("tr-ref-indicator").value&&r.effective_on<=$("tr-ref-date").value);
+  const latest=cohort=>rows.filter(r=>r.cohort===cohort).sort((a,b)=>b.effective_on.localeCompare(a.effective_on))[0];
+  const row=latest(p)||(p!=="GR"?latest("FIELD"):null);
+  trRefInitial[p]=["low","middle","high"].map(k=>row?String(row[k]):"");trRefInputs[p]=[];trRefOutputs[p]=[];
+ }
+ const body=document.createElement("tbody");
+ for(const [i,label] of ["Ótimo","Bom","Aceitável","A melhorar"].entries()){
+  const row=document.createElement("tr"),th=document.createElement("th"),pill=document.createElement("span");pill.className="tr-ref-pill";pill.textContent=label;th.className=["tr-ref-opt","tr-ref-good","tr-ref-ok","tr-ref-bad"][i];th.append(pill);row.append(th);
+  for(const p of trRefPositions){
+   const td=document.createElement("td"),cell=document.createElement("div");cell.className="tr-ref-cell";
+   const hint=document.createElement("span");hint.className="tr-ref-bound";
+   if(i===0)hint.textContent="<";
+   else{const output=document.createElement("output");trRefOutputs[p].push(output);hint.append(output,document.createTextNode(i===3?" < valor":i===2?" ≤ valor ≤":" ≤ valor <"));}
+   cell.append(hint);
+   if(i<3){const input=document.createElement("input");input.type="number";input.step="any";input.placeholder="—";input.value=trRefInitial[p][i];input.setAttribute("aria-label",p+" · limite de "+label);trRefInputs[p].push(input);input.addEventListener("input",()=>trRefSync(p));cell.append(input);}
+   td.append(cell);row.append(td);
+  }body.append(row);
+ }table.append(body);root.append(table);trRefSync();
 }
-for(const id of ["tr-ref-1","tr-ref-2","tr-ref-3"])$(id).addEventListener("input",trRefSync);
-for(const id of ["tr-ref-indicator","tr-ref-group","tr-ref-date"])$(id).addEventListener("change",trRefLoad);
+$("tr-ref-copy-yes").onclick=()=>{const v=trRefValues("DC");if(!trRefValid(v))return;for(const p of ["DL","MED","AV"])trRefInputs[p].forEach((input,i)=>input.value=v[i]);trRefAsked=JSON.stringify(v);$("tr-ref-copy").hidden=true;trRefSync();};
+$("tr-ref-copy-no").onclick=()=>{trRefAsked=JSON.stringify(trRefValues("DC"));$("tr-ref-copy").hidden=true;};
+for(const id of ["tr-ref-indicator","tr-ref-date"])$(id).addEventListener("change",trRefLoad);
 $("tr-ref-save").onclick=async()=>{
- const limits=trRefSync();if(!limits)return;
- const path=trPath(),button=$("tr-ref-save");button.disabled=true;
- try{
- await request(path+"/references",{method:"POST",body:JSON.stringify({indicator:$("tr-ref-indicator").value,cohort:$("tr-ref-group").value,effective_on:$("tr-ref-date").value,limits})});
- $("tr-refs-dialog").close();await trMembers();
- }catch(e){$("tr-ref-feedback").textContent="Não foi possível guardar: "+e.message;}finally{button.disabled=false;}
+ trRefSync();const button=$("tr-ref-save");if(button.disabled)return;
+ if(!$("tr-ref-copy").hidden){$("tr-ref-feedback").textContent="Escolhe se pretendes aplicar os limites de DC às restantes posições.";return;}
+ const positions={};for(const p of trRefPositions){const v=trRefValues(p);if(JSON.stringify(v)!==JSON.stringify(trRefInitial[p]))positions[p]=v.map(Number);}
+ const path=trPath();button.disabled=true;
+ try{await request(path+"/references",{method:"POST",body:JSON.stringify({indicator:$("tr-ref-indicator").value,effective_on:$("tr-ref-date").value,positions})});$("tr-refs-dialog").close();await trMembers();}
+ catch(e){$("tr-ref-feedback").textContent="Não foi possível guardar: "+e.message;button.disabled=false;}
 };
 trAction("tr-moment-save",async()=>{
   await request(trPath()+"/moments",{method:"POST",body:JSON.stringify({name:$("tr-moment-name").value,start:$("tr-moment-start").value,end:$("tr-moment-end").value})});
