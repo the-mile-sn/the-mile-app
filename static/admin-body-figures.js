@@ -55,13 +55,28 @@
   for (const [key, site] of Object.entries(SKIN_SITE)) {
    const [x, y] = fig.sites[site], v = m[key];
    if (!v) { svg.append(svgEl("circle", {cx: x, cy: y, r: 2.5, class: "tm-cq-body-empty"})); continue; }
-   const dot = svgEl("circle", {cx: x, cy: y, r: Math.max(3.5, Math.min(9, 2.5 + v * 0.45)), class: "tm-cq-body-dot"});
+   const dot = svgEl("circle", {cx: x, cy: y, r: Math.max(3.5, Math.min(9, 2.5 + v * 0.45)), class: "tm-cq-body-dot", tabindex: 0,
+    role: "button", "aria-label": (SKIN_LABEL[key] || key) + ": " + num(v) + " mm"});
    if (color) dot.style.fill = color;
-   dot.append(svgEl("title", {}, num(v) + " mm")); svg.append(dot);
+   // Ao passar o rato (ou com o teclado) aparece a prega e o valor junto ao ponto.
+   const show = () => showDotLabel(svg, x, y, (SKIN_LABEL[key] || key) + " · " + num(v) + " mm");
+   dot.addEventListener("pointerenter", show); dot.addEventListener("focus", show);
+   dot.addEventListener("pointerleave", () => hideDotLabel(svg)); dot.addEventListener("blur", () => hideDotLabel(svg));
+   svg.append(dot);
   }
   svg.append(svgEl("text", {x: 80, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Frente"));
   svg.append(svgEl("text", {x: 270, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Costas"));
   return svg;
+ }
+ const SKIN_LABEL = Object.fromEntries(FIELDS.skinfolds.map(([k, l]) => [k, l.replace(/\s*\(.*\)$/, "")]));
+ function hideDotLabel(svg) { svg.querySelector(".tm-cq-body-hover")?.remove(); }
+ function showDotLabel(svg, x, y, text) {
+  hideDotLabel(svg);
+  const w = Math.max(60, text.length * 6.2 + 16), h = 22;
+  const lx = Math.max(2, Math.min(358 - w, x - w / 2)), ly = y - 14 - h < 2 ? y + 12 : y - 14 - h;
+  const g = svgEl("g", {class: "tm-cq-body-hover", "pointer-events": "none"});
+  g.append(svgEl("rect", {x: lx, y: ly, width: w, height: h, rx: 6}), svgEl("text", {x: lx + w / 2, y: ly + 15, "text-anchor": "middle"}, text));
+  svg.append(g);
  }
  function perimeterMap(fig, m) {
   const svg = svgEl("svg", {viewBox: "0 0 360 335", class: "tm-cq-body-map", role: "img", "aria-label": "Perímetros no corpo"});

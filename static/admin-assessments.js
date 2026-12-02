@@ -27,7 +27,8 @@
  const tools = el("div", "tm-as-tools");
  const search = el("input", "tm-as-search"); search.type = "search"; search.placeholder = "Pesquisar jogador ou cliente"; search.autocomplete = "off";
  search.setAttribute("aria-label", "Pesquisar avaliações por jogador ou cliente");
- tools.append(search, button("tm-as-primary tm-as-new", "+ Nova avaliação", () => openForm(null)));
+ // Um só «+ Nova avaliação»: na ficha de uma pessoa abre já para essa pessoa.
+ tools.append(search, button("tm-as-primary tm-as-new", "+ Nova avaliação", () => openForm(null, current ? current.key : null)));
  head.append(tools);
  const banner = el("div", "tm-as-banner"); banner.hidden = true;
  const body = el("div", "tm-as-body");
@@ -49,8 +50,21 @@
   if (!data.items.length) { card.append(el("p", "tm-as-muted", query ? "Sem avaliações para esta pesquisa." : "Ainda não há avaliações registadas.")); body.append(card); return; }
   const scroll = el("div", "tm-as-table-scroll");
   const table = el("table", "tm-as-table");
+  // Todas as medidas da avaliação: resultados primeiro, depois as medições diretas.
+  const unit = (v, u) => v == null || v === "" ? "—" : num(v) + (u ? " " + u : "");
+  const cols = [
+   ["Peso", it => unit(it.weight_kg, "kg")],
+   ["Altura", it => it.height_cm == null ? "—" : num(it.height_cm) + " cm" + (it.height_from === "profile" ? "*" : it.height_from === "previous" ? "†" : "")],
+   ["IMC", it => unit(it.bmi)], ["Σ 8 pregas", it => unit(it.sum8, "mm")],
+   ["% MG", it => it.fat_pct == null ? "—" : num(it.fat_pct) + "%"], ["Massa gorda", it => unit(it.fat_kg, "kg")],
+   ["Massa muscular", it => unit(it.muscle_kg, "kg")], ["IMM", it => unit(it.smi, "kg/m²")],
+   ["Σ perímetros", it => unit(it.girth_sum, "cm")],
+   ...FIELDS.skinfolds.map(([k, l]) => [l, it => unit(it.measures[k])]),
+   ...[...FIELDS.girths, ...FIELDS.girthsLeft].map(([k, l]) => [l, it => unit(it.measures[k])]),
+  ];
   const thead = el("thead"); const hr = el("tr");
-  for (const h of ["Data", "Nome", "Tipo", "Estado", "Peso", "Σ 8 pregas", "% MG", "Massa muscular"]) hr.append(el("th", "", h));
+  for (const h of ["Data", "Nome", "Tipo", "Estado"]) hr.append(el("th", "tm-as-sticky-col", h));
+  for (const [h] of cols) hr.append(el("th", "tm-as-num", h));
   thead.append(hr); table.append(thead);
   const tb = el("tbody");
   for (const it of data.items) {
@@ -61,12 +75,12 @@
    if (it.source === "consult") name.append(el("span", "tm-as-tag", "Consulta"));
    const state = el("td"); state.append(el("span", "tm-as-pill" + (it.status === "published" ? " is-on" : ""), it.status === "published" ? "Publicada" : "Rascunho"));
    if (it.incomplete) state.append(el("span", "tm-as-pill is-warn", "Pregas em falta"));
-   tr.append(el("td", "tm-as-date", dateLabel(it.assessed_on)), name, el("td", "tm-as-muted", kindLabel(it.kind)), state,
-    el("td", "tm-as-num", it.weight_kg != null ? num(it.weight_kg) + " kg" : "—"), el("td", "tm-as-num", it.sum8 != null ? num(it.sum8) + " mm" : "—"),
-    el("td", "tm-as-num", it.fat_pct != null ? num(it.fat_pct) + "%" : "—"), el("td", "tm-as-num", it.muscle_kg != null ? num(it.muscle_kg) + " kg" : "—"));
+   tr.append(el("td", "tm-as-date", dateLabel(it.assessed_on)), name, el("td", "tm-as-muted", kindLabel(it.kind)), state);
+   for (const [, get] of cols) tr.append(el("td", "tm-as-num", get(it)));
    tb.append(tr);
   }
   table.append(tb); scroll.append(table); card.append(scroll);
+  card.append(el("p", "tm-as-muted tm-as-footnote", "Altura: * da ficha (altura inicial) · † da última avaliação com altura medida."));
   if (data.pages > 1) {
    const pager = el("div", "tm-as-pager");
    const prev = button("tm-as-ghost", "‹", () => showList(p - 1).catch(e => say(message(e), true))); prev.disabled = p <= 1; prev.setAttribute("aria-label", "Página anterior");
@@ -129,60 +143,129 @@
   body.replaceChildren();
   body.append(button("tm-as-back", "‹ Todas as avaliações", () => showList().catch(e => say(message(e), true))));
   const header = el("section", "tm-as-person");
+  const avatar = el("span", "tm-as-avatar", initials(p.name));
+  if (p.photo_url) { const img = el("img"); img.src = p.photo_url; img.alt = ""; img.addEventListener("error", () => img.remove()); avatar.append(img); }
   const copy = el("div", "tm-as-person-copy");
   copy.append(el("h3", "", p.name));
   const age = p.birth_date ? Math.floor((Date.now() - new Date(p.birth_date + "T12:00:00Z")) / 31557600000) : null;
-  copy.append(el("p", "tm-as-muted", [kindLabel(p.kind), p.field_position, p.sex === "F" ? "Feminino" : p.sex === "M" ? "Masculino" : "", age ? age + " anos" : ""].filter(Boolean).join(" · ")));
-  const avatar = el("span", "tm-as-avatar", initials(p.name));
-  header.append(avatar, copy, button("tm-as-primary", "+ Nova avaliação", () => openForm(null, current.key)));
+  copy.append(el("p", "tm-as-muted", [kindLabel(p.kind), p.field_position, p.sex === "F" ? "Feminino" : p.sex === "M" ? "Masculino" : "", age ? age + " anos" : "", p.height_cm ? "altura inicial " + num(p.height_cm) + " cm" : ""].filter(Boolean).join(" · ")));
+  copy.append(cutoffsLine(p));
+  header.append(avatar, copy);
   body.append(header);
-  const missing = [!p.sex && "sexo", !p.birth_date && "data de nascimento"].filter(Boolean);
+  const missing = [!p.sex && "sexo", !p.birth_date && "data de nascimento", !p.height_cm && !view.latest_height && "altura inicial"].filter(Boolean);
   if (missing.length) body.append(el("p", "tm-as-notice", "Para os cálculos falta na ficha: " + missing.join(", ") + "."));
-  body.append(cutoffsCard(p));
   if (!list.length) { const c = el("section", "tm-as-card"); c.append(el("p", "tm-as-muted", "Ainda não há avaliações para esta pessoa.")); body.append(c); return; }
-  const chips = el("div", "tm-as-chips"); chips.setAttribute("role", "tablist");
-  for (const a of list.slice().reverse()) {
-   const b = button("tm-as-chip" + (a.id === current.selected ? " is-on" : ""), dateLabel(a.assessed_on), () => { current.selected = a.id; drawPerson(); });
-   b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(a.id === current.selected));
-   if (a.status !== "published") b.append(el("small", "", " · rascunho"));
-   chips.append(b);
-  }
-  body.append(chips);
-  const i = list.findIndex(a => a.id === current.selected), a = list[i] || list.at(-1), prev = i > 0 ? list[i - 1] : null;
-  body.append(assessmentPanel(p, a, prev, evolutionCard(p, list)));
+  const i = Math.max(0, list.findIndex(a => a.id === current.selected)), a = list[i] || list.at(-1), prev = i > 0 ? list[i - 1] : null;
+  // Barra da avaliação escolhida: data, estado e ações.
+  const bar = el("section", "tm-as-selected-head");
+  const pick = el("span", "tm-as-evo-select tm-as-date-pick");
+  const sel = el("select"); sel.setAttribute("aria-label", "Avaliação");
+  for (const x of list.slice().reverse()) { const o = el("option", "", dateLabel(x.assessed_on) + (x.status !== "published" ? " · rascunho" : "")); o.value = x.id; sel.append(o); }
+  sel.value = a.id; sel.addEventListener("change", () => { current.selected = sel.value; drawPerson(); });
+  pick.append(sel);
+  const eq = (view.equations.find(e => e.key === a.equation) || {}).label || "";
+  const info = el("p", "tm-as-muted", [a.status === "published" ? "Publicada" : "Rascunho", a.source === "consult" ? "registada numa consulta" : "", eq ? "% MG: " + eq : ""].filter(Boolean).join(" · "));
+  const lead = el("div", "tm-as-selected-lead"); lead.append(pick, info);
+  const acts = el("div", "tm-as-actions");
+  acts.append(button("tm-as-ghost", "Editar", () => openForm(a, current.key)));
+  acts.append(button("tm-as-ghost", a.status === "published" ? "Passar a rascunho" : "Publicar", async () => {
+   try { await api("/" + a.id, "PUT", {version: a.version, status: a.status === "published" ? "draft" : "published"}); await openPerson(current.key, a.id); say(a.status === "published" ? "Passou a rascunho: deixa de aparecer na app." : "Publicada."); }
+   catch (e) { say(message(e), true); }
+  }));
+  acts.append(button("tm-as-ghost is-danger", "Eliminar", async () => {
+   if (!confirm("Eliminar a avaliação de " + dateLabel(a.assessed_on) + "? Também sai da app e não pode ser anulado.")) return;
+   try { await api("/" + a.id + "/delete", "POST", {}); await openPerson(current.key); say("Avaliação eliminada."); }
+   catch (e) { say(message(e), true); }
+  }));
+  bar.append(lead, acts);
+  body.append(bar);
+  if (a.results.equation_blocked) body.append(el("p", "tm-as-notice", "A equação desta avaliação não se aplica a esta pessoa (" + a.results.equation_blocked + "). Edita e escolhe outra."));
+  if (a.results.missing_skinfolds.length) body.append(el("p", "tm-as-notice", "Faltam pregas: " + a.results.missing_skinfolds.map(k => SKIN_NAMES[k] || k).join(", ") + "."));
+  if (a.results.missing.includes("height_cm")) body.append(el("p", "tm-as-notice", "Sem altura: preenche a altura inicial na ficha ou edita esta avaliação para calcular IMC, massa muscular e IMM."));
+  // Cartões como no separador aprovado a 02/12: os 4 principais escolhem as séries do gráfico.
+  const chart = evolutionCard(p, list);
+  body.append(metricCards(p, a, prev, chart), chart.node, otherIndicators(p, a, prev));
+  const figs = el("div", "tm-as-figures"); figs.append(...figures(p, a.measures, a.results, prev ? prev.measures : {}));
+  body.append(figs);
  }
- function cutoffsCard(p) {
-  const card = el("section", "tm-as-card tm-as-cutoffs");
-  const c = p.cutoffs;
-  const row = el("div", "tm-as-cutoffs-row");
-  row.append(el("strong", "", "Pontos de corte · soma das 8 pregas"));
-  const scale = el("div", "tm-as-scale");
-  for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#A4D9AE", "> " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min)]]) {
-   const s = el("span", "tm-as-scale-item"); const dot = el("i"); dot.style.background = color; s.append(dot, text + " mm"); scale.append(s);
+ // Sentido clínico definido pela equipa; peso e IMC são contexto (sem cor de evolução).
+ const DIRECTIONS = {sum_8: -1, body_fat: -1, muscle_index: 1, muscle_kg: 1, arm_muscle: 1, thigh_muscle: 1, calf_muscle: 1, sum_perimeters: 1};
+ function trendOf(key, cur, old) {
+  if (cur == null || old == null) return "unknown";
+  const d = DIRECTIONS[key] || 0, change = cur - old;
+  if (!d) return "context";
+  if (Math.abs(change) < 0.0005) return "steady";
+  return change * d > 0 ? "favourable" : "unfavourable";
+ }
+ function metricCard(p, key, a, prev, interactive) {
+  const meta = seriesMeta(key), get = meta[3], unit = meta[2];
+  const cur = get(a) ?? null, old = prev ? get(prev) ?? null : null;
+  const trend = trendOf(key, cur, old);
+  const card = el(interactive ? "button" : "div", "tm-as-metric tm-as-trend-" + trend);
+  if (interactive) { card.type = "button"; card.dataset.series = key; card.classList.add("is-primary"); }
+  if (key === "sum_8" && p.kind === "athlete") {
+   const cat = skinfoldCategory(cur, p.cutoffs);
+   if (cat) { card.classList.add("is-solid"); card.classList.remove("tm-as-trend-" + trend); card.style.setProperty("--tm-skinfold-color", cat.color); card.title = cat.label; }
   }
-  row.append(scale, el("span", "tm-as-muted", p.cutoffs_custom ? "ajustados para esta pessoa" : "sugestão (" + (p.sex === "F" ? "mulher" : "homem") + (String(p.field_position).toUpperCase() === "GR" ? ", guarda-redes" : "") + ")"));
+  card.append(el("small", "", meta[1]));
+  card.append(el("strong", "", cur == null ? "—" : fmt(cur) + (unit ? " " + unit : "")));
+  let diff;
+  if (old == null) diff = cur == null ? "Sem medições" : "Primeira medição";
+  else { const delta = cur - old, arrow = Math.abs(delta) < 0.0005 ? "→" : delta > 0 ? "↑" : "↓"; diff = arrow + " " + (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)) + (unit ? " " + unit : "") + " vs. anterior"; }
+  card.append(el("em", "", diff));
+  if (trend === "favourable") card.querySelector("em").title = "Evolução favorável segundo o sentido definido pela equipa";
+  if (trend === "unfavourable") card.querySelector("em").title = "Evolução desfavorável segundo o sentido definido pela equipa";
+  return card;
+ }
+ function metricCards(p, a, prev, chart) {
+  const grid = el("div", "tm-as-metrics");
+  for (const key of PRIMARY) {
+   const card = metricCard(p, key, a, prev, true);
+   card.addEventListener("click", () => chart.toggle(key));
+   grid.append(card);
+  }
+  const sync = () => grid.querySelectorAll("[data-series]").forEach(c => { c.setAttribute("aria-pressed", String(chart.selected().includes(c.dataset.series))); c.style.setProperty("--series-ink", ink(c.dataset.series)); });
+  chart.onChange(sync); sync();
+  return grid;
+ }
+ function otherIndicators(p, a, prev) {
+  const box = el("details", "tm-as-more");
+  box.append(el("summary", "", "Outros indicadores"));
+  const grid = el("div", "tm-as-metrics");
+  for (const key of ["muscle_kg", "bmi", "arm_muscle", "thigh_muscle", "calf_muscle", "sum_perimeters", "thigh_diff"]) grid.append(metricCard(p, key, a, prev, false));
+  box.append(grid);
+  return box;
+ }
+ // Pontos de corte: uma linha discreta na ficha; «Ajustar» abre a edição no mesmo sítio.
+ function cutoffsLine(p) {
+  const wrap = el("div", "tm-as-cutoffs");
+  const c = p.cutoffs;
+  const line = el("p", "tm-as-cutoffs-line");
+  line.append(el("span", "tm-as-muted", "Pontos de corte das pregas: "));
+  const scale = el("span", "tm-as-scale");
+  for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min) + " mm"]]) {
+   const s = el("span", "tm-as-scale-item"); const dot = el("i"); dot.style.background = color; s.append(dot, text); scale.append(s);
+  }
+  line.append(scale, el("span", "tm-as-muted", p.cutoffs_custom ? " · ajustados" : " · sugestão"));
   const edit = el("div", "tm-as-cutoffs-edit"); edit.hidden = true;
+  line.append(button("tm-as-link", "Ajustar", () => { edit.hidden = !edit.hidden; }));
+  if (p.cutoffs_custom) line.append(button("tm-as-link", "Repor sugestão", async () => {
+   try { const r = await api("/person/cutoffs?key=" + encodeURIComponent(current.key), "PUT", {reset: true}); current.view.person = r.person; drawPerson(); }
+   catch (e) { say(message(e), true); }
+  }));
   const inputs = {};
   for (const [k, label] of [["dark_max", "Verde escuro até"], ["yellow_min", "Amarelo a partir de"], ["red_min", "Vermelho a partir de"]]) {
    const l = el("label", "tm-as-field"); l.append(el("span", "tm-as-muted", label));
    const inp = el("input", "tm-as-num-input"); inp.inputMode = "decimal"; inp.value = num(c[k]); inputs[k] = inp;
    l.append(inp); edit.append(l);
   }
-  const save = button("tm-as-primary", "Guardar", async () => {
+  edit.append(button("tm-as-primary", "Guardar", async () => {
    const cut = {}; for (const [k, inp] of Object.entries(inputs)) cut[k] = Number(inp.value.replace(",", "."));
    try { const r = await api("/person/cutoffs?key=" + encodeURIComponent(current.key), "PUT", {cutoffs: cut}); current.view.person = r.person; drawPerson(); say("Pontos de corte guardados. A app usa estes valores."); }
    catch (e) { say(message(e), true); }
-  });
-  edit.append(save);
-  const actions = el("div", "tm-as-cutoffs-actions");
-  actions.append(button("tm-as-ghost", "Ajustar", () => { edit.hidden = !edit.hidden; }));
-  if (p.cutoffs_custom) actions.append(button("tm-as-ghost", "Repor sugestão", async () => {
-   try { const r = await api("/person/cutoffs?key=" + encodeURIComponent(current.key), "PUT", {reset: true}); current.view.person = r.person; drawPerson(); }
-   catch (e) { say(message(e), true); }
   }));
-  row.append(actions);
-  card.append(row, edit);
-  return card;
+  wrap.append(line, edit);
+  return wrap;
  }
  function resultCards(r, prevR, m, before) {
   const box = el("div", "tm-as-results");
@@ -228,36 +311,6 @@
   if (cat) pregas.append(el("p", "tm-as-muted tm-as-cat", cat.label));
   const perim = el("section", "tm-as-card"); const qh = el("div", "tm-as-section-head"); qh.append(el("h4", "", "Perímetros")); perim.append(qh, perimeterMap(fig, m));
   return [pregas, perim];
- }
- function assessmentPanel(p, a, prev, extra) {
-  const wrap = el("section", "tm-as-selected");
-  const top = el("div", "tm-as-selected-head");
-  const t = el("div", ""); t.append(el("h4", "", "Avaliação de " + dateLabel(a.assessed_on)));
-  const eq = (current.view.equations.find(e => e.key === a.equation) || {}).label || "";
-  t.append(el("p", "tm-as-muted", [a.status === "published" ? "Publicada" : "Rascunho", a.source === "consult" ? "registada numa consulta" : "", eq ? "% MG: " + eq : ""].filter(Boolean).join(" · ")));
-  const acts = el("div", "tm-as-actions");
-  acts.append(button("tm-as-ghost", "Editar", () => openForm(a, current.key)));
-  acts.append(button("tm-as-ghost", a.status === "published" ? "Passar a rascunho" : "Publicar", async () => {
-   try { await api("/" + a.id, "PUT", {version: a.version, status: a.status === "published" ? "draft" : "published"}); await openPerson(current.key, a.id); say(a.status === "published" ? "Passou a rascunho: deixa de aparecer na app." : "Publicada."); }
-   catch (e) { say(message(e), true); }
-  }));
-  acts.append(button("tm-as-ghost is-danger", "Eliminar", async () => {
-   if (!confirm("Eliminar a avaliação de " + dateLabel(a.assessed_on) + "? Também sai da app e não pode ser anulado.")) return;
-   try { await api("/" + a.id + "/delete", "POST", {}); await openPerson(current.key); say("Avaliação eliminada."); }
-   catch (e) { say(message(e), true); }
-  }));
-  top.append(t, acts);
-  wrap.append(top);
-  if (a.results.equation_blocked) wrap.append(el("p", "tm-as-notice", "A equação desta avaliação não se aplica a esta pessoa (" + a.results.equation_blocked + "). Edita e escolhe outra."));
-  if (a.results.missing_skinfolds.length) wrap.append(el("p", "tm-as-notice", "Faltam pregas: " + a.results.missing_skinfolds.map(k => SKIN_NAMES[k] || k).join(", ") + "."));
-  const grid = el("div", "tm-as-grid");
-  const before = prev ? prev.measures : {};
-  grid.append(resultCards(a.results, prev && prev.results, a.measures, before));
-  const side = el("div", "tm-as-stack"); side.append(...figures(p, a.measures, a.results, before));
-  grid.append(side);
-  wrap.append(grid);
-  if (extra) wrap.append(extra); // a evolução ocupa a largura toda
-  return wrap;
  }
  // Evolução (gráfico aprovado a 02/12 no separador antigo, agora sobre a tabela comum):
  // até 4 séries com escalas próprias, mesmas datas, pontos igualmente espaçados por ordem das avaliações,
@@ -323,10 +376,12 @@
    extra.value = ""; try { localStorage.setItem("tm-assessment-series-v1", JSON.stringify(selected)); } catch {}
    draw();
   };
+  const listeners = [];
   range.onchange = () => draw();
   extra.onchange = () => { if (extra.value) { selected = [extra.value]; draw(); } };
   function draw() {
    pills.replaceChildren(); graph.replaceChildren();
+   listeners.forEach(fn => fn());
    for (const key of PRIMARY) { const b = button("", seriesMeta(key)[1], () => toggle(key)); b.style.setProperty("--series-ink", ink(key)); b.setAttribute("aria-pressed", String(selected.includes(key))); pills.append(b); }
    const rows = range.value === "all" ? list : list.slice(-Number(range.value));
    const series = selected.map(key => {
@@ -413,7 +468,7 @@
   requestAnimationFrame(draw); // depois de montado, para usar a largura real
   let lastWidth = 0;
   window.addEventListener("resize", () => { if (visual.isConnected && graph.clientWidth !== lastWidth) { lastWidth = graph.clientWidth; draw(); } });
-  return visual;
+  return {node: visual, toggle, selected: () => selected.slice(), onChange: fn => listeners.push(fn)};
  }
 
  /* ---------- janela de avaliação (nova ou editar) ---------- */
@@ -456,7 +511,8 @@
   const p = view.person;
   const list = view.assessments;
   const m = {...((record && record.measures) || {})};
-  if (!record && !m.height_cm && p.height_cm) m.height_cm = p.height_cm;
+  // Nova avaliação: propõe a última altura medida (ou a inicial da ficha); é editável — as crianças crescem.
+  if (!record && !m.height_cm && (view.latest_height || p.height_cm)) m.height_cm = view.latest_height || p.height_cm;
   let equation = (record && record.equation) || p.default_equation, assessedOn = (record && record.assessed_on) || new Date().toISOString().slice(0, 10);
   const prevOf = () => list.filter(a => a.assessed_on < assessedOn && (!record || a.id !== record.id)).at(-1) || null;
   const fromConsult = record && record.source === "consult";
