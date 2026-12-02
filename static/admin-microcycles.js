@@ -1743,6 +1743,7 @@ async function trSummary(){
  if(generation!==trGeneration||backofficeView!=="team-reports"||path!==trPath())return;
  const root=$("tr-result");root.replaceChildren();
  $("tr-status").textContent="Resumo antropométrico · "+params.get("start")+" a "+params.get("end")+" · "+(params.get("formula_note")||"Método não confirmado");
+ trAnatomy(root,d.summary);
  for(const [key,label] of [["resumo","Resumo antropométrico"],["pregas","Pregas cutâneas"],["perimetros","Perímetros"]]){
   trTitle(root,label);
   trTable(root,["Indicador","n / elegíveis","Média","Mediana","Anterior","Diferença"],d.summary[key].map(r=>[r.label+(r.unit?" ("+r.unit+")":""),r.statistics.n+" / "+r.eligible,trFmt(r.statistics.mean),trFmt(r.statistics.median),trFmt(r.previous.mean),trFmt(r.statistics.mean!=null&&r.previous.mean!=null?r.statistics.mean-r.previous.mean:null)]));
@@ -1790,3 +1791,25 @@ async function trRefreshClientTeams(){
  trFill($("tr-client-team"),[["","Todos os clientes"],...d.teams.map(t=>[t.id,t.club+" · "+t.name])],$("tr-client-team").value);
 }
 $("tr-client-team").addEventListener("change",()=>loadAthletes().catch(e=>status(e.message,"warn")));
+
+function trAnatomy(root,summary){
+ trTitle(root,"Mapa antropométrico coletivo");
+ const fields=new Map(Object.values(summary).flat().map(r=>[r.indicator,r]));
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("viewBox","0 0 760 440");svg.setAttribute("role","img");svg.setAttribute("aria-label","Mapa esquemático das médias de pregas e perímetros");svg.style.width="100%";svg.style.maxWidth="850px";
+ function shape(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!=null)el.textContent=label;svg.append(el);return el;}
+ for(const [cx,label] of [[250,"Anterior"],[510,"Posterior"]]){
+  shape("text",{x:cx,y:22,"text-anchor":"middle",fill:"currentColor","font-size":13},label);
+  shape("circle",{cx,cy:61,r:23,fill:"#b2bcb5",stroke:"#72867a"});
+  shape("path",{d:"M "+(cx-13)+" 85 L "+(cx-15)+" 97 L "+(cx-48)+" 108 L "+(cx-65)+" 197 L "+(cx-61)+" 243 L "+(cx-47)+" 243 L "+(cx-40)+" 169 L "+(cx-29)+" 157 L "+(cx-32)+" 225 L "+(cx-39)+" 268 L "+(cx-33)+" 396 L "+(cx-12)+" 396 L "+cx+" 277 L "+(cx+12)+" 396 L "+(cx+33)+" 396 L "+(cx+39)+" 268 L "+(cx+32)+" 225 L "+(cx+29)+" 157 L "+(cx+40)+" 169 L "+(cx+47)+" 243 L "+(cx+61)+" 243 L "+(cx+65)+" 197 L "+(cx+48)+" 108 L "+(cx+15)+" 97 L "+(cx+13)+" 85 Z",fill:"#b2bcb5",stroke:"#72867a","stroke-width":1.5});
+ }
+ const marks=[["biceps",210,151,12,125],["chest",250,126,12,170],["waist",250,192,12,215],["abdominal_skin",259,205,12,260],["thigh_skin",231,300,12,305],["calf_right",270,357,12,350],["back",498,135,595,115],["triceps",556,153,595,160],["suprailiac",536,192,595,205],["supraspinal",530,210,595,250],["thigh_right",530,300,595,295],["calf_skin",530,355,595,340]];
+ for(const [key,x,y,tx,ty] of marks){const r=fields.get(key);if(!r)continue;
+  const left=tx<200,edge=left?180:590;
+  shape("path",{d:"M "+x+" "+y+" L "+edge+" "+ty+" L "+(left?tx+155:tx)+" "+ty,fill:"none",stroke:"currentColor",opacity:.55});
+  shape("circle",{cx:x,cy:y,r:3.5,fill:"#567b68"});
+  shape("text",{x:tx,y:ty-5,fill:"currentColor","font-size":11},r.label);
+  shape("text",{x:tx,y:ty+14,fill:"currentColor","font-size":13,"font-weight":600},trFmt(r.statistics.mean)+(r.statistics.mean==null?"":" "+r.unit)+" · n="+r.statistics.n);
+ }
+ root.append(svg);const note=document.createElement("p");note.className="hint";note.textContent="Representação esquemática; cada média utiliza apenas os valores disponíveis. Consultar a tabela para todos os indicadores.";root.append(note);
+}
