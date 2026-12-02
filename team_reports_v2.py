@@ -141,8 +141,13 @@ def add_membership(c, team_id, athlete_id, started_on, position=None, ended_on=N
 
 
 def memberships(c,team_id):
-    return [dict(r) for r in c.execute("""SELECT m.*,a.name
+    return [dict(r) for r in c.execute("""SELECT m.*,a.name,a.height_cm,a.ethnicity,a.sex,a.arm_point,a.thigh_point,
+        d.arm_distance,d.thigh_distance,COALESCE(u.birth_date,d.birth_date) AS birth_date,
+        CASE WHEN d.photo_base64 IS NOT NULL THEN 1 ELSE 0 END AS has_team_photo
         FROM v2_report_memberships m JOIN v2_athletes a ON a.id=m.athlete_id
+        LEFT JOIN v2_report_player_details d ON d.athlete_id=a.id
+        LEFT JOIN v2_player_links l ON l.athlete_id=a.id
+        LEFT JOIN users u ON u.id=l.user_id
         WHERE m.team_id=? ORDER BY a.name,m.started_on""",(team_id,)).fetchall()]
 
 
