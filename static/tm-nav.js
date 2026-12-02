@@ -9,7 +9,7 @@
   'use strict';
   var doc = document;
   var desk = window.matchMedia('(min-width:831px)');
-  var ORDER = { dashboard: 10, players: 21, assessments: 22, 'create-plan': 31, planning: 32, 'food-library': 33, consultations: 41, appointments: 42, forms: 90, translations: 91 };
+  var ORDER = { dashboard: 10, players: 21, assessments: 22, 'create-plan': 31, planning: 32, 'food-library': 33, consultations: 41, appointments: 42, forms: 90, translations: 91, teams: 92 };
   var HEADS = [['Clientes', 20], ['Nutrição', 30], ['Marcações', 40]];
   var DOTS = '<svg class="tm-admin-side-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><circle cx="5.5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="18.5" cy="12" r="1.5" fill="currentColor"/></svg>';
   var CHEV = '<svg stroke-linecap="round" stroke-linejoin="round" class="tm-admin-nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>';
@@ -46,10 +46,11 @@
     var panel = doc.createElement('div'); panel.id = 'tm-admin-more-flyout'; panel.className = 'tm-admin-nav-flyout tm-admin-more-flyout'; panel.hidden = true; panel.setAttribute('data-tm-nav-order', 51);
     // Os botões originais podem ser substituídos (link → botão) depois deste arranque: procurar sempre pelo id.
     var origOf = function (k) { return side.querySelector('#tm-admin-nav-' + k); };
-    var proxies = ['forms', 'translations'].map(function (k) {
+    var proxies = ['forms', 'translations', 'teams'].map(function (k) {
       var orig = origOf(k); if (!orig) return null;
       var b = doc.createElement('button'); b.type = 'button'; b.className = 'tm-admin-subnav-link'; b.setAttribute('data-tm-proxy', k);
       b.textContent = (orig.querySelector('span:not(.tm-admin-nav-icon)') || orig).textContent.trim();
+      if (k === 'teams') { var ic = orig.querySelector('.tm-admin-nav-icon'); if (ic) b.prepend(ic.cloneNode(true)); }
       b.addEventListener('click', function () { close(); var o = origOf(k); if (o) o.click(); });
       panel.appendChild(b); return { k: k, b: b };
     }).filter(Boolean);
