@@ -172,9 +172,18 @@ def report(c, team_id, indicator, start, end, formula_note=None):
     series = {}
     latest = {}
     available_notes = set()
+    # Equation labels affect derived fat estimates, not directly measured values.
+    method_sensitive = indicator == "body_fat"
+    published = {aid: assessments_v2.rows(c,aid,public=True) for aid in {m["athlete_id"] for m in members}}
+    if method_sensitive:
+        notes = {a.get("formula_note") or "" for aid,records in published.items() for a in records
+                 if start<=a["assessed_on"]<=end and stats.clean([a["measurements"].get(indicator)])
+                 and any(m["athlete_id"]==aid and active_on(m,a["assessed_on"]) for m in members)}
+        if not formula_note and len(notes)==1:
+            formula_note=next(iter(notes))
     for aid in sorted({m["athlete_id"] for m in members}):
         own = [m for m in members if m["athlete_id"] == aid]
-        for a in assessments_v2.rows(c,aid,public=True):
+        for a in published[aid]:
             day = a["assessed_on"]
             if not start <= day <= end:
                 continue
@@ -184,7 +193,7 @@ def report(c, team_id, indicator, start, end, formula_note=None):
                 continue
             note = a.get("formula_note") or ""
             available_notes.add(note)
-            if note != (formula_note or ""):
+            if method_sensitive and note != (formula_note or ""):
                 continue
             row = {"athlete_id":aid,"name":member["name"],"position":member["position"],
                    "value":value,"assessed_on":day,
@@ -208,7 +217,7 @@ def report(c, team_id, indicator, start, end, formula_note=None):
                                            if m["started_on"]<=moment["ended_on"] and
                                            (m["ended_on"] is None or m["ended_on"]>=moment["started_on"])})})
     return {"moments":collective,"indicator":indicator,"start":start,"end":end,
-            "formula_note":formula_note or "","available_formula_notes":sorted(available_notes),
+            "formula_note":formula_note or "","available_formula_notes":sorted(available_notes),"method_sensitive":method_sensitive,
             "current":{"rows":list(latest.values()),"statistics":stats.snapshot(latest.values()),
                        "eligible":len({m["athlete_id"] for m in members if active_on(m,end)})},
             "history":[{"date":day,"rows":rows,"statistics":stats.snapshot(rows)}
@@ -256,7 +265,7 @@ def anthropometric_summary(c,team_id,start,end,formula_note=None,collective=Fals
             prior=previous["statistics"]["squad"] if previous else stats.describe([])
             result[group].append({"indicator":key,"label":label,"unit":unit,
                                   "statistics":stat,"previous":prior,
-                                  "eligible":current["eligible"] if current else 0})
+                                  "eligible":current["eligible"] if current else 0,"formula_note":data["formula_note"],"method_sensitive":data["method_sensitive"]})
     return result
 
 
