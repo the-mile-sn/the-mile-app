@@ -188,3 +188,22 @@ def save(c,athlete_id,payload,user_id):
         VALUES(?,?,?,?,?,?,?,?,?)""",(record_id,athlete_id,assessed_on,json.dumps(values),json.dumps(averages),formula,pdf_data,"published" if publication else "draft",int(time.time())))
  c.commit()
  return record_id
+
+
+def skinfold_cutoffs(c,athlete_id):
+ """Pontos de corte da soma das 8 pregas ajustados no Backoffice para este jogador (None = sugestão).
+
+ A coluna é criada pelo Backoffice (body_assessments_v2); enquanto não existir, a app usa a sugestão.
+ """
+ if hasattr(c,"conn"):
+  has=c.execute("SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='v2_athletes' AND column_name='skinfold_cutoffs'").fetchone()
+ else:
+  has=any(r["name"]=="skinfold_cutoffs" for r in c.execute("PRAGMA table_info(v2_athletes)").fetchall())
+ if not has:return None
+ row=c.execute("SELECT skinfold_cutoffs FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
+ try:value=json.loads(row["skinfold_cutoffs"]) if row and row["skinfold_cutoffs"] else None
+ except (TypeError,ValueError):return None
+ keys=("dark_max","yellow_min","red_min")
+ if not isinstance(value,dict) or any(not isinstance(value.get(k),(int,float)) or isinstance(value.get(k),bool) for k in keys):return None
+ if not value["dark_max"]<value["yellow_min"]<value["red_min"]:return None
+ return {k:float(value[k]) for k in keys}
