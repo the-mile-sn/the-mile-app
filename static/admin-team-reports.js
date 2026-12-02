@@ -493,13 +493,40 @@ function trBuildReport(config,metrics,rosters){
  const cover=page("Relatório de avaliação antropométrica",config.kind==="individual"?config.playerName:"Relatório coletivo");cover.classList.add("tr-pdf-cover");
  const emblem=$("tr-emblem-preview");if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.className="tr-pdf-emblem";cover.prepend(img);}
  trReportText(cover,"h2",config.moment.name);trReportText(cover,"p",trDay(config.moment.started_on)+(config.moment.ended_on!==config.moment.started_on?" — "+trDay(config.moment.ended_on):""));trReportText(cover,"div","the mile.","tr-pdf-brand");
- const current=page("Momento atual",config.moment.name+" · "+trDay(config.moment.started_on));
+ const current=page("Resumo da avaliação selecionada",config.moment.name+" · "+trDay(config.moment.started_on));
+ current.classList.add("tr-pdf-current");
+ const heading=current.querySelector("h1");heading.textContent=config.moment.id===trReportMoments.at(-1)?.id?"Resumo da avaliação mais recente":"Resumo da avaliação selecionada";
+ const translation=document.createElement("p");translation.className="tr-pdf-translation";translation.textContent=config.moment.id===trReportMoments.at(-1)?.id?"Summary of the most recent assessment":"Summary of the selected assessment";heading.after(translation);
+ if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.className="tr-pdf-corner-emblem";current.prepend(img);}
  const filter=p=>config.kind!=="individual"||p.athlete_id===config.player;
  const people=rosters[config.moment.id].players.filter(filter);
  const fmt=v=>v==null?"—":trFmt(v);
  const lookup=(metric,moment,aid)=>metric.data.moments.find(m=>m.id===moment)?.rows.find(r=>r.athlete_id===aid);
- trReportTable(current,["Jogador","Pos.",...metrics.map(m=>m.label)],people.map(p=>[p.name,p.position,...metrics.map(m=>{const r=lookup(m,config.moment.id,p.athlete_id);return {text:fmt(r?.value),band:r?.reference_band};})]));
- trReportTable(current,["Indicador","n","Média","Mediana"],metrics.map(m=>{const rows=people.map(p=>lookup(m,config.moment.id,p.athlete_id)?.value).filter(v=>v!=null).sort((a,b)=>a-b),n=rows.length;return [m.label,n,fmt(n?rows.reduce((a,b)=>a+b,0)/n:null),fmt(n?(rows[Math.floor((n-1)/2)]+rows[Math.floor(n/2)])/2:null)];}));
+ const metric=metrics.find(m=>m.data.indicator==="sum_8");
+ if(metric){
+ const chart=document.createElement("div");chart.className="tr-pdf-bar-chart";current.append(chart);
+ const title=document.createElement("div");title.className="tr-pdf-chart-header";chart.append(title);
+ const label=document.createElement("div");trReportText(label,"h2","Soma de pregas");trReportText(label,"p","Sum of skinfolds","tr-pdf-translation");title.append(label);
+ const values=people.map(p=>lookup(metric,config.moment.id,p.athlete_id)?.value).filter(Number.isFinite);
+ const average=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+ const avg=document.createElement("div");avg.className="tr-pdf-mean";trReportText(avg,"span","média/average");trReportText(avg,"strong",fmt(average)+(average==null?"":" mm"));title.append(avg);
+ const prev=[...metric.data.moments].filter(m=>m.started_on<config.moment.started_on).sort((a,b)=>b.started_on.localeCompare(a.started_on))[0];
+ if(prev&&average!=null){
+ const paired=people.map(p=>[lookup(metric,config.moment.id,p.athlete_id)?.value,lookup(metric,prev.id,p.athlete_id)?.value]).filter(pair=>pair.every(Number.isFinite));
+ if(paired.length){const now=paired.reduce((v,p)=>v+p[0],0)/paired.length,before=paired.reduce((v,p)=>v+p[1],0)/paired.length;if(before!==0){const delta=(now-before)/before*100;trReportText(avg,"small",(delta>0?"+":"")+fmt(delta)+"% · n="+paired.length,"tr-pdf-change");}}
+ }
+ const max=Math.max(10,...values),scale=Math.ceil(max/10)*10;
+ const colors={1:"#5C963F",2:"#95C67E",3:"#FFD768",4:"#F4AE65"};
+ const groups=[people.filter(p=>p.position==="GR"),people.filter(p=>p.position!=="GR")];
+ const rowHeight=Math.min(8,Math.max(4.4,190/Math.max(1,people.length)));
+ chart.style.setProperty("--tr-bar-row",rowHeight+"mm");
+ for(const group of groups){if(!group.length)continue;const box=document.createElement("div");box.className="tr-pdf-bar-group";chart.append(box);
+ const sorted=group.map(p=>({p,r:lookup(metric,config.moment.id,p.athlete_id)})).sort((a,b)=>(b.r?.value??-Infinity)-(a.r?.value??-Infinity)||a.p.name.localeCompare(b.p.name,"pt"));
+ for(const {p,r} of sorted){const row=document.createElement("div");row.className="tr-pdf-bar-row";box.append(row);trReportText(row,"span",p.name,"tr-pdf-bar-name");const track=document.createElement("div");track.className="tr-pdf-bar-track";row.append(track);if(Number.isFinite(r?.value)){const fill=document.createElement("div");fill.className="tr-pdf-bar-fill";fill.style.width=Math.max(0,r.value/scale*100)+"%";fill.style.backgroundColor=colors[r.reference_band]||"#B7BEC5";track.append(fill);trReportText(fill,"span",fmt(r.value),"tr-pdf-bar-value");}else trReportText(track,"span","—","tr-pdf-bar-missing");}
+ }
+ const axis=document.createElement("div");axis.className="tr-pdf-bar-axis";chart.append(axis);for(let n=0;n<=5;n++)trReportText(axis,"span",fmt(scale*n/5));
+ const legend=document.createElement("div");legend.className="tr-pdf-bar-legend";for(const [i,label] of ["Ótimo","Bom","Aceitável","A melhorar"].entries()){const item=document.createElement("span"),dot=document.createElement("i");dot.style.backgroundColor=colors[i+1];item.append(dot,document.createTextNode(label));legend.append(item);}chart.append(legend);
+ }else trReportText(current,"p","Sem indicador de soma de pregas disponível.");
  const history=page("Evolução geral",config.selected.map(m=>trDay(m.started_on)).join(" · ")||"Sem momentos históricos selecionados");
  const persons=new Map();for(const m of config.selected)for(const p of rosters[m.id].players.filter(filter))persons.set(p.athlete_id,p.name);
  for(const metric of metrics){
