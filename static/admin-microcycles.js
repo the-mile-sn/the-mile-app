@@ -1581,12 +1581,13 @@ async function trInit(prefer){
   await trMembers();
 }
 function trPath(){if(!$("tr-team").value)throw Error("Seleciona uma equipa");return trBase+"/"+encodeURIComponent($("tr-team").value);}
+const trBandColors={1:"#d1e3cb",2:"#e1ebd9",3:"#f4e4b0",4:"#efd0cb"};
 function trTable(root,headers,rows){
   const wrap=document.createElement("div");wrap.style.overflowX="auto";
   const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
   headers.forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th);});head.append(hr);table.append(head);
   const body=document.createElement("tbody");
-  rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(x=>{const td=document.createElement("td");td.textContent=x??"—";tr.append(td);});body.append(tr);});
+  rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(x=>{const td=document.createElement("td");if(x&&typeof x==="object"){td.textContent=x.text??"—";if(trBandColors[x.band]){td.style.background=trBandColors[x.band];td.style.color="#242824";td.title="Faixa "+x.band;}}else td.textContent=x??"—";tr.append(td);});body.append(tr);});
   table.append(body);wrap.append(table);root.append(wrap);
 }
 async function trMembers(){
@@ -1635,16 +1636,16 @@ function trRender(){
     trTitle(root,(collective?cur.name+" · "+cur.started_on+" a "+cur.ended_on:"Último valor disponível no período")+" · "+cur.rows.length+"/"+cur.eligible+" jogadores");
     const groups=[["Plantel",cur.statistics.squad],...Object.entries(cur.statistics.positions)];
     trBoxes(root,groups);trStats(root,groups);
-    trTitle(root,"Distribuição individual");
-    trTable(root,["Jogador","Posição","Data","Valor","Percentil plantel","Percentil posição"],[...cur.rows].sort((a,b)=>b.value-a.value).map(r=>{const s=cur.statistics.individual[r.athlete_id];return [r.name,r.position,r.assessed_on,trFmt(r.value),trFmt(s.squad_percentile),trFmt(s.position_percentile)];}));
+    trTitle(root,"Distribuição individual");trBars(root,cur.rows);
+    trTable(root,["Jogador","Posição","Data","Valor","Percentil plantel","Percentil posição"],[...cur.rows].sort((a,b)=>b.value-a.value).map(r=>{const s=cur.statistics.individual[r.athlete_id];return [r.name,r.position,r.assessed_on,{text:trFmt(r.value),band:r.reference_band},trFmt(s.squad_percentile),trFmt(s.position_percentile)];}));
   }else{
     const names=new Map();d.history.forEach(h=>h.rows.forEach(r=>names.set(r.athlete_id,r.name)));
     trTitle(root,collective?"Distribuição por momento coletivo":"Distribuição por data de avaliação");const moments=d.history.map(h=>[h.date,h.statistics.squad]);trBoxes(root,moments);trStats(root,moments);
-    trTitle(root,"Matriz comparativa");trTable(root,["Jogador",...d.history.map(h=>h.date)],[...names].map(([id,name])=>[name,...d.history.map(h=>trFmt(h.rows.find(r=>r.athlete_id===id)?.value))]));
+    trTitle(root,"Matriz comparativa");trTable(root,["Jogador",...d.history.map(h=>h.date)],[...names].map(([id,name])=>[name,...d.history.map(h=>{const r=h.rows.find(r=>r.athlete_id===id);return {text:trFmt(r?.value),band:r?.reference_band};})]));
     if(collective)trTitle(root,"Estatística de todos os registos do período (não limitada aos momentos)");
     trTitle(root,"Variabilidade individual");const individual=Object.entries(d.overview.individual).map(([id,s])=>[names.get(id)||id,s]);trBoxes(root,individual);trStats(root,individual);
     trTitle(root,"Overview");const overview=[["Todas as avaliações",d.overview.all_assessments],["Médias individuais",d.overview.athlete_means]];trBoxes(root,overview);trStats(root,overview);
-    trTitle(root,"Evolução por posição");trTable(root,["Data","GR","DC","DL","MED","AV"],d.history.map(h=>[h.date,...["GR","DC","DL","MED","AV"].map(p=>trFmt(h.statistics.positions[p].mean))]));
+    trTitle(root,"Evolução por posição");trTrend(root,d.history);trTable(root,["Data","GR","DC","DL","MED","AV"],d.history.map(h=>[h.date,...["GR","DC","DL","MED","AV"].map(p=>trFmt(h.statistics.positions[p].mean))]));
   }
 }
 async function trLoad(){
@@ -1683,3 +1684,50 @@ trAction("tr-moment-save",async()=>{
   $("tr-moment-name").value="";await trMembers();
 });
 $("tr-context").addEventListener("change",trRender);
+
+function trBars(root,rows){
+ const sorted=[...rows].sort((a,b)=>b.value-a.value);
+ if(!sorted.length)return;
+ const lo=Math.min(0,...sorted.map(r=>r.value)),hi=Math.max(0,...sorted.map(r=>r.value)),span=hi-lo||1;
+ const chart=document.createElement("div");chart.className="tr-bars";
+ for(const r of sorted){
+  const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(90px,1fr) 2fr 65px;gap:8px;align-items:center;margin:7px 0";
+  const name=document.createElement("span");name.textContent=r.name+(r.position?" · "+r.position:"");
+  const track=document.createElement("div");track.style.cssText="height:16px;position:relative;background:#9992;border-radius:3px";
+  const bar=document.createElement("div");bar.style.cssText="position:absolute;height:100%;border-radius:3px";
+  bar.style.left=(Math.min(0,r.value)-lo)/span*100+"%";bar.style.width=Math.abs(r.value)/span*100+"%";bar.style.background=trBandColors[r.reference_band]||"#8da99b";track.append(bar);
+  const value=document.createElement("span");value.textContent=trFmt(r.value);row.append(name,track,value);chart.append(row);
+ }root.append(chart);
+ const legend=document.createElement("p");legend.className="hint";legend.textContent="Cores: faixas de referência configuradas à data da avaliação; neutro quando não definido.";root.append(legend);
+}
+function trTrend(root,history){
+ const keys=["Plantel","GR","DC","DL","MED","AV"],colors=["#9a9a9a","#b9a276","#719b8b","#7495c1","#9985b0","#ca9672"];
+ const values=history.map(h=>[h.statistics.squad.mean,...keys.slice(1).map(p=>h.statistics.positions[p].mean)]);
+ const all=values.flat().filter(v=>v!=null);if(!all.length)return;
+ const min=Math.min(...all),max=Math.max(...all),pad=(max-min||1)*.12,lo=min-pad,hi=max+pad;
+ const width=Math.max(660,history.length*80),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("viewBox","0 0 "+width+" 250");svg.style.width=width+"px";svg.style.maxWidth="none";svg.setAttribute("role","img");svg.setAttribute("aria-label","Evolução das médias do plantel e posições");
+ const x=i=>55+i*(width-100)/Math.max(1,history.length-1),y=v=>190-(v-lo)/(hi-lo)*160;
+ function shape(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!=null)el.textContent=label;svg.append(el);}
+ for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;shape("line",{x1:45,x2:width-30,y1:y(v),y2:y(v),stroke:"currentColor",opacity:.15});shape("text",{x:40,y:y(v)+4,"text-anchor":"end",fill:"currentColor","font-size":10},trFmt(v));}
+ keys.forEach((key,k)=>{let prev=null;values.forEach((row,i)=>{const v=row[k];if(v==null){prev=null;return;}if(prev)shape("line",{x1:prev[0],y1:prev[1],x2:x(i),y2:y(v),stroke:colors[k],"stroke-width":2});shape("circle",{cx:x(i),cy:y(v),r:3,fill:colors[k]});prev=[x(i),y(v)];});shape("text",{x:55+k*90,y:240,fill:colors[k],"font-size":12},key);});
+ history.forEach((h,i)=>shape("text",{x:x(i),y:210,fill:"currentColor","font-size":10,"text-anchor":"middle"},(h.started_on||h.date).slice(0,10)));
+ const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(svg);root.append(wrap);
+}
+function trPrint(){
+ if(!trData||!$("tr-result").children.length){trError(Error("Consulta primeiro os resultados"));return;}
+ const root=$("tr-result"),groups=[];let group=null;
+ for(const child of root.children){if(child.tagName==="H3"){group={title:child.textContent,nodes:[]};groups.push(group);}if(group)group.nodes.push(child);}
+ const dialog=document.createElement("dialog"),form=document.createElement("form");form.method="dialog";
+ const heading=document.createElement("h3");heading.textContent="Selecionar conteúdo do relatório";form.append(heading);
+ const selections=groups.map(g=>{const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;label.style.display="block";label.append(check,document.createTextNode(" "+g.title));form.append(label);return check;});
+ const cancel=document.createElement("button");cancel.value="cancel";cancel.textContent="Cancelar";const ok=document.createElement("button");ok.value="print";ok.textContent="Imprimir / Guardar PDF";form.append(cancel,ok);dialog.append(form);document.body.append(dialog);
+ dialog.addEventListener("close",()=>{if(dialog.returnValue==="print"&&selections.some(c=>c.checked)){
+  const win=window.open("","_blank");if(!win){trError(Error("Permite a abertura de janelas para imprimir"));dialog.remove();return;}
+  win.opener=null;const doc=win.document;doc.title="The Mile · Relatório coletivo";const style=doc.createElement("style");style.textContent="@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#222;font-size:11px}h1{font-size:20px}h3{font-size:15px;margin-top:24px}table{border-collapse:collapse;width:100%;font-size:10px}td,th{padding:5px;border-bottom:1px solid #ccc;text-align:left}thead{display:table-header-group}tr{break-inside:avoid}svg{max-width:100%!important;height:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}";doc.head.append(style);
+  const title=doc.createElement("h1");title.textContent="the mile. · "+$("tr-team").selectedOptions[0].textContent;doc.body.append(title);
+  const subtitle=doc.createElement("p");subtitle.textContent=$("tr-indicator").selectedOptions[0].textContent+" · "+$("tr-status").textContent;doc.body.append(subtitle);
+  groups.forEach((g,i)=>{if(selections[i].checked)g.nodes.forEach(n=>doc.body.append(doc.importNode(n,true)));});win.focus();win.print();
+ }dialog.remove();});dialog.showModal();
+}
+$("tr-print").addEventListener("click",trPrint);
