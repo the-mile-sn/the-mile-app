@@ -1284,9 +1284,17 @@ def application(env, start_response):
                                          'fields': assessments_v2.FIELDS})
                 if len(parts) == 3 and method == 'POST':
                     body = read_json(env)
-                    tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'))
+                    tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
                     c.commit()
                     return respond(201, {'id': tid})
+                if len(parts) == 4:
+                    if method == 'GET':
+                        return respond(200, {'team': team_reports_v2.team_details(c, parts[3])})
+                    if method == 'PUT':
+                        body = read_json(env)
+                        team_reports_v2.edit_team(c, parts[3], body.get('club'), body.get('name'), body.get('emblem'))
+                        c.commit()
+                        return respond(200, {'ok': True})
                 if len(parts) == 5 and parts[4] == 'members':
                     if method == 'GET':
                         return respond(200, {'members': team_reports_v2.memberships(c, parts[3])})
