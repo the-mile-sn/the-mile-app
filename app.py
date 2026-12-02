@@ -1296,6 +1296,24 @@ def application(env, start_response):
                             body.get('started_on'), body.get('position'), body.get('ended_on'))
                         c.commit()
                         return respond(201, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'references':
+                    if method == 'GET':
+                        return respond(200, {'references': team_reports_v2.references(c, parts[3])})
+                    if method == 'POST':
+                        body = read_json(env)
+                        team_reports_v2.save_reference(c, parts[3], body.get('indicator'),
+                            body.get('cohort'), body.get('effective_on'), body.get('limits'))
+                        c.commit()
+                        return respond(201, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'moments':
+                    if method == 'GET':
+                        return respond(200, {'moments': team_reports_v2.moments(c, parts[3])})
+                    if method == 'POST':
+                        body = read_json(env)
+                        mid = team_reports_v2.create_moment(c, parts[3], body.get('name'),
+                            body.get('start'), body.get('end'))
+                        c.commit()
+                        return respond(201, {'id': mid})
                 if len(parts) == 5 and parts[4] == 'statistics' and method == 'GET':
                     q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
                     def param(key, default=''):
