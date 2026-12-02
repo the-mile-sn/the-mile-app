@@ -1724,13 +1724,20 @@ function trPrint(){
  const heading=document.createElement("h3");heading.textContent="Selecionar conteúdo do relatório";form.append(heading);
  const selections=groups.map(g=>{const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;label.style.display="block";label.append(check,document.createTextNode(" "+g.title));form.append(label);return check;});
  const cancel=document.createElement("button");cancel.value="cancel";cancel.textContent="Cancelar";const ok=document.createElement("button");ok.value="print";ok.textContent="Imprimir / Guardar PDF";form.append(cancel,ok);dialog.append(form);document.body.append(dialog);
- dialog.addEventListener("close",()=>{if(dialog.returnValue==="print"&&selections.some(c=>c.checked)){
-  const win=window.open("","_blank");if(!win){trError(Error("Permite a abertura de janelas para imprimir"));dialog.remove();return;}
-  win.opener=null;const doc=win.document;doc.title="The Mile · Relatório coletivo";const style=doc.createElement("style");style.textContent="@page{size:A4 landscape;margin:12mm}@font-face{font-family:Inter Tight;src:url('/fonts/inter-tight-latin.woff2') format('woff2');font-weight:100 900}body{font-family:Inter Tight,system-ui,sans-serif;font-weight:500;color:#222;font-size:11px}h1{font-size:20px}h3{font-size:15px;margin-top:24px}table{border-collapse:collapse;width:100%;font-size:10px}td,th{padding:5px;border-bottom:1px solid #ccc;text-align:left}thead{display:table-header-group}tr{break-inside:avoid}svg{max-width:100%!important;height:auto}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}";doc.head.append(style);
-  const title=doc.createElement("h1");title.textContent="the mile. · "+$("tr-team").selectedOptions[0].textContent;doc.body.append(title);
-  const subtitle=doc.createElement("p");subtitle.textContent=$("tr-indicator").selectedOptions[0].textContent+" · "+$("tr-status").textContent;doc.body.append(subtitle);
-  groups.forEach((g,i)=>{if(selections[i].checked)g.nodes.forEach(n=>doc.body.append(doc.importNode(n,true)));});win.focus();if(doc.fonts)doc.fonts.ready.then(()=>win.print());else win.print();
- }dialog.remove();});dialog.showModal();
+
+ cancel.type="button";cancel.addEventListener("click",()=>dialog.close());
+ ok.type="button";ok.addEventListener("click",()=>{
+  if(!selections.some(c=>c.checked)){trError(Error("Seleciona pelo menos uma secção"));return;}
+  const old=document.getElementById("tr-print-sheet");if(old)old.remove();
+  const sheet=document.createElement("article");sheet.id="tr-print-sheet";
+  const title=document.createElement("h1");title.textContent="the mile. · "+$("tr-team").selectedOptions[0].textContent;sheet.append(title);
+  const subtitle=document.createElement("p");subtitle.textContent=$("tr-indicator").selectedOptions[0].textContent+" · "+$("tr-status").textContent;sheet.append(subtitle);
+  groups.forEach((g,i)=>{if(selections[i].checked)g.nodes.forEach(n=>sheet.append(n.cloneNode(true)));});
+  const style=document.createElement("style");style.textContent="@page{size:A4 landscape;margin:12mm}@media screen{#tr-print-sheet{display:none!important}}@media print{html,body{background:white!important;color:#222!important;width:auto!important;height:auto!important;overflow:visible!important}body> :not(#tr-print-sheet){display:none!important}#tr-print-sheet{display:block!important;position:static!important;width:100%!important;color:#222!important;background:white!important;font:500 11px Inter Tight,system-ui,sans-serif}#tr-print-sheet h1{font-size:20px;color:#222!important}#tr-print-sheet h3{font-size:15px;color:#222!important;margin:20px 0 8px;break-after:avoid}#tr-print-sheet table{width:100%;border-collapse:collapse;font-size:10px;table-layout:auto}#tr-print-sheet td,#tr-print-sheet th{padding:5px;border-bottom:1px solid #ccc;text-align:left;color:#222!important}#tr-print-sheet thead{display:table-header-group}#tr-print-sheet tr{break-inside:avoid}#tr-print-sheet div{overflow:visible!important}#tr-print-sheet svg{max-width:100%!important;height:auto;break-inside:avoid}#tr-print-sheet .hint{color:#555!important}#tr-print-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}";sheet.prepend(style);document.body.append(sheet);
+  dialog.close();
+  window.print();
+ });
+ dialog.addEventListener("close",()=>dialog.remove());dialog.showModal();
 }
 $("tr-print").addEventListener("click",trPrint);
 
