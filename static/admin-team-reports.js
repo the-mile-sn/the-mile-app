@@ -463,14 +463,73 @@ async function trRenderHomeMoment(path,moments){
  for(const r of metrics){const card=document.createElement("div");const label=document.createElement("span");label.textContent=r.label;const value=document.createElement("strong");value.textContent=trFmt(r.statistics.mean)+(r.statistics.mean==null?"":" "+r.unit);const note=document.createElement("small");note.textContent=r.statistics.n?r.statistics.n+" avaliados":"Sem dados comparáveis";card.append(label,value,note);grid.append(card);}statsRoot.append(grid);
  }catch(e){statsRoot.textContent="Não foi possível consultar as estatísticas: "+e.message;}
 }
-$("tr-home-report").onclick=()=>{
- for(const [to,from] of [["tr-report-indicator","tr-indicator"],["tr-report-player","tr-individual-player"]])trFill($(to),Array.from($(from).options).map(o=>[o.value,o.textContent]),$(from).value);
- $("tr-report-start").value=$("tr-start").value;$("tr-report-end").value=$("tr-end").value;$("tr-report-error").textContent="";$("tr-report-dialog").showModal();
+let trReportMoments=[],trPreparedReport=null;
+function trReportDates(){
+ const root=$("tr-report-dates");root.replaceChildren();trPreparedReport=null;$("tr-report-run").textContent="Preparar relatório";
+ const current=trReportMoments.find(m=>m.id===$("tr-report-moment").value);
+ for(const m of trReportMoments.filter(m=>current&&m.started_on<=current.started_on)){
+  const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=m.id;input.checked=true;input.addEventListener("change",trInvalidateReport);label.append(input,document.createTextNode(m.name+" · "+trDay(m.started_on)));root.append(label);
+ }
+}
+function trInvalidateReport(){trPreparedReport=null;$("tr-report-run").textContent="Preparar relatório";}
+$("tr-report-kind").onchange=()=>{$("tr-report-player-field").hidden=$("tr-report-kind").value!=="individual";trInvalidateReport();};
+$("tr-report-player").onchange=trInvalidateReport;$("tr-report-moment").onchange=trReportDates;
+$("tr-report-all").onclick=()=>{const checks=Array.from($("tr-report-dates").querySelectorAll("input"));const next=checks.some(c=>!c.checked);checks.forEach(c=>c.checked=next);trInvalidateReport();};
+$("tr-home-report").onclick=async()=>{
+ try{
+ const path=trPath(),d=await request(path+"/moments");if(path!==trPath())return;
+ trReportMoments=d.moments;trFill($("tr-report-moment"),d.moments.map(m=>[m.id,m.name+" · "+trDay(m.started_on)]),d.moments.at(-1)?.id);
+ trFill($("tr-report-player"),Array.from($("tr-individual-player").options).map(o=>[o.value,o.textContent]),$("tr-individual-player").value);
+ $("tr-report-kind").value="collective";$("tr-report-player-field").hidden=true;$("tr-report-error").textContent="";trReportDates();$("tr-report-dialog").showModal();
+ }catch(e){trError(e);}
 };
+function trReportText(root,tag,value,cls){const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;root.append(node);return node;}
+function trReportTable(root,headers,rows){
+ trTable(root,headers,rows);root.lastElementChild.className="tr-pdf-table";
+}
+function trBuildReport(config,metrics,rosters){
+ const sheet=document.createElement("article");sheet.id="tr-print-sheet";sheet.className="tr-three-page-report";
+ function page(title,sub){const p=document.createElement("section");p.className="tr-pdf-page";sheet.append(p);trReportText(p,"div",config.team,"tr-pdf-team");trReportText(p,"h1",title);if(sub)trReportText(p,"p",sub,"tr-pdf-sub");return p;}
+ const cover=page("Relatório de avaliação antropométrica",config.kind==="individual"?config.playerName:"Relatório coletivo");cover.classList.add("tr-pdf-cover");
+ const emblem=$("tr-emblem-preview");if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.className="tr-pdf-emblem";cover.prepend(img);}
+ trReportText(cover,"h2",config.moment.name);trReportText(cover,"p",trDay(config.moment.started_on)+(config.moment.ended_on!==config.moment.started_on?" — "+trDay(config.moment.ended_on):""));trReportText(cover,"div","the mile.","tr-pdf-brand");
+ const current=page("Momento atual",config.moment.name+" · "+trDay(config.moment.started_on));
+ const filter=p=>config.kind!=="individual"||p.athlete_id===config.player;
+ const people=rosters[config.moment.id].players.filter(filter);
+ const fmt=v=>v==null?"—":trFmt(v);
+ const lookup=(metric,moment,aid)=>metric.data.moments.find(m=>m.id===moment)?.rows.find(r=>r.athlete_id===aid);
+ trReportTable(current,["Jogador","Pos.",...metrics.map(m=>m.label)],people.map(p=>[p.name,p.position,...metrics.map(m=>{const r=lookup(m,config.moment.id,p.athlete_id);return {text:fmt(r?.value),band:r?.reference_band};})]));
+ trReportTable(current,["Indicador","n","Média","Mediana"],metrics.map(m=>{const rows=people.map(p=>lookup(m,config.moment.id,p.athlete_id)?.value).filter(v=>v!=null).sort((a,b)=>a-b),n=rows.length;return [m.label,n,fmt(n?rows.reduce((a,b)=>a+b,0)/n:null),fmt(n?(rows[Math.floor((n-1)/2)]+rows[Math.floor(n/2)])/2:null)];}));
+ const history=page("Evolução geral",config.selected.map(m=>trDay(m.started_on)).join(" · ")||"Sem momentos históricos selecionados");
+ const persons=new Map();for(const m of config.selected)for(const p of rosters[m.id].players.filter(filter))persons.set(p.athlete_id,p.name);
+ for(const metric of metrics){
+ trReportText(history,"h3",metric.label);
+ trReportTable(history,["Jogador",...config.selected.map(m=>trDay(m.started_on))],Array.from(persons,([id,name])=>[name,...config.selected.map(m=>{const r=lookup(metric,m.id,id);return {text:fmt(r?.value),band:r?.reference_band};})]));
+ }
+ trReportText(history,"p","— Sem valor publicado e comparável. Cores segundo a referência vigente na data.","tr-pdf-sub");
+ return sheet;
+}
 $("tr-report-run").onclick=async()=>{
- const kind=$("tr-report-kind").value;for(const [to,from] of [["tr-start","tr-report-start"],["tr-end","tr-report-end"],["tr-indicator","tr-report-indicator"],["tr-context","tr-report-context"],["tr-individual-player","tr-report-player"]])$(to).value=$(from).value;
- $("tr-report-dialog").close();trTab("stats");
- try{if(kind==="summary")await trSummary();else if(kind==="individual")await trIndividual();else{trView=kind==="history"?"history":"now";await trLoad();}if($("tr-result").children.length)$("tr-print").click();}catch(e){trError(e);}
+ const button=$("tr-report-run"),error=$("tr-report-error");
+ if(trPreparedReport){
+  const old=$("tr-print-sheet");if(old)old.remove();const sheet=trPreparedReport;trPreparedReport=null;
+  document.body.append(sheet);window.addEventListener("afterprint",()=>sheet.remove(),{once:true});$("tr-report-dialog").close();window.print();return;
+ }
+ const moment=trReportMoments.find(m=>m.id===$("tr-report-moment").value),kind=$("tr-report-kind").value,player=$("tr-report-player").value;
+ if(!moment||(kind==="individual"&&!player)){error.textContent="Seleciona a avaliação e, se aplicável, o jogador.";return;}
+ const ids=new Set(Array.from($("tr-report-dates").querySelectorAll("input:checked"),c=>c.value));
+ const selected=trReportMoments.filter(m=>ids.has(m.id)),all=[...new Map([moment,...selected].map(m=>[m.id,m])).values()];
+ const config={kind,player,playerName:$("tr-report-player").selectedOptions[0]?.textContent,team:$("tr-team").selectedOptions[0].textContent,moment,selected};
+ button.disabled=true;error.textContent="";
+ try{
+ const path=trPath(),start=all.map(m=>m.started_on).sort()[0],end=moment.ended_on;
+ const rosters={};for(const m of all){rosters[m.id]=await request(path+"/moments/"+encodeURIComponent(m.id)+"/roster");}
+ const wanted=["sum_8","weight","body_fat","bmi","muscle_index","sum_perimeters"];
+ const metrics=[];
+ for(const indicator of wanted){const option=Array.from($("tr-indicator").options).find(o=>o.value===indicator);if(!option)continue;const data=await request(path+"/statistics?"+new URLSearchParams({indicator,start,end,formula_note:""}));metrics.push({label:option.textContent,data});}
+ if(path!==trPath())return;
+ trPreparedReport=trBuildReport(config,metrics,rosters);button.textContent="Imprimir / Guardar PDF";
+ }catch(e){error.textContent="Não foi possível preparar o relatório: "+e.message;}finally{button.disabled=false;}
 };
 window.tmOpenTeamReports=async aid=>{
  if(!aid)return trList();
