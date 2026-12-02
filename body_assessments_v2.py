@@ -257,19 +257,23 @@ def set_cutoffs(c, ids, payload, actor, org_id=ORG_ID):
     return profile(c, ids, org_id)
 
 
+def _team_exclusion(c, column):
+    if "v2_report_client_services" not in _tables(c):
+        return ""
+    return " AND NOT EXISTS (SELECT 1 FROM v2_report_client_services ts WHERE ts.athlete_id="+column+" AND ts.individual_followup=0 AND ts.individual_consultation=0 AND EXISTS (SELECT 1 FROM v2_report_memberships tm WHERE tm.athlete_id=ts.athlete_id))"
+
+
 def search_people(c, query, org_id=ORG_ID, limit=20):
     """Pesquisa por nome em jogadores e clientes (uma entrada por pessoa)."""
     q = "%" + str(query or "").strip().lower()[:80] + "%"
     out = []
     for r in c.execute("""SELECT id,name,athlete_id FROM consult_clients
-            WHERE org_id=? AND status<>'archived' AND merged_into IS NULL AND LOWER(name) LIKE ?
-            ORDER BY name LIMIT ?""", (org_id, q, limit)).fetchall():
+            WHERE org_id=? AND status<>'archived' AND merged_into IS NULL AND LOWER(name) LIKE ?""" + _team_exclusion(c,"consult_clients.athlete_id") + " ORDER BY name LIMIT ?", (org_id, q, limit)).fetchall():
         out.append({"key": "c:" + r["id"], "name": r["name"],
                     "kind": "athlete" if r["athlete_id"] else "consult"})
     linked = {r["athlete_id"] for r in c.execute(
         "SELECT athlete_id FROM consult_clients WHERE org_id=? AND athlete_id IS NOT NULL", (org_id,)).fetchall()}
-    for r in c.execute("""SELECT id,name FROM v2_athletes WHERE archived_at IS NULL AND LOWER(name) LIKE ?
-            ORDER BY name LIMIT ?""", (q, limit)).fetchall():
+    for r in c.execute("""SELECT id,name FROM v2_athletes WHERE archived_at IS NULL AND LOWER(name) LIKE ?""" + _team_exclusion(c,"v2_athletes.id") + " ORDER BY name LIMIT ?", (q, limit)).fetchall():
         if r["id"] not in linked:
             out.append({"key": "a:" + r["id"], "name": r["name"], "kind": "athlete"})
     out.sort(key=lambda p: p["name"].lower())
@@ -385,7 +389,7 @@ def list_page(c, query="", page=1, org_id=ORG_ID):
     base = """FROM body_assessments b
         LEFT JOIN v2_athletes a ON a.id=b.athlete_id
         LEFT JOIN consult_clients cl ON cl.org_id=? AND cl.id=b.consult_client_id
-        WHERE LOWER(COALESCE(cl.name,a.name,'')) LIKE ?"""
+        WHERE LOWER(COALESCE(cl.name,a.name,'')) LIKE ?""" + _team_exclusion(c,"b.athlete_id")
     total = c.execute("SELECT COUNT(*) AS n " + base, (org_id, q)).fetchone()["n"]
     rows = c.execute("SELECT b.*,COALESCE(cl.name,a.name,'') AS person_name " + base +
                      " ORDER BY b.assessed_on DESC,b.created_at DESC LIMIT ? OFFSET ?",
