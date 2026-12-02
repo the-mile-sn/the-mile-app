@@ -1,6 +1,8 @@
 """Internal team reporting storage. Existing athlete assessments remain unchanged."""
 from datetime import date
 import secrets
+import time
+import math
 import base64
 import io
 from PIL import Image, ImageOps
@@ -16,6 +18,10 @@ def initialize(c):
     c.execute("""CREATE TABLE IF NOT EXISTS v2_report_teams (
         id TEXT PRIMARY KEY, club TEXT NOT NULL, name TEXT NOT NULL,
         UNIQUE(club,name))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_report_player_details (
+        athlete_id TEXT PRIMARY KEY REFERENCES v2_athletes(id),
+        birth_date TEXT NOT NULL, arm_distance REAL, thigh_distance REAL,
+        photo_base64 TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_report_client_services (
         athlete_id TEXT PRIMARY KEY REFERENCES v2_athletes(id),
         individual_followup INTEGER NOT NULL CHECK(individual_followup IN (0,1)),
@@ -322,3 +328,58 @@ def client_team_context(c,athlete_id):
         FROM v2_report_memberships m JOIN v2_report_teams t ON t.id=m.team_id
         WHERE m.athlete_id=? ORDER BY m.started_on DESC""",(athlete_id,)).fetchall()]
     return {"services":client_services(c,athlete_id),"memberships":teams}
+
+
+def create_team_player(c,team_id,payload):
+    """Create an athlete, not an app account; no invented initial weight."""
+    name=str(payload.get("name") or "").strip()
+    sex=payload.get("sex")
+    ethnicity=payload.get("ethnicity")
+    pos=payload.get("position")
+    birth=valid_date(payload.get("birth_date"))
+    start=valid_date(payload.get("started_on"))
+    if not 2<=len(name)<=120 or sex not in ("M","F") or ethnicity not in ("none","african") or pos not in POSITIONS or birth>=date.today().isoformat():
+        raise ValueError("invalid_team_player")
+    def number(key,lo,hi,required=False):
+        value=payload.get(key)
+        if value in (None,"") and not required:
+            return None
+        try:
+            value=float(value)
+        except (TypeError,ValueError):
+            raise ValueError("invalid_"+key)
+        if not math.isfinite(value) or not lo<=value<=hi:
+            raise ValueError("invalid_"+key)
+        return value
+    height=number("height_m",0.8,2.5,True)*100
+    arm=number("arm_distance",0.1,100)
+    thigh=number("thigh_distance",0.1,150)
+    ap=number("arm_point",0.1,100)
+    tp=number("thigh_point",0.1,150)
+    if (arm is not None and ap is not None and ap>arm) or (thigh is not None and tp is not None and tp>thigh):
+        raise ValueError("invalid_anthropometric_point")
+    photo=payload.get("photo")
+    if photo:
+        try:
+            if not isinstance(photo,str) or len(photo)>2800000:
+                raise ValueError()
+            with Image.open(io.BytesIO(base64.b64decode(photo,validate=True))) as im:
+                if im.format not in ("PNG","JPEG","WEBP") or im.width*im.height>16000000:
+                    raise ValueError()
+                im=ImageOps.exif_transpose(im).convert("RGB")
+                im.thumbnail((512,512))
+                buf=io.BytesIO()
+                im.save(buf,format="JPEG",quality=85)
+                photo=base64.b64encode(buf.getvalue()).decode("ascii")
+        except Exception as exc:
+            raise ValueError("invalid_photo") from exc
+    aid=secrets.token_hex(16)
+    c.execute("""INSERT INTO v2_athletes(id,name,created_at,sex,ethnicity,height_cm,field_position,arm_point,thigh_point)
+        VALUES(?,?,?,?,?,?,?,?,?)""",(aid,name,int(time.time()),sex,ethnicity,height,pos,ap,tp))
+    import microcycles_v2
+    for kind in microcycles_v2.TYPES:
+        c.execute("INSERT INTO v2_microcycle_rows(athlete_id,classification,configured) VALUES(?,?,0)",(aid,kind))
+    c.execute("INSERT INTO v2_report_player_details VALUES(?,?,?,?,?)",(aid,birth,arm,thigh,photo or None))
+    add_membership(c,team_id,aid,start,pos)
+    set_client_services(c,aid,False,False)
+    return aid
