@@ -3673,7 +3673,7 @@ def application(env, start_response):
                 if not user:
                     raise Problem(401, 'unauthorized')
                 admin(user)
-                if SITE_ROLE == 'player' or preview_session:
+                if SITE_ROLE == 'player':
                     raise Problem(403, 'forbidden')
                 parts = path.strip('/').split('/')
                 if len(parts) == 3 and method == 'GET':
