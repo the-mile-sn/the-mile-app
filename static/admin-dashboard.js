@@ -159,7 +159,7 @@
    if(!search.value.trim()&&$("tm-"+kind+"-player").value){
     $("tm-"+kind+"-player").value="";
     syncClinicalPicker(kind);
-    if(kind==="assessments"){$("assessments-admin-panel").hidden=true;}else{$("profile-monitoring").hidden=true;}
+    if(kind==="assessments"){openClinical(kind,"");}else{$("profile-monitoring").hidden=true;}
     $("tm-"+kind+"-error").textContent="";
     return;
    }
@@ -178,10 +178,22 @@
   const mobileClinical=window.matchMedia("(max-width: 830px)").matches;
   if(mobileClinical&&!aid&&!recordDate)window.scrollTo({top:0,behavior:"instant"});
   if(window.tmAdminRosterReady)await window.tmAdminRosterReady;
+  if(token!==clinicalToken)return;
   syncClinicalSelectors();const original=$("athlete");
   const selected=$("tm-"+kind+"-player");
   if(aid&&Array.from(original.options).some(o=>o.value===aid))selected.value=aid;
+  if(kind==="assessments"&&!aid)selected.value="";
   syncClinicalPicker(kind);
+  if(kind==="assessments"){
+   window.tmResetAssessmentScope?.();
+   assessmentPanel.hidden=false;
+   const individual=!!selected.value;
+   $("tm-assessment-dashboard").hidden=!individual;
+   $("assessment-new").hidden=!individual;
+   $("assessment-review-form").hidden=true;
+   assessmentPanel.querySelectorAll(".tm-assessment-import-section").forEach(node=>node.hidden=!individual);
+   if(!individual){await window.tmRefreshAssessmentRegistry?.().catch(e=>{if(token===clinicalToken)feedback.textContent=e.message;});return;}
+  }
   if(!selected.value){feedback.textContent="";return;}
   original.value=selected.value;
   let deepLinked=false;
@@ -195,7 +207,7 @@
     if(typeof loadAssessmentsAdmin!=="function")throw new Error("Editor de avaliações indisponível.");
     await loadAssessmentsAdmin();
     if(token!==clinicalToken)return;
-    if(typeof window.tmRefreshAssessmentRegistry==="function")window.tmRefreshAssessmentRegistry().catch(e=>{feedback.textContent="Não foi possível carregar a tabela global: "+e.message;});
+    if(typeof window.tmRefreshAssessmentRegistry==="function")window.tmRefreshAssessmentRegistry().catch(e=>{if(token===clinicalToken)feedback.textContent="Não foi possível carregar o histórico: "+e.message;});
    }else{
     // No legacy profile switch or account fetch is needed for Formulários.
     monitoringPanel.hidden=false;
