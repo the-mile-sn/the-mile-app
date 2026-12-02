@@ -4441,3 +4441,9 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 #tm-assessments-page #assessment-new[hidden],#tm-assessments-page .tm-assessment-import-section[hidden]{display:none!important}
 @media(max-width:830px){#tm-assessments-page .tm-clinical-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#tm-assessments-page .tm-assessment-multi{padding:10px}#tm-assessments-page .tm-assessment-chart-stage{overflow-x:auto}#tm-assessments-page .tm-assessment-multi .tm-assessment-trend-svg{min-width:600px}#tm-assessments-page .tm-assessment-expanded{inset:0}}
 @media(prefers-reduced-motion:reduce){#tm-assessments-page .tm-clinical-metric-primary{transition:none}}
+
+#tm-assessments-page .tm-assessment-expand{display:inline-grid;place-items:center;width:36px;height:36px;min-width:36px;padding:0;border:0;border-radius:10px;background:var(--tm-ui-search);color:var(--tm-ui-text);box-shadow:none}
+#tm-assessments-page .tm-assessment-expand:hover{background:var(--tm-ui-hover)}
+#tm-assessments-page .tm-assessment-expand:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#tm-assessments-page .tm-assessment-mean input{margin:0;appearance:auto;width:14px;height:14px}
+#tm-assessments-page .tm-assessment-mean{color:var(--tm-ui-text);white-space:nowrap}
