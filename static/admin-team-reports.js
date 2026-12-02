@@ -111,6 +111,7 @@ $("tr-history").addEventListener("click",()=>{trView="history";trRender();});
 async function trSettings(path){
   const [refs,moments]=await Promise.all([request(path+"/references"),request(path+"/moments")]);
   if(!$("tr-team").value||path!==trPath())return;
+  trReferenceRows=refs.references;
   $("tr-refs").replaceChildren();$("tr-moments").replaceChildren();
   trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="GR"?"GR":"Campo",r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
   $("tr-moment-roster").hidden=true;
@@ -121,12 +122,31 @@ async function trSettings(path){
   }
   for(const id of ["tr-ref-date","tr-moment-start","tr-moment-end"])if(!$(id).value)$(id).value=isoDay(new Date());
 }
-trAction("tr-ref-save",async()=>{
-  const limits=["tr-ref-1","tr-ref-2","tr-ref-3"].map(id=>$(id).value.trim());
-  if(limits.some(v=>v===""))throw Error("Preenche os três limites");
-  await request(trPath()+"/references",{method:"POST",body:JSON.stringify({indicator:$("tr-ref-indicator").value,cohort:$("tr-ref-group").value,effective_on:$("tr-ref-date").value,limits:limits.map(Number)})});
-  await trMembers();
-});
+let trReferenceRows=[];
+function trRefSync(){
+ const inputs=["tr-ref-1","tr-ref-2","tr-ref-3"].map(id=>$(id));
+ const raw=inputs.map(i=>i.value.trim()), nums=raw.map(Number);
+ for(const [i,id] of ["tr-ref-from-2","tr-ref-from-3","tr-ref-from-4"].entries())$(id).textContent=raw[i]===""?"—":raw[i].replace(".",",");
+ const filled=raw.every(v=>v!=="")&&nums.every(Number.isFinite), valid=filled&&nums[0]<nums[1]&&nums[1]<nums[2];
+ $("tr-ref-save").disabled=!valid||!$("tr-ref-date").value;
+ $("tr-ref-feedback").textContent=filled&&!valid?"Os três limites devem estar por ordem crescente.":"";
+ return valid?nums:null;
+}
+function trRefLoad(){
+ const row=trReferenceRows.filter(r=>r.indicator===$("tr-ref-indicator").value&&r.cohort===$("tr-ref-group").value&&r.effective_on<=$("tr-ref-date").value).sort((a,b)=>b.effective_on.localeCompare(a.effective_on))[0];
+ ["tr-ref-1","tr-ref-2","tr-ref-3"].forEach((id,i)=>$(id).value=row?row[["low","middle","high"][i]]:"");
+ trRefSync();
+}
+for(const id of ["tr-ref-1","tr-ref-2","tr-ref-3"])$(id).addEventListener("input",trRefSync);
+for(const id of ["tr-ref-indicator","tr-ref-group","tr-ref-date"])$(id).addEventListener("change",trRefLoad);
+$("tr-ref-save").onclick=async()=>{
+ const limits=trRefSync();if(!limits)return;
+ const path=trPath(),button=$("tr-ref-save");button.disabled=true;
+ try{
+ await request(path+"/references",{method:"POST",body:JSON.stringify({indicator:$("tr-ref-indicator").value,cohort:$("tr-ref-group").value,effective_on:$("tr-ref-date").value,limits})});
+ $("tr-refs-dialog").close();await trMembers();
+ }catch(e){$("tr-ref-feedback").textContent="Não foi possível guardar: "+e.message;}finally{button.disabled=false;}
+};
 trAction("tr-moment-save",async()=>{
   await request(trPath()+"/moments",{method:"POST",body:JSON.stringify({name:$("tr-moment-name").value,start:$("tr-moment-start").value,end:$("tr-moment-end").value})});
   $("tr-moment-name").value="";$("tr-moment-dialog").close();await trMembers();
@@ -375,7 +395,7 @@ function trTab(tab){
 for(const b of document.querySelectorAll("#team-report-panel [data-tr-tab],#team-report-panel [data-tr-go]"))b.onclick=()=>trTab(b.dataset.trTab||b.dataset.trGo);
 for(const b of document.querySelectorAll("#team-report-panel [data-tr-close]"))b.onclick=()=>$(b.dataset.trClose).close();
 $("tr-settings").onclick=()=>$("tr-settings-dialog").showModal();
-$("tr-open-refs").onclick=()=>{$("tr-settings-dialog").close();$("tr-refs-dialog").showModal();};
+$("tr-open-refs").onclick=()=>{$("tr-settings-dialog").close();trRefLoad();$("tr-refs-dialog").showModal();};
 $("tr-moment-new").onclick=()=>{$("tr-moment-name").value="";$("tr-moment-dialog").showModal();};
 const trDay=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split("-").reverse().join("/"):v||"—";
 function trActive(){const today=isoDay(new Date());return trRoster.filter(m=>m.started_on<=today&&(!m.ended_on||m.ended_on>=today));}
