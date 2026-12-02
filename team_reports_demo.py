@@ -12,6 +12,14 @@ def seed(c):
     import team_reports_v2 as teams
     import microcycles_v2 as micro
     import assessments_v2 as assessments
+    from app import password_hash
+    password=os.environ.get("TM_TEAM_REPORTS_DEMO_PASSWORD","")
+    if len(password)<16:
+        raise RuntimeError("Demo password missing")
+    c.execute("""INSERT INTO users(id,name,email,role,password,active)
+        VALUES(?,?,?,?,?,1) ON CONFLICT(email) DO UPDATE SET password=excluded.password""",
+        ("team-report-demo-admin","Administrador demonstração","demo-reports@example.invalid","admin",password_hash(password)))
+    c.commit()
     existing = c.execute("SELECT id FROM v2_report_teams WHERE club=? AND name=?",("Clube fictício","Plantel demonstração")).fetchone()
     if existing:
         return
