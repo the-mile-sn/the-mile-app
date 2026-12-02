@@ -92,12 +92,13 @@ def candidates(c, client_id, org_id=ORG_ID):
     if not target:
         return []
     out = []
+    from body_assessments_v2 import _team_exclusion
     for a in c.execute("""SELECT a.id,a.name,a.service_mode,u.username FROM v2_athletes a
             LEFT JOIN v2_player_links l ON l.athlete_id=a.id
             LEFT JOIN users u ON u.id=l.user_id AND u.role='player'
             WHERE a.archived_at IS NULL
               AND NOT EXISTS (SELECT 1 FROM consult_clients k WHERE k.athlete_id=a.id)
-            ORDER BY a.name""").fetchall():
+            """ + _team_exclusion(c,"a.id") + " ORDER BY a.name").fetchall():
         if _norm(a["name"]) == target:
             out.append({"athlete_id": a["id"], "name": a["name"], "username": a["username"],
                         "service_mode": microcycles_v2.normalize_service_mode(a["service_mode"])})
