@@ -1185,7 +1185,7 @@ function ensurePlanningOnlyView(){
   positionPlayerSuggestions();
  }
  function openPlayerSuggestions(){
-  if(playersPage.hidden||!profilePanel.hidden||["chef","consulta"].includes(window.tmClientsCurrentType?.()))return;
+  if(playersPage.hidden||!profilePanel.hidden||["chef","consulta","teams"].includes(window.tmClientsCurrentType?.()))return;
   playerSearchOpen=true;playerSearchOptions.hidden=false;
   playerSearchInput.setAttribute("aria-expanded","true");
   renderPlayerSuggestions();
