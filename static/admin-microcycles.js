@@ -4750,8 +4750,8 @@ function renderAssessmentDashboard(records){
   const drawn=series.filter(s=>s.scale);
   if(!drawn.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem medições publicadas para as variáveis selecionadas.";graph.append(p);return;}
   const W=820,H=270,left=drawn.length>=3?130:70,right=W-(drawn.length>=4?130:drawn.length>=2?70:25),top=32,bottom=230;
-  const dates=rows.map(r=>Date.parse(r.assessed_on+"T00:00:00Z")),first=dates[0],last=dates.at(-1);
-  const x=i=>last>first?left+(right-left)*(dates[i]-first)/(last-first):left+(right-left)/2;
+  // Equal spacing by assessment order; dates remain available as labels and detail.
+  const x=i=>left+(right-left)*(rows.length===1?.5:i/(rows.length-1));
   const y=(s,v)=>top+(s.scale.max-v)/(s.scale.max-s.scale.min)*(bottom-top);
   const svg=tmAssessmentSvg("svg",{viewBox:"0 0 "+W+" "+H,role:"group","aria-label":"Evolução de "+drawn.map(s=>s.meta[1]).join(", "),class:"tm-assessment-trend-svg"});svg.style.touchAction="pan-y";
   for(let t=0;t<=4;t++){const cy=top+(bottom-top)*t/4;svg.append(tmAssessmentSvg("line",{x1:left,x2:right,y1:cy,y2:cy,stroke:"currentColor",opacity:".13","stroke-dasharray":"3 5"}));}
