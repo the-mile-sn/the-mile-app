@@ -383,3 +383,29 @@ def create_team_player(c,team_id,payload):
     add_membership(c,team_id,aid,start,pos)
     set_client_services(c,aid,False,False)
     return aid
+
+
+def moment_roster(c,team_id,moment_id):
+    moment=c.execute("SELECT * FROM v2_report_moments WHERE team_id=? AND id=?",(team_id,moment_id)).fetchone()
+    if not moment:
+        raise LookupError("moment_not_found")
+    start,end=moment["started_on"],moment["ended_on"]
+    members={}
+    for member in memberships(c,team_id):
+        if member["started_on"]<=end and (member["ended_on"] is None or member["ended_on"]>=start):
+            aid=member["athlete_id"]
+            if aid not in members or member["started_on"]>members[aid]["started_on"]:
+                members[aid]=member
+    result=[]
+    for aid,member in sorted(members.items(),key=lambda item:item[1]["name"].casefold()):
+        lo=max(start,member["started_on"])
+        hi=min(end,member["ended_on"] or end)
+        records=c.execute("""SELECT id,assessed_on,status FROM body_assessments
+            WHERE athlete_id=? AND assessed_on>=? AND assessed_on<=?
+            ORDER BY assessed_on DESC,created_at DESC""",(aid,lo,hi)).fetchall()
+        records=[dict(r) for r in records]
+        published=[r for r in records if r["status"]=="published"]
+        result.append({"athlete_id":aid,"name":member["name"],"position":member["position"],
+                       "start":lo,"end":hi,"assessments":records,
+                       "status":"published" if published else ("draft" if records else "pending")})
+    return {"moment":dict(moment),"players":result}
