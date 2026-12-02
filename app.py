@@ -3737,6 +3737,11 @@ def application(env, start_response):
                             body.get('cohort'), body.get('effective_on'), body.get('limits'))
                         c.commit()
                         return respond(201, {'ok': True})
+                if len(parts) == 7 and parts[4] == 'moments' and parts[6] == 'roster' and method == 'GET':
+                    try:
+                        return respond(200,team_reports_v2.moment_roster(c,parts[3],parts[5]))
+                    except LookupError as exc:
+                        raise Problem(404,str(exc))
                 if len(parts) == 5 and parts[4] == 'moments':
                     if method == 'GET':
                         return respond(200, {'moments': team_reports_v2.moments(c, parts[3])})
