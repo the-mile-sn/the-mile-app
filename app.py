@@ -1287,6 +1287,17 @@ def application(env, start_response):
                     tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
                     c.commit()
                     return respond(201, {'id': tid})
+                if len(parts) == 4 and parts[3] == 'exclusive-clients' and method == 'GET':
+                    return respond(200, {'athlete_ids': sorted(team_reports_v2.exclusive_team_ids(c))})
+                if len(parts) == 5 and parts[3] == 'clients':
+                    aid=parts[4]
+                    if method == 'GET':
+                        return respond(200, team_reports_v2.client_team_context(c,aid))
+                    if method == 'PUT':
+                        body=read_json(env)
+                        team_reports_v2.set_client_services(c,aid,body.get('individual_followup'),body.get('individual_consultation'))
+                        c.commit()
+                        return respond(200, team_reports_v2.client_team_context(c,aid))
                 if len(parts) == 4:
                     if method == 'GET':
                         return respond(200, {'team': team_reports_v2.team_details(c, parts[3])})
