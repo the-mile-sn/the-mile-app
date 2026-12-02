@@ -222,7 +222,7 @@
  const icon=document.createElement("span");icon.className="tm-admin-nav-icon";icon.setAttribute("aria-hidden","true");
  const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("width","20");svg.setAttribute("height","20");svg.setAttribute("fill","none");
  const path=document.createElementNS(ns,"path");path.setAttribute("d","M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M22 21v-2a4 4 0 0 0-3-3.9 M16 3.1a4 4 0 0 1 0 7.8");path.setAttribute("stroke","currentColor");path.setAttribute("stroke-width","1.5");path.setAttribute("stroke-linecap","round");svg.append(path);icon.append(svg);teamsBtn.append(icon,el("span","","Equipas"));
- $("tm-admin-nav-assessments").after(teamsBtn);
+ $("tm-admin-account-actions").prepend(teamsBtn);
  teamsBtn.addEventListener("click",()=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;navActive(teamsBtn);window.tmOpenTeamReports?.();});
 
  dashboardReturnButton.addEventListener("click",()=>{
