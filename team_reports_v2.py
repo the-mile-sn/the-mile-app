@@ -189,3 +189,47 @@ def report(c, team_id, indicator, start, end, formula_note=None):
             "history":[{"date":day,"rows":rows,"statistics":stats.snapshot(rows)}
                        for day,rows in sorted(by_day.items())],
             "overview":stats.overview(series)}
+
+
+def contextualize(data, athlete_id, collective=False):
+    """Use the same cohort statistics as the collective dashboard."""
+    history=data["moments"] if collective else data["history"]
+    current=(history[-1] if history else None) if collective else data["current"]
+    def point(snapshot):
+        if not snapshot:
+            return None
+        row=next((r for r in snapshot["rows"] if r["athlete_id"]==athlete_id),None)
+        if row is None:
+            return None
+        statistics=snapshot["statistics"]
+        position=statistics["positions"].get(row["position"])
+        individual=statistics["individual"][athlete_id]
+        return {**row,"squad":statistics["squad"],"position_stats":position,
+                "squad_percentile":individual["squad_percentile"],
+                "position_percentile":individual["position_percentile"]}
+    timeline=[{"date":h.get("date",h.get("started_on")),"name":h.get("name"),
+               "comparison":point(h)} for h in history]
+    return {"current":point(current),"history":timeline,
+            "individual_history":data["overview"]["individual"].get(athlete_id,stats.describe([]))}
+
+
+def anthropometric_summary(c,team_id,start,end,formula_note=None,collective=False):
+    """Summarize each existing indicator independently; never impute missing values."""
+    result={}
+    for group,fields in assessments_v2.FIELDS.items():
+        result[group]=[]
+        for key,label,unit in fields:
+            data=report(c,team_id,key,start,end,formula_note)
+            if collective:
+                moments_data=data["moments"]
+                current=moments_data[-1] if moments_data else None
+                previous=moments_data[-2] if len(moments_data)>1 else None
+            else:
+                current=data["current"]
+                previous=None
+            stat=current["statistics"]["squad"] if current else stats.describe([])
+            prior=previous["statistics"]["squad"] if previous else stats.describe([])
+            result[group].append({"indicator":key,"label":label,"unit":unit,
+                                  "statistics":stat,"previous":prior,
+                                  "eligible":current["eligible"] if current else 0})
+    return result
