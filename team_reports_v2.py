@@ -14,6 +14,10 @@ def initialize(c):
     c.execute("""CREATE TABLE IF NOT EXISTS v2_report_teams (
         id TEXT PRIMARY KEY, club TEXT NOT NULL, name TEXT NOT NULL,
         UNIQUE(club,name))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_report_client_services (
+        athlete_id TEXT PRIMARY KEY REFERENCES v2_athletes(id),
+        individual_followup INTEGER NOT NULL CHECK(individual_followup IN (0,1)),
+        individual_consultation INTEGER NOT NULL CHECK(individual_consultation IN (0,1)))""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_report_emblems (
         team_id TEXT PRIMARY KEY REFERENCES v2_report_teams(id),
         image_base64 TEXT NOT NULL)""")
@@ -281,3 +285,38 @@ def edit_team(c,team_id,club,name,emblem=None):
     c.execute("UPDATE v2_report_teams SET club=?,name=? WHERE id=?",(club,name,team_id))
     if emblem is not None:
         save_emblem(c,team_id,emblem)
+
+
+def set_client_services(c,athlete_id,followup,consultation):
+    """Explicit opt-in classification; no implicit change to existing clients."""
+    if type(followup) is not bool or type(consultation) is not bool:
+        raise ValueError("invalid_client_services")
+    if not c.execute("SELECT id FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone():
+        raise ValueError("unknown_athlete")
+    c.execute("""INSERT INTO v2_report_client_services
+        (athlete_id,individual_followup,individual_consultation) VALUES(?,?,?)
+        ON CONFLICT(athlete_id) DO UPDATE SET
+        individual_followup=excluded.individual_followup,
+        individual_consultation=excluded.individual_consultation""",
+        (athlete_id,int(followup),int(consultation)))
+
+
+def client_services(c,athlete_id):
+    row=c.execute("""SELECT individual_followup,individual_consultation
+        FROM v2_report_client_services WHERE athlete_id=?""",(athlete_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def exclusive_team_ids(c):
+    """Legacy clients without explicit service settings retain existing visibility."""
+    return {r["athlete_id"] for r in c.execute("""SELECT s.athlete_id
+        FROM v2_report_client_services s
+        WHERE s.individual_followup=0 AND s.individual_consultation=0
+        AND EXISTS (SELECT 1 FROM v2_report_memberships m WHERE m.athlete_id=s.athlete_id)""").fetchall()}
+
+
+def client_team_context(c,athlete_id):
+    teams=[dict(r) for r in c.execute("""SELECT m.*,t.club,t.name
+        FROM v2_report_memberships m JOIN v2_report_teams t ON t.id=m.team_id
+        WHERE m.athlete_id=? ORDER BY m.started_on DESC""",(athlete_id,)).fetchall()]
+    return {"services":client_services(c,athlete_id),"memberships":teams}
