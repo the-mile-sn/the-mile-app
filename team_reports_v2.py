@@ -17,6 +17,64 @@ def initialize(c):
         started_on TEXT NOT NULL, ended_on TEXT, position TEXT,
         PRIMARY KEY(team_id,athlete_id,started_on))""")
 
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_report_references (
+        team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
+        indicator TEXT NOT NULL, cohort TEXT NOT NULL, effective_on TEXT NOT NULL,
+        low REAL NOT NULL, middle REAL NOT NULL, high REAL NOT NULL,
+        PRIMARY KEY(team_id,indicator,cohort,effective_on))""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_report_moments (
+        id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
+        name TEXT NOT NULL, started_on TEXT NOT NULL, ended_on TEXT NOT NULL)""")
+
+
+def save_reference(c, team_id, indicator, cohort, effective_on, limits):
+    valid_date(effective_on)
+    if indicator not in assessments_v2.KEYS or cohort not in ("GR","FIELD"):
+        raise ValueError("invalid_reference")
+    if not isinstance(limits,list) or len(limits)!=3 or len(stats.clean(limits))!=3:
+        raise ValueError("invalid_limits")
+    if not limits[0]<limits[1]<limits[2]:
+        raise ValueError("invalid_limits")
+    c.execute("""INSERT INTO v2_report_references
+        (team_id,indicator,cohort,effective_on,low,middle,high) VALUES(?,?,?,?,?,?,?)
+        ON CONFLICT(team_id,indicator,cohort,effective_on) DO UPDATE SET
+        low=excluded.low,middle=excluded.middle,high=excluded.high""",
+        (team_id,indicator,cohort,effective_on,*limits))
+
+
+def references(c, team_id):
+    return [dict(r) for r in c.execute("""SELECT * FROM v2_report_references
+        WHERE team_id=? ORDER BY effective_on,indicator,cohort""",(team_id,)).fetchall()]
+
+
+def classify(refs, indicator, position, day, value):
+    if position not in POSITIONS:
+        return None
+    cohort="GR" if position=="GR" else "FIELD"
+    candidates=[r for r in refs if r["indicator"]==indicator and r["cohort"]==cohort and r["effective_on"]<=day]
+    if not candidates:
+        return None
+    r=max(candidates,key=lambda x:x["effective_on"])
+    return sum(value>=r[k] for k in ("low","middle","high"))+1
+
+
+def create_moment(c, team_id, name, start, end):
+    valid_date(start);valid_date(end)
+    name=str(name or "").strip()
+    if not name or len(name)>120 or start>end:
+        raise ValueError("invalid_moment")
+    if c.execute("""SELECT 1 FROM v2_report_moments WHERE team_id=?
+        AND started_on<=? AND ended_on>=?""",(team_id,end,start)).fetchone():
+        raise ValueError("overlapping_moment")
+    key=secrets.token_hex(16)
+    c.execute("INSERT INTO v2_report_moments VALUES(?,?,?,?,?)",(key,team_id,name,start,end))
+    return key
+
+
+def moments(c,team_id):
+    return [dict(r) for r in c.execute("""SELECT * FROM v2_report_moments
+        WHERE team_id=? ORDER BY started_on""",(team_id,)).fetchall()]
+
 
 def create_team(c, club, name):
     club, name = str(club or "").strip(), str(name or "").strip()
@@ -83,6 +141,8 @@ def report(c, team_id, indicator, start, end, formula_note=None):
     if not c.execute("SELECT id FROM v2_report_teams WHERE id=?",(team_id,)).fetchone():
         raise ValueError("unknown_team")
     members = memberships(c,team_id)
+    refs = references(c,team_id)
+    sessions = moments(c,team_id)
     by_day = {}
     series = {}
     latest = {}
@@ -102,12 +162,27 @@ def report(c, team_id, indicator, start, end, formula_note=None):
             if note != (formula_note or ""):
                 continue
             row = {"athlete_id":aid,"name":member["name"],"position":member["position"],
-                   "value":value,"assessed_on":day}
+                   "value":value,"assessed_on":day,
+                   "reference_band":classify(refs,indicator,member["position"],day,value)}
             by_day.setdefault(day,[]).append(row)
             series.setdefault(aid,[]).append(value)
             if active_on(member,end):
                 latest[aid] = row
-    return {"indicator":indicator,"start":start,"end":end,
+    collective=[]
+    for moment in sessions:
+        if moment["started_on"]<start or moment["ended_on"]>end:
+            continue
+        selected={}
+        for day,rows in sorted(by_day.items()):
+            if moment["started_on"]<=day<=moment["ended_on"]:
+                for row in rows:
+                    selected[row["athlete_id"]]=row
+        collective.append({**moment,"rows":list(selected.values()),
+                           "statistics":stats.snapshot(selected.values()),
+                           "eligible":len({m["athlete_id"] for m in members
+                                           if m["started_on"]<=moment["ended_on"] and
+                                           (m["ended_on"] is None or m["ended_on"]>=moment["started_on"])})})
+    return {"moments":collective,"indicator":indicator,"start":start,"end":end,
             "formula_note":formula_note or "","available_formula_notes":sorted(available_notes),
             "current":{"rows":list(latest.values()),"statistics":stats.snapshot(latest.values()),
                        "eligible":len({m["athlete_id"] for m in members if active_on(m,end)})},
