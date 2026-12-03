@@ -107,6 +107,22 @@ class BodyAssessmentsTests(unittest.TestCase):
         self.assertEqual(edited["status"], 200, edited)
         after.assert_called()
 
+    def test_person_view_growth_only_for_minors(self):
+        made = self.req("", "POST", {"person": self.key, "assessed_on": "2026-11-20", "measures": FULL})
+        self.assertEqual(made["status"], 200, made)
+        view = self.req("/person?key=" + self.key)["body"]
+        self.assertIsNone(view["growth"])  # adulto (nascido em 2000)
+        with app.connect() as c:
+            c.execute("UPDATE users SET birth_date='2012-05-01' WHERE id=(SELECT user_id FROM v2_player_links WHERE athlete_id=?)", (self.aid,))
+            c.commit()
+        growth = self.req("/person?key=" + self.key)["body"]["growth"]
+        self.assertIsNotNone(growth)
+        point = growth["points"][0]
+        self.assertEqual(point["id"], made["body"]["assessment"]["id"])
+        self.assertIsNotNone(point["bmi"]["percentile"])
+        self.assertIsNone(point["wfa"])  # 14 anos: peso para a idade bloqueado
+        self.assertFalse(growth["indicators"]["wfa"]["available"])
+
     def test_rejects_year_typos(self):
         bad = self.req("", "POST", {"person": self.key, "assessed_on": "0004-05-01", "measures": FULL})
         self.assertEqual((bad["status"], bad["body"]["error"]), (400, "invalid_date"))

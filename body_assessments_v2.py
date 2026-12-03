@@ -20,6 +20,7 @@ import uuid
 from datetime import date
 
 import body_comp_v2 as body
+import growth_who
 from appointments_catalog_v2 import ORG_ID
 
 PAGE_SIZE = 25
@@ -378,8 +379,14 @@ def person_view(c, key, org_id=ORG_ID):
     prof, items = history(c, ids, org_id)
     age_now = body.age_on(prof["birth_date"], date.today().isoformat()) if prof["birth_date"] else None
     heights = [a["measures"].get("height_cm") for a in items if a["measures"].get("height_cm")]
+    growth = growth_who.for_person(prof["sex"], prof["birth_date"], [{
+        "id": a["id"], "assessed_on": a["assessed_on"], "weight_kg": a["measures"].get("weight_kg"),
+        "height_cm": a.get("height_cm"),
+        "bmi": (a["measures"]["weight_kg"] / (a["height_cm"] / 100) ** 2)
+        if a["measures"].get("weight_kg") and a.get("height_cm") else None} for a in items])
     return {"person": prof, "assessments": items, "equations": body.equations_for(prof["sex"], age_now),
-            "latest_height": heights[-1] if heights else prof.get("height_cm")}
+            "latest_height": heights[-1] if heights else prof.get("height_cm"),
+            "growth": growth}
 
 
 def list_page(c, query="", page=1, org_id=ORG_ID):
