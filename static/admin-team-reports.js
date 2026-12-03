@@ -77,7 +77,7 @@
 
  /* ---------- equipa ---------- */
  async function openTeam(id, tab) {
-  S.view = "team"; S.team = id; S.tab = tab || S.tab || "overview"; S.moment = null; S.compare = null; S.pos = ""; S.selMoment = null;
+  S.view = "team"; S.team = id; S.tab = tab || S.tab || "overview"; S.moment = null; S.compare = null; S.pos = ""; S.posSel = new Set(); S.selMoment = null;
   await reload();
  }
  async function reload() {
@@ -215,7 +215,7 @@
   const band = pts.filter(m => m.metrics[k].p25 != null);
   if (band.length > 1) svg.append(svgEl("path", {d: "M" + band.map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p75)).join(" L") + " L" + band.slice().reverse().map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p25)).join(" L") + "Z", fill: "var(--tr-brand)", opacity: ".18"}));
   svg.append(svgEl("polyline", {points: pts.map((m, i) => X(i) + "," + Y(m.metrics[k].median)).join(" "), fill: "none", stroke: "var(--tr-brand)", "stroke-width": 2.3, "stroke-linejoin": "round"}));
-  pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4.5, fill: "var(--tr-brand)"})); const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 11, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "currentColor"}); t.textContent = fmt(m.metrics[k].median) + " " + unit; svg.append(t); });
+  pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4.5, fill: "var(--tm-ui-card)", stroke: "var(--tr-brand)", "stroke-width": 2.3})); const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 11, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "currentColor"}); t.textContent = fmt(m.metrics[k].median) + " " + unit; svg.append(t); });
   wrap.append(svg); card.append(wrap);
   const axis = el("div", "tr-evo-axis");
   for (const m of pts) { const s = el("span"); s.append(el("span", "", m.name), el("span", "tr-muted", "n = " + m.metrics[k].n)); axis.append(s); }
@@ -326,7 +326,7 @@
   const k = S.metric, dir = METRICS[k][2];
   const card = el("section", "tr-card");
   const h = el("div", "tr-card-head"); h.append(el("h3", "", "Jogadores nesta avaliação"), el("span", "tr-muted", "clica num jogador para abrir a ficha individual")); card.append(h);
-  const rows = S.data.players.slice().sort((a, b) => (Number(!!b.values) - Number(!!a.values)) || (dir < 0 ? valueOf(b, k) - valueOf(a, k) : valueOf(a, k) - valueOf(b, k)));
+  const rows = S.data.players.slice().sort((a, b) => byPosName(a.group, a.name, b.group, b.name));
   const table = tableOf(["Jogador", "Posição", ["Soma 8 pregas", "num"], ["vs. anterior", "num"], ["Gordura", "num"], ["Peso", "num"], ["IMM", "num"], "Estado"], rows.map(p => {
    const v = p.values, prev = p.previous, delta = v && prev && v.sum_8 != null && prev.sum_8 != null ? v.sum_8 - prev.sum_8 : null;
    const name = btn("tr-link", p.name, () => openPlayer(p.athlete_id));
@@ -371,6 +371,21 @@
  }
 
  /* ---------- Plantel ---------- */
+ // Ordem das tabelas: posição (GR, DC, DL, MED, AV, sem posição) e depois nome de A a Z.
+ const posRank = g => { const i = GROUPS.indexOf(g); return i < 0 ? 99 : i; };
+ const byPosName = (ga, na, gb, nb) => posRank(ga) - posRank(gb) || na.localeCompare(nb, "pt-PT");
+ const memberGroup = m => { const c = m.field_position || m.position; return GROUPS.includes(c) ? c : null; };
+ // Filtro de posições (várias de uma vez) nas tabelas do Plantel e das Avaliações.
+ const posMatch = g => !S.posSel || !S.posSel.size || S.posSel.has(g || "none");
+ function posChips() {
+  if (!S.posSel) S.posSel = new Set();
+  const chips = el("div", "tr-chips tr-pos-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filtrar posições");
+  for (const [v, l] of [["", "Todas"], ...GROUPS.map(g => [g, g]), ["none", "Sem posição"]]) {
+   const b = btn("tr-chip", l, () => { if (!v) S.posSel.clear(); else if (S.posSel.has(v)) S.posSel.delete(v); else S.posSel.add(v); renderTeam(); });
+   b.setAttribute("aria-pressed", String(v ? S.posSel.has(v) : !S.posSel.size)); chips.append(b);
+  }
+  return chips;
+ }
  // Menu «…» com as ações de uma linha.
  function moreMenu(label, items) {
   const wrap = el("div", "tr-more"), trigger = btn("tr-more-btn", "");
@@ -413,11 +428,12 @@
   const search = el("input", "tr-search"); search.type = "search"; search.placeholder = "Pesquisar jogador"; search.setAttribute("aria-label", "Pesquisar jogador"); search.value = S.search;
   const tools = el("div", "tr-roster-tools"); tools.append(search, btn("tr-ghost tr-pill-btn", "+ Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
   h.append(tools);
-  card.append(h);
+  card.append(h, posChips());
   const host = el("div");
   const draw = () => {
    const q = S.search.trim().toLocaleLowerCase("pt-PT");
-   const rows = list.filter(m => !q || m.name.toLocaleLowerCase("pt-PT").includes(q)).map(m => {
+   const rows = list.filter(m => (!q || m.name.toLocaleLowerCase("pt-PT").includes(q)) && posMatch(memberGroup(m)))
+    .sort((a, b) => byPosName(memberGroup(a), a.name, memberGroup(b), b.name)).map(m => {
     const [t, kind] = accountType(m);
     const menu = moreMenu("Ações de " + m.name, [["Ficha", () => openPlayer(m.athlete_id)], ["Saída", () => exitDialog(m), true]]);
     return {open: () => profileDialog(m), cells: [btn("tr-link", m.name, () => profileDialog(m)), m.field_position || m.position || "—", dayLabel(m.started_on), pill(t, kind), m.user_id ? "Ativa" : "—", m.last_assessed ? dayLabel(m.last_assessed) : "—", menu]};
@@ -461,8 +477,8 @@
   for (const [v, l] of [["", "Todos · " + players.length], ["pending", "Por avaliar · " + pending], ["draft", "Rascunho · " + drafts.length], ["published", "Publicada · " + players.filter(p => p.status === "published").length]]) {
    const b = btn("tr-chip", l, () => { S.filter = v; renderTeam(); }); b.setAttribute("aria-pressed", String(S.filter === v)); chips.append(b);
   }
-  detail.append(chips);
-  const rows = players.filter(p => !S.filter || p.status === S.filter).map(p => {
+  detail.append(chips, posChips());
+  const rows = players.filter(p => (!S.filter || p.status === S.filter) && posMatch(p.group)).sort((a, b) => byPosName(a.group, a.name, b.group, b.name)).map(p => {
    const [st, kind] = stateOf(p);
    // Linha inteira: abre a avaliação na ficha (ou regista, se ainda não há). «…»: editar ou apagar.
    const go = p.status === "pending" ? () => registerFor(p, null) : p.status === "draft" ? () => registerFor(p, p.record_id) : () => openPlayer(p.athlete_id, p.record_id);
@@ -767,10 +783,9 @@
   right.append(el("span", "trp-num"), badge);
   top.append(el("span", "", "The Mile · " + teamTitle()), right);
   p.append(top);
-  if (title) p.append(el("h1", "", title));
-  if (titleEn) p.append(el("p", "trp-en trp-en-title", titleEn));
-  if (sub) p.append(el("p", "trp-sub", sub));
-  if (subEn) p.append(el("p", "trp-sub trp-en", subEn));
+  // Cada texto e a sua tradução ficam juntos (a tradução na linha logo abaixo).
+  if (title) { const g = el("div", "trp-pair"); g.append(el("h1", "", title)); if (titleEn) g.append(el("p", "trp-en trp-en-title", titleEn)); p.append(g); }
+  if (sub) { const g = el("div", "trp-pair"); g.append(el("p", "trp-sub", sub)); if (subEn) g.append(el("p", "trp-sub trp-en", subEn)); p.append(g); }
   return p;
  }
  function trpKpis(items) {
@@ -778,9 +793,10 @@
   for (const [label, value, delta, cls] of items) { const c = el("div", "trp-kpi"); const sm = el("small"); if (Array.isArray(label)) sm.append(bi(label[0], label[1])); else sm.textContent = label; c.append(sm, el("strong", "", value)); if (delta) c.append(el("em", cls || "", delta)); g.append(c); }
   return g;
  }
- function trpTable(headers, rows) {
-  const t = el("table", "trp-table"), h = el("tr"); headers.forEach(x => { const th = el("th"); if (Array.isArray(x)) th.append(bi(x[0], x[1])); else th.textContent = x; h.append(th); }); const thead = el("thead"); thead.append(h); t.append(thead);
-  const b = el("tbody"); for (const r of rows) { const tr = el("tr"); r.forEach(c => { const td = el("td"); if (c instanceof Node) td.append(c); else td.textContent = c; tr.append(td); }); b.append(tr); } t.append(b); return t;
+ // num = índices das colunas numéricas (cabeçalho e valores alinhados à direita).
+ function trpTable(headers, rows, num = []) {
+  const t = el("table", "trp-table"), h = el("tr"); headers.forEach((x, i) => { const th = el("th", num.includes(i) ? "num" : ""); if (Array.isArray(x)) th.append(bi(x[0], x[1])); else th.textContent = x; h.append(th); }); const thead = el("thead"); thead.append(h); t.append(thead);
+  const b = el("tbody"); for (const r of rows) { const tr = el("tr"); r.forEach((c, i) => { const td = el("td", num.includes(i) ? "num" : ""); if (c instanceof Node) td.append(c); else td.textContent = c; tr.append(td); }); b.append(tr); } t.append(b); return t;
  }
  const deltaText = (now, before, unit, dir) => { if (now == null || before == null) return ["", ""]; const dl = now - before; return [(Math.abs(dl) < 0.05 ? "→ " : dl > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(dl)) + " " + unit, dir && Math.abs(dl) >= 0.05 ? (dl * dir > 0 ? "is-good" : "is-bad") : ""]; };
  function catDot(cat) { const i = el("i", "trp-dot"); if (cat != null) i.style.background = cutColor(cat, "print"); return i; }
@@ -812,7 +828,7 @@
   const band = pts.filter(m => m.metrics[k].p25 != null);
   if (band.length > 1) svg.append(svgEl("path", {d: "M" + band.map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p75)).join(" L") + " L" + band.slice().reverse().map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p25)).join(" L") + "Z", fill: "#4f6f93", opacity: ".15"}));
   svg.append(svgEl("polyline", {points: pts.map((m, i) => X(i) + "," + Y(m.metrics[k].median)).join(" "), fill: "none", stroke: "#4f6f93", "stroke-width": 2}));
-  pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4, fill: "#4f6f93"}));
+  pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4, fill: "#fff", stroke: "#4f6f93", "stroke-width": 2}));
    const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 9, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1e1e20"}); t.textContent = fmt(m.metrics[k].median); svg.append(t);
    const l = svgEl("text", {x: X(i), y: 145, "text-anchor": "middle", "font-size": 10, fill: "#636366"}); l.textContent = m.name + " · n=" + m.metrics[k].n; svg.append(l); });
   wrap.append(svg); return wrap;
@@ -820,7 +836,9 @@
  async function buildReport() {
   const d = S.data, R = S.report, cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
   const pages = [], off = R.off, sub = cur.name + " · " + span(cur.started_on, cur.ended_on) + (cmp ? " · comparação com " + cmp.name.toLocaleLowerCase("pt-PT") : "");
-  const cover = (title, line, titleEn) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (d.team.has_emblem) { const img = el("img"); img.src = emblemUrl(d.team.id); img.alt = ""; badge.replaceChildren(img); } b.append(badge, el("h1", "", title), el("p", "trp-en trp-en-title", titleEn), el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a " + dayLabel(today()) + " · ")); b.lastChild.append(el("em", "trp-en", "Generated on " + dayLabel(today()))); p.append(b); return p; };
+  const cover = (title, line, titleEn) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (d.team.has_emblem) { const img = el("img"); img.src = emblemUrl(d.team.id); img.alt = ""; badge.replaceChildren(img); } const tp = el("div", "trp-pair"); tp.append(el("h1", "", title), el("p", "trp-en trp-en-title", titleEn));
+   const lines = el("div", "trp-pair"); lines.append(el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a " + dayLabel(today()) + " · ")); lines.lastChild.append(el("em", "trp-en", "Generated on " + dayLabel(today())));
+   b.append(badge, tp, lines); p.append(b); return p; };
   if (R.kind === "collective") {
    const done = d.players.filter(p => p.values);
    if (!off.cover) pages.push(cover("Relatório de composição corporal", teamTitle() + " · " + sub, "Body composition report"));
@@ -829,7 +847,7 @@
      "Squad summary", cur.assessed + " of " + cur.eligible + " players assessed · means" + (cmp ? " and change vs. " + vsName(cmp) : ""));
     p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(cur.metrics[k].mean, cmp && cmp.metrics[k].n ? cmp.metrics[k].mean : null, u, dir); return [[l, EN[k]], fmt(cur.metrics[k].mean) + " " + u, dt, cls]; })));
     p.append(h3("Por posição (mediana)", "By position (median)"));
-    p.append(trpTable([["Posição", "Position"], "n", ["Soma 8 pregas", "Sum of 8 skinfolds"], ["Gordura", "Body fat"], ["Peso", "Body mass"], ["IMM", "SMI"]], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)])));
+    p.append(trpTable([["Posição", "Position"], "n", ["Soma 8 pregas", "Sum of 8 skinfolds"], ["Gordura", "Body fat"], ["Peso", "Body mass"], ["IMM", "SMI"]], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)]), [1, 2, 3, 4, 5]));
     pages.push(p);
    }
    if (!off.bars) pages.push(barsPage(d, cur, cmp));
@@ -837,15 +855,15 @@
    if (!off.cuts) {
     const p = page("Pontos de corte", "Soma de 8 pregas · " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição" : "pontos de corte da ficha de cada jogador"),
      "Cut-offs", "Sum of 8 skinfolds · " + (hasTeamCutoffs() ? "team cut-offs by position" : "each player's own cut-offs"));
-    p.append(trpTable([["Posição", "Position"], ["Ótimo até", "Optimal up to"], ["Aceitável a partir de", "Acceptable from"], ["A melhorar a partir de", "Needs improvement from"]], GROUPS.map(g => { const c = d.cutoffs.current[g]; return [g, c ? fmt(c.dark_max, 0) + " mm" : "da ficha / player's", c ? fmt(c.yellow_min, 0) + " mm" : "—", c ? fmt(c.red_min, 0) + " mm" : "—"]; })));
+    p.append(trpTable([["Posição", "Position"], ["Ótimo até", "Optimal up to"], ["Aceitável a partir de", "Acceptable from"], ["A melhorar a partir de", "Needs improvement from"]], GROUPS.map(g => { const c = d.cutoffs.current[g]; return [g, c ? fmt(c.dark_max, 0) + " mm" : "da ficha / player's", c ? fmt(c.yellow_min, 0) + " mm" : "—", c ? fmt(c.red_min, 0) + " mm" : "—"]; }), [1, 2, 3]));
     p.append(trpKpis(CUT_NAMES.map((l, i) => { const diff = cmp && cmp.assessed ? cur.categories[i] - cmp.categories[i] : null; return [[l, CUT_EN[i]], String(cur.categories[i]), diff == null ? "" : (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + vsName(cmp), ""]; })));
     for (const [i, l] of CUT_NAMES.entries()) { const list = done.filter(x => x.category === i); if (!list.length) continue; p.append(h3(l, CUT_EN[i], catDot(i)), el("p", "trp-names", list.map(x => x.name + " (" + fmt(x.values.sum_8) + ")").join(" · "))); }
     pages.push(p);
    }
    if (!off.evo) { const p = page("Evolução", "Mediana e faixa P25–P75 em cada avaliação coletiva", "Progression", "Median and P25–P75 band at each team assessment"); for (const k of Object.keys(METRICS)) p.append(trpEvolution(k)); pages.push(p); }
    if (!off.table) {
-    const rows = d.players.slice().sort((a, b) => a.name.localeCompare(b.name, "pt-PT")).map(x => { const v = x.values, pv = x.previous; const s = el("span"); s.append(catDot(x.category), " " + (v ? fmt(v.sum_8) : "—")); return [x.name, x.position || "—", s, v && pv ? (v.sum_8 - pv.sum_8 > 0 ? "+" : "−") + fmt(Math.abs(v.sum_8 - pv.sum_8)) : "—", v ? fmt(v.body_fat) : "—", v ? fmt(v.weight) : "—", v ? fmt(v.smi) : "—"]; });
-    for (let i = 0; i < Math.max(rows.length, 1); i += 28) { const p = page(i ? "Tabela de jogadores (cont.)" : "Tabela de jogadores", sub, i ? "Player table (cont.)" : "Player table"); p.append(trpTable([["Jogador", "Player"], ["Posição", "Position"], ["Soma 8 pregas (mm)", "Sum of 8 skinfolds (mm)"], ["vs. anterior", "vs. previous"], ["Gordura (%)", "Body fat (%)"], ["Peso (kg)", "Body mass (kg)"], ["IMM", "SMI"]], rows.slice(i, i + 28))); pages.push(p); }
+    const rows = d.players.slice().sort((a, b) => byPosName(a.group, a.name, b.group, b.name)).map(x => { const v = x.values, pv = x.previous; const s = el("span"); s.append(catDot(x.category), " " + (v ? fmt(v.sum_8) : "—")); return [x.name, x.position || "—", s, v && pv ? (v.sum_8 - pv.sum_8 > 0 ? "+" : "−") + fmt(Math.abs(v.sum_8 - pv.sum_8)) : "—", v ? fmt(v.body_fat) : "—", v ? fmt(v.weight) : "—", v ? fmt(v.smi) : "—"]; });
+    for (let i = 0; i < Math.max(rows.length, 1); i += 28) { const p = page(i ? "Tabela de jogadores (cont.)" : "Tabela de jogadores", sub, i ? "Player table (cont.)" : "Player table"); p.append(trpTable([["Jogador", "Player"], ["Posição", "Position"], ["Soma 8 pregas (mm)", "Sum of 8 skinfolds (mm)"], ["vs. anterior", "vs. previous"], ["Gordura (%)", "Body fat (%)"], ["Peso (kg)", "Body mass (kg)"], ["IMM", "SMI"]], rows.slice(i, i + 28), [2, 3, 4, 5, 6])); pages.push(p); }
    }
    if (!off.sheets) for (const x of done) pages.push(sheetPage(x, cur, cmp));
    if (!off.history) pages.push(...historyPages(d));
@@ -860,7 +878,7 @@
     const v = r => ({sum_8: r.results.sum8, body_fat: r.results.fat_pct, weight: r.measures.weight_kg, smi: r.results.smi});
     const cv = v(a), pv = prev ? v(prev) : null;
     p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(cv[k], pv ? pv[k] : null, u, dir); return [[l, EN[k]], fmt(cv[k]) + " " + u, dt ? dt + " vs. anterior / previous" : "", cls]; })));
-    p.append(h3("Evolução", "Progression"), trpTable([["Data", "Date"], ["Peso (kg)", "Body mass (kg)"], ["Soma 8 pregas (mm)", "Sum of 8 skinfolds (mm)"], ["Gordura (%)", "Body fat (%)"], ["IMM", "SMI"], ["Soma perímetros (cm)", "Sum of girths (cm)"]], list.slice(-10).map(r => [dayLabel(r.assessed_on), fmt(r.measures.weight_kg), fmt(r.results.sum8), fmt(r.results.fat_pct), fmt(r.results.smi), fmt(r.results.girth_sum)])));
+    p.append(h3("Evolução", "Progression"), trpTable([["Data", "Date"], ["Peso (kg)", "Body mass (kg)"], ["Soma 8 pregas (mm)", "Sum of 8 skinfolds (mm)"], ["Gordura (%)", "Body fat (%)"], ["IMM", "SMI"], ["Soma perímetros (cm)", "Sum of girths (cm)"]], list.slice(-10).map(r => [dayLabel(r.assessed_on), fmt(r.measures.weight_kg), fmt(r.results.sum8), fmt(r.results.fat_pct), fmt(r.results.smi), fmt(r.results.girth_sum)]), [1, 2, 3, 4, 5]));
     pages.push(p);
    }
    if (!off.body && window.TmBodyFigures) {
@@ -874,7 +892,7 @@
    }
    if (!off.team) {
     const p = page("Comparação com a equipa", cur.name + " · mediana do plantel e da posição (" + (x.group || "—") + ")", "Comparison with the team", cur.name + " · squad and position median (" + (x.group || "—") + ")");
-    p.append(trpTable([["Indicador", "Indicator"], ["Jogador", "Player"], ["Mediana do plantel", "Squad median"], ["Mediana " + (x.group || "posição"), (x.group || "Position") + " median"], ["P25–P75 do plantel", "Squad P25–P75"]], Object.entries(METRICS).map(([k, [l, u]]) => [bi(l, EN[k]), fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—", cur.metrics[k].n > 1 ? fmt(cur.metrics[k].p25) + "–" + fmt(cur.metrics[k].p75) : "—"])));
+    p.append(trpTable([["Indicador", "Indicator"], ["Jogador", "Player"], ["Mediana do plantel", "Squad median"], ["Mediana " + (x.group || "posição"), (x.group || "Position") + " median"], ["P25–P75 do plantel", "Squad P25–P75"]], Object.entries(METRICS).map(([k, [l, u]]) => [bi(l, EN[k]), fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—", cur.metrics[k].n > 1 ? fmt(cur.metrics[k].p25) + "–" + fmt(cur.metrics[k].p75) : "—"]), [1, 2, 3, 4]));
     p.append(h3("Soma de 8 pregas no plantel", "Sum of 8 skinfolds in the squad"), trpDistribution(d.players.map(q => q.athlete_id === x.athlete_id ? q : {...q, category: null}), "sum_8"));
     pages.push(p);
    }
@@ -905,12 +923,14 @@
  function historyPages(d) {
   const moms = d.evolution.filter(m => m.assessed), rows = d.sum8_history || [];
   if (!moms.length || !rows.length) return [];
-  const land = moms.length > 8, height = land ? 682 : 1011, perPage = Math.max(8, Math.floor((height - 200) / 25));
+  // Tudo numa só página: a altura das linhas ajusta-se ao número de jogadores.
+  const land = moms.length > 8, height = land ? 682 : 1011, perPage = rows.length;
+  const rowH = Math.max(13, Math.min(26, Math.floor((height - 250) / (rows.length + 1))));
   const out = [];
   for (let i = 0; i < rows.length; i += perPage) {
    const p = page("Evolução da soma de 8 pregas" + (i ? " (cont.)" : ""), "Todos os jogadores em todas as avaliações coletivas · mm · cor = categoria nos pontos de corte dessa data",
     "Sum of 8 skinfolds over time" + (i ? " (cont.)" : ""), "All players at every team assessment · mm · colour = category with the cut-offs on that date");
-   const t = el("table", "trp-table trp-history"), hr = el("tr");
+   const t = el("table", "trp-table trp-history"), hr = el("tr"); t.style.setProperty("--row", rowH + "px");
    // Coluna dos nomes só com a largura dos nomes, para ficarem perto dos valores.
    const nameW = Math.min(190, Math.max(110, Math.max(...rows.map(r => r.name.length)) * 6.6 + 14));
    const th0 = el("th"); th0.append(bi("Jogador", "Player")); th0.style.width = nameW + "px"; hr.append(th0);
@@ -932,8 +952,9 @@
     body.append(tr);
    }
    t.append(body); p.append(t);
-   const end = cutLegend(cutGroups(d.players), "Cores com os pontos de corte de cada data; intervalos com os atuais. Variação = última avaliação com dados menos a primeira. Nomes a cinzento: jogadores que já saíram do plantel.");
-   end.append(el("p", "trp-sub trp-en", "Colours use the cut-offs on each date; ranges show the current ones. Change = last assessment with data minus the first. Names in grey: players who have left the squad."));
+   const end = el("div", "trp-pair trp-foot");
+   end.append(el("p", "trp-sub", "Variação = última avaliação com dados menos a primeira. Nomes a cinzento: jogadores que já saíram do plantel."),
+    el("p", "trp-sub trp-en", "Change = last assessment with data minus the first. Names in grey: players who have left the squad."));
    p.append(end);
    if (land) { const inner = el("div", "trp-land"); inner.append(...p.childNodes); p.append(inner); p.classList.add("is-landscape"); }
    out.push(p);
@@ -944,18 +965,20 @@
  function barsPage(d, cur, cmp) {
   const p = page();
   const head = el("div", "trp-bars-head");
-  const t = el("div"); t.append(el("h1", "", "Resumo da avaliação mais recente"), el("p", "trp-sub trp-en", "Summary of the most recent assessment"));
+  const t = el("div", "trp-pair"); t.append(el("h1", "", "Resumo da avaliação mais recente"), el("p", "trp-en trp-en-title", "Summary of the most recent assessment"));
   head.append(t); p.append(head);
   const metric = el("div", "trp-bars-metric");
   const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); m1.append(mt, el("span", "trp-sub", cur.name + " · " + span(cur.started_on, cur.ended_on)));
   const m2 = el("div", "trp-bars-mean"); m2.append(el("span", "trp-sub", "média / average"));
   const mv = el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"); m2.append(mv);
-  if (cmp && cmp.metrics.sum_8.n) { const dl = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; m2.append(el("em", Math.abs(dl) < 0.05 ? "" : dl < 0 ? "is-good" : "is-bad", (Math.abs(dl) < 0.05 ? "→ " : dl > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(dl)) + " mm")); }
+  // Valor e, entre parênteses, a diferença face à avaliação anterior.
+  if (cmp && cmp.metrics.sum_8.n) { const dl = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; mv.append(el("span", "trp-bars-diff" + (Math.abs(dl) < 0.05 ? "" : dl < 0 ? " is-good" : " is-bad"), " (" + (Math.abs(dl) < 0.05 ? "±" : dl > 0 ? "+" : "−") + fmt(Math.abs(dl)) + ")")); }
   metric.append(m1, m2); p.append(metric);
   const groups = cutGroups(d.players);
   if (!groups.length) { p.append(el("p", "trp-sub", "Sem avaliações publicadas / No published assessments.")); return p; }
   const scale = barScale(groups), rows = groups.reduce((a, g) => a + g.rows.length, 0);
-  const rowH = Math.max(10, Math.min(28, Math.floor((720 - groups.length * 34) / rows)));
+  // Altura das linhas: o gráfico e a legenda cabem sempre na página.
+  const rowH = Math.max(10, Math.min(28, Math.floor((560 - groups.length * 46) / rows)));
   const box = el("div", "trp-hbars"); box.style.setProperty("--row", rowH + "px");
   // Nomes alinhados à esquerda com o resto da página; coluna só com a largura dos nomes.
   const longest = Math.max(...groups.flatMap(g => g.rows.map(x => x.name.length)));
@@ -978,15 +1001,14 @@
   const ax = el("div", "trp-hbars-axis"); const ticks = el("div");
   for (let t = Math.ceil(scale.lo / 10) * 10; t <= scale.hi; t += 10) { const s = el("span", "", t); s.style.left = scale.pct(t) + "%"; ticks.append(s); }
   ax.append(el("span"), ticks); box.append(ax);
-  p.append(box, cutLegend(groups, "Linha tracejada = média de cada gráfico."));
-  p.lastChild.append(el("p", "trp-sub trp-en", "Dashed line = mean of each chart."));
+  p.append(box, cutLegend(groups));
   return p;
  }
  function sheetPage(x, cur, cmp) {
   const p = page(x.name, (x.position || "—") + " · avaliação de " + dayLabel(x.assessed_on), null, "Assessment on " + dayLabel(x.assessed_on));
   p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(x.values[k], x.previous ? x.previous[k] : null, u, dir); return [[l, EN[k]], fmt(x.values[k]) + " " + u, dt ? dt + (cmp ? " vs. " + cmp.name.toLocaleLowerCase("pt-PT") : "") : "", cls]; })));
   const cat = el("p", "trp-sub"); cat.append(catDot(x.category), " " + (x.category != null ? CUT_NAMES[x.category] + " / " + CUT_EN[x.category] : "Sem categoria / No category") + " · pontos de corte / cut-offs " + fmt(x.cutoffs.dark_max, 0) + " / " + fmt(x.cutoffs.yellow_min, 0) + " / " + fmt(x.cutoffs.red_min, 0) + " mm");
-  p.append(cat, h3("No plantel", "Within the squad"), trpTable([["Indicador", "Indicator"], ["Jogador", "Player"], ["Mediana do plantel", "Squad median"], ["Mediana " + (x.group || "posição"), (x.group || "Position") + " median"]], Object.entries(METRICS).map(([k, [l, u]]) => [bi(l, EN[k]), fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—"])));
+  p.append(cat, h3("No plantel", "Within the squad"), trpTable([["Indicador", "Indicator"], ["Jogador", "Player"], ["Mediana do plantel", "Squad median"], ["Mediana " + (x.group || "posição"), (x.group || "Position") + " median"]], Object.entries(METRICS).map(([k, [l, u]]) => [bi(l, EN[k]), fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—"]), [1, 2, 3]));
   return p;
  }
 

@@ -367,3 +367,22 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-page table{min-width:0;max-width:100%}
 .trp-page h3{display:block}
 .trp-page h3 .trp-dot{margin-right:6px}
+
+/* Texto e tradução juntos (a tradução logo na linha abaixo) */
+.trp-pair{display:flex;flex-direction:column;gap:2px}
+.trp-pair>p,.trp-pair>h1{margin:0}
+.trp-page p.trp-en-title{margin:0}
+/* Indicadores: mais espaço entre o título e o valor */
+.trp-kpi small{margin-bottom:10px}
+/* Colunas numéricas: cabeçalho e valores à direita */
+.trp-table th.num,.trp-table td.num{text-align:right}
+.trp-table th.num .trp-bi{align-items:flex-end}
+/* Barras do PDF: o gráfico não encolhe por baixo da legenda */
+.trp-hbars{flex:none}
+.trp-bars-diff{font-size:15px;font-weight:500;color:#636366}
+.trp-bars-diff.is-good{color:#317154}.trp-bars-diff.is-bad{color:#8a6327}
+/* Evolução da soma de pregas: uma só página */
+.trp-history td{height:var(--row,24px);font-size:min(11.5px,calc(var(--row,24px) * .5))}
+.trp-foot{margin-top:auto}
+/* Filtro de posições nas tabelas */
+#team-report-panel .tr-pos-chips{margin:4px 0 6px}
