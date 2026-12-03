@@ -447,3 +447,17 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-bars-mean>strong{display:block;font-size:22px;line-height:24px;margin-top:-2px}
 /* Capa: bloco no terço de cima, visível na pré-visualização do PDF (ex.: WhatsApp) */
 .trp-cover{flex:0 0 auto;justify-content:flex-start;padding-top:64px}
+/* Página das barras: a data logo por baixo do título, alinhada em baixo com o valor da média */
+.trp-bars-metric{align-items:flex-end;padding-top:0}
+.trp-bars-date .trp-sub{font-size:13px;line-height:18px}
+.trp-bars-head .trp-bars-date{margin-top:4px}
+.trp-bars-metric{padding:0 0 12px}
+.trp-bars-metric>.trp-bars-head{flex:1;min-width:0}
+.trp-bars-mean{flex:none;white-space:nowrap}
+.trp-bars-metric{position:relative;display:block}
+.trp-bars-metric>.trp-bars-mean{position:absolute;right:0;bottom:12px;background:#fff;padding-left:12px}
+.trp-bars-metric>.trp-bars-mean{display:flex;align-items:baseline;gap:8px;bottom:10px;padding-left:0;background:none}
+.trp-bars-mean>strong{margin-top:0}
+/* Capa sem cabeçalho */
+.trp-page.is-cover .trp-top{display:none}
+.trp-page.is-cover .trp-cover{padding-top:72px}

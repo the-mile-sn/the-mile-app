@@ -876,7 +876,9 @@
   if (band.length > 1) svg.append(svgEl("path", {d: "M" + band.map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p75)).join(" L") + " L" + band.slice().reverse().map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p25)).join(" L") + "Z", fill: "#4f6f93", opacity: ".15"}));
   svg.append(svgEl("polyline", {points: pts.map((m, i) => X(i) + "," + Y(m.metrics[k].median)).join(" "), fill: "none", stroke: "#4f6f93", "stroke-width": 2}));
   pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4, fill: "#fff", stroke: "#4f6f93", "stroke-width": 2}));
-   const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 9, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1e1e20"}); t.textContent = fmt(m.metrics[k].median); svg.append(t);
+   const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 9, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1e1e20"}); t.textContent = fmt(m.metrics[k].median);
+   // Unidade ao lado do valor: mais pequena, peso normal e cor neutra.
+   const tu = svgEl("tspan", {"font-size": 9, "font-weight": 400, fill: "#8e8e93", dx: 2}); tu.textContent = unit; t.append(tu); svg.append(t);
    const l = svgEl("text", {x: X(i), y: 145, "text-anchor": "middle", "font-size": 10, fill: "#636366"}); l.textContent = momentDate(m) + " · n=" + m.metrics[k].n; svg.append(l); });
   wrap.append(svg); return wrap;
  }
@@ -1035,15 +1037,16 @@
  function barsPage(d, cur, cmp) {
   const p = page();
   const head = el("div", "trp-bars-head");
-  const t = el("div", "trp-pair is-inline"); t.append(el("h1", "", "Resumo da avaliação mais recente"), el("p", "trp-en trp-en-title", "Summary of the most recent assessment"));
-  head.append(t); p.append(head);
+  const t = el("div", "trp-pair is-inline"); t.append(el("h1", "", "Soma de 8 pregas por jogador"), el("p", "trp-en trp-en-title", "Sum of 8 skinfolds by player"));
   const metric = el("div", "trp-bars-metric");
-  const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); m1.append(mt, el("span", "trp-sub", spanNum(cur.started_on, cur.ended_on)));
+  // Só a data por baixo do título (o título já diz o que é); a média fica à direita.
+  const m1 = el("div", "trp-bars-date"); m1.append(el("span", "trp-sub", spanNum(cur.started_on, cur.ended_on)));
   const m2 = el("div", "trp-bars-mean"); const ml = el("span", "trp-sub", "média"); ml.append(el("em", "trp-en", " · average")); m2.append(ml);
   const mv = el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"); m2.append(mv);
   // Valor e, entre parênteses, a diferença face à avaliação anterior.
   if (cmp && cmp.metrics.sum_8.n) { const dl = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; mv.append(el("span", "trp-bars-diff" + (Math.abs(dl) < 0.05 ? "" : dl < 0 ? " is-good" : " is-bad"), " (" + (Math.abs(dl) < 0.05 ? "±" : dl > 0 ? "+" : "−") + fmt(Math.abs(dl)) + ")")); }
-  metric.append(m1, m2); p.append(metric);
+  // Título com a data logo por baixo, à esquerda; média à direita, na mesma faixa.
+  head.append(t, m1); metric.append(head); p.append(metric); // a média já está nos gráficos e no resumo do plantel
   const groups = cutGroups(d.players);
   if (!groups.length) { p.append(el("p", "trp-sub", "Sem avaliações publicadas / No published assessments.")); return p; }
   const scale = barScale(groups), rows = groups.reduce((a, g) => a + g.rows.length, 0);
