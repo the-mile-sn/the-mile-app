@@ -458,3 +458,6 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-bars-metric>.trp-bars-mean{position:absolute;right:0;bottom:12px;background:#fff;padding-left:12px}
 .trp-bars-metric>.trp-bars-mean{display:flex;align-items:baseline;gap:8px;bottom:10px;padding-left:0;background:none}
 .trp-bars-mean>strong{margin-top:0}
+/* Capa sem cabeçalho */
+.trp-page.is-cover .trp-top{display:none}
+.trp-page.is-cover .trp-cover{padding-top:72px}
