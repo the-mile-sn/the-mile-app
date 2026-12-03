@@ -63,13 +63,16 @@
  function syncDashboardReturn(){
   if(!dashboardReturnButton)return;
   const detailed=planDetailVisible();
+  // 03/12: na ficha de uma avaliação, a seta volta a «Todas as avaliações» (uma só seta).
+  const assessment=!detailed&&!!window.TmAssessments?.inPerson?.();
   // 01/12: dentro de um plano a seta «‹ Planos» aparece sempre, mesmo que antes
   // se tenha aberto a ficha de um cliente (a seta de baixo está escondida no desktop).
   if(detailed&&dashboardReturn)dashboardReturn.hidden=false;
-  dashboardReturnButton.querySelector("span").textContent=detailed?"Planos":"Início";
-  dashboardReturnButton.setAttribute("aria-label",detailed?"Voltar à lista de Planos":"Voltar ao início · Dashboard");
+  dashboardReturnButton.querySelector("span").textContent=detailed?"Planos":assessment?"Avaliações":"Início";
+  dashboardReturnButton.setAttribute("aria-label",detailed?"Voltar à lista de Planos":assessment?"Voltar a todas as avaliações":"Voltar ao início · Dashboard");
  }
  document.addEventListener("tm:plan-view-changed",syncDashboardReturn);
+ document.addEventListener("tm:assessment-view-changed",syncDashboardReturn);
  const accountPanel=$("admin-account-panel"),activationPanel=$("admin-access-panel");
  const adminList=$("admin-users-list"),inviteForm=$("admin-invite-form");
  // Keep the existing administrator controls in Settings at all times.
@@ -225,6 +228,10 @@
  teamsBtn.addEventListener("click",()=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;navActive(teamsBtn);window.tmOpenTeamReports?.();});
  window.tmOpenTeamClient=async aid=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;navActive(teamsBtn);await window.tmOpenTeamReports?.(aid);};
 
+ // 03/12: na ficha de uma avaliação, a seta volta a «Todas as avaliações» (antes do regresso ao início).
+ dashboardReturnButton.addEventListener("click",e=>{
+  if(!planDetailVisible()&&window.TmAssessments?.inPerson?.()){e.stopImmediatePropagation();window.TmAssessments.backToList();}
+ });
  dashboardReturnButton.addEventListener("click",()=>{
   if(planDetailVisible()){
    window.tmReturnToPlanLibrary?.();

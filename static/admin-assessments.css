@@ -288,3 +288,8 @@ html[data-admin-theme="light"] .tm-as-growth-pline,html[data-admin-theme="light"
 .tm-as-growth-tip rect{fill:var(--tm-ui-search,#333);stroke:var(--tm-ui-divider)}
 .tm-as-growth-tip text{fill:var(--tm-ui-text);font:500 12px "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
 .tm-as-growth-tip text+text{fill:var(--tm-ui-muted);font-weight:400}
+/* Pontos de corte: olho para ligar/desligar as cores; sem textos de explicação (página projetável) */
+.tm-as .tm-as-eye{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0;border:0;background:none;color:var(--tm-ui-muted);font:500 12px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer}
+.tm-as .tm-as-eye:hover{color:var(--tm-ui-text)}
+.tm-as .tm-as-eye:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:6px}
+.tm-as-person-top>span:empty{flex:1}
