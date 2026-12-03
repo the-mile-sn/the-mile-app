@@ -469,7 +469,6 @@
   const tip = svgNode("g", {class: "tm-as-growth-tip", "pointer-events": "none"}); tip.style.display = "none";
   const tipBox = svgNode("rect", {rx: 8, height: 44}), tipLine1 = svgNode("text", {}), tipLine2 = svgNode("text", {});
   tip.append(tipBox, tipLine1, tipLine2);
-  let pinned = null;
   const showTip = (p, cx, cy) => {
    tipLine1.textContent = ageLabel(p.age_months) + " · " + num(p[k].value) + " " + info.unit;
    tipLine2.textContent = pLabel(p[k].percentile) + " · " + zLabel(p[k].z) + " · " + p[k].label;
@@ -480,16 +479,15 @@
    tipLine2.setAttribute("x", tx + 12); tipLine2.setAttribute("y", ty + 35);
    tip.style.display = "";
   };
-  const hideTip = () => { if (pinned) showTip(...pinned); else tip.style.display = "none"; };
+  const hideTip = () => { tip.style.display = "none"; };
   const spots = pts.map(p => ({p, cx: x(p.age_months), cy: y(p[k].value)}));
   for (const sp of spots) {
-   const dot = svgNode("circle", {cx: sp.cx, cy: sp.cy, r: sp.p.id === selectedId ? 6 : 4.5, class: "tm-as-growth-dot" + (sp.p.id === selectedId ? " is-selected" : ""), tabindex: 0});
+   const dot = svgNode("circle", {cx: sp.cx, cy: sp.cy, r: 4.5, class: "tm-as-growth-dot", tabindex: 0});
    dot.setAttribute("aria-label", ageLabel(sp.p.age_months) + " · " + num(sp.p[k].value) + " " + info.unit + " · " + pLabel(sp.p[k].percentile) + " · " + zLabel(sp.p[k].z));
    dot.addEventListener("focus", () => showTip(sp.p, sp.cx, sp.cy)); dot.addEventListener("blur", hideTip);
-   dot.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pinned = [sp.p, sp.cx, sp.cy]; showTip(...pinned); } });
    svg.append(dot);
   }
-  // Rato/toque: o ponto mais próximo (até 18 px) mostra a etiqueta; clicar deixa-a fixa.
+  // Rato/toque: o ponto mais próximo (até 18 px) mostra a etiqueta; nada fica pré-selecionado nem fixo.
   const nearest = e => {
    const rect = svg.getBoundingClientRect(); if (!rect.width) return null;
    const px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * (H + 18);
@@ -499,10 +497,7 @@
   };
   svg.addEventListener("pointermove", e => { const sp = nearest(e); svg.style.cursor = sp ? "pointer" : ""; if (sp) showTip(sp.p, sp.cx, sp.cy); else hideTip(); });
   svg.addEventListener("pointerleave", hideTip);
-  svg.addEventListener("click", e => { const sp = nearest(e); if (sp) { pinned = [sp.p, sp.cx, sp.cy]; showTip(...pinned); } });
-  // A avaliação escolhida fica com a etiqueta visível.
-  const chosen = pts.find(p => p.id === selectedId);
-  if (chosen) { pinned = [chosen, x(chosen.age_months), y(chosen[k].value)]; showTip(...pinned); }
+  svg.addEventListener("click", e => { const sp = nearest(e); if (sp) showTip(sp.p, sp.cx, sp.cy); else hideTip(); });
   svg.append(tip);
   return svg;
  }
