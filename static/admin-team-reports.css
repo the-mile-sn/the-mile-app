@@ -439,3 +439,9 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-history th:last-child .trp-bi{align-items:center}
 .trp-mean-line .trp-en{font-weight:400}
 .trp-bars-mean .trp-sub .trp-en{display:inline;font-size:inherit;color:#8e8e93}
+/* Bloco da média alinhado pelo topo com "Soma de 8 pregas"; rótulo junto ao valor */
+.trp-bars-metric{align-items:flex-start}
+.trp-bars-metric>div:first-child strong{font-size:17px;line-height:22px}
+.trp-bars-metric>div:first-child .trp-sub{display:block;font-size:13px;line-height:18px}
+.trp-bars-mean>.trp-sub{display:block;font-size:13px;line-height:18px;margin:0}
+.trp-bars-mean>strong{display:block;font-size:22px;line-height:24px;margin-top:-2px}
