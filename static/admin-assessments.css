@@ -237,3 +237,4 @@ html[data-admin-theme="light"] .tm-as .tm-as-metric.is-solid{background:var(--tm
 .tm-as .tm-as-cutoffs-toggle{display:inline-flex;align-items:center;gap:6px;margin-left:auto;text-decoration:none}
 .tm-as-hint{margin:10px 0 0;font-size:12px}
 @media (max-width:760px){.tm-as-person-side{width:100%}.tm-as-divider{display:none}}
+.tm-as-sum.tm-as-sum-sub{margin-top:6px;padding-top:8px}

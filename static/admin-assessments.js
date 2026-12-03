@@ -337,7 +337,18 @@
   const perim = el("section", "tm-as-card"); const qh = el("div", "tm-as-section-head"); qh.append(el("h4", "", "Perímetros"));
   const gsum = r ? r.girth_sum : null;
   const pfoot = el("div", "tm-as-sum"); pfoot.append(el("strong", "", "Soma de perímetros musculares"), el("span", "tm-as-sum-value", gsum != null ? num(gsum) + " cm" : "—"));
-  perim.append(qh, perimeterMap(fig, m, opts), pfoot, el("p", "tm-as-muted tm-as-hint", "Passa o rato numa medida para ver o valor; clica para a ver na Evolução."));
+  perim.append(qh, perimeterMap(fig, m, opts), pfoot);
+  // Com as duas coxas medidas: diferença entre os perímetros musculares (direita vs. esquerda).
+  const cr = (r && r.corrected) || {};
+  if (r && r.thigh_diff_pct != null && cr.thigh && cr.thigh_left) {
+   const dfoot = el("div", "tm-as-sum tm-as-sum-sub");
+   dfoot.append(el("strong", "", "Diferença entre coxas (perímetro muscular)"));
+   dfoot.append(el("span", "tm-as-sum-value", num(Math.abs(r.thigh_diff_pct)) + " %"));
+   dfoot.append(el("small", "tm-as-muted", "dir. " + num(cr.thigh) + " · esq. " + num(cr.thigh_left) + " cm"));
+   dfoot.title = r.thigh_diff_pct > 0 ? "Coxa direita maior" : r.thigh_diff_pct < 0 ? "Coxa esquerda maior" : "Iguais";
+   perim.append(dfoot);
+  }
+  perim.append(el("p", "tm-as-muted tm-as-hint", "Passa o rato numa medida para ver o valor; clica para a ver na Evolução."));
   return [pregas, perim];
  }
  // Evolução (gráfico aprovado a 02/12 no separador antigo, agora sobre a tabela comum):
