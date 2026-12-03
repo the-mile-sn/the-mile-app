@@ -28,7 +28,7 @@
  const search = el("input", "tm-as-search"); search.type = "search"; search.placeholder = "Pesquisar jogador ou cliente"; search.autocomplete = "off";
  search.setAttribute("aria-label", "Pesquisar avaliações por jogador ou cliente");
  // Um só «+ Nova avaliação»: na ficha de uma pessoa abre já para essa pessoa.
- tools.append(search, button("tm-as-primary tm-as-new", "+ Nova avaliação", () => openForm(null, current ? current.key : null)));
+ tools.append(search, button("tm-action-new tm-as-new", "+ Nova avaliação", () => openForm(null, current ? current.key : null)));
  head.append(tools);
  const banner = el("div", "tm-as-banner"); banner.hidden = true;
  const body = el("div", "tm-as-body");
@@ -146,7 +146,7 @@
   // Topo: voltar à lista e nova avaliação desta pessoa.
   const top = el("div", "tm-as-person-top");
   top.append(button("tm-as-back", "‹ Todas as avaliações", () => showList().catch(e => say(message(e), true))),
-   button("tm-as-primary tm-as-new", "+ Nova avaliação", () => openForm(null, current.key)));
+   button("tm-action-new tm-as-new", "+ Nova avaliação", () => openForm(null, current.key)));
   body.append(top);
   const header = el("section", "tm-as-person");
   const who = el("div", "tm-as-person-who");
