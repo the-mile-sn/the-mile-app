@@ -114,14 +114,29 @@
   return svg;
  }
 
- // Cores da soma das 8 pregas (mesmas da app): pontos de corte da ficha da pessoa.
- function skinfoldCategory(sum, cutoffs) {
+ // Pontos de corte da soma das 8 pregas: 4 níveis com nomes e paleta únicos em todo o backoffice
+ // (ficha, pregas, Equipas e relatórios). Tons afinados para modo escuro, claro e impressão.
+ const CUT_LABELS = ["Ótimo", "Bom", "Aceitável", "A melhorar"];
+ const CUT_PALETTE = {
+  dark: ["#5FAE74", "#A6D48E", "#F1CF63", "#F2A067"],
+  light: ["#3F8A57", "#8CC277", "#E9BF45", "#E2834A"],
+  print: ["#3B7A4C", "#86BC6F", "#F0C94A", "#DE7A3F"]
+ };
+ const cutTheme = () => (document.documentElement && document.documentElement.dataset.adminTheme) === "light" ? "light" : "dark";
+ const cutColors = mode => CUT_PALETTE[mode || cutTheme()] || CUT_PALETTE.dark;
+ function cutIndex(sum, cutoffs) {
   if (sum == null || !cutoffs) return null;
   const {dark_max: d, yellow_min: y, red_min: r} = cutoffs;
-  if (sum >= r) return {code: "red", color: "#E17878", label: "Vermelho · ≥ " + num(r) + " mm"};
-  if (sum >= y) return {code: "yellow", color: "#E7C268", label: "Amarelo · " + num(y) + " a < " + num(r) + " mm"};
-  if (sum > d) return {code: "light-green", color: "#A4D9AE", label: "Verde · > " + num(d) + " a < " + num(y) + " mm"};
-  return {code: "dark-green", color: "#4A9879", label: "Verde escuro · ≤ " + num(d) + " mm"};
+  return sum >= r ? 3 : sum >= y ? 2 : sum > d ? 1 : 0;
+ }
+ // Categoria de uma soma: cor para traços/textos no tema atual e «fill» (tons claros, texto escuro
+ // por cima) para cartões preenchidos.
+ function skinfoldCategory(sum, cutoffs) {
+  const i = cutIndex(sum, cutoffs);
+  if (i == null) return null;
+  const {dark_max: d, yellow_min: y, red_min: r} = cutoffs;
+  const ranges = ["≤ " + num(d) + " mm", "> " + num(d) + " a < " + num(y) + " mm", num(y) + " a < " + num(r) + " mm", "≥ " + num(r) + " mm"];
+  return {code: ["dark-green", "light-green", "yellow", "red"][i], index: i, color: cutColors()[i], fill: CUT_PALETTE.dark[i], label: CUT_LABELS[i] + " · " + ranges[i]};
  }
  const figureFor = sex => BODY_FIGURES[sex === "F" ? "F" : "M"];
  // Enter num campo de medição passa para o campo seguinte (o último não faz nada).
@@ -134,5 +149,5 @@
    if (i >= 0 && i < fields.length - 1) { fields[i + 1].focus(); if (fields[i + 1].select) fields[i + 1].select(); }
   });
  }
- window.TmBodyFigures = {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, num, advanceOnEnter};
+ window.TmBodyFigures = {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, cutColors, cutIndex, CUT_LABELS, num, advanceOnEnter};
 })();

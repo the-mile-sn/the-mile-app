@@ -10,7 +10,9 @@
  const GROUPS = ["GR", "DC", "DL", "MED", "AV"];
  const FIELD_POS = [["GR", "Guarda-redes"], ["DD", "Defesa direito"], ["DE", "Defesa esquerdo"], ["DC", "Defesa central"], ["MDC", "Médio defensivo"], ["MC", "Médio centro"], ["MOC", "Médio ofensivo"], ["ED", "Extremo direito"], ["EE", "Extremo esquerdo"], ["PL", "Ponta de lança"], ["Outro", "Outro"]];
  const METRICS = {sum_8: ["Soma de 8 pregas", "mm", -1], body_fat: ["Gordura corporal", "%", -1], weight: ["Peso", "kg", 0], smi: ["Índice de massa muscular", "kg/m²", 1]};
- const CATS = [["Verde escuro", "#4A9879"], ["Verde", "#A4D9AE"], ["Amarelo", "#E7C268"], ["Vermelho", "#E17878"]];
+ // Níveis dos pontos de corte: nomes e paleta comuns a todo o backoffice (admin-body-figures.js).
+ const CUT_NAMES = ["Ótimo", "Bom", "Aceitável", "A melhorar"];
+ const cutColor = (i, mode) => (window.TmBodyFigures && window.TmBodyFigures.cutColors ? window.TmBodyFigures.cutColors(mode) : ["#5FAE74", "#A6D48E", "#F1CF63", "#F2A067"])[i];
  const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
  const ERRORS = {overlapping_moment: "Já há uma avaliação coletiva nesses dias.", invalid_moment: "Confirma o nome e as datas (o fim não pode ser antes do início).",
   overlapping_membership: "Este jogador já está no plantel nessas datas.", invalid_team_player: "Confirma nome, sexo, etnia, data de nascimento e posição.",
@@ -158,10 +160,10 @@
   const side = el("div", "tr-stack");
   side.append(evolutionCard());
   if (S.metric === "sum_8") side.append(cutoffsCard(cur, cmp));
-  grid.append(side); body.append(grid, playersTable());
+  grid.append(side); body.append(barsCard(), grid, playersTable());
  }
  const valueOf = (p, k) => p.values ? p.values[k] : null;
- const dotColor = (p, k) => k === "sum_8" && p.category != null ? CATS[p.category][1] : "var(--tr-brand)";
+ const dotColor = (p, k) => k === "sum_8" && p.category != null ? cutColor(p.category) : "var(--tr-brand)";
  function distributionCard() {
   const k = S.metric, [label, unit] = METRICS[k], done = S.data.players.filter(p => valueOf(p, k) != null);
   const card = el("section", "tr-card tr-dist");
@@ -193,7 +195,7 @@
   axis.append(el("span"), ticks, el("span", "tr-muted", "mediana")); card.append(axis);
   if (k === "sum_8") {
    const legend = el("div", "tr-legend"); legend.append(el("span", "", hasTeamCutoffs() ? "Cor = pontos de corte da equipa para a posição:" : "Cor = pontos de corte da ficha de cada jogador (a equipa ainda não tem os seus):"));
-   for (const [l, c] of CATS) { const s = el("span", "tr-legend-item"); const i = el("i"); i.style.background = c; s.append(i, l); legend.append(s); }
+   CUT_NAMES.forEach((l, n) => { const s = el("span", "tr-legend-item"); const i = el("i"); i.style.background = cutColor(n); s.append(i, l); legend.append(s); });
    card.append(legend);
   }
   return card;
@@ -227,10 +229,10 @@
   card.append(head);
   const total = cur.categories.reduce((a, b) => a + b, 0) || 1;
   const bar = el("div", "tr-cutbar");
-  cur.categories.forEach((n, i) => { const s = el("span"); s.style.flex = String(n || 0.0001); s.style.background = CATS[i][1]; s.title = CATS[i][0] + ": " + n; if (!n) s.style.display = "none"; bar.append(s); });
+  cur.categories.forEach((n, i) => { const s = el("span"); s.style.flex = String(n || 0.0001); s.style.background = cutColor(i); s.title = CUT_NAMES[i] + ": " + n; if (!n) s.style.display = "none"; bar.append(s); });
   const grid = el("div", "tr-cutgrid");
   cur.categories.forEach((n, i) => {
-   const c = el("div"); const l = el("span", "tr-legend-item"); const dot = el("i"); dot.style.background = CATS[i][1]; l.append(dot, CATS[i][0]);
+   const c = el("div"); const l = el("span", "tr-legend-item"); const dot = el("i"); dot.style.background = cutColor(i); l.append(dot, CUT_NAMES[i]);
    const v = el("strong", "", n); if (cmp && cmp.assessed) { const diff = n - cmp.categories[i]; v.append(el("small", "tr-muted", " " + (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"))); }
    c.append(l, v); grid.append(c);
   });
@@ -246,6 +248,72 @@
   card.title = Math.round(cur.categories[0] / total * 100) + "% em verde escuro";
   return card;
  }
+ /* ---------- soma de 8 pregas por jogador (barras) ---------- */
+ // Um grupo por cada conjunto de pontos de corte: posições com os mesmos pontos ficam juntas;
+ // GR primeiro. Cada grupo tem o fundo nas 4 cores (suave, em degradê) dos seus pontos de corte.
+ function cutGroups(players) {
+  const map = new Map();
+  for (const p of players.filter(q => q.values && q.values.sum_8 != null && q.cutoffs)) {
+   const c = p.cutoffs, key = [c.dark_max, c.yellow_min, c.red_min].join("|");
+   if (!map.has(key)) map.set(key, {cutoffs: c, rows: [], groups: new Set()});
+   const g = map.get(key); g.rows.push(p); g.groups.add(p.group || "Sem posição");
+  }
+  const order = name => { const i = GROUPS.indexOf(name); return i < 0 ? 99 : i; };
+  return [...map.values()].map(g => {
+   const names = [...g.groups].sort((a, b) => order(a) - order(b));
+   return {cutoffs: g.cutoffs, title: names.join(" · "), rank: order(names[0]), rows: g.rows.sort((a, b) => b.values.sum_8 - a.values.sum_8)};
+  }).sort((a, b) => a.rank - b.rank || b.rows.length - a.rows.length);
+ }
+ function barScale(groups) {
+  const vals = groups.flatMap(g => g.rows.map(p => p.values.sum_8)), cuts = groups.flatMap(g => [g.cutoffs.dark_max, g.cutoffs.red_min]);
+  const lo = Math.max(0, Math.floor((Math.min(...vals, ...cuts) - 6) / 5) * 5), hi = Math.ceil((Math.max(...vals, ...cuts) + 6) / 5) * 5;
+  return {lo, hi, pct: v => Math.max(0, Math.min(100, (v - lo) / (hi - lo) * 100))};
+ }
+ const rgba = (hex, a) => "rgba(" + parseInt(hex.slice(1, 3), 16) + "," + parseInt(hex.slice(3, 5), 16) + "," + parseInt(hex.slice(5, 7), 16) + "," + a + ")";
+ function bandGradient(cutoffs, scale, dir, mode, alpha) {
+  const w = 1.5, P = [0, 1, 2, 3].map(i => cutColor(i, mode)), at = v => scale.pct(v).toFixed(2) + "%", c = cutoffs;
+  const stops = [rgba(P[0], alpha) + " 0%", rgba(P[0], alpha) + " " + at(c.dark_max - w), rgba(P[1], alpha) + " " + at(c.dark_max + w), rgba(P[1], alpha) + " " + at(c.yellow_min - w),
+   rgba(P[2], alpha) + " " + at(c.yellow_min + w), rgba(P[2], alpha) + " " + at(c.red_min - w), rgba(P[3], alpha) + " " + at(c.red_min + w), rgba(P[3], alpha) + " 100%"];
+  return "linear-gradient(" + dir + "," + stops.join(",") + ")";
+ }
+ const cutsText = c => "Ótimo ≤ " + fmt(c.dark_max, 0) + " · Aceitável ≥ " + fmt(c.yellow_min, 0) + " · A melhorar ≥ " + fmt(c.red_min, 0) + " mm";
+ function barsCard() {
+  const card = el("section", "tr-card tr-bars");
+  const groups = cutGroups(S.data.players);
+  const cur = momentOf(S.data.current), cmp = S.data.compare ? momentOf(S.data.compare) : null;
+  const head = el("div", "tr-card-head");
+  const title = el("div"); title.append(el("h3", "", "Soma de 8 pregas por jogador"), el("span", "tr-muted", cur.name + " · " + span(cur.started_on, cur.ended_on) + (groups.length > 1 ? " · um gráfico por cada conjunto de pontos de corte" : "")));
+  const mean = el("div", "tr-bars-mean"); mean.append(el("span", "tr-muted", "média do plantel"), el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"));
+  if (cmp && cmp.metrics.sum_8.n) { const d = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; mean.append(el("em", Math.abs(d) < 0.05 ? "" : d < 0 ? "is-good" : "is-bad", (Math.abs(d) < 0.05 ? "→ " : d > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(d)) + " mm vs. " + cmp.name.toLocaleLowerCase("pt-PT"))); }
+  head.append(title, mean); card.append(head);
+  if (!groups.length) { card.append(el("p", "tr-muted", "Sem avaliações publicadas nesta avaliação coletiva.")); return card; }
+  const legend = el("div", "tr-legend is-top");
+  CUT_NAMES.forEach((l, n) => { const s = el("span", "tr-legend-item"); const i = el("i"); i.style.background = cutColor(n); s.append(i, l); legend.append(s); });
+  card.append(legend);
+  const scale = barScale(groups), alpha = document.documentElement.dataset.adminTheme === "light" ? 0.16 : 0.13;
+  const chart = el("div", "tr-vbars");
+  const axis = el("div", "tr-vbars-axis");
+  for (let t = Math.ceil(scale.lo / 10) * 10; t <= scale.hi; t += 10) { const s = el("span", "", t); s.style.bottom = scale.pct(t) + "%"; axis.append(s); }
+  chart.append(axis);
+  const wrap = el("div", "tr-vbars-groups");
+  for (const g of groups) {
+   const col = el("div", "tr-vbars-group"); col.style.flex = g.rows.length + " 1 0"; col.style.maxWidth = (g.rows.length * 62 + 12) + "px";
+   const plot = el("div", "tr-vbars-plot"); plot.style.background = bandGradient(g.cutoffs, scale, "to top", null, alpha);
+   const names = el("div", "tr-vbars-names");
+   for (const p of g.rows) {
+    const i = p.category ?? window.TmBodyFigures.cutIndex(p.values.sum_8, g.cutoffs);
+    const slot = btn("tr-vbar", "", () => openPlayer(p.athlete_id));
+    const t = p.name + " · " + fmt(p.values.sum_8) + " mm · " + CUT_NAMES[i]; slot.title = t; slot.setAttribute("aria-label", t);
+    const bar = el("span", "tr-vbar-fill"); bar.style.height = scale.pct(p.values.sum_8) + "%"; bar.style.background = cutColor(i);
+    slot.append(el("span", "tr-vbar-value", fmt(p.values.sum_8)), bar); plot.append(slot);
+    const n = el("span", "tr-vbar-name"); n.append(el("span", "", p.name)); names.append(n);
+   }
+   col.append(el("strong", "tr-vbars-title", g.title), plot, names, el("span", "tr-muted tr-vbars-cuts", cutsText(g.cutoffs)));
+   wrap.append(col);
+  }
+  chart.append(wrap); card.append(chart);
+  return card;
+ }
  function stateOf(p) { return p.status === "published" ? ["Publicada", "ok"] : p.status === "draft" ? ["Rascunho", "neutral"] : ["Por avaliar", "warn"]; }
  function playersTable() {
   const k = S.metric, dir = METRICS[k][2];
@@ -255,7 +323,7 @@
   const table = tableOf(["Jogador", "Posição", ["Soma 8 pregas", "num"], ["vs. anterior", "num"], ["Gordura", "num"], ["Peso", "num"], ["IMM", "num"], "Estado"], rows.map(p => {
    const v = p.values, prev = p.previous, delta = v && prev && v.sum_8 != null && prev.sum_8 != null ? v.sum_8 - prev.sum_8 : null;
    const name = btn("tr-link", p.name, () => openPlayer(p.athlete_id));
-   const sum = el("span", "tr-sum"); const dot = el("i"); if (p.category != null) dot.style.background = CATS[p.category][1]; sum.append(dot, v ? fmt(v.sum_8) + " mm" : "—");
+   const sum = el("span", "tr-sum"); const dot = el("i"); if (p.category != null) dot.style.background = cutColor(p.category); sum.append(dot, v ? fmt(v.sum_8) + " mm" : "—");
    const dl = el("span", delta == null ? "tr-muted" : delta < 0 ? "is-good" : delta > 0 ? "is-bad" : "", delta == null ? "—" : (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)));
    const [st, kind] = stateOf(p);
    return {cells: [name, p.position || "—", sum, dl, v ? fmt(v.body_fat) + " %" : "—", v ? fmt(v.weight) + " kg" : "—", v ? fmt(v.smi) : "—", pill(st, kind)], dim: S.pos && p.group !== S.pos};
@@ -480,7 +548,7 @@
   ui.fields.append(el("p", "tr-muted", "Soma de 8 pregas, por posição. Definem as cores desta equipa (gráficos, tabela e relatórios) a partir da data escolhida; as avaliações anteriores mantêm os pontos que estavam em vigor."));
   const day = field(ui.fields, "Em vigor a partir de", input("date", today(), {required: true}));
   const grid = el("div", "tr-cut-matrix");
-  grid.append(el("span"), ...CATS.slice(0, 1).concat([CATS[2], CATS[3]]).map(([l, c], i) => { const h = el("span", "tr-cut-col"); const dot = el("i"); dot.style.background = c; h.append(dot, ["Verde escuro até", "Amarelo a partir de", "Vermelho a partir de"][i]); return h; }));
+  grid.append(el("span"), ...[0, 2, 3].map((n, i) => { const h = el("span", "tr-cut-col"); const dot = el("i"); dot.style.background = cutColor(n); h.append(dot, ["Ótimo até", "Aceitável a partir de", "A melhorar a partir de"][i]); return h; }));
   const inputs = {};
   for (const g of GROUPS) {
    const base = view.current[g] || view.suggested[g];
@@ -559,7 +627,7 @@
  }
 
  /* ---------- Relatórios ---------- */
- const COLLECTIVE = {cover: ["Capa", 1], summary: ["Resumo do plantel", 1], dist: ["Distribuição por posição", 1], cuts: ["Pontos de corte", 1], evo: ["Evolução", 1], table: ["Tabela de jogadores", 1], sheets: ["Fichas individuais", 0]};
+ const COLLECTIVE = {cover: ["Capa", 1], summary: ["Resumo do plantel", 1], bars: ["Soma de pregas por jogador", 1], dist: ["Distribuição por posição", 1], cuts: ["Pontos de corte", 1], evo: ["Evolução", 1], table: ["Tabela de jogadores", 1], sheets: ["Fichas individuais", 0]};
  const INDIVIDUAL = {cover: ["Capa", 1], main: ["Indicadores e evolução", 1], body: ["Pregas e perímetros", 1], team: ["Comparação com a equipa", 1]};
  function renderReports(body) {
   const d = S.data, R = S.report;
@@ -630,7 +698,7 @@
   const b = el("tbody"); for (const r of rows) { const tr = el("tr"); r.forEach(c => { const td = el("td"); if (c instanceof Node) td.append(c); else td.textContent = c; tr.append(td); }); b.append(tr); } t.append(b); return t;
  }
  const deltaText = (now, before, unit, dir) => { if (now == null || before == null) return ["", ""]; const dl = now - before; return [(Math.abs(dl) < 0.05 ? "→ " : dl > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(dl)) + " " + unit, dir && Math.abs(dl) >= 0.05 ? (dl * dir > 0 ? "is-good" : "is-bad") : ""]; };
- function catDot(cat) { const i = el("i", "trp-dot"); if (cat != null) i.style.background = CATS[cat][1]; return i; }
+ function catDot(cat) { const i = el("i", "trp-dot"); if (cat != null) i.style.background = cutColor(cat, "print"); return i; }
  function trpDistribution(players, k) {
   const [, unit] = METRICS[k], done = players.filter(p => valueOf(p, k) != null);
   const box = el("div", "trp-dist");
@@ -642,7 +710,7 @@
    const track = el("div", "trp-track"); const vs = list.map(p => valueOf(p, k));
    if (list.length > 1) { const b = el("span", "trp-box"); b.style.left = x(quantile(vs, .25)); b.style.width = "calc(" + x(quantile(vs, .75)) + " - " + x(quantile(vs, .25)) + ")"; track.append(b); }
    const md = el("span", "trp-median"); md.style.left = x(quantile(vs, .5)); track.append(md);
-   list.forEach((p, j) => { const d = el("span", "trp-pt"); d.style.left = x(valueOf(p, k)); d.style.top = (j % 2 ? 64 : 36) + "%"; d.style.background = k === "sum_8" && p.category != null ? CATS[p.category][1] : "#4f6f93"; track.append(d); });
+   list.forEach((p, j) => { const d = el("span", "trp-pt"); d.style.left = x(valueOf(p, k)); d.style.top = (j % 2 ? 64 : 36) + "%"; d.style.background = k === "sum_8" && p.category != null ? cutColor(p.category, "print") : "#4f6f93"; track.append(d); });
    row.append(track, el("span", "trp-val", fmt(quantile(vs, .5)) + " " + unit)); box.append(row);
   }
   const ax = el("div", "trp-dist-row trp-axis"); const ticks = el("div", "trp-ticks"); for (let t = 0; t <= 4; t++) ticks.append(el("span", "", fmt(lo + (hi - lo) * t / 4, 0))); ax.append(el("span"), ticks, el("span")); box.append(ax);
@@ -678,12 +746,13 @@
     p.append(trpTable(["Posição", "n", "Soma 8 pregas", "Gordura", "Peso", "IMM"], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)])));
     pages.push(p);
    }
+   if (!off.bars) pages.push(barsPage(d, cur, cmp));
    if (!off.dist) { const p = page("Distribuição por posição", "Cada ponto é um jogador · caixa P25–P75 · traço = mediana"); p.append(el("h3", "", "Soma de 8 pregas (cor = " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição)" : "pontos de corte de cada jogador)")), trpDistribution(d.players, "sum_8"), el("h3", "", "Gordura corporal"), trpDistribution(d.players, "body_fat")); pages.push(p); }
    if (!off.cuts) {
     const p = page("Pontos de corte", "Soma de 8 pregas · " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição" : "pontos de corte da ficha de cada jogador"));
-    p.append(trpTable(["Posição", "Verde escuro até", "Amarelo a partir de", "Vermelho a partir de"], GROUPS.map(g => { const c = d.cutoffs.current[g]; return [g, c ? fmt(c.dark_max, 0) + " mm" : "da ficha", c ? fmt(c.yellow_min, 0) + " mm" : "—", c ? fmt(c.red_min, 0) + " mm" : "—"]; })));
-    p.append(trpKpis(CATS.map(([l], i) => { const diff = cmp && cmp.assessed ? cur.categories[i] - cmp.categories[i] : null; return [l, String(cur.categories[i]), diff == null ? "" : (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"), ""]; })));
-    for (const [i, [l]] of CATS.entries()) { const list = done.filter(x => x.category === i); if (!list.length) continue; const h = el("h3"); h.append(catDot(i), " " + l); p.append(h, el("p", "trp-names", list.map(x => x.name + " (" + fmt(x.values.sum_8) + ")").join(" · "))); }
+    p.append(trpTable(["Posição", "Ótimo até", "Aceitável a partir de", "A melhorar a partir de"], GROUPS.map(g => { const c = d.cutoffs.current[g]; return [g, c ? fmt(c.dark_max, 0) + " mm" : "da ficha", c ? fmt(c.yellow_min, 0) + " mm" : "—", c ? fmt(c.red_min, 0) + " mm" : "—"]; })));
+    p.append(trpKpis(CUT_NAMES.map((l, i) => { const diff = cmp && cmp.assessed ? cur.categories[i] - cmp.categories[i] : null; return [l, String(cur.categories[i]), diff == null ? "" : (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"), ""]; })));
+    for (const [i, l] of CUT_NAMES.entries()) { const list = done.filter(x => x.category === i); if (!list.length) continue; const h = el("h3"); h.append(catDot(i), " " + l); p.append(h, el("p", "trp-names", list.map(x => x.name + " (" + fmt(x.values.sum_8) + ")").join(" · "))); }
     pages.push(p);
    }
    if (!off.evo) { const p = page("Evolução", "Mediana e faixa P25–P75 em cada avaliação coletiva"); for (const k of Object.keys(METRICS)) p.append(trpEvolution(k)); pages.push(p); }
@@ -724,13 +793,58 @@
   pages.forEach((p, i) => { const n = p.querySelector(".trp-num"); if (n) n.textContent = String(i + 1); });
   return pages;
  }
+ // Página do PDF: barras horizontais por jogador, uma secção por conjunto de pontos de corte.
+ function barsPage(d, cur, cmp) {
+  const p = page();
+  const head = el("div", "trp-bars-head");
+  const t = el("div"); t.append(el("h1", "", "Resumo da avaliação mais recente"), el("p", "trp-sub trp-en", "Summary of the most recent assessment"));
+  head.append(t); p.append(head);
+  const metric = el("div", "trp-bars-metric");
+  const m1 = el("div"); m1.append(el("strong", "", "Soma de 8 pregas"), el("span", "trp-sub", "Sum of 8 skinfolds · " + cur.name + " · " + span(cur.started_on, cur.ended_on)));
+  const m2 = el("div", "trp-bars-mean"); m2.append(el("span", "trp-sub", "média / average"));
+  const mv = el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"); m2.append(mv);
+  if (cmp && cmp.metrics.sum_8.n) { const dl = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; m2.append(el("em", Math.abs(dl) < 0.05 ? "" : dl < 0 ? "is-good" : "is-bad", (Math.abs(dl) < 0.05 ? "→ " : dl > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(dl)) + " mm")); }
+  metric.append(m1, m2); p.append(metric);
+  const legend = el("div", "trp-legend");
+  CUT_NAMES.forEach((l, n) => { const s = el("span"); const i = el("i"); i.style.background = cutColor(n, "print"); s.append(i, l); legend.append(s); });
+  p.append(legend);
+  const groups = cutGroups(d.players);
+  if (!groups.length) { p.append(el("p", "trp-sub", "Sem avaliações publicadas.")); return p; }
+  const scale = barScale(groups), rows = groups.reduce((a, g) => a + g.rows.length, 0);
+  const rowH = Math.max(10, Math.min(28, Math.floor((720 - groups.length * 34) / rows)));
+  const box = el("div", "trp-hbars"); box.style.setProperty("--row", rowH + "px");
+  for (const g of groups) {
+   const sec = el("div", "trp-hbars-group");
+   const cap = el("div", "trp-hbars-cap"); cap.append(el("strong", "", g.title), el("span", "", cutsText(g.cutoffs)));
+   const grid = el("div", "trp-hbars-grid");
+   const names = el("div", "trp-hbars-names"), plot = el("div", "trp-hbars-plot");
+   plot.style.background = bandGradient(g.cutoffs, scale, "to right", "print", 0.16);
+   for (const x of g.rows) {
+    const i = x.category ?? window.TmBodyFigures.cutIndex(x.values.sum_8, g.cutoffs);
+    names.append(el("span", "", x.name));
+    const row = el("div", "trp-hbar"); const bar = el("span", "trp-hbar-fill"); bar.style.width = scale.pct(x.values.sum_8) + "%"; bar.style.background = cutColor(i, "print");
+    row.append(bar, el("span", "trp-hbar-value", fmt(x.values.sum_8))); plot.append(row);
+   }
+   grid.append(names, plot); sec.append(cap, grid); box.append(sec);
+  }
+  const ax = el("div", "trp-hbars-axis"); const ticks = el("div");
+  for (let t = Math.ceil(scale.lo / 10) * 10; t <= scale.hi; t += 10) { const s = el("span", "", t); s.style.left = scale.pct(t) + "%"; ticks.append(s); }
+  ax.append(el("span"), ticks); box.append(ax);
+  p.append(box);
+  return p;
+ }
  function sheetPage(x, cur, cmp) {
   const p = page(x.name, (x.position || "—") + " · avaliação de " + dayLabel(x.assessed_on));
   p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(x.values[k], x.previous ? x.previous[k] : null, u, dir); return [l, fmt(x.values[k]) + " " + u, dt ? dt + (cmp ? " vs. " + cmp.name.toLocaleLowerCase("pt-PT") : "") : "", cls]; })));
-  const cat = el("p", "trp-sub"); cat.append(catDot(x.category), " " + (x.category != null ? CATS[x.category][0] : "Sem categoria") + " · pontos de corte " + fmt(x.cutoffs.dark_max, 0) + " / " + fmt(x.cutoffs.yellow_min, 0) + " / " + fmt(x.cutoffs.red_min, 0) + " mm");
+  const cat = el("p", "trp-sub"); cat.append(catDot(x.category), " " + (x.category != null ? CUT_NAMES[x.category] : "Sem categoria") + " · pontos de corte " + fmt(x.cutoffs.dark_max, 0) + " / " + fmt(x.cutoffs.yellow_min, 0) + " / " + fmt(x.cutoffs.red_min, 0) + " mm");
   p.append(cat, el("h3", "", "No plantel"), trpTable(["Indicador", "Jogador", "Mediana do plantel", "Mediana " + (x.group || "posição")], Object.entries(METRICS).map(([k, [l, u]]) => [l, fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—"])));
   return p;
  }
+
+ // Troca de tema: o gráfico de barras e as cores da visão geral seguem o modo claro/escuro.
+ new MutationObserver(() => {
+  if (S.data && S.tab === "overview" && app.querySelector(".tr") && !app.querySelector(".tm-as")) renderTeam();
+ }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
 
  /* ---------- entrada pela navegação ---------- */
  window.tmOpenTeamReports = async aid => {

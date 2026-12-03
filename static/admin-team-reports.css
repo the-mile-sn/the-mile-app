@@ -242,3 +242,52 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 #team-report-panel .tr-cut-col{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tm-ui-muted);font-weight:400;line-height:1.2}
 #team-report-panel .tr-cut-col i{flex:0 0 auto;width:9px;height:9px;border-radius:50%}
 #team-report-panel .tr-fields>.tr-small{align-self:flex-start}
+
+/* Soma de 8 pregas por jogador · dashboard (barras verticais, um gráfico por conjunto de pontos de corte) */
+#team-report-panel .tr-bars{display:flex;flex-direction:column;gap:12px}
+#team-report-panel .tr-bars .tr-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#team-report-panel .tr-bars .tr-card-head h3{margin:0 0 2px;font-size:16px;font-weight:600}
+#team-report-panel .tr-bars-mean{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12px}
+#team-report-panel .tr-bars-mean strong{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+#team-report-panel .tr-bars-mean em{font-style:normal;color:var(--tm-ui-muted)}
+#team-report-panel .tr-legend.is-top{padding-top:0;border-top:0}
+#team-report-panel .tr-vbars{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+#team-report-panel .tr-vbars-axis{position:relative;flex:0 0 26px;height:260px;margin-top:26px;font-size:11px;color:var(--tm-ui-muted);font-variant-numeric:tabular-nums}
+#team-report-panel .tr-vbars-axis span{position:absolute;right:4px;transform:translateY(50%)}
+#team-report-panel .tr-vbars-groups{display:flex;gap:14px;flex:1;min-width:0}
+#team-report-panel .tr-vbars-group{display:flex;flex-direction:column;gap:6px;min-width:0}
+#team-report-panel .tr-vbars-title{font-size:12px;font-weight:600;height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#team-report-panel .tr-vbars-plot{display:flex;align-items:flex-end;gap:4px;height:260px;padding:0 6px;border-radius:10px;box-sizing:border-box}
+#team-report-panel .tr-vbar{position:relative;flex:1 1 0;min-width:16px;max-width:56px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0;border:0;background:none;cursor:pointer}
+#team-report-panel .tr-vbar-fill{width:100%;border-radius:6px 6px 2px 2px;transition:height .45s cubic-bezier(.2,.8,.2,1),filter .15s}
+#team-report-panel .tr-vbar:hover .tr-vbar-fill,#team-report-panel .tr-vbar:focus-visible .tr-vbar-fill{filter:brightness(1.12)}
+#team-report-panel .tr-vbar-value{font-size:10px;color:var(--tm-ui-text);margin-bottom:3px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#team-report-panel .tr-vbars-names{display:flex;gap:4px;padding:0 6px;height:84px}
+#team-report-panel .tr-vbar-name{flex:1 1 0;min-width:16px;max-width:56px;position:relative}
+#team-report-panel .tr-vbar-name span{position:absolute;right:50%;top:2px;transform-origin:100% 0;transform:rotate(-55deg);white-space:nowrap;font-size:11px;color:var(--tm-ui-muted);max-width:110px;overflow:hidden;text-overflow:ellipsis}
+#team-report-panel .tr-vbars-cuts{font-size:11px}
+
+/* Soma de 8 pregas por jogador · PDF (barras horizontais) */
+.trp-bars-head h1{margin:0}
+.trp-en{font-style:italic}
+.trp-bars-metric{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:10px 0;border-bottom:1px solid #e5e5ea}
+.trp-bars-metric strong{display:block;font-size:15px;font-weight:600}
+.trp-bars-mean{text-align:right}
+.trp-bars-mean strong{font-size:20px;font-variant-numeric:tabular-nums}
+.trp-bars-mean em{display:block;font-style:normal;font-size:11px;color:#636366}
+.trp-bars-mean em.is-good{color:#317154}.trp-bars-mean em.is-bad{color:#8a6327}
+.trp-legend{display:flex;gap:16px;font-size:11px;color:#3a3a3c}
+.trp-legend span{display:inline-flex;align-items:center;gap:6px}
+.trp-legend i{width:10px;height:10px;border-radius:3px}
+.trp-hbars{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.trp-hbars-cap{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#636366;margin-bottom:4px}
+.trp-hbars-cap strong{color:#1e1e20;font-size:12px}
+.trp-hbars-grid,.trp-hbars-axis{display:grid;grid-template-columns:150px 1fr;gap:10px}
+.trp-hbars-names{display:flex;flex-direction:column}
+.trp-hbars-names span{height:var(--row);line-height:var(--row);font-size:min(11px,calc(var(--row) - 2px));text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trp-hbars-plot{display:flex;flex-direction:column;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.trp-hbar{position:relative;height:var(--row);display:flex;align-items:center}
+.trp-hbar-fill{height:calc(var(--row) * .66);border-radius:0 4px 4px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.trp-hbar-value{margin-left:5px;font-size:min(10.5px,calc(var(--row) - 3px));font-variant-numeric:tabular-nums;color:#1e1e20}
+.trp-hbars-axis>div{position:relative;height:14px;border-top:1px solid #d1d1d6}
+.trp-hbars-axis>div span{position:absolute;top:2px;transform:translateX(-50%);font-size:10px;color:#8e8e93}
