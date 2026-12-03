@@ -114,7 +114,7 @@ const timingOrganizer=o=>{
  const without=unassigned.length?'<section class="peri-timing-block peri-timing-unassigned"><div class="peri-timing-block-head"><strong>Sem timing definido</strong></div>'+unassigned.map(food=>foodRow(food,"")).join("")+'</section>':"";
  const errors=primary.filter(food=>food.timing_splits?.length&&Math.abs(food.timing_splits.reduce((sum,part)=>sum+Number(part.share),0)-1)>.00001);
  const warning=errors.length?'<p class="peri-timing-warning">A soma das quantidades atribuídas deve corresponder à quantidade apresentada (ou a 100%, quando não existir unidade simples).</p>':"";
- return '<div class="peri-timing-organizer"><div class="peri-timing-intro"><strong>Timing</strong></div>'+blocks+without+warning+'<div class="peri-timing-add"><select id="peri-new-timing" aria-label="Novo timing">'+periTimingSelect("",codes)+'</select><button type="button" id="peri-add-timing">+ Adicionar timing</button></div></div>';
+ return '<div class="peri-timing-organizer"><div class="peri-timing-intro"><strong>Timing</strong></div>'+blocks+without+warning+'<div class="peri-timing-add"><select id="peri-new-timing" aria-label="Novo timing">'+periTimingSelect("",codes)+'</select><button type="button" id="peri-add-timing" class="tm-action-inline-add">+ Adicionar timing</button></div></div>';
 };
 const nutrients=["kcal","protein_g","carbs_g","fat_g"];
 const foodNutrients=f=>nutrients.map(k=>{if(f.kind==="supplement"||f.grams==null)return 0;const ref=foodById.get(f.id);return ref?Number(ref[k]||0)*Number(f.grams)/100*(ref.variant==="gross"?Number(ref.edible_fraction):1):0});

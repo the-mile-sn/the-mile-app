@@ -30,6 +30,10 @@
  function button(label,handler,cls=""){
   const el=node("button",cls,label);el.type="button";el.addEventListener("click",handler);return el;
  }
+ // Botões de acrescentar dentro do formulário (pill, definidos no sistema de ações).
+ function addButton(label,handler,cls=""){
+  return button(label,handler,("tm-action-inline-add "+cls).trim());
+ }
  function updateSelect(id,options,emptyLabel){
   const input=$(id),before=input.value;
   input.replaceChildren();
@@ -521,7 +525,7 @@
      button("×",()=>{section.ingredients.splice(ii,1);paintSections();},"recipe-remove"));
     row.append(actions);box.append(row,link.panel);
    });
-   box.append(button("+ Ingrediente",()=>{section.ingredients.push({name:"",quantity:"",unit:""});paintSections();},"recipe-inline-add"));
+   box.append(addButton("+ Ingrediente",()=>{section.ingredients.push({name:"",quantity:"",unit:""});paintSections();},"recipe-inline-add"));
    host.append(box);
   });
  }
@@ -941,7 +945,7 @@
   detail.open=opened;
 
   const ingredientsHeader=node("div","recipe-pdf-section-header");
-  ingredientsHeader.append(node("h4","","Ingredientes"),button("+ Adicionar bloco",()=>{
+  ingredientsHeader.append(node("h4","","Ingredientes"),addButton("+ Adicionar bloco",()=>{
    if(recipe.sections.length>=20){pdfReviewLimit("Cada receita permite até 20 blocos de ingredientes.");return;}
    recipe.sections.push({title:"",ingredients:[{quantity:"",unit:"",name:""}]});
    paintPdfDetail(recipe,detail);
@@ -969,7 +973,7 @@
     actions.append(link.button,ingredientMoveButtons(section,ii,()=>paintPdfDetail(recipe,detail)),remove);
     row.append(actions);block.append(row,link.panel);
    });
-   block.append(button("+ Adicionar alimento",()=>{
+   block.append(addButton("+ Adicionar alimento",()=>{
     if(section.ingredients.length>=45){pdfReviewLimit("Cada bloco permite até 45 alimentos.");return;}
     section.ingredients.push({quantity:"",unit:"",name:""});
     paintPdfDetail(recipe,detail);
@@ -978,7 +982,7 @@
   });
 
   const stepsHeader=node("div","recipe-pdf-section-header");
-  stepsHeader.append(node("h4","","Preparação"),button("+ Adicionar passo",()=>{
+  stepsHeader.append(node("h4","","Preparação"),addButton("+ Adicionar passo",()=>{
    if(recipe.steps.length>=60){pdfReviewLimit("Cada receita permite até 60 passos.");return;}
    recipe.steps.push("");paintPdfDetail(recipe,detail);
   },"recipe-pdf-add"));
@@ -996,7 +1000,7 @@
   });
 
   const tipsHeader=node("div","recipe-pdf-section-header");
-  tipsHeader.append(node("h4","","Dicas e observações"),button("+ Adicionar dica",()=>{
+  tipsHeader.append(node("h4","","Dicas e observações"),addButton("+ Adicionar dica",()=>{
    recipe.reviewTips.push("");syncPdfTips(recipe);paintPdfDetail(recipe,detail);
   },"recipe-pdf-add"));
   detail.append(tipsHeader);

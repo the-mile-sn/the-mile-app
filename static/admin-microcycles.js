@@ -2151,7 +2151,7 @@ function renderDaySupplements(date){
  const section=document.createElement("section");section.className="tm-day-supplementation";
  const top=document.createElement("div");top.className="tm-day-supplementation-head";
  const title=document.createElement("h3");title.textContent="Suplementação";
- const add=document.createElement("button");add.type="button";add.textContent="+ Adicionar suplemento";add.className="tm-day-supplementation-add";
+ const add=document.createElement("button");add.type="button";add.textContent="+ Adicionar suplemento";add.classList.add("tm-action-inline-add");add.className="tm-day-supplementation-add";
  add.onclick=()=>editDaySupplement(date,null);
  top.append(title,add);section.append(top);
  const list=document.createElement("div");list.className="tm-day-supplementation-list";
@@ -2937,7 +2937,7 @@ function showOptionEditor(draft,groupIndex,optionIndex,details){
     syncLineOrder();
   };
   (option.items||[]).filter(item=>item.kind!=="title").forEach(item=>addPlanLine(item));
-  addLine=document.createElement("button");addLine.type="button";addLine.textContent="+ Adicionar linha";
+  addLine=document.createElement("button");addLine.type="button";addLine.textContent="+ Adicionar linha";addLine.classList.add("tm-action-inline-add");
   addLine.onclick=()=>addPlanLine({kind:"note",text:""});form.appendChild(addLine);
   const feedback=document.createElement("p");feedback.className="hint";feedback.textContent="As alterações são guardadas automaticamente ao sair de cada campo.";form.appendChild(feedback);
   let saveChain=Promise.resolve();
@@ -3868,7 +3868,7 @@ function renderPeriDraft(draft,editing=false,athleteId=periAthleteId){
     lines.forEach((line,index)=>addRow(line,option.timings?.[index]||""));
     if(!lines.length)addRow();
     foodsLabel.append(rows);
-    const add=document.createElement("button");add.type="button";add.textContent="+ Adicionar alimento";add.disabled=draft.status!=="draft";add.onclick=()=>addRow();foodsLabel.append(add);
+    const add=document.createElement("button");add.type="button";add.textContent="+ Adicionar alimento";add.classList.add("tm-action-inline-add");add.disabled=draft.status!=="draft";add.onclick=()=>addRow();foodsLabel.append(add);
    }else foodsLabel.append(textarea);
    leftColumn.append(foodsLabel);
    /* Validation is confirmed explicitly by the save action, without a redundant checkbox. */
@@ -3889,7 +3889,7 @@ function renderPeriDraft(draft,editing=false,athleteId=periAthleteId){
    };const actions=document.createElement("div");actions.className="peri-editor-footer";actions.append(save);card.append(actions);root.append(card);
   });
   if(editing&&draft.status==="draft"){
-   const add=document.createElement("button");add.type="button";add.className="peri-add-option";add.textContent="+ Adicionar opção";
+   const add=document.createElement("button");add.type="button";add.className="peri-add-option tm-action-inline-add";add.textContent="+ Adicionar opção";
    add.onclick=()=>changeOptions("option-add",{group_index:gi});
    root.append(add);
   }
@@ -3897,7 +3897,7 @@ function renderPeriDraft(draft,editing=false,athleteId=periAthleteId){
  if(editing&&draft.status==="draft"){
   const sectionTypes=draft.kind==="match"?[["pre_match","Pré-jogo"],["pre","Intra-jogo"],["post","Pós-jogo"]]:[["pre","Pré-treino"],["post","Pós-treino"]];
   for(const [phase,label] of sectionTypes){
-   const add=document.createElement("button");add.type="button";add.className="peri-add-option peri-add-phase";add.textContent="+ Adicionar opção · "+label;
+   const add=document.createElement("button");add.type="button";add.className="peri-add-option peri-add-phase tm-action-inline-add";add.textContent="+ Adicionar opção · "+label;
    add.onclick=()=>changeOptions("option-add",{phase});
    root.append(add);
   }
@@ -4094,7 +4094,7 @@ function openSupplementPrescriptionDialog(item){
  };
  const feedback=document.createElement("p");feedback.className="tm-supp-modal-error";feedback.setAttribute("role","alert");feedback.hidden=true;
  const add=document.createElement("button");add.type="button";add.className="tm-supp-modal-add";
- add.textContent="+ Adicionar outra prescrição";
+ add.textContent="+ Adicionar outra prescrição";add.classList.add("tm-action-inline-add");
  const refresh=()=>{
   rows.forEach((r,i)=>{
    r.heading.textContent="Prescrição "+(i+1);
