@@ -93,11 +93,14 @@ def _add_full_name(c):
         c.execute("ALTER TABLE consult_clients ADD COLUMN full_name TEXT NOT NULL DEFAULT ''")
     if "name_source" not in columns:
         c.execute("ALTER TABLE consult_clients ADD COLUMN name_source TEXT NOT NULL DEFAULT 'team'")
-        # Perfis criados pelas marcações cujo nome a equipa nunca alterou: o nome é o da marcação.
-        c.execute("""UPDATE consult_clients SET name_source='booking'
-            WHERE created_by='system' AND NOT EXISTS (
-                SELECT 1 FROM consult_client_audit a WHERE a.org_id=consult_clients.org_id
-                AND a.client_id=consult_clients.id AND a.action='updated' AND a.detail LIKE '%"name"%')""")
+    # Perfis criados pelas marcações cujo nome a equipa nunca alterou: o nome é o da marcação.
+    # Repetível (corre em cada arranque): só toca em perfis ainda «team», sem nome completo e sem
+    # alteração de nome registada. O padrão vai como parâmetro (o Postgres não aceita «%» literal).
+    c.execute("""UPDATE consult_clients SET name_source='booking'
+        WHERE name_source='team' AND full_name='' AND created_by='system' AND NOT EXISTS (
+            SELECT 1 FROM consult_client_audit a WHERE a.org_id=consult_clients.org_id
+            AND a.client_id=consult_clients.id AND a.action IN ('updated','updated_from_form')
+            AND a.detail LIKE ?)""", ('%"name"%',))
 
 
 def _columns(c, table):
