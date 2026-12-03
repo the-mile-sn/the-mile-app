@@ -284,3 +284,7 @@ html[data-admin-theme="light"] .tm-as-growth-pline,html[data-admin-theme="light"
 .tm-as-points-fixed{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;padding:10px 14px;border-radius:12px;background:var(--tm-ui-card);font-size:13px}
 .tm-as-points-fixed strong{font-weight:600;font-variant-numeric:tabular-nums}
 .tm-as.is-embedded{min-width:0}
+.tm-as-growth-dot{cursor:pointer}
+.tm-as-growth-tip rect{fill:var(--tm-ui-search,#333);stroke:var(--tm-ui-divider)}
+.tm-as-growth-tip text{fill:var(--tm-ui-text);font:500 12px "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.tm-as-growth-tip text+text{fill:var(--tm-ui-muted);font-weight:400}
