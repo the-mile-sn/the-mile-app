@@ -105,6 +105,39 @@ class TeamReportsTests(unittest.TestCase):
         person = self.admin.request("/api/v2/body-assessments/person?key=a:" + aid)["body"]
         self.assertEqual(len(person["assessments"]), 1)
 
+    def test_team_cutoffs_per_position_with_effective_dates(self):
+        gr = self.new_player("Tomás Reis", "GR")
+        mc = self.new_player("João Correia", "MC")
+        self.admin.request(self.base + "/moments", "POST", {"name": "Set", "start": "2026-09-15", "end": "2026-09-17"})
+        self.admin.request(self.base + "/moments", "POST", {"name": "Nov", "start": "2026-11-24", "end": "2026-11-26"})
+        for aid in (gr, mc):
+            self.assess(aid, "2026-09-15")
+            self.assess(aid, "2026-11-24")
+        sum8 = self.admin.request(self.base + "/overview")["body"]["players"][0]["values"]["sum_8"]
+        # Sem pontos de corte da equipa: usa os da ficha.
+        before = self.admin.request(self.base + "/overview")["body"]
+        self.assertEqual({p["cutoffs_from"] for p in before["players"]}, {"person"})
+        # Equipa: MC com corte vermelho abaixo da soma (a partir de outubro); GR com tudo acima.
+        bad = self.admin.request(self.base + "/cutoffs", "PUT", {"effective_on": "2026-10-01", "positions": {
+            "MED": {"dark_max": 50, "yellow_min": 40, "red_min": 60}}})
+        self.assertEqual(bad["status"], 400, bad)
+        r = self.admin.request(self.base + "/cutoffs", "PUT", {"effective_on": "2026-10-01", "positions": {
+            "MED": {"dark_max": sum8 - 6, "yellow_min": sum8 - 4, "red_min": sum8 - 2},
+            "GR": {"dark_max": sum8 + 10, "yellow_min": sum8 + 20, "red_min": sum8 + 30}}})
+        self.assertEqual(r["status"], 200, r)
+        self.assertEqual(r["body"]["current"]["MED"]["red_min"], sum8 - 2)
+        self.assertIsNone(r["body"]["current"]["DC"])
+        data = self.admin.request(self.base + "/overview")["body"]
+        players = {p["name"]: p for p in data["players"]}
+        self.assertEqual((players["João Correia"]["category"], players["Tomás Reis"]["category"]), (3, 0))
+        self.assertEqual(players["João Correia"]["cutoffs_from"], "team")
+        self.assertEqual(data["evolution"][-1]["categories"], [1, 0, 0, 1])
+        # Em setembro ainda não estavam em vigor: setembro usa os da ficha.
+        self.assertNotEqual(players["João Correia"]["previous_category"], 3)
+        # A ficha individual não muda.
+        person = self.admin.request("/api/v2/body-assessments/person?key=a:" + mc)["body"]["person"]
+        self.assertFalse(person["cutoffs_custom"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,7 +16,7 @@
   overlapping_membership: "Este jogador já está no plantel nessas datas.", invalid_team_player: "Confirma nome, sexo, etnia, data de nascimento e posição.",
   invalid_height_cm: "Altura inválida (em cm, ex.: 178).", invalid_arm_distance: "Distância do braço inválida.", invalid_thigh_distance: "Distância da coxa inválida.",
   invalid_team: "Preenche o clube e a equipa.", invalid_emblem: "O emblema tem de ser PNG, JPG ou WebP.", invalid_photo: "A fotografia tem de ser PNG, JPG ou WebP.",
-  invalid_date: "Data inválida.", invalid_membership_dates: "A saída não pode ser antes da entrada."};
+  invalid_date: "Data inválida.", invalid_cutoffs: "Os pontos de corte têm de subir: verde escuro < amarelo < vermelho.", invalid_membership_dates: "A saída não pode ser antes da entrada."};
  const NS = "http://www.w3.org/2000/svg";
  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
  const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; };
@@ -191,7 +191,7 @@
   for (let t = 0; t <= 4; t++) ticks.append(el("span", "", fmt(lo + (hi - lo) * t / 4, 0)));
   axis.append(el("span"), ticks, el("span", "tr-muted", "mediana")); card.append(axis);
   if (k === "sum_8") {
-   const legend = el("div", "tr-legend"); legend.append(el("span", "", "Cor = pontos de corte de cada jogador:"));
+   const legend = el("div", "tr-legend"); legend.append(el("span", "", hasTeamCutoffs() ? "Cor = pontos de corte da equipa para a posição:" : "Cor = pontos de corte da ficha de cada jogador (a equipa ainda não tem os seus):"));
    for (const [l, c] of CATS) { const s = el("span", "tr-legend-item"); const i = el("i"); i.style.background = c; s.append(i, l); legend.append(s); }
    card.append(legend);
   }
@@ -219,9 +219,11 @@
   card.append(axis);
   return card;
  }
+ const hasTeamCutoffs = () => Object.values(S.data.cutoffs.current).some(Boolean);
  function cutoffsCard(cur, cmp) {
   const card = el("section", "tr-card");
-  card.append(el("h3", "", "Pontos de corte · soma de 8 pregas"));
+  const head = el("div", "tr-card-head"); head.append(el("h3", "", "Pontos de corte · soma de 8 pregas"), btn("tr-ghost tr-small", hasTeamCutoffs() ? "Ajustar" : "Definir por posição", () => cutoffsDialog()));
+  card.append(head);
   const total = cur.categories.reduce((a, b) => a + b, 0) || 1;
   const bar = el("div", "tr-cutbar");
   cur.categories.forEach((n, i) => { const s = el("span"); s.style.flex = String(n || 0.0001); s.style.background = CATS[i][1]; s.title = CATS[i][0] + ": " + n; if (!n) s.style.display = "none"; bar.append(s); });
@@ -232,6 +234,14 @@
    c.append(l, v); grid.append(c);
   });
   card.append(bar, grid);
+  // Pontos de corte da equipa em vigor, por posição.
+  const now = S.data.cutoffs.current, list = el("div", "tr-cut-positions");
+  for (const g of GROUPS) {
+   const c = now[g], row = el("span", "tr-cut-position");
+   row.append(el("strong", "", g), el("span", c ? "" : "tr-muted", c ? "≤ " + fmt(c.dark_max, 0) + " · ≥ " + fmt(c.yellow_min, 0) + " · ≥ " + fmt(c.red_min, 0) + " mm" : "da ficha"));
+   list.append(row);
+  }
+  card.append(list);
   card.title = Math.round(cur.categories[0] / total * 100) + "% em verde escuro";
   return card;
  }
@@ -425,6 +435,33 @@
    await reload();
   }, del);
  }
+ function cutoffsDialog() {
+  const ui = dialog("Pontos de corte da equipa");
+  const view = S.data.cutoffs;
+  ui.fields.append(el("p", "tr-muted", "Soma de 8 pregas, por posição. Definem as cores desta equipa (gráficos, tabela e relatórios) a partir da data escolhida; as avaliações anteriores mantêm os pontos que estavam em vigor."));
+  const day = field(ui.fields, "Em vigor a partir de", input("date", today(), {required: true}));
+  const grid = el("div", "tr-cut-matrix");
+  grid.append(el("span"), ...CATS.slice(0, 1).concat([CATS[2], CATS[3]]).map(([l, c], i) => { const h = el("span", "tr-cut-col"); const dot = el("i"); dot.style.background = c; h.append(dot, ["Verde escuro até", "Amarelo a partir de", "Vermelho a partir de"][i]); return h; }));
+  const inputs = {};
+  for (const g of GROUPS) {
+   const base = view.current[g] || view.suggested[g];
+   grid.append(el("strong", "", g));
+   inputs[g] = ["dark_max", "yellow_min", "red_min"].map(k => { const i = input("text", String(base[k]).replace(".", ","), {inputMode: "decimal", required: true}); i.setAttribute("aria-label", g + " · " + k); grid.append(i); return i; });
+  }
+  ui.fields.append(grid);
+  const copy = btn("tr-ghost tr-small", "Copiar DC para DL, MED e AV", () => { for (const g of ["DL", "MED", "AV"]) inputs[g].forEach((i, n) => { i.value = inputs.DC[n].value; }); });
+  ui.fields.append(copy);
+  submitWith(ui, "Guardar", async () => {
+   const positions = {};
+   for (const g of GROUPS) {
+    const [d, y, r] = inputs[g].map(i => Number(i.value.replace(",", ".").trim()));
+    if (![d, y, r].every(Number.isFinite) || !(d < y && y < r)) throw Error(g + ": os valores têm de subir (verde escuro < amarelo < vermelho).");
+    positions[g] = {dark_max: d, yellow_min: y, red_min: r};
+   }
+   await api("/" + encodeURIComponent(S.team) + "/cutoffs", "PUT", {effective_on: day.value, positions});
+   await reload(); say("Pontos de corte da equipa guardados.");
+  });
+ }
  function exitDialog(m) {
   const ui = dialog("Saída do plantel");
   ui.fields.append(el("p", "tr-muted", m.name + " · as avaliações e o histórico mantêm-se."));
@@ -602,9 +639,10 @@
     p.append(trpTable(["Posição", "n", "Soma 8 pregas", "Gordura", "Peso", "IMM"], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)])));
     pages.push(p);
    }
-   if (!off.dist) { const p = page("Distribuição por posição", "Cada ponto é um jogador · caixa P25–P75 · traço = mediana"); p.append(el("h3", "", "Soma de 8 pregas (cor = pontos de corte de cada jogador)"), trpDistribution(d.players, "sum_8"), el("h3", "", "Gordura corporal"), trpDistribution(d.players, "body_fat")); pages.push(p); }
+   if (!off.dist) { const p = page("Distribuição por posição", "Cada ponto é um jogador · caixa P25–P75 · traço = mediana"); p.append(el("h3", "", "Soma de 8 pregas (cor = " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição)" : "pontos de corte de cada jogador)")), trpDistribution(d.players, "sum_8"), el("h3", "", "Gordura corporal"), trpDistribution(d.players, "body_fat")); pages.push(p); }
    if (!off.cuts) {
-    const p = page("Pontos de corte", "Soma de 8 pregas · categoria de cada jogador com os seus próprios pontos de corte");
+    const p = page("Pontos de corte", "Soma de 8 pregas · " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição" : "pontos de corte da ficha de cada jogador"));
+    p.append(trpTable(["Posição", "Verde escuro até", "Amarelo a partir de", "Vermelho a partir de"], GROUPS.map(g => { const c = d.cutoffs.current[g]; return [g, c ? fmt(c.dark_max, 0) + " mm" : "da ficha", c ? fmt(c.yellow_min, 0) + " mm" : "—", c ? fmt(c.red_min, 0) + " mm" : "—"]; })));
     p.append(trpKpis(CATS.map(([l], i) => { const diff = cmp && cmp.assessed ? cur.categories[i] - cmp.categories[i] : null; return [l, String(cur.categories[i]), diff == null ? "" : (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"), ""]; })));
     for (const [i, [l]] of CATS.entries()) { const list = done.filter(x => x.category === i); if (!list.length) continue; const h = el("h3"); h.append(catDot(i), " " + l); p.append(h, el("p", "trp-names", list.map(x => x.name + " (" + fmt(x.values.sum_8) + ")").join(" · "))); }
     pages.push(p);

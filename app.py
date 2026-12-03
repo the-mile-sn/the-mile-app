@@ -3741,6 +3741,18 @@ def application(env, start_response):
                         raise Problem(400, str(exc))
                     c.commit()
                     return respond(200, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'cutoffs':
+                    # Pontos de corte da soma de 8 pregas da equipa, por posição.
+                    if method == 'GET':
+                        return respond(200, team_reports_v2.cutoffs_view(c, parts[3]))
+                    if method == 'PUT':
+                        body = read_json(env)
+                        try:
+                            team_reports_v2.save_cutoffs(c, parts[3], body.get('effective_on'), body.get('positions'))
+                        except ValueError as exc:
+                            raise Problem(400, str(exc))
+                        c.commit()
+                        return respond(200, team_reports_v2.cutoffs_view(c, parts[3]))
                 if len(parts) == 5 and parts[4] == 'overview' and method == 'GET':
                     q = parse_qs(env.get('QUERY_STRING', ''))
                     try:

@@ -332,6 +332,55 @@ def _values(record):
             "weight":record["measures"].get("weight_kg"),"smi":r.get("smi")}
 
 
+# ---------- pontos de corte da equipa (soma de 8 pregas), por posição ----------
+# Ficam em v2_report_references (indicador "sum_8", um grupo por posição, com data de entrada
+# em vigor): low = verde escuro até, middle = amarelo a partir de, high = vermelho a partir de.
+# "FIELD" (versão anterior) vale para as posições de campo sem valor próprio.
+
+def cutoffs_history(c,team_id):
+    return [{"position":r["cohort"],"effective_on":r["effective_on"],
+             "dark_max":r["low"],"yellow_min":r["middle"],"red_min":r["high"]}
+            for r in c.execute("""SELECT cohort,effective_on,low,middle,high FROM v2_report_references
+                WHERE team_id=? AND indicator='sum_8' ORDER BY effective_on,cohort""",(team_id,)).fetchall()]
+
+
+def team_cutoffs_on(history,group,day):
+    """Pontos de corte da equipa para um grupo de posição numa data (ou None)."""
+    if not group:
+        return None
+    rows=[h for h in history if h["position"]==group and h["effective_on"]<=day]
+    if not rows and group!="GR":
+        rows=[h for h in history if h["position"]=="FIELD" and h["effective_on"]<=day]
+    if not rows:
+        return None
+    r=max(rows,key=lambda h:h["effective_on"])
+    return {"dark_max":r["dark_max"],"yellow_min":r["yellow_min"],"red_min":r["red_min"]}
+
+
+def save_cutoffs(c,team_id,effective_on,positions):
+    """Guarda os pontos de corte por posição a partir de uma data (o histórico mantém-se)."""
+    import body_comp_v2 as body
+    team_details(c,team_id)
+    valid_date(effective_on)
+    if not isinstance(positions,dict) or not positions or not set(positions)<=set(POSITIONS):
+        raise ValueError("invalid_cutoffs")
+    clean={g:body.clean_cutoffs(v) for g,v in positions.items()}
+    for g,v in clean.items():
+        c.execute("""INSERT INTO v2_report_references(team_id,indicator,cohort,effective_on,low,middle,high)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT(team_id,indicator,cohort,effective_on) DO UPDATE SET
+            low=excluded.low,middle=excluded.middle,high=excluded.high""",
+            (team_id,"sum_8",g,effective_on,v["dark_max"],v["yellow_min"],v["red_min"]))
+
+
+def cutoffs_view(c,team_id,day=None):
+    import body_comp_v2 as body
+    day=day or date.today().isoformat()
+    history=cutoffs_history(c,team_id)
+    current={g:team_cutoffs_on(history,g,day) for g in POSITIONS}
+    return {"current":current,"history":history,
+            "suggested":{g:body.skinfold_suggestion("M","GR" if g=="GR" else "") for g in POSITIONS}}
+
+
 def category(value,cutoffs):
     """Mesma regra da ficha (pontos de corte da pessoa): 0 verde escuro … 3 vermelho."""
     if value is None or not cutoffs:
@@ -363,6 +412,11 @@ def overview(c,team_id,moment_id=None,compare_id=None):
     team.pop("image_base64",None)
     moms=moments(c,team_id)
     members=memberships(c,team_id)
+    history=cutoffs_history(c,team_id)
+    def cut(person,record):
+        """Pontos de corte da equipa para a posição; sem eles, os da ficha da pessoa."""
+        g=group_of(person["profile"]["field_position"] or person["member"]["position"])
+        return team_cutoffs_on(history,g,record["assessed_on"]) or person["profile"]["cutoffs"]
     latest={}
     for m in members:
         if m["athlete_id"] not in latest or m["started_on"]>latest[m["athlete_id"]]["started_on"]:
@@ -396,7 +450,7 @@ def overview(c,team_id,moment_id=None,compare_id=None):
                    for k in METRICS} for g in POSITIONS}
         cats=[0,0,0,0]
         for _,p,a in done:
-            k=category(_values(a)["sum_8"],p["profile"]["cutoffs"])
+            k=category(_values(a)["sum_8"],cut(p,a))
             if k is not None:
                 cats[k]+=1
         return rows,{"id":mom["id"],"name":mom["name"],"started_on":mom["started_on"],"ended_on":mom["ended_on"],
@@ -424,13 +478,14 @@ def overview(c,team_id,moment_id=None,compare_id=None):
                 "group":group_of(prof["field_position"] or person["member"]["position"]),
                 "status":"published" if pub else ("draft" if anyrec else "pending"),
                 "record_id":(pub or anyrec or {}).get("id"),"assessed_on":(pub or anyrec or {}).get("assessed_on"),
-                "values":values,"previous":prev_values,"cutoffs":prof["cutoffs"],
-                "category":category(values["sum_8"],prof["cutoffs"]) if values else None,
-                "previous_category":category(prev_values["sum_8"],prof["cutoffs"]) if prev_values else None,
+                "values":values,"previous":prev_values,"cutoffs":cut(person,pub) if pub else None,
+                "cutoffs_from":("team" if pub and team_cutoffs_on(history,group_of(prof["field_position"] or person["member"]["position"]),pub["assessed_on"]) else "person") if pub else None,
+                "category":category(values["sum_8"],cut(person,pub)) if values else None,
+                "previous_category":category(prev_values["sum_8"],cut(person,prev)) if prev_values else None,
                 "window":[max(current["started_on"],person["member"]["started_on"]),
                           min(current["ended_on"],person["member"]["ended_on"] or current["ended_on"])]})
         players.sort(key=lambda p:p["name"].casefold())
     pick_id=lambda m:m["id"] if m else None
     return {"team":team,"moments":moms,"current":pick_id(current),"compare":pick_id(compare),
-            "evolution":evolution,"players":players,
+            "evolution":evolution,"players":players,"cutoffs":cutoffs_view(c,team_id),
             "squad":len([m for m in latest.values() if active_on(m,date.today().isoformat())])}
