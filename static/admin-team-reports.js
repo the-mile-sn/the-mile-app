@@ -1058,7 +1058,10 @@
     const i = x.category ?? window.TmBodyFigures.cutIndex(x.values.sum_8, g.cutoffs);
     names.append(el("span", "", x.name));
     const row = el("div", "trp-hbar"); const bar = el("span", "trp-hbar-fill"); bar.style.width = scale.pct(x.values.sum_8) + "%"; bar.style.background = cutColor(i, "print");
-    row.append(bar, el("span", "trp-hbar-value", fmt(x.values.sum_8))); plot.append(row);
+    // Valor e, entre parênteses, a diferença face à avaliação anterior (quando existe).
+    const val = el("span", "trp-hbar-value", fmt(x.values.sum_8));
+    if (x.previous && x.previous.sum_8 != null) { const dd = x.values.sum_8 - x.previous.sum_8; val.append(el("span", "trp-hbar-diff", " (" + (Math.abs(dd) < 0.05 ? "±" : dd > 0 ? "+" : "−") + fmt(Math.abs(dd)) + ")")); }
+    row.append(bar, val); plot.append(row);
    }
    const mean = groupMean(g), line = el("span", "trp-mean-line"); line.style.left = scale.pct(mean) + "%"; line.append(el("span", "", "média / avg. " + fmt(mean))); plot.append(line);
    grid.append(names, plot); sec.append(cap, grid); box.append(sec);

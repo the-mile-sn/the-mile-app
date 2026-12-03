@@ -424,3 +424,6 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-dbar i{position:absolute;top:0;bottom:0;background:#8e8e93;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .trp-dbar-value{display:inline-block;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
 .trp-history th{white-space:nowrap;padding-left:3px;padding-right:3px}
+.trp-hbar-value{white-space:nowrap}
+.trp-hbar-diff{color:#8e8e93;font-weight:400}
+.trp-hbar-value{position:relative;z-index:2;padding:0 3px;margin-left:2px;border-radius:3px;background:rgba(255,255,255,.8)}
