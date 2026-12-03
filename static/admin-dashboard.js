@@ -228,12 +228,15 @@
  teamsBtn.addEventListener("click",()=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;navActive(teamsBtn);window.tmOpenTeamReports?.();});
  window.tmOpenTeamClient=async aid=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;navActive(teamsBtn);await window.tmOpenTeamReports?.(aid);};
 
+ // 03/12: na ficha de uma avaliação, a seta volta a «Todas as avaliações» (antes do regresso ao início).
+ dashboardReturnButton.addEventListener("click",e=>{
+  if(!planDetailVisible()&&window.TmAssessments?.inPerson?.()){e.stopImmediatePropagation();window.TmAssessments.backToList();}
+ });
  dashboardReturnButton.addEventListener("click",()=>{
   if(planDetailVisible()){
    window.tmReturnToPlanLibrary?.();
    return;
   }
-  if(window.TmAssessments?.inPerson?.()){window.TmAssessments.backToList();return;}
   openDashboard();
  });
  $("tm-admin-brand-home").addEventListener("click",openDashboard);
