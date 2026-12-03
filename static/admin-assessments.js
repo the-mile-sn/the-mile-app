@@ -325,7 +325,7 @@
   const sum = r ? r.sum8 : null;
   const cat = p.kind === "athlete" ? skinfoldCategory(sum, p.cutoffs) : null;
   const pregas = el("section", "tm-as-card");
-  const ph = el("div", "tm-as-section-head"); ph.append(el("h4", "", "Pregas"), el("span", "tm-as-muted", "como a pessoa vê"));
+  const ph = el("div", "tm-as-section-head"); ph.append(el("h4", "", "Pregas"));
   const foot = el("div", "tm-as-sum");
   foot.append(el("strong", "", "Soma de 8 pregas"));
   const value = el("span", "tm-as-sum-value", sum != null ? num(sum) + " mm" : "—");
