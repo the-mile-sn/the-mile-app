@@ -1007,11 +1007,13 @@
     // Variação com barra de dados: parte do zero (ao centro) para a esquerda quando desce e para
     // a direita quando sobe; o comprimento é proporcional à maior variação da tabela.
     const td = el("td", "trp-history-delta");
-    if (dl == null) td.textContent = "—";
+    if (dl == null) { td.textContent = "—"; td.classList.add("is-empty"); }
     else {
      const track = el("span", "trp-dbar"), bar = el("i"), w = maxDelta ? Math.abs(dl) / maxDelta * 50 : 0;
      bar.style.width = w + "%"; bar.style.left = dl < 0 ? (50 - w) + "%" : "50%"; track.append(bar);
-     td.append(track, el("span", "trp-dbar-value", Math.abs(dl) < 0.05 ? "± 0" : (dl > 0 ? "+" : "−") + fmt(Math.abs(dl))));
+     // O número fica junto ao zero, do lado oposto ao crescimento da barra.
+     const lab = el("span", "trp-dbar-value " + (dl > 0 ? "is-left" : "is-right"), Math.abs(dl) < 0.05 ? "± 0" : (dl > 0 ? "+" : "−") + fmt(Math.abs(dl)));
+     track.append(lab); td.append(track);
     }
     tr.append(td);
     body.append(tr);

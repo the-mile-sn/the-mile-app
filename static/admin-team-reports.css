@@ -427,3 +427,13 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-hbar-value{white-space:nowrap}
 .trp-hbar-diff{color:#8e8e93;font-weight:400}
 .trp-hbar-value{position:relative;z-index:2;padding:0 3px;margin-left:2px;border-radius:3px;background:rgba(255,255,255,.8)}
+/* Barra de dados: ocupa a célula; o número fica junto ao zero, do lado oposto à barra, em peso normal */
+.trp-history td.trp-history-delta{font-weight:400;text-align:left}
+.trp-dbar{display:block;width:100%;height:14px;margin:0}
+.trp-dbar i{top:2px;bottom:2px}
+.trp-dbar-value{position:absolute;top:50%;transform:translateY(-50%);min-width:0;font-size:11px;line-height:1;white-space:nowrap}
+.trp-dbar-value.is-right{left:calc(50% + 4px);text-align:left}
+.trp-dbar-value.is-left{right:calc(50% + 4px);text-align:right}
+.trp-history td.trp-history-delta.is-empty{text-align:center;color:#8e8e93}
+.trp-history th:last-child{text-align:center}
+.trp-history th:last-child .trp-bi{align-items:center}
