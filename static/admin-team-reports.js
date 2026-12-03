@@ -980,13 +980,12 @@
   if (!moms.length || !rows.length) return [];
   // Tudo numa só página: a altura das linhas ajusta-se ao número de jogadores.
   const land = moms.length > 8, height = land ? 682 : 1011, perPage = rows.length;
-  const rowH = Math.max(13, Math.min(26, Math.floor((height - 250) / (rows.length + 1))));
+  const rowH = Math.max(13, Math.min(26, Math.floor((height - 215) / (rows.length + 1))));
   const deltaOf = r => { const seq = moms.map(m => r.values[m.id]).filter(Boolean).map(v => v.sum_8); return seq.length > 1 ? seq.at(-1) - seq[0] : null; };
   const maxDelta = Math.max(0, ...rows.map(r => Math.abs(deltaOf(r) ?? 0)));
   const out = [];
   for (let i = 0; i < rows.length; i += perPage) {
-   const p = page("Evolução da soma de 8 pregas" + (i ? " (cont.)" : ""), "Todos os jogadores em todas as avaliações coletivas · mm · cor = categoria nos pontos de corte dessa data",
-    "Sum of 8 skinfolds over time" + (i ? " (cont.)" : ""), "All players at every team assessment · mm · colour = category with the cut-offs on that date");
+   const p = page("Evolução da soma de 8 pregas" + (i ? " (cont.)" : ""), null, "Sum of 8 skinfolds over time" + (i ? " (cont.)" : ""));
    const t = el("table", "trp-table trp-history"), hr = el("tr"); t.style.setProperty("--row", rowH + "px");
    // Coluna dos nomes só com a largura dos nomes, para ficarem perto dos valores.
    const nameW = Math.min(190, Math.max(110, Math.max(...rows.map(r => r.name.length)) * 6.6 + 14));
