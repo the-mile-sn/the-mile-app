@@ -37,7 +37,9 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 #team-report-panel .tr-team-last{grid-column:1/-1;font-size:12px}
 #team-report-panel .tr-emblem{width:48px;height:48px;border-radius:50%;background:var(--tr-soft);display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;overflow:hidden;flex:0 0 auto}
 #team-report-panel .tr-emblem.is-large{width:56px;height:56px}
-#team-report-panel .tr-emblem img{width:100%;height:100%;object-fit:contain;background:#fff}
+/* Emblema inteiro dentro do círculo: cabe no quadrado inscrito (≈71 % do diâmetro), com folga. */
+#team-report-panel .tr-emblem:has(img){background:#fff}
+#team-report-panel .tr-emblem img{width:100%;height:100%;box-sizing:border-box;padding:16%;object-fit:contain;background:#fff}
 /* Equipa */
 #team-report-panel .tr-team-head{display:flex;flex-wrap:wrap;align-items:center;gap:16px}
 #team-report-panel .tr-team-head-copy{flex:1;min-width:220px}
@@ -192,7 +194,8 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-cover{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
 .trp-cover h1{font-size:40px;line-height:1.1}
 .trp-emblem{width:96px;height:96px;border-radius:50%;background:#e7edf4;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:600;overflow:hidden}
-.trp-emblem img{width:100%;height:100%;object-fit:contain}
+.trp-emblem:has(img){background:#fff;box-shadow:inset 0 0 0 1px #e2e2e5}
+.trp-emblem img{width:100%;height:100%;box-sizing:border-box;padding:16%;object-fit:contain}
 .trp-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .trp-kpi{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-radius:12px;background:#f2f4f7}
 .trp-kpi small{font-size:11px;color:#636366}
