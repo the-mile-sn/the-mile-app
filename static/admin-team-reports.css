@@ -401,3 +401,8 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-hbars-group{margin-top:6px}
 /* Títulos mais perto do cabeçalho da página */
 .trp-top{margin-bottom:2px}
+/* Tradução ao lado do título e do subtítulo (poupa espaço vertical) */
+.trp-pair.is-inline{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:0}
+.trp-pair.is-inline .trp-en::before{content:"· ";font-style:normal}
+/* Tabela de jogadores mais compacta */
+.trp-table td{padding:5px 8px}
