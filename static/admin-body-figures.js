@@ -49,7 +49,14 @@
    + (back && fig.straps ? '<path class="tm-cq-body-straps" d="' + fig.straps + '"/>' : "") + '</g>';
  }
  function svgEl(tag, attrs, text) { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; }
- function skinfoldMap(fig, m, color) {
+ // opts (opcional): {onPick(key), selected} — clicar num ponto escolhe essa medida (ex.: gráfico da Evolução).
+ function pickable(node, key, opts) {
+  if (!opts || !opts.onPick) return;
+  node.addEventListener("click", () => opts.onPick(key));
+  node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onPick(key); } });
+  if (opts.selected === key) node.classList.add("is-selected");
+ }
+ function skinfoldMap(fig, m, color, opts) {
   const svg = svgEl("svg", {viewBox: "0 0 360 352", class: "tm-cq-body-map", role: "img", "aria-label": "Pregas no corpo"});
   svg.innerHTML = bodyShape(fig, 0, false) + bodyShape(fig, 190, true);
   for (const [key, site] of Object.entries(SKIN_SITE)) {
@@ -62,6 +69,7 @@
    const show = () => showDotLabel(svg, x, y, (SKIN_LABEL[key] || key) + " · " + num(v) + " mm");
    dot.addEventListener("pointerenter", show); dot.addEventListener("focus", show);
    dot.addEventListener("pointerleave", () => hideDotLabel(svg)); dot.addEventListener("blur", () => hideDotLabel(svg));
+   pickable(dot, key, opts);
    svg.append(dot);
   }
   svg.append(svgEl("text", {x: 80, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Frente"));
@@ -78,14 +86,26 @@
   g.append(svgEl("rect", {x: lx, y: ly, width: w, height: h, rx: 6}), svgEl("text", {x: lx + w / 2, y: ly + 15, "text-anchor": "middle"}, text));
   svg.append(g);
  }
- function perimeterMap(fig, m) {
+ const TAPE_LABEL = {arm_relaxed: "Braço relaxado (dir.)", chest: "Peitoral", waist: "Cintura", abdominal_girth: "Abdominal",
+  thigh_mid: "Coxa média (dir.)", thigh_mid_left: "Coxa média (esq.)", calf_girth: "Gémeo (dir.)", calf_girth_left: "Gémeo (esq.)"};
+ function perimeterMap(fig, m, opts) {
   const svg = svgEl("svg", {viewBox: "0 0 360 335", class: "tm-cq-body-map", role: "img", "aria-label": "Perímetros no corpo"});
   const g = svgEl("g", {transform: "translate(100,0)"}); g.innerHTML = bodyShape(fig, 0, false); svg.append(g);
   const left = ["arm_relaxed", "thigh_mid", "calf_girth"], trunk = ["chest", "waist", "abdominal_girth"];
   for (const [key, site] of Object.entries(TAPE_SITE)) {
    const v = m[key]; if (!v) continue;
    const [x1, x2, y] = fig.tapes[site];
-   g.append(svgEl("path", {d: "M" + x1 + " " + y + " Q" + ((x1 + x2) / 2) + " " + (y + 3.5) + " " + x2 + " " + y, class: "tm-cq-tape"}));
+   const d = "M" + x1 + " " + y + " Q" + ((x1 + x2) / 2) + " " + (y + 3.5) + " " + x2 + " " + y;
+   const tape = svgEl("path", {d, class: "tm-cq-tape"});
+   g.append(tape);
+   // Zona de toque mais larga que a fita: mostra o valor e, se houver opts, escolhe a medida.
+   const hit = svgEl("path", {d, class: "tm-cq-tape-hit", tabindex: 0, role: "button", "aria-label": (TAPE_LABEL[key] || key) + ": " + num(v) + " cm"});
+   const show = () => { tape.classList.add("is-hover"); showDotLabel(svg, 100 + (x1 + x2) / 2, y, (TAPE_LABEL[key] || key) + " · " + num(v) + " cm"); };
+   const hide = () => { tape.classList.remove("is-hover"); hideDotLabel(svg); };
+   hit.addEventListener("pointerenter", show); hit.addEventListener("focus", show);
+   hit.addEventListener("pointerleave", hide); hit.addEventListener("blur", hide);
+   pickable(hit, key, opts); if (opts && opts.selected === key) tape.classList.add("is-selected");
+   g.append(hit);
    const isLeft = left.includes(key), isTrunk = trunk.includes(key);
    const tx = isLeft ? (key === "arm_relaxed" ? 100 + x1 - 6 : 100 + Math.min(x1, 52) - 8) : (isTrunk ? 238 : 100 + x2 + 8);
    if (isTrunk) svg.append(svgEl("path", {d: "M" + (100 + x2 + 2) + " " + y + " L" + (tx - 4) + " " + y, class: "tm-cq-tape-lead"}));

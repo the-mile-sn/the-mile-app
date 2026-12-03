@@ -15,3 +15,7 @@ html[data-admin-theme="light"]{--tm-cq-fig:#d9d9de;--tm-cq-fig-line:#b4b4ba;--tm
 .tm-cq-body-dot:hover,.tm-cq-body-dot:focus-visible{stroke:var(--tm-ui-text,#f2f3f5);stroke-width:1.5;outline:none}
 .tm-cq-body-hover rect{fill:var(--tm-ui-search,#282b33)}
 .tm-cq-body-hover text{fill:var(--tm-ui-text,#f2f3f5);font:500 11px "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+.tm-cq-tape-hit{fill:none;stroke:transparent;stroke-width:14;stroke-linecap:round;cursor:pointer;pointer-events:stroke}
+.tm-cq-tape-hit:focus-visible{outline:none;stroke:color-mix(in srgb,var(--tm-ui-text,#f5f5f7) 18%,transparent)}
+.tm-cq-tape.is-hover,.tm-cq-tape.is-selected{stroke-width:3.6}
+.tm-cq-body-dot.is-selected{stroke:var(--tm-ui-text,#f2f3f5);stroke-width:2.5}
