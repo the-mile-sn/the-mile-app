@@ -39,6 +39,8 @@
  page.append(root);
 
  let listPage = 1, query = "", searchTimer = null, current = null; // current = {key, view, selected}
+ // Ficha aberta dentro de outra área (ex.: Equipas): a mesma ficha, só muda o regresso.
+ let embed = null; // {mount, backLabel, onBack, team}
  const say = (text, error) => { feedback.textContent = text || ""; feedback.classList.toggle("is-error", !!error); };
 
  /* ---------- lista ---------- */
@@ -145,7 +147,7 @@
   body.replaceChildren();
   // Topo: voltar à lista e nova avaliação desta pessoa.
   const top = el("div", "tm-as-person-top");
-  top.append(button("tm-as-back", "‹ Todas as avaliações", () => showList().catch(e => say(message(e), true))),
+  top.append(button("tm-as-back", embed ? "‹ " + embed.backLabel : "‹ Todas as avaliações", () => embed ? leaveEmbed() : showList().catch(e => say(message(e), true))),
    button("tm-action-new tm-as-new", "+ Nova avaliação", () => openForm(null, current.key)));
   body.append(top);
   const header = el("section", "tm-as-person");
@@ -457,6 +459,7 @@
  const seriesMeta = key => SERIES.find(m => m[0] === key);
  const PALETTE = {weight: ["#F5F5F7", "#1C2633"], sum_8: ["#A5AAB5", "#596675"], body_fat: ["#8DAFC6", "#42647A"], muscle_index: ["#CCD5E1", "#526477"]};
  const DASH = {weight: "none", sum_8: "none", body_fat: "7 4", muscle_index: "2 4"};
+ const TEAM_METRIC = {weight: "weight", sum_8: "sum_8", body_fat: "body_fat", muscle_index: "smi"};
  const ink = key => { const pair = PALETTE[key] || ["#9BD8EB", "#226D88"]; return document.documentElement.dataset.adminTheme === "light" ? pair[1] : pair[0]; };
  const fmt = v => v == null ? "—" : Number(v).toLocaleString("pt-PT", {maximumFractionDigits: 2});
  function niceAxis(values) {
@@ -489,6 +492,14 @@
   syncExpand();
   visual.addEventListener("keydown", e => { if (e.key === "Escape" && visual.classList.contains("is-expanded")) expand.click(); });
   for (const sel of [range, extra]) { const wrap = el("span", "tm-as-evo-select"); wrap.append(sel); controls.append(wrap); }
+  // Só dentro de uma equipa: mediana da equipa e faixa P25–P75 em cada avaliação coletiva.
+  let showTeam = false;
+  const teamRef = embed && embed.team;
+  const teamAt = (day, metric) => { const m = teamRef && teamRef.evolution.find(e => e.started_on <= day && day <= e.ended_on); return m && m.assessed ? m.metrics[metric] : null; };
+  if (teamRef) {
+   const teamBtn = button("tm-as-evo-mean", "Mediana da equipa", () => { showTeam = !showTeam; teamBtn.setAttribute("aria-pressed", String(showTeam)); draw(); });
+   teamBtn.setAttribute("aria-pressed", "false"); controls.append(teamBtn);
+  }
   controls.append(mean, expand); head.append(controls); visual.append(head);
   // A equação da % MG só aparece quando se está a ver a gordura corporal.
   const eqNote = el("p", "tm-as-muted tm-as-evo-note", eqLabel ? "% MG calculada com: " + eqLabel : ""); eqNote.hidden = true; visual.append(eqNote);
@@ -514,7 +525,10 @@
    const rows = range.value === "all" ? list : list.slice(-Number(range.value));
    const series = selected.map(key => {
     const meta = seriesMeta(key), values = rows.map(a => { const v = meta[3](a); return v == null || !Number.isFinite(Number(v)) ? null : Number(v); }), valid = values.filter(v => v !== null);
-    return {key, values, valid, meta, color: ink(key), scale: valid.length ? niceAxis(valid) : null};
+    // Equipa (opcional): mediana e P25–P75 da avaliação coletiva onde cai cada avaliação.
+    const team = showTeam && TEAM_METRIC[key] ? rows.map(a => teamAt(a.assessed_on, TEAM_METRIC[key])) : null;
+    const teamValid = team ? team.filter(Boolean).flatMap(t => [t.p25, t.p75, t.median]).filter(v => v != null) : [];
+    return {key, values, valid, meta, team, color: ink(key), scale: valid.length ? niceAxis([...valid, ...teamValid]) : null};
    });
    const drawn = series.filter(s => s.scale);
    if (!drawn.length) { graph.append(el("p", "tm-as-muted", "Sem medições para as variáveis selecionadas.")); return; }
@@ -537,6 +551,13 @@
     svg.append(svgNode("text", {x: ax, y: 17, "text-anchor": anchor, fill: s.color, "font-size": 12}, s.meta[2] || s.meta[1]));
     for (let t = 0; t <= 4; t++) svg.append(svgNode("text", {x: ax, y: top + (bottom - top) * t / 4 + 4, "text-anchor": anchor, fill: s.color, "font-size": 12}, fmt(s.scale.max - t * s.scale.step)));
     let segment = []; const flush = () => { if (segment.length > 1) svg.append(svgNode("polyline", {points: segment.join(" "), fill: "none", stroke: s.color, "stroke-width": 2.3, "stroke-dasharray": DASH[s.key] || "none", "stroke-linejoin": "round"})); segment = []; };
+    if (s.team) {
+     const pts = s.team.map((t, i) => t && t.median != null ? {i, t} : null).filter(Boolean);
+     const band = pts.filter(q => q.t.p25 != null && q.t.p75 != null);
+     if (band.length > 1) svg.append(svgNode("path", {d: "M" + band.map(q => x(q.i) + " " + y(s, q.t.p75)).join(" L") + " L" + band.slice().reverse().map(q => x(q.i) + " " + y(s, q.t.p25)).join(" L") + "Z", fill: s.color, opacity: ".1"}));
+     if (pts.length > 1) svg.append(svgNode("polyline", {points: pts.map(q => x(q.i) + "," + y(s, q.t.median)).join(" "), fill: "none", stroke: s.color, "stroke-width": 1.4, "stroke-dasharray": "5 4", opacity: ".6"}));
+     for (const q of pts) svg.append(svgNode("rect", {x: x(q.i) - 3, y: y(s, q.t.median) - 3, width: 6, height: 6, fill: s.color, opacity: ".55"}));
+    }
     s.values.forEach((v, i) => { if (v === null) { flush(); return; } segment.push(x(i) + "," + y(s, v)); }); flush();
     if (showMean) { const avg = s.valid.reduce((a, b) => a + b, 0) / s.valid.length, cy = y(s, avg); svg.append(svgNode("line", {x1: left, x2: right, y1: cy, y2: cy, stroke: s.color, "stroke-dasharray": "6 5", opacity: ".65"})); meanLabels.push({s, cy, text: "Média " + fmt(avg) + (s.meta[2] ? " " + s.meta[2] : "")}); }
    });
@@ -577,7 +598,8 @@
    const show = i => {
     current = i; vertical.setAttribute("x1", x(i)); vertical.setAttribute("x2", x(i)); vertical.setAttribute("opacity", ".55");
     tooltip.replaceChildren(el("strong", "", ptDate(rows[i].assessed_on) + (rows[i].status !== "published" ? " · rascunho" : "")));
-    for (const s of series) { const item = el("span", "", s.meta[1] + ": " + fmt(s.values[i]) + (s.values[i] !== null && s.meta[2] ? " " + s.meta[2] : "")); item.style.color = s.values[i] === null ? s.color : markerInk(s, s.values[i]); tooltip.append(item); }
+    for (const s of series) { const item = el("span", "", s.meta[1] + ": " + fmt(s.values[i]) + (s.values[i] !== null && s.meta[2] ? " " + s.meta[2] : "")); item.style.color = s.values[i] === null ? s.color : markerInk(s, s.values[i]); tooltip.append(item);
+     const t = s.team && s.team[i]; if (t && t.median != null) { const m = el("span", "tm-as-muted", "Mediana da equipa: " + fmt(t.median) + (s.meta[2] ? " " + s.meta[2] : "")); tooltip.append(m); } }
     tooltip.hidden = false;
     const rect = svg.getBoundingClientRect(), stageRect = stage.getBoundingClientRect(), px = rect.left - stageRect.left + stage.scrollLeft + x(i) / W * rect.width;
     const min = stage.scrollLeft + 6, max = Math.max(min, stage.scrollLeft + stage.clientWidth - tooltip.offsetWidth - 6);
@@ -681,6 +703,11 @@
     box.append(l2, out); row.append(box);
    }
    pts.append(row); content.append(pts);
+  } else {
+   // Pontos já na ficha: referência fixa dos locais de medição, igual em todas as avaliações.
+   const pts = el("p", "tm-as-points-fixed");
+   pts.append(el("span", "tm-as-muted", "Pontos de medição (fixos):"), el("strong", "", "Braço " + num(p.arm_point_cm) + " cm"), el("strong", "", "Coxa " + num(p.thigh_point_cm) + " cm"));
+   content.append(pts);
   }
   const grid = el("div", "tm-as-grid");
   const reg = el("section", "tm-as-card tm-as-register");
@@ -738,7 +765,7 @@
     const r = record ? await api("/" + record.id, "PUT", {...payload, version: record.version}) : await api("", "POST", {...payload, person: key});
     dirty = false; dialog.close();
     say(status === "published" ? "Avaliação publicada." : "Rascunho guardado.");
-    if(teamContext){await teamContext.saved?.(r.assessment);return;}
+    if(teamContext && !embed){await teamContext.saved?.(r.assessment);return;}
     await openPerson(key, r.assessment.id); await loadReview();
    } catch (e) { notice.textContent = message(e); }
   };
@@ -752,6 +779,7 @@
 
  /* ---------- entrada pela navegação ---------- */
  async function open(opts = {}) {
+  if (embed) { embed = null; root.classList.remove("is-embedded"); page.append(root); }
   say("");
   loadReview().catch(() => {});
   try {
@@ -767,5 +795,17 @@
   dialog.addEventListener("close",()=>home.append(dialog),{once:true});
   try{await openForm(record,"a:"+opts.athleteId,opts);}catch(e){if(dialog.open)dialog.close();else home.append(dialog);throw e;}
  }
- window.TmAssessments = {open,openTeamAssessment};
+ function leaveEmbed() {
+  const done = embed; embed = null; current = null;
+  root.classList.remove("is-person", "is-embedded"); page.append(root);
+  done && done.onBack && done.onBack();
+ }
+ async function openEmbedded(opts) {
+  // Move a ficha (e a janela) para a área que a pede; volta ao sítio ao sair.
+  embed = {mount: opts.mount, backLabel: opts.backLabel || "Voltar", onBack: opts.onBack, team: opts.team || null};
+  root.classList.add("is-embedded"); opts.mount.replaceChildren(root);
+  body.replaceChildren(); say("");
+  try { await openPerson(opts.key, opts.selectedId); } catch (e) { say(message(e), true); }
+ }
+ window.TmAssessments = {open, openTeamAssessment, openEmbedded, leaveEmbed};
 })();
