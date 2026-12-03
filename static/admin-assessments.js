@@ -46,6 +46,7 @@
  /* ---------- lista ---------- */
  async function showList(p = listPage) {
   current = null; listPage = p; say(""); root.classList.remove("is-person");
+  document.dispatchEvent(new Event("tm:assessment-view-changed"));
   const data = await api("?page=" + p + "&q=" + encodeURIComponent(query));
   body.replaceChildren();
   const card = el("section", "tm-as-card");
@@ -144,10 +145,12 @@
  function drawPerson() {
   const {view} = current, p = view.person, list = view.assessments;
   root.classList.add("is-person"); // na ficha: sem título, pesquisa nem aviso do recálculo
+  document.dispatchEvent(new Event("tm:assessment-view-changed"));
   body.replaceChildren();
   // Topo: voltar à lista e nova avaliação desta pessoa.
   const top = el("div", "tm-as-person-top");
-  top.append(button("tm-as-back", embed ? "‹ " + embed.backLabel : "‹ Todas as avaliações", () => embed ? leaveEmbed() : showList().catch(e => say(message(e), true))),
+  // Fora das Equipas, a seta de cima do backoffice volta a «Todas as avaliações» (uma só seta).
+  top.append(embed ? button("tm-as-back", "‹ " + embed.backLabel, () => leaveEmbed()) : el("span"),
    button("tm-action-new tm-as-new", "+ Nova avaliação", () => openForm(null, current.key)));
   body.append(top);
   const header = el("section", "tm-as-person");
@@ -270,23 +273,24 @@
    try { const r = await api("/person/cutoffs?key=" + encodeURIComponent(current.key), "PUT", {colors: value}); current.view.person = r.person; drawPerson(); }
    catch (e) { say(message(e), true); }
   };
+  // Olho: ligar/desligar as cores. Desligado: só «olho cortado · Pontos de corte» (sem texto de explicação).
+  const eye = on => { const b = button("tm-as-eye", "", () => setColors(!on)); b.innerHTML = on ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>' : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.9 9.9 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+   b.append(el("span", "", "Pontos de corte")); b.setAttribute("aria-pressed", String(on));
+   b.title = on ? "Esconder as cores das pregas" : "Mostrar as cores das pregas"; return b; };
   if (!p.skinfold_colors) {
-   const off = el("p", "tm-as-cutoffs-line");
-   off.append(el("span", "tm-as-muted", "Cores das pregas (pontos de corte) desligadas" + (p.skinfold_colors_custom ? "" : " · por defeito em clientes de consulta")));
-   const on = button("tm-as-link tm-as-cutoffs-toggle", "Usar pontos de corte", () => setColors(true));
-   off.append(on); wrap.append(off);
+   const off = el("p", "tm-as-cutoffs-line is-off"); off.append(eye(false)); wrap.append(off);
    return wrap;
   }
   const c = p.cutoffs;
   const line = el("p", "tm-as-cutoffs-line");
-  line.append(el("span", "tm-as-muted", "Pontos de corte (" + (p.cutoffs_custom ? "ajustados" : "sugestão") + "):"));
+  line.append(eye(true));
   const scale = el("span", "tm-as-scale");
   for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min) + " mm"]]) {
    const s = el("span", "tm-as-scale-item"); const dot = el("i"); dot.style.background = color; s.append(dot, text); scale.append(s);
   }
   line.append(scale);
   const edit = el("div", "tm-as-cutoffs-edit"); edit.hidden = true;
-  const toggle = button("tm-as-link tm-as-cutoffs-toggle", "Editar pontos de corte", () => { edit.hidden = !edit.hidden; toggle.setAttribute("aria-expanded", String(!edit.hidden)); });
+  const toggle = button("tm-as-link tm-as-cutoffs-toggle", "Editar", () => { edit.hidden = !edit.hidden; toggle.setAttribute("aria-expanded", String(!edit.hidden)); });
   toggle.setAttribute("aria-expanded", "false");
   toggle.insertAdjacentHTML("afterbegin", '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>');
   line.append(toggle);
@@ -300,7 +304,6 @@
    const inp = el("input", "tm-as-num-input"); inp.inputMode = "decimal"; inp.value = num(c[k]); inputs[k] = inp;
    l.append(inp); edit.append(l);
   }
-  edit.append(button("tm-as-ghost", "Desligar cores para esta pessoa", () => setColors(false)));
   if (p.skinfold_colors_custom) edit.append(button("tm-as-ghost", "Voltar ao por defeito", () => setColors(null)));
   edit.append(button("tm-as-primary", "Guardar", async () => {
    const cut = {}; for (const [k, inp] of Object.entries(inputs)) cut[k] = Number(inp.value.replace(",", "."));
@@ -365,7 +368,7 @@
    dfoot.title = r.thigh_diff_pct > 0 ? "Coxa direita maior" : r.thigh_diff_pct < 0 ? "Coxa esquerda maior" : "Iguais";
    perim.append(dfoot);
   }
-  perim.append(el("p", "tm-as-muted tm-as-hint", "Passa o rato numa medida para ver o valor; clica para a ver na Evolução."));
+
   return [pregas, perim];
  }
  // Crescimento (OMS 2007, 5–19 anos; aprovado no canvas a 03/12): só para quem tinha < 19 anos na
@@ -393,9 +396,9 @@
   const panel = el("div", "tm-as-growth-panel");
   const sync = () => { panel.hidden = !growthOpen; head.setAttribute("aria-expanded", String(growthOpen)); };
   head.addEventListener("click", () => { growthOpen = !growthOpen; sync(); if (growthOpen) draw(); });
-  panel.append(el("p", "tm-as-muted tm-as-growth-note", "Referência OMS 2007 (5–19 anos) · " + (growth.sex === "F" ? "raparigas" : "rapazes") + " · clica num cartão para o ver no gráfico."));
+  panel.append(el("p", "tm-as-muted tm-as-growth-note", "Referência OMS 2007 (5–19 anos) · " + (growth.sex === "F" ? "raparigas" : "rapazes")));
   const cards = el("div", "tm-as-growth-cards"), plot = el("div", "tm-as-growth-plot"), legend = el("div", "tm-as-growth-legend");
-  legend.innerHTML = '<span><i class="is-band-in"></i>P15–P85</span><span><i class="is-band-out"></i>P3–P97</span><span><i class="is-median"></i>P50</span><span><i class="is-person"></i>Avaliações (passa o rato ou clica num ponto para ver idade, valor, percentil e z)</span>';
+  legend.innerHTML = '<span><i class="is-band-in"></i>P15–P85</span><span><i class="is-band-out"></i>P3–P97</span><span><i class="is-median"></i>P50</span><span><i class="is-person"></i>Avaliações</span>';
   panel.append(cards, plot, legend);
   box.append(head, panel);
   function draw() {
@@ -855,5 +858,8 @@
   body.replaceChildren(); say("");
   try { await openPerson(opts.key, opts.selectedId); } catch (e) { say(message(e), true); }
  }
- window.TmAssessments = {open, openTeamAssessment, openEmbedded, leaveEmbed};
+ // Ficha aberta no separador Avaliações (a seta de cima do backoffice volta à lista).
+ const inPerson = () => !embed && !page.hidden && root.classList.contains("is-person") && !!current;
+ const backToList = () => showList().catch(e => say(message(e), true));
+ window.TmAssessments = {open, openTeamAssessment, openEmbedded, leaveEmbed, inPerson, backToList};
 })();
