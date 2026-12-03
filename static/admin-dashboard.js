@@ -70,6 +70,7 @@
   if(detailed&&dashboardReturn)dashboardReturn.hidden=false;
   dashboardReturnButton.querySelector("span").textContent=detailed?"Planos":assessment?"Avaliações":"Início";
   dashboardReturnButton.setAttribute("aria-label",detailed?"Voltar à lista de Planos":assessment?"Voltar a todas as avaliações":"Voltar ao início · Dashboard");
+  dashboardReturnButton.title=dashboardReturnButton.getAttribute("aria-label"); // a seta é só ícone: o destino aparece ao passar o rato
  }
  document.addEventListener("tm:plan-view-changed",syncDashboardReturn);
  document.addEventListener("tm:assessment-view-changed",syncDashboardReturn);
