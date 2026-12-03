@@ -989,7 +989,7 @@
    const t = el("table", "trp-table trp-history"), hr = el("tr"); t.style.setProperty("--row", rowH + "px");
    // Coluna dos nomes só com a largura dos nomes, para ficarem perto dos valores.
    const nameW = Math.min(190, Math.max(110, Math.max(...rows.map(r => r.name.length)) * 6.6 + 14));
-   const th0 = el("th"); th0.append(bi("Jogador", "Player")); th0.style.width = nameW + "px"; hr.append(th0);
+   const th0 = el("th"); th0.style.width = nameW + "px"; hr.append(th0);
    for (const m of moms) hr.append(el("th", "", momentDate(m)));
    const thv = el("th"); thv.append(bi("Variação", "Change")); hr.append(thv);
    const thead = el("thead"); thead.append(hr); t.append(thead);
