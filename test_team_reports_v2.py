@@ -42,6 +42,12 @@ class TeamReportsTests(unittest.TestCase):
         self.assertEqual((person["arm_point_cm"], person["thigh_point_cm"]), (16.5, 20.7))
         self.assertEqual(person["birth_date"], "2008-03-01")
 
+    def test_points_round_half_up_and_position_can_wait(self):
+        aid = self.new_player("Sem Posição", None, arm_distance="36,3", thigh_distance=45.5)
+        with app.connect() as c:
+            row = c.execute("SELECT arm_point,thigh_point,field_position FROM v2_athletes WHERE id=?", (aid,)).fetchone()
+        self.assertEqual((row["arm_point"], row["thigh_point"], row["field_position"]), (18.2, 22.8, None))
+
     def test_rejects_group_codes_as_field_position_for_new_players(self):
         r = self.admin.request(self.base + "/new-player", "POST", {
             "name": "Rui", "sex": "M", "ethnicity": "none", "birth_date": "2008-03-01", "height_cm": 178,

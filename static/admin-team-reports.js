@@ -275,11 +275,19 @@
  }
 
  /* ---------- ficha individual (a mesma dos clientes) ---------- */
+ const GROUP = {GR: "GR", DC: "DC", DD: "DL", DE: "DL", DL: "DL", MDC: "MED", MC: "MED", MOC: "MED", MED: "MED", ED: "AV", EE: "AV", PL: "AV", AV: "AV"};
+ // Pontos de corte da equipa em vigor para a posição do jogador (sem eles, a ficha usa os seus).
+ function cutoffsFor(person) {
+  const member = S.members.find(m => m.athlete_id === person.athlete_id);
+  const group = GROUP[String(person.field_position || (member && member.position) || "").toUpperCase()];
+  const c = group && S.data.cutoffs.current[group];
+  return c ? {cutoffs: c, label: group} : null;
+ }
  function openPlayer(athleteId, selectedId) {
   if (!window.TmAssessments || !window.TmAssessments.openEmbedded) { say("A ficha individual ainda não carregou. Tenta de novo.", true); return; }
   const holder = el("div", "tr-person");
   app.replaceChildren(holder);
-  window.TmAssessments.openEmbedded({mount: holder, key: "a:" + athleteId, selectedId, backLabel: teamTitle(), team: {evolution: S.data.evolution},
+  window.TmAssessments.openEmbedded({mount: holder, key: "a:" + athleteId, selectedId, backLabel: teamTitle(), team: {evolution: S.data.evolution, cutoffsFor},
    onBack: () => reload().catch(e => say(message(e), true))});
   panel.scrollIntoView({block: "start"});
  }
@@ -489,7 +497,7 @@
     controls.sex = field(r1, "Sexo", select([["", "Escolher"], ["M", "Masculino"], ["F", "Feminino"]])); controls.sex.required = true;
     controls.birth_date = field(r1, "Data de nascimento", input("date", "", {required: true}));
     const r2 = el("div", "tr-field-row"); body.append(r2);
-    controls.position = field(r2, "Posição", select([["", "Escolher"], ...FIELD_POS])); controls.position.required = true;
+    controls.position = field(r2, "Posição", select([["", "Por definir"], ...FIELD_POS]));
     controls.ethnicity = field(r2, "Etnia", select([["none", "Sem indicação"], ["african", "Africana"], ["asian", "Asiática"]]));
     controls.height_cm = field(body, "Altura inicial (cm)", input("text", "", {required: true, inputMode: "decimal", placeholder: "Ex.: 178"}));
     // Distâncias medidas uma vez; na ficha fica o ponto médio (metade), fixo em todas as avaliações.

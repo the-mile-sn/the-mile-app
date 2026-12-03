@@ -139,6 +139,9 @@
  async function openPerson(key, selectedId) {
   say("");
   const view = await api("/person?key=" + encodeURIComponent(key));
+  // Dentro de uma equipa: cores com os pontos de corte da equipa para a posição (se os tiver).
+  const team = embed && embed.team && embed.team.cutoffsFor ? embed.team.cutoffsFor(view.person) : null;
+  if (team) view.person = {...view.person, cutoffs: team.cutoffs, skinfold_colors: true, team_cutoffs: team.label};
   current = {key, view, selected: selectedId || (view.assessments.at(-1) || {}).id};
   drawPerson();
  }
@@ -283,6 +286,15 @@
   }
   const c = p.cutoffs;
   const line = el("p", "tm-as-cutoffs-line");
+  if (p.team_cutoffs) {
+   // Pontos de corte da equipa: só se mostram aqui; ajustam-se na Visão geral da equipa.
+   line.append(el("span", "tm-as-muted", "Pontos de corte da equipa · " + p.team_cutoffs));
+   const scale = el("span", "tm-as-scale");
+   for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min) + " mm"]]) {
+    const s = el("span", "tm-as-scale-item"); const dot = el("i"); dot.style.background = color; s.append(dot, text); scale.append(s);
+   }
+   line.append(scale); wrap.append(line); return wrap;
+  }
   line.append(eye(true));
   const scale = el("span", "tm-as-scale");
   for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min) + " mm"]]) {
