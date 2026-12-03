@@ -19,7 +19,7 @@ class TeamReportsTests(unittest.TestCase):
         self.tid = made["body"]["id"]
         self.base = "/api/v2/team-reports/" + self.tid
 
-    def new_player(self, name="Tomás Reis", position="MC", **extra):
+    def new_player(self, name="Tomás Reis", position="MED", **extra):
         payload = {"name": name, "sex": "M", "ethnicity": "none", "birth_date": "2008-03-01",
                    "height_cm": 178, "position": position, "started_on": "2026-07-01",
                    "arm_distance": 33, "thigh_distance": 41.4, **extra}
@@ -37,7 +37,7 @@ class TeamReportsTests(unittest.TestCase):
         aid = self.new_player()
         with app.connect() as c:
             row = c.execute("SELECT arm_point,thigh_point,field_position FROM v2_athletes WHERE id=?", (aid,)).fetchone()
-        self.assertEqual((row["arm_point"], row["thigh_point"], row["field_position"]), (16.5, 20.7, "MC"))
+        self.assertEqual((row["arm_point"], row["thigh_point"], row["field_position"]), (16.5, 20.7, "MED"))
         person = self.admin.request("/api/v2/body-assessments/person?key=a:" + aid)["body"]["person"]
         self.assertEqual((person["arm_point_cm"], person["thigh_point_cm"]), (16.5, 20.7))
         self.assertEqual(person["birth_date"], "2008-03-01")
@@ -60,16 +60,24 @@ class TeamReportsTests(unittest.TestCase):
         with Image.open(io.BytesIO(base64.b64decode(stored))) as im:
             self.assertEqual(im.size, (512, 512))
 
-    def test_rejects_group_codes_as_field_position_for_new_players(self):
+    def test_only_the_five_field_positions_are_accepted(self):
         r = self.admin.request(self.base + "/new-player", "POST", {
             "name": "Rui", "sex": "M", "ethnicity": "none", "birth_date": "2008-03-01", "height_cm": 178,
-            "position": "MED", "started_on": "2026-07-01"})
+            "position": "MC", "started_on": "2026-07-01"})
         self.assertEqual(r["status"], 400, r)
+
+    def test_old_positions_are_converted(self):
+        aid = self.new_player("Rui Lopes", None)
+        with app.connect() as c:
+            c.execute("UPDATE v2_athletes SET field_position='MOC' WHERE id=?", (aid,))
+            import team_reports_v2
+            team_reports_v2.initialize(c)
+            self.assertEqual(c.execute("SELECT field_position FROM v2_athletes WHERE id=?", (aid,)).fetchone()["field_position"], "MED")
 
     def test_overview_uses_common_assessments_and_individual_cutoffs(self):
         a = self.new_player("Tomás Reis", "GR")
-        b = self.new_player("João Correia", "MC")
-        pending = self.new_player("Lucas Mendes", "PL")
+        b = self.new_player("João Correia", "MED")
+        pending = self.new_player("Lucas Mendes", "AV")
         for name, start, end in [("Setembro", "2026-09-15", "2026-09-17"), ("Novembro", "2026-11-24", "2026-11-26")]:
             r = self.admin.request(self.base + "/moments", "POST", {"name": name, "start": start, "end": end})
             self.assertEqual(r["status"], 201, r)
@@ -130,7 +138,7 @@ class TeamReportsTests(unittest.TestCase):
 
     def test_team_cutoffs_per_position_with_effective_dates(self):
         gr = self.new_player("Tomás Reis", "GR")
-        mc = self.new_player("João Correia", "MC")
+        mc = self.new_player("João Correia", "MED")
         self.admin.request(self.base + "/moments", "POST", {"name": "Set", "start": "2026-09-15", "end": "2026-09-17"})
         self.admin.request(self.base + "/moments", "POST", {"name": "Nov", "start": "2026-11-24", "end": "2026-11-26"})
         for aid in (gr, mc):

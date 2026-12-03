@@ -754,7 +754,7 @@ function ensurePlanningOnlyView(){
     const field=type==="textarea"?el("textarea"):type==="sex"||type==="ethnicity"||type==="position"||type==="followup"?el("select"):el("input");
     if(type==="sex"){for(const [v,t] of [["","Por definir"],["F","Feminino"],["M","Masculino"]]){const o=el("option","",t);o.value=v;field.append(o);}}
     else if(type==="ethnicity"){for(const [v,t] of Object.entries(ETHNICITY_LABELS)){const o=el("option","",t);o.value=v;field.append(o);}}
-    else if(type==="position"){for(const v of ["","GR","DD","DE","DC","MDC","MC","MOC","ED","EE","PL","Outro"]){const o=el("option","",v||"Por definir");o.value=v;field.append(o);}}
+    else if(type==="position"){for(const [v,t] of [["","Por definir"],["GR","Guarda-redes"],["DC","Defesa central"],["DL","Defesa lateral"],["MED","Médio"],["AV","Avançado"]]){const o=el("option","",t);o.value=v;field.append(o);}}
     else if(type==="followup"){for(const v of ["","Pro","Elite"]){const o=el("option","",v||"Por definir");o.value=v;field.append(o);}}
     else if(type!=="textarea"){field.type=type;if(type==="number"){field.min=key==="weight_kg"?"20":"0";field.max=key==="weight_kg"?"250":key==="arm_point"?"100":key==="thigh_point"?"150":"230";field.step="0.1";}}
     field.value=athlete[key]??(key==="ethnicity"?"none":"");field.dataset.playerProfileField=key;field.style.width="100%";wrapper.append(field);
