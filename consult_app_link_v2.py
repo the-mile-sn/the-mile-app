@@ -143,8 +143,9 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
         raise ValueError("invalid_credentials")
     if c.execute("SELECT id FROM users WHERE username=?", (username,)).fetchone():
         raise ValueError("username_exists")
-    athlete = microcycles_v2.create_athlete(c, row["name"], commit=False,
-                                            weight_kg=payload.get("weight_kg"))
+    # Peso inicial: o dos dados pessoais do cliente (formulário/equipa); o do pedido só se faltar.
+    weight = row["weight_kg"] if row["weight_kg"] else payload.get("weight_kg")
+    athlete = microcycles_v2.create_athlete(c, row["name"], commit=False, weight_kg=weight)
     now = now or int(time.time())
     uid = secrets.token_hex(16)
     email = "v2-" + uid + "@accounts.internal.invalid"  # nunca usado para entrar

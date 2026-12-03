@@ -98,6 +98,21 @@ class AdminClientTypeTests(unittest.TestCase):
         self.assertEqual((row['service_mode'], row['height_cm'], row['weight_kg'], row['birth_date'], row['sex']), ('consulta', 165, 60.5, '1995-04-02', 'F'))
         again = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'outronome', 'password': 'password-secure-123', 'weight_kg': 60})
         self.assertEqual(again['status'], 409)
+        # Peso inicial nos dados pessoais: passa para o perfil da app ligado.
+        prof = self.admin.request('/api/v2/admin/consult-clients/'+cid)['body']
+        upd = self.admin.request('/api/v2/admin/consult-clients/'+cid, 'PUT', {'version': prof['version'], 'weight_kg': 62})
+        self.assertEqual(upd['status'], 200, upd)
+        with app.connect() as c:
+            self.assertEqual(c.execute("SELECT weight_kg FROM v2_athletes WHERE id=?", (app_state['athlete_id'],)).fetchone()['weight_kg'], 62)
+
+    def test_app_access_uses_initial_weight_from_profile(self):
+        created = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Rita Peso', 'sex': 'F', 'weight_kg': 58})
+        self.assertEqual(created['status'], 201, created)
+        cid = created['body']['id']
+        made = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'ritapeso', 'password': 'password-secure-123'})
+        self.assertEqual(made['status'], 201, made)
+        with app.connect() as c:
+            self.assertEqual(c.execute("SELECT weight_kg FROM v2_athletes WHERE id=?", (made['body']['app']['athlete_id'],)).fetchone()['weight_kg'], 58)
 
     def test_same_name_is_only_proposed_then_linked_on_request(self):
         aid = self.athlete('Rui Gonçalves', 'ruigoncalves')

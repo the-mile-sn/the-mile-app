@@ -140,6 +140,7 @@ class ConsultFormsTests(unittest.TestCase):
         self.assertEqual([m["key"] for m in meals["items"]], ["breakfast"])
         profile = self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}")["body"]
         self.assertEqual((profile["birth_date"], profile["sex"], profile["height_cm"]), ("1996-03-02", "F", 165))
+        self.assertEqual(profile["weight_kg"], 61.5)  # peso inicial vem do formulário
         # Nome: completo guardado; o que aparece passa a primeiro + último (vinha da marcação).
         self.assertEqual((profile["full_name"], profile["name"], profile["name_source"]),
                          ("Marta Sofia Silva Pereira", "Marta Pereira", "form"))
