@@ -145,6 +145,11 @@
   current = {key, view, selected: selectedId || (view.assessments.at(-1) || {}).id};
   drawPerson();
  }
+ // Ao trocar entre modo claro e escuro, as cores dos pontos de corte acompanham o tema
+ // (exceto com um formulário aberto, para não perder o que está a ser escrito).
+ new MutationObserver(() => {
+  if (current && current.view && root.classList.contains("is-person") && root.isConnected && !body.querySelector("form, input:not([type=hidden]), textarea")) drawPerson();
+ }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
  function drawPerson() {
   const {view} = current, p = view.person, list = view.assessments;
   root.classList.add("is-person"); // na ficha: sem título, pesquisa nem aviso do recálculo
@@ -230,7 +235,7 @@
   if (interactive) { card.type = "button"; card.dataset.series = key; card.classList.add("is-primary"); }
   if (key === "sum_8" && p.skinfold_colors) {
    const cat = skinfoldCategory(cur, p.cutoffs);
-   if (cat) { card.classList.add("is-solid"); card.classList.remove("tm-as-trend-" + trend); card.style.setProperty("--tm-skinfold-color", cat.color); card.title = cat.label; }
+   if (cat) { card.classList.add("is-solid"); card.classList.remove("tm-as-trend-" + trend); card.style.setProperty("--tm-skinfold-color", cat.fill); card.title = cat.label; }
   }
   card.append(el("small", "", meta[1]));
   card.append(el("strong", "", cur == null ? "—" : fmt(cur) + (unit ? " " + unit : "")));
@@ -290,14 +295,14 @@
    // Pontos de corte da equipa: só se mostram aqui; ajustam-se na Visão geral da equipa.
    line.append(el("span", "tm-as-muted", "Pontos de corte da equipa · " + p.team_cutoffs));
    const scale = el("span", "tm-as-scale");
-   for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min) + " mm"]]) {
+   for (const [color, text] of [[window.TmBodyFigures.cutColors()[0], "≤ " + num(c.dark_max)], [window.TmBodyFigures.cutColors()[2], "≥ " + num(c.yellow_min)], [window.TmBodyFigures.cutColors()[3], "≥ " + num(c.red_min) + " mm"]]) {
     const s = el("span", "tm-as-scale-item"); const dot = el("i"); dot.style.background = color; s.append(dot, text); scale.append(s);
    }
    line.append(scale); wrap.append(line); return wrap;
   }
   line.append(eye(true));
   const scale = el("span", "tm-as-scale");
-  for (const [color, text] of [["#4A9879", "≤ " + num(c.dark_max)], ["#E7C268", "≥ " + num(c.yellow_min)], ["#E17878", "≥ " + num(c.red_min) + " mm"]]) {
+  for (const [color, text] of [[window.TmBodyFigures.cutColors()[0], "≤ " + num(c.dark_max)], [window.TmBodyFigures.cutColors()[2], "≥ " + num(c.yellow_min)], [window.TmBodyFigures.cutColors()[3], "≥ " + num(c.red_min) + " mm"]]) {
    const s = el("span", "tm-as-scale-item"); const dot = el("i"); dot.style.background = color; s.append(dot, text); scale.append(s);
   }
   line.append(scale);
@@ -311,7 +316,7 @@
    catch (e) { say(message(e), true); }
   }));
   const inputs = {};
-  for (const [k, label] of [["dark_max", "Verde escuro até"], ["yellow_min", "Amarelo a partir de"], ["red_min", "Vermelho a partir de"]]) {
+  for (const [k, label] of [["dark_max", "Ótimo até"], ["yellow_min", "Aceitável a partir de"], ["red_min", "A melhorar a partir de"]]) {
    const l = el("label", "tm-as-field"); l.append(el("span", "tm-as-muted", label));
    const inp = el("input", "tm-as-num-input"); inp.inputMode = "decimal"; inp.value = num(c[k]); inputs[k] = inp;
    l.append(inp); edit.append(l);
