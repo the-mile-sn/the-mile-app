@@ -8,7 +8,7 @@
  const app = document.getElementById("tr-app");
  if (!panel || !app) return;
  const GROUPS = ["GR", "DC", "DL", "MED", "AV"];
- const FIELD_POS = [["GR", "Guarda-redes"], ["DD", "Defesa direito"], ["DE", "Defesa esquerdo"], ["DC", "Defesa central"], ["MDC", "Médio defensivo"], ["MC", "Médio centro"], ["MOC", "Médio ofensivo"], ["ED", "Extremo direito"], ["EE", "Extremo esquerdo"], ["PL", "Ponta de lança"], ["Outro", "Outro"]];
+ const FIELD_POS = [["GR", "Guarda-redes"], ["DC", "Defesa central"], ["DL", "Defesa lateral"], ["MED", "Médio"], ["AV", "Avançado"]];
  const METRICS = {sum_8: ["Soma de 8 pregas", "mm", -1], body_fat: ["Gordura corporal", "%", -1], weight: ["Peso", "kg", 0], smi: ["Índice de massa muscular", "kg/m²", 1]};
  // Níveis dos pontos de corte: nomes e paleta comuns a todo o backoffice (admin-body-figures.js).
  const CUT_NAMES = ["Ótimo", "Bom", "Aceitável", "A melhorar"];

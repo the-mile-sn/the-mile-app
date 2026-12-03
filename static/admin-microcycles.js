@@ -1077,7 +1077,7 @@ function renderProfileSummary(){
     let field;
     if(profileEditing){
       field=type==="textarea"?document.createElement("textarea"):document.createElement(type==="sex"||type==="position"?"select":"input");
-      if(type==="sex"||type==="position"){const options=type==="sex"?[["","Por definir"],["F","Feminino"],["M","Masculino"]]:["","GR","DD","DE","DC","MDC","MC","MOC","ED","EE","PL","Outro"].map(v=>[v,v||"Por definir"]);for(const [v,t] of options){const opt=document.createElement("option");opt.value=v;opt.textContent=t;field.append(opt);}}
+      if(type==="sex"||type==="position"){const options=type==="sex"?[["","Por definir"],["F","Feminino"],["M","Masculino"]]:[["","Por definir"],["GR","Guarda-redes"],["DC","Defesa central"],["DL","Defesa lateral"],["MED","Médio"],["AV","Avançado"]];for(const [v,t] of options){const opt=document.createElement("option");opt.value=v;opt.textContent=t;field.append(opt);}}
       if(type!=="textarea"&&type!=="sex"&&type!=="position"){field.type=type;if(type==="number"){field.step=".1";field.min=key==="weight_kg"?"20":key==="height_cm"?"100":"0";field.max=key==="weight_kg"?"250":key==="height_cm"?"230":key==="arm_point"?"100":"150";}}
       field.value=value??"";field.dataset.profileField=key;field.setAttribute("aria-label",label);
       field.style.cssText="width:100%;box-sizing:border-box;min-width:0";

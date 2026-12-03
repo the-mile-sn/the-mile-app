@@ -20,7 +20,9 @@ import team_statistics_v2 as stats
 # Grupos dos gráficos coletivos. A posição de cada jogador é a da ficha (lista fina);
 # aqui só se agrupa.
 POSITIONS = ("GR", "DC", "DL", "MED", "AV")
-FIELD_POSITIONS = ("GR", "DD", "DE", "DC", "MDC", "MC", "MOC", "ED", "EE", "PL", "Outro")
+FIELD_POSITIONS = POSITIONS  # Guarda-redes, Defesa central, Defesa lateral, Médio, Avançado
+# Códigos antigos (lista fina) → posição atual; usados na migração e para ler dados antigos.
+LEGACY_POSITIONS = {"DD": "DL", "DE": "DL", "MDC": "MED", "MC": "MED", "MOC": "MED", "ED": "AV", "EE": "AV", "PL": "AV"}
 GROUP = {"GR": "GR", "DC": "DC", "DD": "DL", "DE": "DL", "DL": "DL", "MDC": "MED", "MC": "MED",
          "MOC": "MED", "MED": "MED", "ED": "AV", "EE": "AV", "PL": "AV", "AV": "AV"}
 # Os 4 indicadores principais da ficha individual (mesmos nomes e cálculos).
@@ -61,6 +63,12 @@ def initialize(c):
         id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
         name TEXT NOT NULL, started_on TEXT NOT NULL, ended_on TEXT NOT NULL)""")
 
+    # 03/12: as posições passam a ser só GR, DC, DL, MED e AV (converte as antigas).
+    for old,new in LEGACY_POSITIONS.items():
+        c.execute("UPDATE v2_athletes SET field_position=? WHERE field_position=?",(new,old))
+        c.execute("UPDATE v2_report_memberships SET position=? WHERE position=?",(new,old))
+    c.execute("UPDATE v2_athletes SET field_position=NULL WHERE field_position='Outro'")
+    c.execute("UPDATE v2_report_memberships SET position=NULL WHERE position='Outro'")
 
 def create_moment(c, team_id, name, start, end):
     valid_date(start);valid_date(end)
