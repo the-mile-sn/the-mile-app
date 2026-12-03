@@ -1048,8 +1048,10 @@
   const rowH = Math.max(10, Math.min(28, Math.floor((660 - groups.length * 30) / rows)));
   const box = el("div", "trp-hbars"); box.style.setProperty("--row", rowH + "px");
   // Nomes alinhados à esquerda com o resto da página; coluna só com a largura dos nomes.
-  const longest = Math.max(...groups.flatMap(g => g.rows.map(x => x.name.length)));
-  box.style.setProperty("--names", Math.min(170, Math.max(90, longest * 6.4 + 10)) + "px");
+  // Largura medida do nome mais comprido: o gráfico começa logo a seguir.
+  const ctx = document.createElement("canvas").getContext("2d"); ctx.font = '500 ' + Math.min(11, rowH - 2) + 'px "Inter Tight", Arial, sans-serif';
+  const longest = Math.max(...groups.flatMap(g => g.rows.map(x => ctx.measureText(x.name).width)));
+  box.style.setProperty("--names", Math.ceil(Math.min(190, longest + 2)) + "px");
   for (const g of groups) {
    const sec = el("div", "trp-hbars-group");
    const cap = el("div", "trp-hbars-cap"); cap.append(el("strong", "", g.title));
