@@ -280,3 +280,7 @@ html[data-admin-theme="light"] .tm-as .tm-as-metric.is-solid{background:var(--tm
 html[data-admin-theme="light"] .tm-as-growth-plabel{fill:#596675}
 html[data-admin-theme="light"] .tm-as-growth-pline,html[data-admin-theme="light"] .tm-as-growth-median{stroke:#7d8a99}
 @media (max-width:760px){.tm-as-growth-cards{grid-template-columns:1fr}}
+/* Pontos de medição já na ficha: referência fixa em todas as avaliações. */
+.tm-as-points-fixed{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0;padding:10px 14px;border-radius:12px;background:var(--tm-ui-card);font-size:13px}
+.tm-as-points-fixed strong{font-weight:600;font-variant-numeric:tabular-nums}
+.tm-as.is-embedded{min-width:0}
