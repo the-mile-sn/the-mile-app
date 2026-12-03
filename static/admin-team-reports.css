@@ -308,8 +308,7 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 /* Tabela de evolução da soma de pregas */
 .trp-history{table-layout:fixed}
 .trp-history th{text-align:center;font-size:10.5px;white-space:normal;line-height:1.2}
-.trp-history th:first-child{text-align:left;width:30%}
-.trp-history th:nth-child(2){width:44px}
+.trp-history th:first-child{text-align:left}
 .trp-history td{padding:0 6px;height:24px;font-size:11.5px;font-variant-numeric:tabular-nums;border-bottom:2px solid #fff}
 .trp-history .trp-history-name{overflow:hidden;text-overflow:ellipsis}
 .trp-history .trp-history-name.is-past{color:#8e8e93}
@@ -342,3 +341,29 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 @media (prefers-reduced-motion:reduce){#team-report-panel .tr-more-menu{animation:none}}
 /* Nas Equipas só há uma seta de retorno (a da própria página); o início está na barra de navegação. */
 #admin-workspace:has(#team-report-panel:not([hidden])) #tm-dashboard-return{display:none!important}
+
+/* Relatórios bilingues (português · inglês) */
+.trp-en{font-style:italic;color:#8e8e93;font-weight:400}
+.trp-page p.trp-en-title{margin:-6px 0 0;font-size:15px;line-height:1.3}
+.trp-bi{display:inline-flex;flex-direction:column;line-height:1.25}
+.trp-bi .trp-en{font-size:.88em}
+.trp-page h3 .trp-en{margin-left:6px;font-size:12px}
+.trp-page h3 .trp-en::before{content:"· ";font-style:normal}
+.trp-kpi small .trp-bi .trp-en{font-size:10px}
+.trp-table th .trp-en{font-size:10px}
+/* Barras do PDF: nomes encostados à margem esquerda, coluna só com a largura dos nomes */
+.trp-hbars-grid,.trp-hbars-axis{grid-template-columns:var(--names,150px) 1fr}
+.trp-hbars-names span{text-align:left}
+/* Legenda das cores em parágrafo, no fim da página */
+.trp-cut-legend{margin-top:auto;padding-top:14px;border-top:1px solid #e5e5ea;display:flex;flex-direction:column;gap:3px}
+.trp-cut-legend h3{margin:0 0 4px}
+.trp-cut-legend p{margin:0;display:flex;align-items:center;gap:8px;font-size:11.5px;color:#1e1e20}
+.trp-cut-legend p.trp-sub{display:block;margin-top:6px;color:#636366;font-size:11px}
+.trp-cut-legend p.trp-sub.trp-en{margin-top:0;color:#8e8e93}
+.trp-cut-legend i{flex:0 0 12px;height:12px;border-radius:3px}
+.trp-cut-name{min-width:200px}
+@media print{#tr-print-sheet .trp-page{height:296mm}}
+/* O backoffice dá a todas as tabelas min-width:830px (mais largo do que a folha A4): aqui não. */
+.trp-page table{min-width:0;max-width:100%}
+.trp-page h3{display:block}
+.trp-page h3 .trp-dot{margin-right:6px}
