@@ -149,5 +149,5 @@
    if (i >= 0 && i < fields.length - 1) { fields[i + 1].focus(); if (fields[i + 1].select) fields[i + 1].select(); }
   });
  }
- window.TmBodyFigures = {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, cutColors, cutIndex, CUT_LABELS, num, advanceOnEnter};
+ window.TmBodyFigures = {FIELDS, SKIN_SITE, SKIN_LABEL, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, cutColors, cutIndex, CUT_LABELS, num, advanceOnEnter};
 })();

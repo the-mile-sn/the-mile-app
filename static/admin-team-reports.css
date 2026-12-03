@@ -386,3 +386,11 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-foot{margin-top:auto}
 /* Filtro de posições nas tabelas */
 #team-report-panel .tr-pos-chips{margin:4px 0 6px}
+
+/* Boneco das pregas no resumo do plantel (média e diferença face à avaliação anterior) */
+.trp-fold-map{display:block;width:100%;max-width:none;height:auto;margin:0;--tm-cq-fig:#e4e8ee;--tm-cq-fig-line:#c7cdd6;--tm-cq-fig-wear:#d2d8e0}
+.trp-fold-map .tm-cq-body-caption{fill:#8e8e93;font:400 10px "Inter Tight",Arial,sans-serif}
+.trp-fold-lead{fill:none;stroke:#aeb4bd;stroke-width:.8}
+.trp-fold-value{fill:#1e1e20;font:600 11.5px "Inter Tight",Arial,sans-serif}
+.trp-fold-name{fill:#8e8e93;font:400 9.5px "Inter Tight",Arial,sans-serif}
+.trp-fold-good{fill:#317154;font-weight:500}.trp-fold-bad{fill:#a4572a;font-weight:500}.trp-fold-eq{fill:#8e8e93;font-weight:500}

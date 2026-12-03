@@ -27,6 +27,8 @@ GROUP = {"GR": "GR", "DC": "DC", "DD": "DL", "DE": "DL", "DL": "DL", "MDC": "MED
          "MOC": "MED", "MED": "MED", "ED": "AV", "EE": "AV", "PL": "AV", "AV": "AV"}
 # Os 4 indicadores principais da ficha individual (mesmos nomes e cálculos).
 METRICS = ("sum_8", "body_fat", "weight", "smi")
+# As 8 pregas (média do plantel em cada avaliação coletiva, para o boneco do relatório).
+SKINFOLDS = ("subscapular", "triceps", "biceps", "suprailiac", "supraspinal", "abdominal", "thigh", "calf")
 
 
 def group_of(position):
@@ -509,6 +511,10 @@ def overview(c,team_id,moment_id=None,compare_id=None):
         metrics={k:_summary([_values(a)[k] for _,_,a in done]) for k in METRICS}
         groups={g:{k:_summary([_values(a)[k] for _,p,a in done if group_of(p["profile"]["field_position"] or p["member"]["position"])==g])
                    for k in METRICS} for g in POSITIONS}
+        def fold_mean(k):
+            vals=[float(a["measures"][k]) for _,_,a in done if (a["measures"] or {}).get(k) not in (None,"")]
+            return round(sum(vals)/len(vals),2) if vals else None
+        skinfolds={k:fold_mean(k) for k in SKINFOLDS}
         cats=[0,0,0,0]
         for _,p,a in done:
             k=category(_values(a)["sum_8"],cut(p,a))
@@ -517,7 +523,7 @@ def overview(c,team_id,moment_id=None,compare_id=None):
         return rows,{"id":mom["id"],"name":mom["name"],"started_on":mom["started_on"],"ended_on":mom["ended_on"],
                      "eligible":len(rows),"assessed":len(done),
                      "drafts":sum(1 for _,_,a,anyrec in rows if not a and anyrec),
-                     "metrics":metrics,"groups":groups,"categories":cats}
+                     "metrics":metrics,"groups":groups,"categories":cats,"skinfolds":skinfolds}
     # Soma de 8 pregas de cada jogador em cada avaliação coletiva (tabela de evolução do relatório).
     timeline={}
     evolution=[]

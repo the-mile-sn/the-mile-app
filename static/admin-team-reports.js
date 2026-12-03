@@ -788,6 +788,37 @@
   if (sub) { const g = el("div", "trp-pair"); g.append(el("p", "trp-sub", sub)); if (subEn) g.append(el("p", "trp-sub trp-en", subEn)); p.append(g); }
   return p;
  }
+ // Boneco das pregas: média de cada prega no plantel e, entre parênteses, a diferença face à
+ // avaliação coletiva anterior (descer é bom). Os valores ficam escritos ao lado de cada ponto.
+ const FOLD_EN = {subscapular: "Subscapular", triceps: "Triceps", biceps: "Biceps", suprailiac: "Iliac crest", supraspinal: "Supraspinale", abdominal: "Abdominal", thigh: "Front thigh", calf: "Medial calf"};
+ function trpFoldMap(cur, cmp) {
+  const F = window.TmBodyFigures, now = cur.skinfolds || {}, before = cmp && cmp.skinfolds ? cmp.skinfolds : {};
+  if (!F || !F.SKIN_SITE || !Object.values(now).some(v => v != null)) return null;
+  const fig = F.figureFor("M"), svg = F.skinfoldMap(fig, now, "#4f6f93", {});
+  svg.classList.add("trp-fold-map"); svg.setAttribute("viewBox", "-190 -8 740 368");
+  svg.setAttribute("aria-label", "Média de cada prega no plantel");
+  const NS = "http://www.w3.org/2000/svg", mk = (tag, attrs, text) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; };
+  const sides = {left: [], right: []};
+  for (const [key, site] of Object.entries(F.SKIN_SITE)) {
+   const v = now[key]; if (v == null) continue;
+   const [x, y] = fig.sites[site];
+   sides[x < 180 ? "left" : "right"].push({key, x, y, v, d: before[key] != null ? v - before[key] : null});
+  }
+  for (const [side, list] of Object.entries(sides)) {
+   list.sort((a, b) => a.y - b.y);
+   let last = -100;
+   for (const it of list) { it.ly = Math.max(it.y, last + 34); last = it.ly; }
+   for (const it of list) {
+    const lx = side === "left" ? -14 : 374, anchor = side === "left" ? "end" : "start";
+    svg.append(mk("path", {d: `M${it.x} ${it.y} L${side === "left" ? lx + 4 : lx - 4} ${it.ly - 4}`, class: "trp-fold-lead"}));
+    const t = mk("text", {x: lx, y: it.ly - 1, "text-anchor": anchor, class: "trp-fold-value"});
+    t.append(mk("tspan", {}, fmt(it.v) + " mm"));
+    if (it.d != null) t.append(mk("tspan", {class: Math.abs(it.d) < 0.05 ? "trp-fold-eq" : it.d < 0 ? "trp-fold-good" : "trp-fold-bad"}, " (" + (Math.abs(it.d) < 0.05 ? "±" : it.d > 0 ? "+" : "−") + fmt(Math.abs(it.d)) + ")"));
+    svg.append(t, mk("text", {x: lx, y: it.ly + 12, "text-anchor": anchor, class: "trp-fold-name"}, (F.SKIN_LABEL[it.key] || it.key) + " · " + FOLD_EN[it.key]));
+   }
+  }
+  return svg;
+ }
  function trpKpis(items) {
   const g = el("div", "trp-kpis");
   for (const [label, value, delta, cls] of items) { const c = el("div", "trp-kpi"); const sm = el("small"); if (Array.isArray(label)) sm.append(bi(label[0], label[1])); else sm.textContent = label; c.append(sm, el("strong", "", value)); if (delta) c.append(el("em", cls || "", delta)); g.append(c); }
@@ -846,6 +877,8 @@
     const p = page("Resumo do plantel", cur.assessed + " de " + cur.eligible + " jogadores avaliados · médias" + (cmp ? " e variação vs. " + vsName(cmp) : ""),
      "Squad summary", cur.assessed + " of " + cur.eligible + " players assessed · means" + (cmp ? " and change vs. " + vsName(cmp) : ""));
     p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(cur.metrics[k].mean, cmp && cmp.metrics[k].n ? cmp.metrics[k].mean : null, u, dir); return [[l, EN[k]], fmt(cur.metrics[k].mean) + " " + u, dt, cls]; })));
+    const folds = trpFoldMap(cur, cmp);
+    if (folds) p.append(h3("Pregas · média do plantel" + (cmp ? " (diferença vs. " + vsName(cmp) + ")" : ""), "Skinfolds · squad mean" + (cmp ? " (change vs. " + vsName(cmp) + ")" : "")), folds);
     p.append(h3("Por posição (mediana)", "By position (median)"));
     p.append(trpTable([["Posição", "Position"], "n", ["Soma 8 pregas", "Sum of 8 skinfolds"], ["Gordura", "Body fat"], ["Peso", "Body mass"], ["IMM", "SMI"]], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)]), [1, 2, 3, 4, 5]));
     pages.push(p);
