@@ -202,7 +202,8 @@
    // Clicar num ponto do boneco mostra essa medida na Evolução.
    onPick: key => { chart.focus(key); chart.node.scrollIntoView({behavior: "smooth", block: "start"}); }}));
   chart.onChange(drawFigures); drawFigures();
-  body.append(metricCards(p, a, prev, chart, eqLabel), chart.node, otherIndicators(p, a, prev), figs);
+  const growth = growthCard(view.growth, a);
+  body.append(metricCards(p, a, prev, chart, eqLabel), chart.node, ...(growth ? [growth] : []), otherIndicators(p, a, prev), figs);
  }
  // Sentido clínico definido pela equipa; peso e IMC são contexto (sem cor de evolução).
  const DIRECTIONS = {sum_8: -1, body_fat: -1, muscle_index: 1, muscle_kg: 1, arm_muscle: 1, thigh_muscle: 1, calf_muscle: 1, sum_perimeters: 1};
@@ -350,6 +351,91 @@
   }
   perim.append(el("p", "tm-as-muted tm-as-hint", "Passa o rato numa medida para ver o valor; clica para a ver na Evolução."));
   return [pregas, perim];
+ }
+ // Crescimento (OMS 2007, 5–19 anos; aprovado no canvas a 03/12): só para quem tinha < 19 anos na
+ // avaliação escolhida. Recolhível; os cartões escolhem o indicador do gráfico. Os percentis vêm do servidor.
+ let growthOpen = false, growthIndicator = "bmi", growthKey = null; // estado por pessoa (fecha ao mudar de pessoa)
+ const ageLabel = months => { const y = Math.floor(months / 12), m = Math.floor(months - y * 12); return y + " anos" + (m ? " e " + m + (m === 1 ? " mês" : " meses") : ""); };
+ const zLabel = z => "z " + (z > 0 ? "+" : z < 0 ? "−" : "") + num(Math.abs(z));
+ const pLabel = pc => "P" + (pc < 1 ? "<1" : pc > 99 ? ">99" : Math.round(pc));
+ function growthCard(growth, a) {
+  if (!growth) return null;
+  if (growthKey !== current.key) { growthKey = current.key; growthOpen = false; growthIndicator = "bmi"; }
+  const point = growth.points.find(x => x.id === a.id);
+  if (!point || !(point.bmi || point.hfa || point.wfa)) return null; // adulto nesta avaliação (ou fora dos 5–19 anos)
+  const order = ["bmi", "hfa", "wfa"];
+  const usable = k => growth.indicators[k] && growth.indicators[k].available;
+  if (!usable(growthIndicator)) growthIndicator = order.find(usable) || "bmi";
+  const box = el("section", "tm-as-more tm-as-growth");
+  const head = button("tm-as-more-head tm-as-growth-head", "");
+  const titles = el("span", "tm-as-growth-titles");
+  titles.append(el("span", "tm-as-growth-title", "Crescimento (OMS)"));
+  const summary = order.filter(k => point[k]).map(k => ({bmi: "IMC", hfa: "Altura", wfa: "Peso"}[k] + " " + pLabel(point[k].percentile)));
+  titles.append(el("span", "tm-as-muted tm-as-growth-summary", summary.join(" · ") + " · aos " + ageLabel(point.age_months)));
+  head.append(titles);
+  head.insertAdjacentHTML("beforeend", '<svg class="tm-as-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>');
+  const panel = el("div", "tm-as-growth-panel");
+  const sync = () => { panel.hidden = !growthOpen; head.setAttribute("aria-expanded", String(growthOpen)); };
+  head.addEventListener("click", () => { growthOpen = !growthOpen; sync(); if (growthOpen) draw(); });
+  panel.append(el("p", "tm-as-muted tm-as-growth-note", "Referência OMS 2007 (5–19 anos) · " + (growth.sex === "F" ? "raparigas" : "rapazes") + " · clica num cartão para o ver no gráfico."));
+  const cards = el("div", "tm-as-growth-cards"), plot = el("div", "tm-as-growth-plot"), legend = el("div", "tm-as-growth-legend");
+  legend.innerHTML = '<span><i class="is-band-in"></i>P15–P85</span><span><i class="is-band-out"></i>P3–P97</span><span><i class="is-median"></i>P50</span><span><i class="is-person"></i>Avaliações (passa o rato para ver idade, valor, percentil e z)</span>';
+  panel.append(cards, plot, legend);
+  box.append(head, panel);
+  function draw() {
+   cards.replaceChildren(); plot.replaceChildren();
+   for (const k of order) {
+    const info = growth.indicators[k], r = point[k];
+    const last = [...growth.points].reverse().find(x => x[k] && x.age_months <= point.age_months + 0.01);
+    const card = button("tm-as-growth-card", "");
+    card.disabled = !usable(k);
+    card.setAttribute("aria-pressed", String(k === growthIndicator && !card.disabled));
+    card.append(el("small", "", info.label));
+    const shown = r || last && last[k];
+    card.append(el("strong", "", shown ? num(shown.value) + " " + info.unit : "—"));
+    const line = el("span", "tm-as-growth-line");
+    if (shown) { const pill = el("span", "tm-as-pill tm-as-level-" + shown.level, pLabel(shown.percentile)); line.append(pill, el("span", "tm-as-muted", zLabel(shown.z))); }
+    else line.append(el("span", "tm-as-pill", k === "wfa" ? "Só até aos 10 anos" : "Sem medição"));
+    card.append(line);
+    const note = !shown ? (k === "wfa" ? "A OMS só tem peso para a idade até aos 10 anos; usa o IMC." : "Falta a medição nesta avaliação.")
+     : r ? shown.label : "Última leitura aos " + ageLabel(last.age_months) + " (a OMS só tem peso para a idade até aos 10 anos).";
+    card.append(el("span", "tm-as-muted tm-as-growth-cardnote", note));
+    card.addEventListener("click", () => { growthIndicator = k; draw(); });
+    cards.append(card);
+   }
+   plot.append(growthChart(growth, growthIndicator, point.id));
+  }
+  sync(); if (growthOpen) draw();
+  return box;
+ }
+ function growthChart(growth, k, selectedId) {
+  const info = growth.indicators[k], curves = info.curves, pts = growth.points.filter(x => x[k]);
+  if (!curves.length || !pts.length) return el("p", "tm-as-muted", "Sem avaliações dentro da idade da referência da OMS para este indicador.");
+  const W = 1100, H = 340, L = 56, R = 1060, T = 16, B = 296;
+  const lo = curves[0].month, hi = curves.at(-1).month;
+  const vals = curves.flatMap(c => [c.p3, c.p97]).concat(pts.map(x => x[k].value));
+  const vmin = Math.floor(Math.min(...vals)), vmax = Math.ceil(Math.max(...vals));
+  const x = m => L + (R - L) * (m - lo) / Math.max(1, hi - lo), y = v => B - (B - T) * (v - vmin) / Math.max(1, vmax - vmin);
+  const svg = svgNode("svg", {viewBox: "0 0 " + W + " " + (H + 18), class: "tm-as-growth-svg", role: "img", "aria-label": info.label});
+  const band = (a, b, cls) => svg.append(svgNode("polygon", {class: cls, points: curves.map(c => x(c.month) + "," + y(c[a])).concat(curves.slice().reverse().map(c => x(c.month) + "," + y(c[b]))).join(" ")}));
+  band("p3", "p97", "tm-as-growth-band-out"); band("p15", "p85", "tm-as-growth-band-in");
+  const step = Math.max(1, Math.round((vmax - vmin) / 6));
+  for (let v = vmin; v <= vmax; v += step) { svg.append(svgNode("line", {x1: L, x2: R, y1: y(v), y2: y(v), class: "tm-as-growth-grid"})); svg.append(svgNode("text", {x: L - 10, y: y(v) + 4, "text-anchor": "end", class: "tm-as-growth-axis"}, num(v))); }
+  for (let yr = Math.ceil(lo / 12); yr * 12 <= hi; yr++) { svg.append(svgNode("line", {x1: x(yr * 12), x2: x(yr * 12), y1: T, y2: B, class: "tm-as-growth-grid"})); svg.append(svgNode("text", {x: x(yr * 12), y: B + 18, "text-anchor": "middle", class: "tm-as-growth-axis"}, yr)); }
+  svg.append(svgNode("text", {x: R, y: B + 34, "text-anchor": "end", class: "tm-as-growth-axis"}, "idade (anos)"));
+  svg.append(svgNode("text", {x: L - 10, y: T - 2, "text-anchor": "end", class: "tm-as-growth-axis"}, info.unit));
+  for (const pc of [3, 15, 50, 85, 97]) {
+   svg.append(svgNode("polyline", {points: curves.map(c => x(c.month) + "," + y(c["p" + pc])).join(" "), class: pc === 50 ? "tm-as-growth-median" : "tm-as-growth-pline"}));
+   const lastC = curves.at(-1); svg.append(svgNode("text", {x: x(lastC.month) + 6, y: y(lastC["p" + pc]) + 4, class: "tm-as-growth-plabel"}, "P" + pc));
+  }
+  svg.append(svgNode("polyline", {points: pts.map(p => x(p.age_months) + "," + y(p[k].value)).join(" "), class: "tm-as-growth-path"}));
+  for (const p of pts) {
+   const dot = svgNode("circle", {cx: x(p.age_months), cy: y(p[k].value), r: p.id === selectedId ? 6 : 4.5, class: "tm-as-growth-dot" + (p.id === selectedId ? " is-selected" : ""), tabindex: 0});
+   const text = ageLabel(p.age_months) + " · " + num(p[k].value) + " " + info.unit + " · " + pLabel(p[k].percentile) + " · " + zLabel(p[k].z);
+   dot.setAttribute("aria-label", text); dot.append(svgNode("title", {}, text));
+   svg.append(dot);
+  }
+  return svg;
  }
  // Evolução (gráfico aprovado a 02/12 no separador antigo, agora sobre a tabela comum):
  // até 4 séries com escalas próprias, mesmas datas, pontos igualmente espaçados por ordem das avaliações,
