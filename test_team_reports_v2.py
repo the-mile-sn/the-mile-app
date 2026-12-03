@@ -108,6 +108,9 @@ class TeamReportsTests(unittest.TestCase):
         self.assertEqual((now["eligible"], now["assessed"], now["drafts"]), (3, 2, 1))
         self.assertEqual(now["metrics"]["weight"]["n"], 2)
         self.assertEqual(sum(now["categories"]), 2)
+        # Média de cada prega no plantel (boneco do resumo do relatório).
+        self.assertEqual(now["skinfolds"]["triceps"], 7.0)
+        self.assertEqual(set(now["skinfolds"]), {"subscapular", "triceps", "biceps", "suprailiac", "supraspinal", "abdominal", "thigh", "calf"})
         # Evolução da soma de 8 pregas: GR primeiro, uma célula por avaliação coletiva com dados.
         hist = data["sum8_history"]
         self.assertEqual([h["name"] for h in hist], ["Tomás Reis", "João Correia"])

@@ -386,3 +386,64 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-foot{margin-top:auto}
 /* Filtro de posições nas tabelas */
 #team-report-panel .tr-pos-chips{margin:4px 0 6px}
+
+/* Boneco das pregas no resumo do plantel (média e diferença face à avaliação anterior) */
+.trp-fold-map{display:block;width:100%;max-width:none;height:auto;margin:0;--tm-cq-fig:#e4e8ee;--tm-cq-fig-line:#c7cdd6;--tm-cq-fig-wear:#d2d8e0}
+.trp-fold-map .tm-cq-body-caption{fill:#8e8e93;font:400 10px "Inter Tight",Arial,sans-serif}
+.trp-fold-lead{fill:none;stroke:#aeb4bd;stroke-width:.8}
+.trp-fold-value{fill:#1e1e20;font:600 11.5px "Inter Tight",Arial,sans-serif}
+.trp-fold-name{fill:#8e8e93;font:400 9.5px "Inter Tight",Arial,sans-serif}
+.trp-fold-good{fill:#317154;font-weight:500}.trp-fold-bad{fill:#a4572a;font-weight:500}.trp-fold-eq{fill:#8e8e93;font-weight:500}
+/* Título de cada grupo das barras: cinzento, peso normal */
+.trp-hbars-cap strong{color:#939397;font-weight:400}
+/* O título de cada grupo fica na mesma linha do texto da média */
+.trp-hbars-cap{margin-bottom:3px;line-height:14px;font-size:11px}
+.trp-hbars-group{margin-top:6px}
+/* Títulos mais perto do cabeçalho da página */
+.trp-top{margin-bottom:2px}
+/* Tradução ao lado do título e do subtítulo (poupa espaço vertical) */
+.trp-pair.is-inline{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:10px;row-gap:0}
+.trp-pair.is-inline .trp-en::before{content:"· ";font-style:normal}
+/* Tabela de jogadores mais compacta */
+.trp-table td{padding:5px 8px}
+.trp-history td{padding:0 6px}
+/* Legenda: tudo em peso normal (são legendas); a tradução a cinzento dá a hierarquia */
+.trp-cut-legend h3{font-weight:400}
+.trp-cut-legend p{font-weight:400}
+.trp-cut-sep{color:#c7c7cc}
+/* Distribuição: posição em cima, número de jogadores por baixo */
+.trp-dist-label{display:flex;flex-direction:column;line-height:1.2}
+.trp-dist-label .trp-en{font-weight:400}
+.trp-dist-n{font-size:10.5px;color:#8e8e93;font-weight:400}
+/* Variação com barra de dados (zero ao centro) */
+.trp-history th:last-child{width:128px}
+.trp-history td.trp-history-delta{font-weight:500;color:#1e1e20}
+.trp-history td.trp-history-delta>*{vertical-align:middle}
+.trp-dbar{position:relative;display:inline-block;width:76px;height:10px;margin-right:6px}
+.trp-dbar::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#c7c7cc}
+.trp-dbar i{position:absolute;top:0;bottom:0;background:#8e8e93;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.trp-dbar-value{display:inline-block;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.trp-history th{white-space:nowrap;padding-left:3px;padding-right:3px}
+.trp-hbar-value{white-space:nowrap}
+.trp-hbar-diff{color:#8e8e93;font-weight:400}
+.trp-hbar-value{position:relative;z-index:2;padding:0 3px;margin-left:2px;border-radius:3px;background:rgba(255,255,255,.8)}
+/* Barra de dados: ocupa a célula; o número fica junto ao zero, do lado oposto à barra, em peso normal */
+.trp-history td.trp-history-delta{font-weight:400;text-align:left}
+.trp-dbar{display:block;width:100%;height:14px;margin:0}
+.trp-dbar i{top:2px;bottom:2px}
+.trp-dbar-value{position:absolute;top:50%;transform:translateY(-50%);min-width:0;font-size:11px;line-height:1;white-space:nowrap}
+.trp-dbar-value.is-right{left:calc(50% + 4px);text-align:left}
+.trp-dbar-value.is-left{right:calc(50% + 4px);text-align:right}
+.trp-history td.trp-history-delta.is-empty{text-align:center;color:#8e8e93}
+.trp-history th:last-child{text-align:center}
+.trp-history th:last-child .trp-bi{align-items:center}
+.trp-mean-line .trp-en{font-weight:400}
+.trp-bars-mean .trp-sub .trp-en{display:inline;font-size:inherit;color:#8e8e93}
+/* Bloco da média alinhado pelo topo com "Soma de 8 pregas"; rótulo junto ao valor */
+.trp-bars-metric{align-items:flex-start}
+.trp-bars-metric>div:first-child strong{font-size:17px;line-height:22px}
+.trp-bars-metric>div:first-child .trp-sub{display:block;font-size:13px;line-height:18px}
+.trp-bars-mean>.trp-sub{display:block;font-size:13px;line-height:18px;margin:0}
+.trp-bars-mean>strong{display:block;font-size:22px;line-height:24px;margin-top:-2px}
+/* Capa: bloco no terço de cima, visível na pré-visualização do PDF (ex.: WhatsApp) */
+.trp-cover{flex:0 0 auto;justify-content:flex-start;padding-top:64px}
