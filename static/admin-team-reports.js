@@ -15,7 +15,7 @@
  const ERRORS = {overlapping_moment: "Já há uma avaliação coletiva nesses dias.", invalid_moment: "Confirma o nome e as datas (o fim não pode ser antes do início).",
   overlapping_membership: "Este jogador já está no plantel nessas datas.", invalid_team_player: "Confirma nome, sexo, etnia, data de nascimento e posição.",
   invalid_height_cm: "Altura inválida (em cm, ex.: 178).", invalid_arm_distance: "Distância do braço inválida.", invalid_thigh_distance: "Distância da coxa inválida.",
-  invalid_team: "Preenche o clube e a equipa.", invalid_emblem: "O emblema tem de ser PNG, JPG ou WebP.", invalid_photo: "A fotografia tem de ser PNG, JPG ou WebP.",
+  invalid_team: "Preenche o clube e a equipa.", invalid_emblem: "Não foi possível ler o emblema. Usa um ficheiro PNG, JPG, WebP ou SVG.", invalid_photo: "Não foi possível ler a fotografia. Usa um ficheiro PNG, JPG ou WebP.", file_size: "O ficheiro é demasiado grande.",
   invalid_date: "Data inválida.", invalid_cutoffs: "Os pontos de corte têm de subir: verde escuro < amarelo < vermelho.", invalid_membership_dates: "A saída não pode ser antes da entrada."};
  const NS = "http://www.w3.org/2000/svg";
  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
@@ -64,12 +64,13 @@
   root.append(grid, toast);
   app.replaceChildren(root);
  }
- const emblemCache = {};
- async function loadEmblem(id, node) {
-  try {
-   if (!(id in emblemCache)) emblemCache[id] = (await api("/" + encodeURIComponent(id))).team.image_base64 || "";
-   if (emblemCache[id]) { const img = el("img"); img.alt = ""; img.src = "data:image/png;base64," + emblemCache[id]; node.replaceChildren(img); }
-  } catch {}
+ // O emblema é servido como imagem do próprio backoffice (a página não aceita data: URIs).
+ const emblemVersion = {};
+ const emblemUrl = id => API + "/" + encodeURIComponent(id) + "/emblem?v=" + (emblemVersion[id] || 1);
+ function loadEmblem(id, node) {
+  const img = el("img"); img.alt = "";
+  img.addEventListener("load", () => node.replaceChildren(img), {once: true});
+  img.src = emblemUrl(id);
  }
 
  /* ---------- equipa ---------- */
@@ -92,7 +93,7 @@
   root.append(btn("tr-back", "‹ Equipas", () => showList().catch(e => say(message(e), true))));
   const head = el("header", "tr-team-head");
   const badge = el("span", "tr-emblem is-large", initials(d.team.club));
-  loadEmblem(d.team.id, badge);
+  if (d.team.has_emblem) loadEmblem(d.team.id, badge);
   const copy = el("div", "tr-team-head-copy");
   copy.append(el("h2", "", teamTitle()), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
   const acts = el("div", "tr-actions");
@@ -413,15 +414,32 @@
   ui.form.addEventListener("submit", async e => { e.preventDefault(); ok.disabled = true; ui.error.textContent = ""; try { await fn(); ui.dlg.close(); } catch (err) { ui.error.textContent = message(err); } finally { ok.disabled = false; } });
   ui.dlg.showModal();
  }
+ // Emblemas e fotografias: reduz no browser para PNG (máx. 512 px), aceitando também SVG e
+ // imagens grandes; o servidor recebe sempre um ficheiro leve e num formato que aceita.
+ const shrinkImage = (file, errorCode) => new Promise((resolve, reject) => {
+  if (!file) return resolve(null);
+  if (!/^image\//.test(file.type) && !/\.(svg|png|jpe?g|webp|gif|avif|heic)$/i.test(file.name)) return reject(Error(errorCode));
+  const url = URL.createObjectURL(file), img = new Image();
+  img.onload = () => {
+   try {
+    const w = img.naturalWidth || 512, h = img.naturalHeight || 512, k = Math.min(1, 512 / Math.max(w, h));
+    const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(w * k)); canvas.height = Math.max(1, Math.round(h * k));
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    resolve(canvas.toDataURL("image/png").split(",")[1]);
+   } catch { reject(Error(errorCode)); } finally { URL.revokeObjectURL(url); }
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); reject(Error(errorCode)); };
+  img.src = url;
+ });
  const readImage = file => new Promise((resolve, reject) => { if (!file) return resolve(null); const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1]); r.onerror = () => reject(Error("invalid_photo")); r.readAsDataURL(file); });
  function teamDialog(team) {
   const ui = dialog(team ? "Editar equipa" : "Adicionar equipa");
   const club = field(ui.fields, "Clube", input("text", team ? team.club : "", {required: true, maxLength: 120}));
   const name = field(ui.fields, "Equipa", input("text", team ? team.name : "", {required: true, maxLength: 120, placeholder: "Ex.: Sub-19"}));
-  const file = field(ui.fields, "Emblema", input("file", null, {accept: "image/png,image/jpeg,image/webp"}));
+  const file = field(ui.fields, "Emblema", input("file", null, {accept: "image/*,.svg"}), el("span", "tr-muted tr-note", "PNG, JPG, WebP ou SVG. Imagens grandes são reduzidas automaticamente."));
   submitWith(ui, "Guardar", async () => {
-   const emblem = await readImage(file.files[0]);
-   if (team) { await api("/" + encodeURIComponent(team.id), "PUT", {club: club.value, name: name.value, emblem: emblem ?? undefined}); delete emblemCache[team.id]; await reload(); }
+   const emblem = await shrinkImage(file.files[0], "invalid_emblem");
+   if (team) { await api("/" + encodeURIComponent(team.id), "PUT", {club: club.value, name: name.value, emblem: emblem ?? undefined}); emblemVersion[team.id] = Date.now(); await reload(); }
    else { const r = await api("", "POST", {club: club.value, name: name.value, emblem: emblem ?? undefined}); await openTeam(r.id, "roster"); }
   });
  }
@@ -509,7 +527,7 @@
      controls[k] = inp;
     }
     body.append(el("p", "tr-muted tr-note", "Braço: acrómio–olecrânio. Coxa: prega inguinal–rótula. O ponto (metade da distância) fica na ficha e aparece em todas as avaliações como referência do local de medição."));
-    controls.photo = field(body, "Fotografia (opcional)", input("file", null, {accept: "image/png,image/jpeg,image/webp"}));
+    controls.photo = field(body, "Fotografia (opcional)", input("file", null, {accept: "image/*"}));
    }
    controls.started_on = field(body, "Entrada no plantel", input("date", today(), {required: true}));
   };
@@ -520,7 +538,7 @@
    if (current === "existing") await api(base + "/members", "POST", {athlete_id: controls.athlete_id.value, started_on: controls.started_on.value, position: controls.position.value || null});
    else {
     const payload = {};
-    for (const [k, c] of Object.entries(controls)) payload[k] = k === "photo" ? await readImage(c.files[0]) : c.value;
+    for (const [k, c] of Object.entries(controls)) payload[k] = k === "photo" ? await shrinkImage(c.files[0], "invalid_photo") : c.value;
     await api(base + "/new-player", "POST", payload);
    }
    await reload();
@@ -636,7 +654,7 @@
  async function buildReport() {
   const d = S.data, R = S.report, cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
   const pages = [], off = R.off, sub = cur.name + " · " + span(cur.started_on, cur.ended_on) + (cmp ? " · comparação com " + cmp.name.toLocaleLowerCase("pt-PT") : "");
-  const cover = (title, line) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (emblemCache[d.team.id]) { const img = el("img"); img.src = "data:image/png;base64," + emblemCache[d.team.id]; img.alt = ""; badge.replaceChildren(img); } b.append(badge, el("h1", "", title), el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a " + dayLabel(today()))); p.append(b); return p; };
+  const cover = (title, line) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (d.team.has_emblem) { const img = el("img"); img.src = emblemUrl(d.team.id); img.alt = ""; badge.replaceChildren(img); } b.append(badge, el("h1", "", title), el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a " + dayLabel(today()))); p.append(b); return p; };
   if (R.kind === "collective") {
    const done = d.players.filter(p => p.values);
    if (!off.cover) pages.push(cover("Relatório de composição corporal", teamTitle() + " · " + sub));
