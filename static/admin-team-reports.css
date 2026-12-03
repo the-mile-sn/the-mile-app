@@ -394,3 +394,5 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-fold-value{fill:#1e1e20;font:600 11.5px "Inter Tight",Arial,sans-serif}
 .trp-fold-name{fill:#8e8e93;font:400 9.5px "Inter Tight",Arial,sans-serif}
 .trp-fold-good{fill:#317154;font-weight:500}.trp-fold-bad{fill:#a4572a;font-weight:500}.trp-fold-eq{fill:#8e8e93;font-weight:500}
+/* Título de cada grupo das barras: cinzento, peso normal */
+.trp-hbars-cap strong{color:#939397;font-weight:400}

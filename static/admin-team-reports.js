@@ -1011,7 +1011,7 @@
   if (!groups.length) { p.append(el("p", "trp-sub", "Sem avaliações publicadas / No published assessments.")); return p; }
   const scale = barScale(groups), rows = groups.reduce((a, g) => a + g.rows.length, 0);
   // Altura das linhas: o gráfico e a legenda cabem sempre na página.
-  const rowH = Math.max(10, Math.min(28, Math.floor((560 - groups.length * 46) / rows)));
+  const rowH = Math.max(10, Math.min(28, Math.floor((650 - groups.length * 46) / rows)));
   const box = el("div", "trp-hbars"); box.style.setProperty("--row", rowH + "px");
   // Nomes alinhados à esquerda com o resto da página; coluna só com a largura dos nomes.
   const longest = Math.max(...groups.flatMap(g => g.rows.map(x => x.name.length)));
