@@ -774,6 +774,11 @@
  const bi = (pt, en) => { const s = el("span", "trp-bi"); s.append(el("span", "", pt), el("em", "trp-en", en)); return s; };
  const h3 = (pt, en, lead) => { const h = el("h3"); if (lead) h.append(lead); h.append(el("span", "", pt), el("em", "trp-en", en)); return h; };
  const vsName = m => m.name.toLocaleLowerCase("pt-PT");
+ // Nomes das avaliações coletivas em inglês (meses e pré-época); o resto fica como foi escrito.
+ const PT_EN = {"janeiro": "January", "fevereiro": "February", "março": "March", "abril": "April", "maio": "May", "junho": "June", "julho": "July", "agosto": "August",
+  "setembro": "September", "outubro": "October", "novembro": "November", "dezembro": "December", "pré-época": "Pre-season", "pre-época": "Pre-season", "pré-temporada": "Pre-season"};
+ const nameEn = name => String(name || "").replace(/pr[ée]-(?:época|temporada)|[a-zà-ú]+/gi, w => PT_EN[w.toLocaleLowerCase("pt-PT")] || w);
+ const vsNameEn = m => nameEn(m.name);
  // Datas do relatório em números (28/11/2026): servem às duas línguas.
  const dnum = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
  const spanNum = (a, b) => !a ? "" : !b || a === b ? dnum(a) : dnum(a) + "–" + dnum(b);
@@ -869,7 +874,7 @@
  }
  async function buildReport() {
   const d = S.data, R = S.report, cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
-  const pages = [], off = R.off, sub = cur.name + " · " + spanNum(cur.started_on, cur.ended_on) + (cmp ? " · comparação com " + cmp.name.toLocaleLowerCase("pt-PT") : ""); const subEn = cur.name + " · " + spanNum(cur.started_on, cur.ended_on) + (cmp ? " · compared with " + cmp.name.toLocaleLowerCase("pt-PT") : "");
+  const pages = [], off = R.off, sub = cur.name + " · " + spanNum(cur.started_on, cur.ended_on) + (cmp ? " · comparação com " + cmp.name.toLocaleLowerCase("pt-PT") : ""); const subEn = nameEn(cur.name) + " · " + spanNum(cur.started_on, cur.ended_on) + (cmp ? " · compared with " + vsNameEn(cmp) : "");
   const cover = (title, line, titleEn) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (d.team.has_emblem) { const img = el("img"); img.src = emblemUrl(d.team.id); img.alt = ""; badge.replaceChildren(img); } const tp = el("div", "trp-pair"); tp.append(el("h1", "", title), el("p", "trp-en trp-en-title", titleEn));
    const lines = el("div", "trp-pair"); lines.append(el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a / Generated on " + dnum(today())));
    b.append(badge, tp, lines); p.append(b); return p; };
@@ -878,10 +883,10 @@
    if (!off.cover) pages.push(cover("Relatório de composição corporal", teamTitle() + " · " + sub, "Body composition report"));
    if (!off.summary) {
     const p = page("Resumo do plantel", cur.assessed + " de " + cur.eligible + " jogadores avaliados · médias" + (cmp ? " e variação vs. " + vsName(cmp) : ""),
-     "Squad summary", cur.assessed + " of " + cur.eligible + " players assessed · means" + (cmp ? " and change vs. " + vsName(cmp) : ""));
+     "Squad summary", cur.assessed + " of " + cur.eligible + " players assessed · means" + (cmp ? " and change vs. " + vsNameEn(cmp) : ""));
     p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(cur.metrics[k].mean, cmp && cmp.metrics[k].n ? cmp.metrics[k].mean : null, u, dir); return [[l, EN[k]], fmt(cur.metrics[k].mean) + " " + u, dt, cls]; })));
     const folds = trpFoldMap(cur, cmp);
-    if (folds) p.append(h3("Pregas · média do plantel" + (cmp ? " (diferença vs. " + vsName(cmp) + ")" : ""), "Skinfolds · squad mean" + (cmp ? " (change vs. " + vsName(cmp) + ")" : "")), folds);
+    if (folds) p.append(h3("Pregas · média do plantel" + (cmp ? " (diferença vs. " + vsName(cmp) + ")" : ""), "Skinfolds · squad mean" + (cmp ? " (change vs. " + vsNameEn(cmp) + ")" : "")), folds);
     p.append(h3("Por posição (mediana)", "By position (median)"));
     p.append(trpTable([["Posição", "Position"], "n", ["Soma 8 pregas", "Sum of 8 skinfolds"], ["Gordura", "Body fat"], ["Peso", "Body mass"], ["IMM", "SMI"]], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)]), [1, 2, 3, 4, 5]));
     pages.push(p);
@@ -970,7 +975,7 @@
    // Coluna dos nomes só com a largura dos nomes, para ficarem perto dos valores.
    const nameW = Math.min(190, Math.max(110, Math.max(...rows.map(r => r.name.length)) * 6.6 + 14));
    const th0 = el("th"); th0.append(bi("Jogador", "Player")); th0.style.width = nameW + "px"; hr.append(th0);
-   for (const m of moms) hr.append(el("th", "", m.name));
+   for (const m of moms) { const th = el("th"); if (nameEn(m.name) !== m.name) th.append(bi(m.name, nameEn(m.name))); else th.textContent = m.name; hr.append(th); }
    const thv = el("th"); thv.append(bi("Variação", "Change")); hr.append(thv);
    const thead = el("thead"); thead.append(hr); t.append(thead);
    const body = el("tbody");
@@ -1004,7 +1009,7 @@
   const t = el("div", "trp-pair is-inline"); t.append(el("h1", "", "Resumo da avaliação mais recente"), el("p", "trp-en trp-en-title", "Summary of the most recent assessment"));
   head.append(t); p.append(head);
   const metric = el("div", "trp-bars-metric");
-  const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); m1.append(mt, el("span", "trp-sub", cur.name + " · " + spanNum(cur.started_on, cur.ended_on)));
+  const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); const when = el("span", "trp-sub", cur.name + (nameEn(cur.name) !== cur.name ? "" : "") + " · " + spanNum(cur.started_on, cur.ended_on)); if (nameEn(cur.name) !== cur.name) when.append(el("em", "trp-en", " · " + nameEn(cur.name))); m1.append(mt, when);
   const m2 = el("div", "trp-bars-mean"); m2.append(el("span", "trp-sub", "média / average"));
   const mv = el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"); m2.append(mv);
   // Valor e, entre parênteses, a diferença face à avaliação anterior.

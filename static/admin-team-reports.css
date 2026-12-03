@@ -406,3 +406,4 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-pair.is-inline .trp-en::before{content:"· ";font-style:normal}
 /* Tabela de jogadores mais compacta */
 .trp-table td{padding:5px 8px}
+.trp-history td{padding:0 6px}
