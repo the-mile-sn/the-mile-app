@@ -951,11 +951,20 @@
   const box = el("div", "trp-cut-legend");
   box.append(h3("Legenda", "Legend"));
   const named = groups.length === 2 && groups.some(g => g.title === "GR");
-  const label = g => groups.length === 1 ? "" : named ? (g.title === "GR" ? "GR" : "Restantes / Others") : g.title;
+  // Cada grupo: nome (em inglês a cinzento, quando é traduzido) e intervalo.
+  const label = g => groups.length === 1 ? null : named ? (g.title === "GR" ? ["GR"] : ["Restantes", "Others"]) : [g.title];
   CUT_NAMES.forEach((name, i) => {
    const line = el("p"), dot = el("i"); dot.style.background = cutColor(i, "print");
-   const what = el("span", "trp-cut-name"); what.append(el("strong", "", name), el("em", "trp-en", " · " + CUT_EN[i]));
-   line.append(dot, what, el("span", "", groups.map(g => (label(g) ? label(g) + " " : "") + cutRange(i, g.cutoffs)).join("  ·  ") + " mm"));
+   const what = el("span", "trp-cut-name"); what.append(el("span", "", name), el("em", "trp-en", " · " + CUT_EN[i]));
+   const ranges = el("span", "trp-cut-ranges");
+   groups.forEach((g, n) => {
+    if (n) ranges.append(el("span", "trp-cut-sep", " · "));
+    const l = label(g);
+    if (l) { ranges.append(l[0]); if (l[1]) ranges.append(el("em", "trp-en", " / " + l[1])); ranges.append(" "); }
+    ranges.append(cutRange(i, g.cutoffs));
+   });
+   ranges.append(" mm");
+   line.append(dot, what, ranges);
    box.append(line);
   });
   if (note) box.append(el("p", "trp-sub", note));

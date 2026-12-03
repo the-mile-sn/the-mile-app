@@ -407,3 +407,7 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 /* Tabela de jogadores mais compacta */
 .trp-table td{padding:5px 8px}
 .trp-history td{padding:0 6px}
+/* Legenda: tudo em peso normal (são legendas); a tradução a cinzento dá a hierarquia */
+.trp-cut-legend h3{font-weight:400}
+.trp-cut-legend p{font-weight:400}
+.trp-cut-sep{color:#c7c7cc}
