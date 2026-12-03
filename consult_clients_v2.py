@@ -89,6 +89,9 @@ def _add_full_name(c):
     O formulário só substitui o nome quando ainda é o da marcação. Repetível.
     """
     columns = _columns(c, "consult_clients")
+    if "weight_kg" not in columns:
+        # Peso inicial (do formulário ou da equipa): o mesmo que a app usa como peso inicial.
+        c.execute("ALTER TABLE consult_clients ADD COLUMN weight_kg REAL")
     if "full_name" not in columns:
         c.execute("ALTER TABLE consult_clients ADD COLUMN full_name TEXT NOT NULL DEFAULT ''")
     if "name_source" not in columns:
@@ -194,7 +197,7 @@ def _professional(c, value, org_id):
     return value
 
 
-EDITABLE = ("name", "full_name", "email", "phone", "birth_date", "sex", "height_cm",
+EDITABLE = ("name", "full_name", "email", "phone", "birth_date", "sex", "height_cm", "weight_kg",
             "active_professional_id", "guardian_name", "guardian_email",
             "guardian_phone", "guardian_relation", "arm_point_cm",
             "thigh_point_cm", "ethnicity", "notes")
@@ -229,6 +232,8 @@ def _clean(c, payload, org_id, partial=False):
             out[key] = value
         elif key == "height_cm":
             out[key] = _number(value, key, 50, 250)
+        elif key == "weight_kg":
+            out[key] = _number(value, key, 20, 250)
         elif key in ("arm_point_cm", "thigh_point_cm"):
             out[key] = _number(value, key, 1, 100)
         elif key == "ethnicity":
@@ -262,7 +267,7 @@ def _row(c, client_id, org_id):
 
 def _public(row, extra=None):
     data = {k: row[k] for k in (
-        "id", "name", "full_name", "name_source", "email", "phone", "birth_date", "sex", "height_cm", "status",
+        "id", "name", "full_name", "name_source", "email", "phone", "birth_date", "sex", "height_cm", "weight_kg", "status",
         "active_professional_id", "guardian_name", "guardian_email", "guardian_phone",
         "guardian_relation", "arm_point_cm", "thigh_point_cm", "ethnicity",
         "notes", "merged_into", "version", "created_at", "updated_at")}
@@ -278,13 +283,13 @@ def create(c, payload, actor, org_id=ORG_ID, now=None, status="confirmed"):
     data = _clean(c, payload, org_id)
     identifier = uuid.uuid4().hex
     c.execute("""INSERT INTO consult_clients
-        (id,org_id,name,full_name,name_source,email,phone,birth_date,sex,height_cm,status,active_professional_id,
+        (id,org_id,name,full_name,name_source,email,phone,birth_date,sex,height_cm,weight_kg,status,active_professional_id,
          guardian_name,guardian_email,guardian_phone,guardian_relation,arm_point_cm,
          thigh_point_cm,ethnicity,notes,created_by,updated_by,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
               (identifier, org_id, data["name"], data["full_name"],
                "booking" if actor == "system" else "team", data["email"], data["phone"],
-               data["birth_date"], data["sex"], data["height_cm"], status,
+               data["birth_date"], data["sex"], data["height_cm"], data["weight_kg"], status,
                data["active_professional_id"], data["guardian_name"], data["guardian_email"],
                data["guardian_phone"], data["guardian_relation"], data["arm_point_cm"],
                data["thigh_point_cm"], data["ethnicity"], data["notes"],
@@ -321,6 +326,10 @@ def update(c, client_id, payload, actor, org_id=ORG_ID, now=None):
         if "ethnicity" in _columns(c, "v2_athletes"):
             c.execute("UPDATE v2_athletes SET ethnicity=? WHERE id=(SELECT athlete_id FROM consult_clients "
                       "WHERE org_id=? AND id=?)", (changed["ethnicity"], org_id, client_id))
+    if changed.get("weight_kg") is not None:
+        # Perfil de app ligado: o peso inicial é o mesmo (entra no peso de referência dos planos).
+        c.execute("UPDATE v2_athletes SET weight_kg=? WHERE id=(SELECT athlete_id FROM consult_clients "
+                  "WHERE org_id=? AND id=?)", (changed["weight_kg"], org_id, client_id))
     _audit(c, org_id, client_id, actor, "updated", detail, now)
     return version + 1
 

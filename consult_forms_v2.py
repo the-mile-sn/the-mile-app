@@ -908,7 +908,7 @@ def _fill_profile(c, row, answers, now):
     só enquanto ainda for o da marcação (``name_source='booking'``).
     «Para outra pessoa»: quem marcou passa para o Responsável (se estiver vazio).
     """
-    profile = c.execute("""SELECT name,full_name,name_source,email,phone,birth_date,sex,height_cm,
+    profile = c.execute("""SELECT name,full_name,name_source,email,phone,birth_date,sex,height_cm,weight_kg,
             guardian_name,guardian_email,guardian_phone,guardian_relation
         FROM consult_clients WHERE org_id=? AND id=?""", (row["org_id"], row["client_id"])).fetchone()
     if not profile:
@@ -920,6 +920,8 @@ def _fill_profile(c, row, answers, now):
         changes["sex"] = answers["sex"]
     if not profile["height_cm"] and answers.get("height_cm"):
         changes["height_cm"] = answers["height_cm"]
+    if not profile["weight_kg"] and answers.get("weight_kg"):
+        changes["weight_kg"] = answers["weight_kg"]
     other = answers.get("for_whom") == "other"
     full = " ".join(str(answers.get("attendee_name" if other else "full_name") or "").split())[:160]
     if full and not profile["full_name"]:
