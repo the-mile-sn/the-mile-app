@@ -395,7 +395,7 @@
   head.addEventListener("click", () => { growthOpen = !growthOpen; sync(); if (growthOpen) draw(); });
   panel.append(el("p", "tm-as-muted tm-as-growth-note", "Referência OMS 2007 (5–19 anos) · " + (growth.sex === "F" ? "raparigas" : "rapazes") + " · clica num cartão para o ver no gráfico."));
   const cards = el("div", "tm-as-growth-cards"), plot = el("div", "tm-as-growth-plot"), legend = el("div", "tm-as-growth-legend");
-  legend.innerHTML = '<span><i class="is-band-in"></i>P15–P85</span><span><i class="is-band-out"></i>P3–P97</span><span><i class="is-median"></i>P50</span><span><i class="is-person"></i>Avaliações (passa o rato para ver idade, valor, percentil e z)</span>';
+  legend.innerHTML = '<span><i class="is-band-in"></i>P15–P85</span><span><i class="is-band-out"></i>P3–P97</span><span><i class="is-median"></i>P50</span><span><i class="is-person"></i>Avaliações (passa o rato ou clica num ponto para ver idade, valor, percentil e z)</span>';
   panel.append(cards, plot, legend);
   box.append(head, panel);
   function draw() {
@@ -427,7 +427,7 @@
  function growthChart(growth, k, selectedId) {
   const info = growth.indicators[k], curves = info.curves, pts = growth.points.filter(x => x[k]);
   if (!curves.length || !pts.length) return el("p", "tm-as-muted", "Sem avaliações dentro da idade da referência da OMS para este indicador.");
-  const W = 1100, H = 340, L = 56, R = 1060, T = 16, B = 296;
+  const W = 1100, H = 350, L = 56, R = 1060, T = 34, B = 306;
   const lo = curves[0].month, hi = curves.at(-1).month;
   const vals = curves.flatMap(c => [c.p3, c.p97]).concat(pts.map(x => x[k].value));
   const vmin = Math.floor(Math.min(...vals)), vmax = Math.ceil(Math.max(...vals));
@@ -439,18 +439,51 @@
   for (let v = vmin; v <= vmax; v += step) { svg.append(svgNode("line", {x1: L, x2: R, y1: y(v), y2: y(v), class: "tm-as-growth-grid"})); svg.append(svgNode("text", {x: L - 10, y: y(v) + 4, "text-anchor": "end", class: "tm-as-growth-axis"}, num(v))); }
   for (let yr = Math.ceil(lo / 12); yr * 12 <= hi; yr++) { svg.append(svgNode("line", {x1: x(yr * 12), x2: x(yr * 12), y1: T, y2: B, class: "tm-as-growth-grid"})); svg.append(svgNode("text", {x: x(yr * 12), y: B + 18, "text-anchor": "middle", class: "tm-as-growth-axis"}, yr)); }
   svg.append(svgNode("text", {x: R, y: B + 34, "text-anchor": "end", class: "tm-as-growth-axis"}, "idade (anos)"));
-  svg.append(svgNode("text", {x: L - 10, y: T - 2, "text-anchor": "end", class: "tm-as-growth-axis"}, info.unit));
+  svg.append(svgNode("text", {x: L - 10, y: T - 18, "text-anchor": "end", class: "tm-as-growth-axis"}, info.unit));
   for (const pc of [3, 15, 50, 85, 97]) {
    svg.append(svgNode("polyline", {points: curves.map(c => x(c.month) + "," + y(c["p" + pc])).join(" "), class: pc === 50 ? "tm-as-growth-median" : "tm-as-growth-pline"}));
    const lastC = curves.at(-1); svg.append(svgNode("text", {x: x(lastC.month) + 6, y: y(lastC["p" + pc]) + 4, class: "tm-as-growth-plabel"}, "P" + pc));
   }
   svg.append(svgNode("polyline", {points: pts.map(p => x(p.age_months) + "," + y(p[k].value)).join(" "), class: "tm-as-growth-path"}));
-  for (const p of pts) {
-   const dot = svgNode("circle", {cx: x(p.age_months), cy: y(p[k].value), r: p.id === selectedId ? 6 : 4.5, class: "tm-as-growth-dot" + (p.id === selectedId ? " is-selected" : ""), tabindex: 0});
-   const text = ageLabel(p.age_months) + " · " + num(p[k].value) + " " + info.unit + " · " + pLabel(p[k].percentile) + " · " + zLabel(p[k].z);
-   dot.setAttribute("aria-label", text); dot.append(svgNode("title", {}, text));
+  // Etiqueta ao passar o rato / focar / tocar num ponto: idade · valor · percentil · z.
+  const tip = svgNode("g", {class: "tm-as-growth-tip", "pointer-events": "none"}); tip.style.display = "none";
+  const tipBox = svgNode("rect", {rx: 8, height: 44}), tipLine1 = svgNode("text", {}), tipLine2 = svgNode("text", {});
+  tip.append(tipBox, tipLine1, tipLine2);
+  let pinned = null;
+  const showTip = (p, cx, cy) => {
+   tipLine1.textContent = ageLabel(p.age_months) + " · " + num(p[k].value) + " " + info.unit;
+   tipLine2.textContent = pLabel(p[k].percentile) + " · " + zLabel(p[k].z) + " · " + p[k].label;
+   const w = Math.max(tipLine1.textContent.length, tipLine2.textContent.length) * 6.6 + 24;
+   const tx = Math.max(L, Math.min(R - w, cx - w / 2)), ty = cy - 58 < 4 ? cy + 14 : cy - 58;
+   tipBox.setAttribute("x", tx); tipBox.setAttribute("y", ty); tipBox.setAttribute("width", w);
+   tipLine1.setAttribute("x", tx + 12); tipLine1.setAttribute("y", ty + 18);
+   tipLine2.setAttribute("x", tx + 12); tipLine2.setAttribute("y", ty + 35);
+   tip.style.display = "";
+  };
+  const hideTip = () => { if (pinned) showTip(...pinned); else tip.style.display = "none"; };
+  const spots = pts.map(p => ({p, cx: x(p.age_months), cy: y(p[k].value)}));
+  for (const sp of spots) {
+   const dot = svgNode("circle", {cx: sp.cx, cy: sp.cy, r: sp.p.id === selectedId ? 6 : 4.5, class: "tm-as-growth-dot" + (sp.p.id === selectedId ? " is-selected" : ""), tabindex: 0});
+   dot.setAttribute("aria-label", ageLabel(sp.p.age_months) + " · " + num(sp.p[k].value) + " " + info.unit + " · " + pLabel(sp.p[k].percentile) + " · " + zLabel(sp.p[k].z));
+   dot.addEventListener("focus", () => showTip(sp.p, sp.cx, sp.cy)); dot.addEventListener("blur", hideTip);
+   dot.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pinned = [sp.p, sp.cx, sp.cy]; showTip(...pinned); } });
    svg.append(dot);
   }
+  // Rato/toque: o ponto mais próximo (até 18 px) mostra a etiqueta; clicar deixa-a fixa.
+  const nearest = e => {
+   const rect = svg.getBoundingClientRect(); if (!rect.width) return null;
+   const px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * (H + 18);
+   let best = null, bestD = 18;
+   for (const sp of spots) { const d = Math.hypot(sp.cx - px, sp.cy - py); if (d < bestD) { best = sp; bestD = d; } }
+   return best;
+  };
+  svg.addEventListener("pointermove", e => { const sp = nearest(e); svg.style.cursor = sp ? "pointer" : ""; if (sp) showTip(sp.p, sp.cx, sp.cy); else hideTip(); });
+  svg.addEventListener("pointerleave", hideTip);
+  svg.addEventListener("click", e => { const sp = nearest(e); if (sp) { pinned = [sp.p, sp.cx, sp.cy]; showTip(...pinned); } });
+  // A avaliação escolhida fica com a etiqueta visível.
+  const chosen = pts.find(p => p.id === selectedId);
+  if (chosen) { pinned = [chosen, x(chosen.age_months), y(chosen[k].value)]; showTip(...pinned); }
+  svg.append(tip);
   return svg;
  }
  // Evolução (gráfico aprovado a 02/12 no separador antigo, agora sobre a tabela comum):
