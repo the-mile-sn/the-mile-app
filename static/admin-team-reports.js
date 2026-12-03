@@ -949,7 +949,7 @@
  // Legenda das cores em parágrafo, no fim da página: cor, nome e intervalo de cada grupo
  // de pontos de corte (ex.: «Ótimo · GR ≤ 50 · Restantes ≤ 45 mm»).
  const fmtCut = v => fmt(v, Number.isInteger(Math.round(v * 10) / 10) ? 0 : 1);
- const cutRange = (i, c) => [`≤ ${fmtCut(c.dark_max)}`, `${fmtCut(c.dark_max + 0.1)}–${fmtCut(c.yellow_min - 0.1)}`, `${fmtCut(c.yellow_min)}–${fmtCut(c.red_min - 0.1)}`, `≥ ${fmtCut(c.red_min)}`][i];
+ const cutRange = (i, c) => [`≤ ${fmtCut(c.dark_max)}`, `${fmtCut(c.dark_max)}–${fmtCut(c.yellow_min)}`, `${fmtCut(c.yellow_min)}–${fmtCut(c.red_min)}`, `≥ ${fmtCut(c.red_min)}`][i];
  function cutLegend(groups, note) {
   const box = el("div", "trp-cut-legend");
   box.append(h3("Legenda", "Legend"));
