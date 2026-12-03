@@ -124,5 +124,15 @@
   return {code: "dark-green", color: "#4A9879", label: "Verde escuro · ≤ " + num(d) + " mm"};
  }
  const figureFor = sex => BODY_FIGURES[sex === "F" ? "F" : "M"];
- window.TmBodyFigures = {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, num};
+ // Enter num campo de medição passa para o campo seguinte (o último não faz nada).
+ function advanceOnEnter(root, selector) {
+  root.addEventListener("keydown", e => {
+   if (e.key !== "Enter" || e.shiftKey || e.isComposing || !e.target.matches || !e.target.matches(selector)) return;
+   const fields = [...root.querySelectorAll(selector)].filter(x => !x.disabled && x.offsetParent !== null);
+   const i = fields.indexOf(e.target);
+   e.preventDefault();
+   if (i >= 0 && i < fields.length - 1) { fields[i + 1].focus(); if (fields[i + 1].select) fields[i + 1].select(); }
+  });
+ }
+ window.TmBodyFigures = {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, num, advanceOnEnter};
 })();

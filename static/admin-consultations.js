@@ -736,7 +736,7 @@
 
  /* ---------- Avaliação ---------- */
  // Bonecos iguais aos da app dos jogadores (Progresso), desenhados a partir de metade e espelhados.
- const {FIELDS, figureFor, skinfoldMap, perimeterMap, num} = window.TmBodyFigures;
+ const {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, num} = window.TmBodyFigures;
  function renderAssessment(host, closed) {
   const a = focus.assessment, prev = focus.previous_assessment, client = focus.client || {};
   const m = {...((a && a.measures) || {})};
@@ -816,14 +816,19 @@
   const results = el("div", "tm-cq-results");
   side.append(pregas, perim, results);
   grid.append(reg, side); host.append(grid);
+  window.TmBodyFigures.advanceOnEnter(reg, "input.tm-cq-num"); // Enter passa à medição seguinte
   const fig = figureFor(client.sex);
   function drawVisuals() {
    const sum = FIELDS.skinfolds.every(([k]) => m[k]) ? FIELDS.skinfolds.reduce((t, [k]) => t + m[k], 0) : null;
    const prevSum = FIELDS.skinfolds.every(([k]) => before[k]) ? FIELDS.skinfolds.reduce((t, [k]) => t + before[k], 0) : null;
    pregas.replaceChildren(); const ph = el("div", "tm-cq-section-head"); ph.append(el("h3", "", "Pregas"), el("span", "tm-cq-muted", "como o cliente vê"));
-   const foot = el("div", "tm-cq-sum"); foot.append(el("strong", "", "Soma de 8 pregas"), el("span", "", sum ? num(sum) + " mm" : "—"));
+   // Cores das pregas (pontos de corte) só para quem as tem ligadas (jogadores; ou ligadas na ficha).
+   const sk = focus.skinfold || {}, cat = sk.colors && sum ? skinfoldCategory(sum, sk.cutoffs) : null;
+   const sumValue = el("span", "", sum ? num(sum) + " mm" : "—"); if (cat) { sumValue.style.color = cat.color; sumValue.title = cat.label; }
+   const foot = el("div", "tm-cq-sum"); foot.append(el("strong", "", "Soma de 8 pregas"), sumValue);
    if (sum && prevSum) foot.append(el("small", sum <= prevSum ? "is-good" : "is-up", (sum <= prevSum ? "−" : "+") + num(Math.abs(sum - prevSum))));
-   pregas.append(ph, skinfoldMap(fig, m), foot);
+   pregas.append(ph, skinfoldMap(fig, m, cat ? cat.color : null), foot);
+   if (cat) pregas.append(el("p", "tm-cq-muted", cat.label));
    perim.replaceChildren(); const qh = el("div", "tm-cq-section-head"); qh.append(el("h3", "", "Perímetros")); perim.append(qh, perimeterMap(fig, m));
   }
   function drawResults(r) {

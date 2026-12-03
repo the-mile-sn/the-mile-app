@@ -11,8 +11,8 @@ test("equations that do not apply are shown locked, with the reason",()=>{
  assert.match(js,/o\.disabled = !e\.available/);
  assert.match(consult,/o\.disabled = e\.available === false/);
 });
-test("skin fold colours come from the person's cutoffs, only for players",()=>{
- assert.match(js,/p\.kind === "athlete" \? skinfoldCategory\(sum, p\.cutoffs\) : null/);
+test("skin fold colours come from the person's cutoffs, only when switched on for that person",()=>{
+ assert.match(js,/p\.skinfold_colors \? skinfoldCategory\(sum, p\.cutoffs\) : null/);
  assert.match(js,/"\/person\/cutoffs\?key="/);
 });
 test("new static files are served by the admin site",()=>{
@@ -24,5 +24,5 @@ test("Evolução keeps the chart approved on 02/12 (series, mean, expand, stacke
  assert.match(js,/"Média"/);assert.match(js,/Expandir gráfico/);
  assert.match(js,/left \+ edgeGap \+ \(right - left - 2 \* edgeGap\) \* i \/ \(rows\.length - 1\)/);
  assert.match(js,/\["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"\]/);
- assert.match(js,/s\.key === "sum_8" && p\.kind === "athlete" \? \(\(skinfoldCategory\(v, p\.cutoffs\)/);
+ assert.match(js,/s\.key === "sum_8" && p\.skinfold_colors \? \(\(skinfoldCategory\(v, p\.cutoffs\)/);
 });
