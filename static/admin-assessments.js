@@ -11,7 +11,7 @@
  const ERRORS = {skinfolds_required: "Para publicar são precisas as 8 pregas.", date_taken: "Já existe uma avaliação desta pessoa nesse dia.",
   stale_assessment: "A avaliação foi alterada noutro lado. Fecha e volta a abrir.", session_closed: "Esta avaliação é de uma consulta fechada: as medições ficam só de leitura.",
   date_from_consult: "A data de uma avaliação de consulta é a da consulta.", invalid_cutoffs: "Os pontos de corte têm de subir: verde escuro < amarelo < vermelho.",
-  person_not_found: "Pessoa não encontrada.", invalid_date: "Indica a data da avaliação."};
+  person_not_found: "Pessoa não encontrada.", invalid_date: "Data inválida: confirma o dia, o mês e o ano."};
  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
  const button = (cls, text, onClick) => { const b = el("button", cls, text); b.type = "button"; if (onClick) b.addEventListener("click", onClick); return b; };
  const dateLabel = iso => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return Number(d) + " " + MONTHS[Number(m) - 1] + " " + y; };

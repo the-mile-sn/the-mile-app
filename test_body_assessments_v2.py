@@ -90,6 +90,27 @@ class BodyAssessmentsTests(unittest.TestCase):
         self.assertEqual(row["height"], 1.78)
         self.assertEqual(row["sum_8"], 57.5)
 
+    def test_apply_recalc_is_not_a_notification_update(self):
+        from unittest import mock
+        import notification_capture_v2
+        self.seed_legacy()
+        with mock.patch.object(notification_capture_v2, "after") as after:
+            applied = self.req("/review/apply", "POST", {"confirmation": "APLICAR_RECALCULO"})
+        self.assertEqual(applied["status"], 200, applied)
+        self.assertNotEqual(self.legacy_rows()["2026-01-10"]["body_fat"], 11.9)  # a app vê o recálculo
+        after.assert_not_called()
+        # Uma edição normal continua a contar como atualização.
+        item = self.req("?q=rui")["body"]["items"][0]
+        record = self.req("/" + item["id"])["body"]["assessment"]
+        with mock.patch.object(notification_capture_v2, "after") as after:
+            edited = self.req("/" + item["id"], "PUT", {"version": record["version"], "status": "draft"})
+        self.assertEqual(edited["status"], 200, edited)
+        after.assert_called()
+
+    def test_rejects_year_typos(self):
+        bad = self.req("", "POST", {"person": self.key, "assessed_on": "0004-05-01", "measures": FULL})
+        self.assertEqual((bad["status"], bad["body"]["error"]), (400, "invalid_date"))
+
     def test_create_publish_rules_projection_and_reference_weight(self):
         missing = dict(FULL); missing.pop("calf")
         bad = self.req("", "POST", {"person": self.key, "assessed_on": "2026-11-20", "measures": missing,
@@ -168,3 +189,4 @@ class BodyAssessmentsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
