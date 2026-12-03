@@ -422,9 +422,22 @@
   const url = URL.createObjectURL(file), img = new Image();
   img.onload = () => {
    try {
-    const w = img.naturalWidth || 512, h = img.naturalHeight || 512, k = Math.min(1, 512 / Math.max(w, h));
-    const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(w * k)); canvas.height = Math.max(1, Math.round(h * k));
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    const w = img.naturalWidth || 512, h = img.naturalHeight || 512;
+    // 1) Desenha em tamanho de trabalho; 2) corta as margens transparentes (o emblema fica
+    // sempre centrado e do mesmo tamanho); 3) reduz para no máximo 512 px.
+    const k0 = Math.min(1, 1024 / Math.max(w, h)), src = document.createElement("canvas");
+    src.width = Math.max(1, Math.round(w * k0)); src.height = Math.max(1, Math.round(h * k0));
+    const sx = src.getContext("2d"); sx.drawImage(img, 0, 0, src.width, src.height);
+    let box = {x: 0, y: 0, w: src.width, h: src.height};
+    try {
+     const px = sx.getImageData(0, 0, src.width, src.height).data;
+     let x0 = src.width, y0 = src.height, x1 = -1, y1 = -1;
+     for (let y = 0; y < src.height; y++) for (let x = 0; x < src.width; x++) if (px[(y * src.width + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+     if (x1 >= x0 && y1 >= y0) box = {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1};
+    } catch {}
+    const k = Math.min(1, 512 / Math.max(box.w, box.h)), canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(box.w * k)); canvas.height = Math.max(1, Math.round(box.h * k));
+    canvas.getContext("2d").drawImage(src, box.x, box.y, box.w, box.h, 0, 0, canvas.width, canvas.height);
     resolve(canvas.toDataURL("image/png").split(",")[1]);
    } catch { reject(Error(errorCode)); } finally { URL.revokeObjectURL(url); }
   };
