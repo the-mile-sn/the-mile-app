@@ -1044,7 +1044,7 @@
   // Valor e, entre parênteses, a diferença face à avaliação anterior.
   if (cmp && cmp.metrics.sum_8.n) { const dl = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; mv.append(el("span", "trp-bars-diff" + (Math.abs(dl) < 0.05 ? "" : dl < 0 ? " is-good" : " is-bad"), " (" + (Math.abs(dl) < 0.05 ? "±" : dl > 0 ? "+" : "−") + fmt(Math.abs(dl)) + ")")); }
   // Título com a data logo por baixo, à esquerda; média à direita, na mesma faixa.
-  head.append(t, m1); metric.append(head, m2); p.append(metric);
+  head.append(t, m1); metric.append(head); p.append(metric); // a média já está nos gráficos e no resumo do plantel
   const groups = cutGroups(d.players);
   if (!groups.length) { p.append(el("p", "trp-sub", "Sem avaliações publicadas / No published assessments.")); return p; }
   const scale = barScale(groups), rows = groups.reduce((a, g) => a + g.rows.length, 0);
