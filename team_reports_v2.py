@@ -13,6 +13,8 @@ import math
 import base64
 import io
 from PIL import Image, ImageOps
+from decimal import Decimal, ROUND_HALF_UP
+
 import team_statistics_v2 as stats
 
 # Grupos dos gráficos coletivos. A posição de cada jogador é a da ficha (lista fina);
@@ -256,11 +258,11 @@ def create_team_player(c,team_id,payload):
     name=str(payload.get("name") or "").strip()
     sex=payload.get("sex")
     ethnicity=payload.get("ethnicity")
-    pos=payload.get("position")
+    pos=payload.get("position") or None  # pode ficar por preencher (escolhe-se depois na ficha)
     birth=valid_date(payload.get("birth_date"))
     start=valid_date(payload.get("started_on"))
     if not 2<=len(name)<=120 or sex not in ("M","F") or ethnicity not in ("none","african","asian") \
-            or pos not in FIELD_POSITIONS or birth>=date.today().isoformat():
+            or (pos is not None and pos not in FIELD_POSITIONS) or birth>=date.today().isoformat():
         raise ValueError("invalid_team_player")
     def number(key,lo,hi,required=False):
         value=payload.get(key)
@@ -276,8 +278,10 @@ def create_team_player(c,team_id,payload):
     height=number("height_cm",80,250,True)
     arm=number("arm_distance",2,100)
     thigh=number("thigh_distance",2,150)
-    arm_point=round(arm/2,1) if arm is not None else None
-    thigh_point=round(thigh/2,1) if thigh is not None else None
+    # Metade da distância, arredondada a 0,1 cm (metades para cima, como na folha: 36,3 → 18,2).
+    half=lambda d: float((Decimal(str(d))/2).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP))
+    arm_point=half(arm) if arm is not None else None
+    thigh_point=half(thigh) if thigh is not None else None
     photo=payload.get("photo")
     if photo:
         try:
