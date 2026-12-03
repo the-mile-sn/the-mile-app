@@ -438,8 +438,14 @@ def _check_day_free(c, ids, assessed_on, exclude_id=None):
         raise ValueError("date_taken")
 
 
-def _with_height(c, ids, measures, org_id):
-    """Altura medida na avaliação; se não foi medida, fica a da ficha nesse dia."""
+def _with_height(c, ids, measures, org_id, on=None):
+    """Ao gravar: a altura medida; se não foi medida, a última medida antes desse dia, senão a altura
+    inicial da ficha. Fica gravada na avaliação (as crianças crescem: mudar a ficha depois não a altera)."""
+    if not measures.get("height_cm"):
+        height = _height_before(c, {**ids, "assessed_on": on or "9999-12-31"}) \
+            or profile(c, ids, org_id).get("height_cm")
+        if height and 100 <= float(height) <= 230:
+            measures["height_cm"] = round(float(height), 1)
     return measures
 
 
@@ -454,7 +460,7 @@ def create(c, key, payload, actor, org_id=ORG_ID, now=None):
     ids = resolve_person(c, key, org_id)
     now = now or int(time.time())
     assessed_on = _clean_date(payload.get("assessed_on"))
-    measures = _with_height(c, ids, body.clean_measures(payload.get("measures") or {}), org_id)
+    measures = _with_height(c, ids, body.clean_measures(payload.get("measures") or {}), org_id, assessed_on)
     status = payload.get("status", "draft")
     if status not in ("draft", "published"):
         raise ValueError("invalid_status")
@@ -493,7 +499,8 @@ def update(c, assessment_id, payload, actor, org_id=ORG_ID, now=None, allow_cons
         _check_day_free(c, ids, fields["assessed_on"], assessment_id)
     measures = json.loads(row["measures_json"] or "{}")
     if "measures" in payload:
-        measures = _with_height(c, ids, body.clean_measures(payload["measures"] or {}), org_id)
+        measures = _with_height(c, ids, body.clean_measures(payload["measures"] or {}), org_id,
+                                fields.get("assessed_on") or row["assessed_on"])
         fields["measures_json"] = json.dumps(measures, sort_keys=True)
     if "equation" in payload:
         fields["equation"] = _clean_equation(payload["equation"])
@@ -588,7 +595,7 @@ def save_for_session(c, session_row, day, payload, actor, org_id=ORG_ID, now=Non
     if ids["athlete_id"] and c.execute("SELECT 1 FROM body_assessments WHERE athlete_id=? AND assessed_on=?",
                                        (ids["athlete_id"], day)).fetchone():
         raise ValueError("date_taken")
-    measures = _with_height(c, ids, body.clean_measures(data["measures"]), org_id)
+    measures = _with_height(c, ids, body.clean_measures(data["measures"]), org_id, day)
     _check_day_free(c, ids, day)
     _save_points(c, ids, data["points"], actor, org_id, now)
     new_id = uuid.uuid4().hex
