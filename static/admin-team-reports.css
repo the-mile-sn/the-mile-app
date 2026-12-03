@@ -399,3 +399,5 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 /* O título de cada grupo fica na mesma linha do texto da média */
 .trp-hbars-cap{margin-bottom:3px;line-height:14px;font-size:11px}
 .trp-hbars-group{margin-top:6px}
+/* Títulos mais perto do cabeçalho da página */
+.trp-top{margin-bottom:2px}
