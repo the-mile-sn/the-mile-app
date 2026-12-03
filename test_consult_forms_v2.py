@@ -22,7 +22,7 @@ PROXY = "/api/v2/shopify/app-proxy/formulario"
 FREQ_ALL = {k: "d1_2" for k in ("soup", "vegetables", "fruit", "legumes", "fish", "fatty_fish", "red_meat",
                                   "dairy", "nuts", "eating_out", "fried", "sweets")}
 ANSWERS = {
-    "for_whom": "self", "birth_date": "1996-03-02", "sex": "F", "height_cm": "165", "weight_kg": 61.5,
+    "for_whom": "self", "full_name": "Marta Sofia Silva Pereira", "birth_date": "1996-03-02", "sex": "F", "height_cm": "165", "weight_kg": 61.5,
     "weighs_daily": "no", "allergies": "Marisco", "medication": "", "previous_nutrition": "no",
     "goals": ["weight_loss", "other"], "goals_other": "Dormir melhor", "smoking": "no", "sleep_hours": "7",
     "sleep_quality": "3", "cycle": "regular", "activity": "d3_4", "sports": ["running"],
@@ -140,6 +140,9 @@ class ConsultFormsTests(unittest.TestCase):
         self.assertEqual([m["key"] for m in meals["items"]], ["breakfast"])
         profile = self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}")["body"]
         self.assertEqual((profile["birth_date"], profile["sex"], profile["height_cm"]), ("1996-03-02", "F", 165))
+        # Nome: completo guardado; o que aparece passa a primeiro + último (vinha da marcação).
+        self.assertEqual((profile["full_name"], profile["name"], profile["name_source"]),
+                         ("Marta Sofia Silva Pereira", "Marta Pereira", "form"))
         self.assertIn("form_submitted", [e["action"] for e in profile["events"]])
         # Não substitui o que a equipa já registou.
         self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}", "PUT",
@@ -152,6 +155,27 @@ class ConsultFormsTests(unittest.TestCase):
         no_consent = dict(ANSWERS)
         no_consent.pop("consent")
         self.assertEqual(self.call("/guardar", token, "POST", {"answers": no_consent})["status"], 400)
+
+    def test_form_for_someone_else_moves_booker_to_guardian(self):
+        token = parse_qs(urlparse(self.link()["link"]).query)["t"][0]
+        answers = dict(ANSWERS, for_whom="other", attendee_name="Ana Vitória Ribeiro Martins",
+                       relation="Mãe", birth_date="2009-05-10")
+        answers.pop("full_name")
+        sent = self.call("/enviar", token, "POST", {"answers": answers})
+        self.assertEqual(sent["status"], 200, sent)
+        p = self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}")["body"]
+        self.assertEqual((p["name"], p["full_name"]), ("Ana Martins", "Ana Vitória Ribeiro Martins"))
+        self.assertEqual((p["guardian_name"], p["guardian_email"], p["guardian_relation"]),
+                         ("Marta Silva", "marta@example.pt", "Mãe"))
+        self.assertEqual(p["birth_date"], "2009-05-10")
+        # Enviar outra vez não volta a mexer (o responsável já está preenchido; o nome já não é o da marcação).
+        self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}", "PUT",
+                           {"version": p["version"], "name": "Ana Vitória"})
+        again = dict(answers, attendee_name="Outra Pessoa Qualquer")
+        self.assertEqual(self.call("/enviar", token, "POST", {"answers": again})["status"], 200)
+        p2 = self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}")["body"]
+        self.assertEqual((p2["name"], p2["name_source"], p2["guardian_name"]), ("Ana Vitória", "team", "Marta Silva"))
+        self.assertEqual(p2["full_name"], "Ana Vitória Ribeiro Martins")
 
     def test_expired_link(self):
         token = parse_qs(urlparse(self.link()["link"]).query)["t"][0]

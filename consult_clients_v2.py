@@ -79,6 +79,25 @@ def initialize(c):
         ON consult_client_audit(org_id,client_id,created_at);
     """)
     _add_ethnicity(c)
+    _add_full_name(c)
+
+
+def _add_full_name(c):
+    """``full_name`` (nome completo, do formulário) e ``name_source`` (de onde vem o nome que aparece).
+
+    name_source: booking (veio da marcação), form (do formulário) ou team (escrito pela equipa).
+    O formulário só substitui o nome quando ainda é o da marcação. Repetível.
+    """
+    columns = _columns(c, "consult_clients")
+    if "full_name" not in columns:
+        c.execute("ALTER TABLE consult_clients ADD COLUMN full_name TEXT NOT NULL DEFAULT ''")
+    if "name_source" not in columns:
+        c.execute("ALTER TABLE consult_clients ADD COLUMN name_source TEXT NOT NULL DEFAULT 'team'")
+        # Perfis criados pelas marcações cujo nome a equipa nunca alterou: o nome é o da marcação.
+        c.execute("""UPDATE consult_clients SET name_source='booking'
+            WHERE created_by='system' AND NOT EXISTS (
+                SELECT 1 FROM consult_client_audit a WHERE a.org_id=consult_clients.org_id
+                AND a.client_id=consult_clients.id AND a.action='updated' AND a.detail LIKE '%"name"%')""")
 
 
 def _columns(c, table):
@@ -172,7 +191,7 @@ def _professional(c, value, org_id):
     return value
 
 
-EDITABLE = ("name", "email", "phone", "birth_date", "sex", "height_cm",
+EDITABLE = ("name", "full_name", "email", "phone", "birth_date", "sex", "height_cm",
             "active_professional_id", "guardian_name", "guardian_email",
             "guardian_phone", "guardian_relation", "arm_point_cm",
             "thigh_point_cm", "ethnicity", "notes")
@@ -188,6 +207,8 @@ def _clean(c, payload, org_id, partial=False):
         value = payload.get(key)
         if key == "name":
             out[key] = _text(value, "name", 120, required=True)
+        elif key == "full_name":
+            out[key] = _text(value, key, 160)
         elif key in ("email", "guardian_email"):
             out[key] = _email(value, key)
         elif key in ("phone", "guardian_phone"):
@@ -238,7 +259,7 @@ def _row(c, client_id, org_id):
 
 def _public(row, extra=None):
     data = {k: row[k] for k in (
-        "id", "name", "email", "phone", "birth_date", "sex", "height_cm", "status",
+        "id", "name", "full_name", "name_source", "email", "phone", "birth_date", "sex", "height_cm", "status",
         "active_professional_id", "guardian_name", "guardian_email", "guardian_phone",
         "guardian_relation", "arm_point_cm", "thigh_point_cm", "ethnicity",
         "notes", "merged_into", "version", "created_at", "updated_at")}
@@ -254,11 +275,12 @@ def create(c, payload, actor, org_id=ORG_ID, now=None, status="confirmed"):
     data = _clean(c, payload, org_id)
     identifier = uuid.uuid4().hex
     c.execute("""INSERT INTO consult_clients
-        (id,org_id,name,email,phone,birth_date,sex,height_cm,status,active_professional_id,
+        (id,org_id,name,full_name,name_source,email,phone,birth_date,sex,height_cm,status,active_professional_id,
          guardian_name,guardian_email,guardian_phone,guardian_relation,arm_point_cm,
          thigh_point_cm,ethnicity,notes,created_by,updated_by,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-              (identifier, org_id, data["name"], data["email"], data["phone"],
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+              (identifier, org_id, data["name"], data["full_name"],
+               "booking" if actor == "system" else "team", data["email"], data["phone"],
                data["birth_date"], data["sex"], data["height_cm"], status,
                data["active_professional_id"], data["guardian_name"], data["guardian_email"],
                data["guardian_phone"], data["guardian_relation"], data["arm_point_cm"],
@@ -282,6 +304,8 @@ def update(c, client_id, payload, actor, org_id=ORG_ID, now=None):
     changed = {k: v for k, v in data.items() if row[k] != v}
     if not changed:
         return row["version"]
+    if "name" in changed:
+        changed["name_source"] = "team"  # a equipa escolheu o nome: o formulário já não o muda
     assignments = ",".join(f"{k}=?" for k in changed)
     c.execute(f"""UPDATE consult_clients SET {assignments},version=version+1,
         updated_by=?,updated_at=? WHERE org_id=? AND id=? AND version=?""",

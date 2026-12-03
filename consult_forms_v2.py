@@ -51,6 +51,8 @@ STEPS = [
     {"id": "about", "title": "Sobre ti", "fields": [
         {"id": "for_whom", "short": "Para quem", "type": "choice", "label": "Para quem é esta consulta?", "required": True,
          "options": [["self", "Para mim"], ["other", "Para outra pessoa"]]},
+        {"id": "full_name", "short": "Nome completo", "type": "text", "label": "Nome completo",
+         "required": True, "when": {"for_whom": "self"}, "max": 160},
         {"id": "attendee_name", "short": "Nome de quem vai", "type": "text", "label": "Nome completo de quem vai à consulta",
          "required": True, "when": {"for_whom": "other"}, "max": 120},
         {"id": "relation", "short": "Relação", "type": "text", "label": "A tua relação com essa pessoa",
@@ -280,7 +282,7 @@ SECTIONS = STEPS  # secções do Google Forms (usadas para agrupar no backoffice
 # Ecrãs curtos para quem preenche: as mesmas perguntas, reorganizadas em passos pequenos.
 # (secção, perguntas); o título de cada ecrã é o nome da secção.
 LAYOUT = [
-    ("Sobre ti", ["for_whom", "attendee_name", "relation", "birth_date"]),
+    ("Sobre ti", ["for_whom", "full_name", "attendee_name", "relation", "birth_date"]),
     ("Sobre ti", ["occupation", "city", "lives_with", "heard_from", "nif"]),
     ("Saúde", ["sex", "height_cm", "weight_kg", "weighs_daily"]),
     ("Saúde", ["conditions", "medication", "allergies", "intolerances", "smoking"]),
@@ -890,10 +892,25 @@ def submit(c, token, payload, now=None):
     return {"ok": True}
 
 
+def short_name(full):
+    """Nome que aparece no backoffice: primeiro e último nome («Ana Vitória Ribeiro Martins» → «Ana Martins»)."""
+    words = " ".join(str(full or "").split()).split(" ")
+    words = [w for w in words if w]
+    if len(words) <= 2:
+        return " ".join(words)
+    return words[0] + " " + words[-1]
+
+
 def _fill_profile(c, row, answers, now):
-    """Só preenche o que está vazio no perfil; nunca substitui o que a equipa registou."""
-    profile = c.execute("SELECT birth_date,sex,height_cm FROM consult_clients WHERE org_id=? AND id=?",
-                        (row["org_id"], row["client_id"])).fetchone()
+    """Só preenche o que está vazio no perfil; nunca substitui o que a equipa registou.
+
+    Nome: o nome completo fica em ``full_name``; o nome que aparece passa a primeiro + último nome
+    só enquanto ainda for o da marcação (``name_source='booking'``).
+    «Para outra pessoa»: quem marcou passa para o Responsável (se estiver vazio).
+    """
+    profile = c.execute("""SELECT name,full_name,name_source,email,phone,birth_date,sex,height_cm,
+            guardian_name,guardian_email,guardian_phone,guardian_relation
+        FROM consult_clients WHERE org_id=? AND id=?""", (row["org_id"], row["client_id"])).fetchone()
     if not profile:
         return
     changes = {}
@@ -903,6 +920,22 @@ def _fill_profile(c, row, answers, now):
         changes["sex"] = answers["sex"]
     if not profile["height_cm"] and answers.get("height_cm"):
         changes["height_cm"] = answers["height_cm"]
+    other = answers.get("for_whom") == "other"
+    full = " ".join(str(answers.get("attendee_name" if other else "full_name") or "").split())[:160]
+    if full and not profile["full_name"]:
+        changes["full_name"] = full
+    from_booking = profile["name_source"] == "booking"
+    if other and from_booking and not any(profile[k] for k in
+                                          ("guardian_name", "guardian_email", "guardian_phone")):
+        # Quem marcou é o responsável (ex.: a mãe); o perfil passa a ser de quem vai à consulta.
+        changes["guardian_name"] = profile["name"]
+        changes["guardian_email"] = profile["email"]
+        changes["guardian_phone"] = profile["phone"]
+        if answers.get("relation"):
+            changes["guardian_relation"] = str(answers["relation"])[:40]
+    if full and from_booking and short_name(full) != profile["name"]:
+        changes["name"] = short_name(full)[:120]
+        changes["name_source"] = "form"
     if not changes:
         return
     sets = ",".join(f"{k}=?" for k in changes)

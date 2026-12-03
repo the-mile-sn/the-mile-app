@@ -191,7 +191,10 @@
     const form = el("form", "tm-cc-form");
     const sec = (title, note) => { const s = el("section", "tm-cc-section"); const h = el("div", "tm-cc-section-head"); h.append(el("h4", "", title)); if (note) h.append(el("span", "tm-cc-muted", note)); s.append(h); const g = el("div", "tm-cc-grid"); s.append(g); form.append(s); return g; };
     const g1 = sec("Dados pessoais");
-    g1.append(field("Nome", "name", c.name), field("Email", "email", c.email, {type: "email"}), field("Telefone", "phone", c.phone, {type: "tel"}),
+    // «Nome» é o que aparece no backoffice; o nome completo vem do formulário (ou da equipa).
+    g1.append(field("Nome", "name", c.name, {hint: c.name_source === "booking" ? "Da marcação · passa a primeiro e último nome quando o formulário for preenchido" : "Como aparece no backoffice"}),
+      field("Nome completo", "full_name", c.full_name || "", {hint: "Do formulário · fica na ficha, não aparece nas listas"}),
+      field("Email", "email", c.email, {type: "email"}), field("Telefone", "phone", c.phone, {type: "tel"}),
       field("Data de nascimento", "birth_date", c.birth_date, {type: "date"}),
       field("Sexo", "sex", c.sex, {options: [["", "—"], ["F", "Feminino"], ["M", "Masculino"]]}),
       field("Altura (cm)", "height_cm", c.height_cm ?? "", {inputmode: "decimal"}),
