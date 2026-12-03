@@ -1,598 +1,670 @@
-(()=>{
-let trData=null,trView="now",trGeneration=0;
-const trBase="/api/v2/team-reports";
-function trOption(select,value,label){const o=document.createElement("option");o.value=value;o.textContent=label;select.append(o);}
-function trFill(select,items,preferred){select.replaceChildren();for(const [v,l] of items)trOption(select,v,l);if(items.some(x=>x[0]===preferred))select.value=preferred;}
-function trError(e){$("tr-status").textContent="Não foi possível concluir: "+e.message;const status=$("tr-visible-error");if(status){status.hidden=false;status.textContent=$("tr-status").textContent;}}
-async function trInit(prefer){
-  const d=await request(trBase);
-  trFill($("tr-team"),d.teams.map(t=>[t.id,t.club+" · "+t.name]),prefer||$("tr-team").value);
+/* Equipas (03/12/2026): como aprovado no canvas.
+   Lista de equipas → equipa com Visão geral (gráficos coletivos), Plantel, Avaliações e Relatórios.
+   As avaliações de cada jogador são as da ficha individual (tabela comum, mesmos cálculos);
+   a ficha abre aqui dentro, igual à dos clientes. Cores da soma de 8 pregas = pontos de corte de cada jogador. */
+(() => {
+ const API = "/api/v2/team-reports";
+ const panel = document.getElementById("team-report-panel");
+ const app = document.getElementById("tr-app");
+ if (!panel || !app) return;
+ const GROUPS = ["GR", "DC", "DL", "MED", "AV"];
+ const FIELD_POS = [["GR", "Guarda-redes"], ["DD", "Defesa direito"], ["DE", "Defesa esquerdo"], ["DC", "Defesa central"], ["MDC", "Médio defensivo"], ["MC", "Médio centro"], ["MOC", "Médio ofensivo"], ["ED", "Extremo direito"], ["EE", "Extremo esquerdo"], ["PL", "Ponta de lança"], ["Outro", "Outro"]];
+ const METRICS = {sum_8: ["Soma de 8 pregas", "mm", -1], body_fat: ["Gordura corporal", "%", -1], weight: ["Peso", "kg", 0], smi: ["Índice de massa muscular", "kg/m²", 1]};
+ const CATS = [["Verde escuro", "#4A9879"], ["Verde", "#A4D9AE"], ["Amarelo", "#E7C268"], ["Vermelho", "#E17878"]];
+ const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+ const ERRORS = {overlapping_moment: "Já há uma avaliação coletiva nesses dias.", invalid_moment: "Confirma o nome e as datas (o fim não pode ser antes do início).",
+  overlapping_membership: "Este jogador já está no plantel nessas datas.", invalid_team_player: "Confirma nome, sexo, etnia, data de nascimento e posição.",
+  invalid_height_cm: "Altura inválida (em cm, ex.: 178).", invalid_arm_distance: "Distância do braço inválida.", invalid_thigh_distance: "Distância da coxa inválida.",
+  invalid_team: "Preenche o clube e a equipa.", invalid_emblem: "O emblema tem de ser PNG, JPG ou WebP.", invalid_photo: "A fotografia tem de ser PNG, JPG ou WebP.",
+  invalid_date: "Data inválida.", invalid_membership_dates: "A saída não pode ser antes da entrada."};
+ const NS = "http://www.w3.org/2000/svg";
+ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
+ const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; };
+ const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
+ const fmt = (v, d = 1) => v == null || !Number.isFinite(Number(v)) ? "—" : Number(v).toLocaleString("pt-PT", {minimumFractionDigits: d, maximumFractionDigits: d});
+ const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+ const dayLabel = iso => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return Number(d) + " " + MONTHS[Number(m) - 1] + " " + y; };
+ const span = (a, b) => { if (!a) return ""; if (a === b) return dayLabel(a); const [ya, ma, da] = a.split("-"), [yb, mb, db] = b.split("-"); return ya === yb && ma === mb ? Number(da) + "–" + Number(db) + " " + MONTHS[Number(mb) - 1] + " " + yb : dayLabel(a) + " – " + dayLabel(b); };
+ const initials = name => String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toLocaleUpperCase("pt-PT") || "—";
+ const message = e => ERRORS[e.message] || e.message || "Não foi possível concluir.";
+ const api = (path, method, body) => request(API + path, method ? {method, body: body ? JSON.stringify(body) : undefined} : {});
+ const quantile = (xs, p) => { const s = xs.filter(v => v != null).sort((a, b) => a - b); if (!s.length) return null; const i = (s.length - 1) * p, lo = Math.floor(i), hi = Math.min(lo + 1, s.length - 1); return s[lo] + (s[hi] - s[lo]) * (i - lo); };
+ const pill = (text, kind) => el("span", "tr-pill" + (kind ? " is-" + kind : ""), text);
 
-  const roster=await request("/api/v2/athletes?include_team_only=1");
-  trFill($("tr-athlete"),roster.athletes.map(a=>[a.id,a.name]),$("tr-athlete").value);
-  trFill($("tr-indicator"),Object.values(d.fields).flat().map(([k,l,u])=>[k,l+(u?" ("+u+")":"")]),$("tr-indicator").value||"sum_8");
-  const today=isoDay(new Date());
-  if(!$("tr-entry").value)$("tr-entry").value=today;
-  if(!$("tr-end").value)$("tr-end").value=today;
-  if(!$("tr-start").value)$("tr-start").value=(Number(today.slice(0,4))-(Number(today.slice(5,7))<7?1:0))+"-07-01";
-  trFill($("tr-ref-indicator"),Array.from($("tr-indicator").options).map(o=>[o.value,o.textContent]),$("tr-indicator").value);
-  await trMembers();
-}
-function trPath(){if(!$("tr-team").value)throw Error("Seleciona uma equipa");return trBase+"/"+encodeURIComponent($("tr-team").value);}
-const trBandColors={1:"#d1e3cb",2:"#e1ebd9",3:"#f4e4b0",4:"#efd0cb"};
-function trTable(root,headers,rows){
-  const wrap=document.createElement("div");wrap.className="tr-table-wrap";wrap.style.overflowX="auto";
-  const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
-  headers.forEach(x=>{const th=document.createElement("th");th.textContent=x;hr.append(th);});head.append(hr);table.append(head);
-  const body=document.createElement("tbody");
-  rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(x=>{const td=document.createElement("td");if(x&&typeof x==="object"){if(x.action){const b=document.createElement("button");b.type="button";b.className="tm-action-secondary";b.textContent=x.text;b.onclick=x.action;td.append(b);}else td.textContent=x.text??"—";if(trBandColors[x.band]){td.style.background=trBandColors[x.band];td.style.color="#242824";td.title="Faixa "+x.band;}}else td.textContent=x??"—";tr.append(td);});body.append(tr);});
-  table.append(body);wrap.append(table);root.append(wrap);
-}
-async function trMembers(){
-  const root=$("tr-members");root.replaceChildren();trData=null;trGeneration++;$("tr-result").replaceChildren();
-  $("tr-emblem-preview").hidden=true;$("tr-emblem-preview").removeAttribute("src");
-  if(!$("tr-team").value){$("tr-status").textContent="Cria uma equipa para começar.";return;}
-  const path=trPath();const d=await request(path+"/members");if(path!==trPath())return;
-  trRoster=d.members;trRenderRoster();trRenderHomeRoster();
-  trFill($("tr-individual-player"),[...new Map(d.members.map(m=>[m.athlete_id,m.name])).entries()],$("tr-individual-player").value);
-  const details=await request(path);if(!$("tr-team").value||path!==trPath())return;
-  $("tr-detail-title").textContent=details.team.club+" · "+details.team.name;
-  if(details.team.image_base64){$("tr-emblem-preview").src="data:image/png;base64,"+details.team.image_base64;$("tr-emblem-preview").hidden=false;}
-  await trSettings(path);
-  $("tr-status").textContent="Seleciona o período e consulta os resultados.";
-}
-const trFmt=x=>x==null?"—":Number(x).toLocaleString("pt-PT",{maximumFractionDigits:1});
-function trTitle(root,label){const h=document.createElement("h3");h.textContent=label;root.append(h);}
-function trStats(root,groups){
-  trTable(root,["Grupo","n","Média","Mediana","DP","Mín.","Máx.","P10","P25","P75","P90"],groups.map(([l,s])=>[l,s.n,...[s.mean,s.median,s.sd,s.min,s.max,s.percentiles["10"],s.percentiles["25"],s.percentiles["75"],s.percentiles["90"]].map(trFmt)]));
-}
-function trBoxes(root,groups){
-  const valid=groups.filter(([,s])=>s.n>0);if(!valid.length)return;
-  const lo=Math.min(...valid.map(([,s])=>s.min)),hi=Math.max(...valid.map(([,s])=>s.max)),span=hi-lo||1;
-  const ns="http://www.w3.org/2000/svg", svg=document.createElementNS(ns,"svg");
-  svg.setAttribute("viewBox","0 0 660 "+(valid.length*42+35));svg.style.width="100%";svg.style.maxWidth="850px";
-  svg.setAttribute("role","img");svg.setAttribute("aria-label","Diagramas de caixa e bigodes; mínimo e máximo");
-  const x=v=>185+(v-lo)/span*440;
-  function shape(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!=null)el.textContent=label;svg.append(el);}
-  valid.forEach(([label,s],i)=>{const y=24+i*42;
-    shape("text",{x:4,y:y+4,fill:"currentColor","font-size":11},label.slice(0,25)+" (n="+s.n+")");
-    if(s.boxplot){const [a,b,c,d,e]=s.boxplot;
-      shape("line",{x1:x(a),x2:x(e),y1:y,y2:y,stroke:"currentColor"});
-      for(const v of [a,e])shape("line",{x1:x(v),x2:x(v),y1:y-8,y2:y+8,stroke:"currentColor"});
-      shape("rect",{x:x(b),y:y-12,width:Math.max(1,x(d)-x(b)),height:24,fill:"#8da99b",stroke:"#567b68"});
-      shape("line",{x1:x(c),x2:x(c),y1:y-12,y2:y+12,stroke:"#233e30","stroke-width":2});
-    }
-    shape("circle",{cx:x(s.mean),cy:y,r:3.5,fill:"#6c91bb"});
+ const toast = el("p", "tr-toast"); toast.setAttribute("role", "status");
+ let toastTimer = null;
+ const say = (text, error) => { toast.textContent = text || ""; toast.classList.toggle("is-error", !!error); clearTimeout(toastTimer); if (text) toastTimer = setTimeout(() => { toast.textContent = ""; }, 4200); };
+
+ const S = {view: "list", teams: [], team: null, emblem: "", tab: "overview", data: null, members: null, moment: null, compare: null,
+  metric: "sum_8", pos: "", selMoment: null, filter: "", search: "", report: {kind: "collective", player: "", off: {sheets: true, team: true}}};
+ let generation = 0;
+
+ /* ---------- lista de equipas ---------- */
+ async function showList() {
+  S.view = "list"; S.team = null; S.data = null;
+  const token = ++generation;
+  const d = await api("");
+  if (token !== generation) return;
+  S.teams = d.teams;
+  const root = el("div", "tr");
+  const head = el("div", "tr-head");
+  head.append(el("h2", "", "Equipas"), btn("tm-action-new tr-new", "+ Adicionar equipa", () => teamDialog(null)));
+  root.append(head);
+  if (!S.teams.length) { const empty = el("section", "tr-card tr-empty"); empty.append(el("p", "tr-muted", "Ainda não há equipas. Cria a primeira para juntar jogadores num plantel e fazer avaliações coletivas.")); root.append(empty); }
+  const grid = el("div", "tr-team-grid");
+  for (const t of S.teams) {
+   const card = btn("tr-card tr-team-card", "", () => openTeam(t.id).catch(e => say(message(e), true)));
+   const badge = el("span", "tr-emblem", initials(t.club));
+   if (t.has_emblem) loadEmblem(t.id, badge);
+   const copy = el("span", "tr-team-copy");
+   copy.append(el("strong", "", t.club + " · " + t.name), el("span", "tr-muted", t.squad + (t.squad === 1 ? " jogador" : " jogadores")));
+   card.append(badge, copy, el("span", "tr-muted tr-team-last", t.last_moment ? "Última avaliação: " + t.last_moment.name + " · " + span(t.last_moment.started_on, t.last_moment.ended_on) : "Sem avaliações coletivas"));
+   grid.append(card);
+  }
+  root.append(grid, toast);
+  app.replaceChildren(root);
+ }
+ const emblemCache = {};
+ async function loadEmblem(id, node) {
+  try {
+   if (!(id in emblemCache)) emblemCache[id] = (await api("/" + encodeURIComponent(id))).team.image_base64 || "";
+   if (emblemCache[id]) { const img = el("img"); img.alt = ""; img.src = "data:image/png;base64," + emblemCache[id]; node.replaceChildren(img); }
+  } catch {}
+ }
+
+ /* ---------- equipa ---------- */
+ async function openTeam(id, tab) {
+  S.view = "team"; S.team = id; S.tab = tab || S.tab || "overview"; S.moment = null; S.compare = null; S.pos = ""; S.selMoment = null;
+  await reload();
+ }
+ async function reload() {
+  const token = ++generation, base = "/" + encodeURIComponent(S.team);
+  const q = new URLSearchParams(); if (S.moment) q.set("moment", S.moment); if (S.compare) q.set("compare", S.compare);
+  const [data, members] = await Promise.all([api(base + "/overview" + (q.toString() ? "?" + q : "")), api(base + "/members")]);
+  if (token !== generation) return;
+  S.data = data; S.members = members.members; S.moment = data.current; S.compare = data.compare;
+  if (!S.selMoment || !data.moments.some(m => m.id === S.selMoment)) S.selMoment = data.moments.at(-1)?.id || null;
+  renderTeam();
+ }
+ const teamTitle = () => S.data.team.club + " · " + S.data.team.name;
+ function renderTeam() {
+  const d = S.data, root = el("div", "tr");
+  root.append(btn("tr-back", "‹ Equipas", () => showList().catch(e => say(message(e), true))));
+  const head = el("header", "tr-team-head");
+  const badge = el("span", "tr-emblem is-large", initials(d.team.club));
+  loadEmblem(d.team.id, badge);
+  const copy = el("div", "tr-team-head-copy");
+  copy.append(el("h2", "", teamTitle()), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
+  const acts = el("div", "tr-actions");
+  acts.append(btn("tr-ghost", "Editar equipa", () => teamDialog(d.team)),
+   btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)),
+   btn("tr-primary", "Gerar relatório", () => { S.tab = "reports"; renderTeam(); }));
+  head.append(badge, copy, acts);
+  const tabs = el("nav", "tr-tabs"); tabs.setAttribute("aria-label", "Área da equipa");
+  for (const [k, l] of [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Avaliações"], ["reports", "Relatórios"]]) {
+   const b = btn("tr-tab", l, () => { S.tab = k; renderTeam(); }); b.setAttribute("aria-pressed", String(S.tab === k)); tabs.append(b);
+  }
+  root.append(head, tabs);
+  const body = el("div", "tr-body");
+  ({overview: renderOverview, roster: renderRoster, moments: renderMoments, reports: renderReports})[S.tab](body);
+  root.append(body, toast);
+  app.replaceChildren(root);
+ }
+
+ /* ---------- Visão geral ---------- */
+ function twoLineSelect(caption, options, value, onChange) {
+  const label = el("label", "tr-select2");
+  label.append(el("span", "tr-muted", caption));
+  const sel = el("select"); sel.setAttribute("aria-label", caption);
+  for (const [v, l] of options) { const o = el("option", "", l); o.value = v; sel.append(o); }
+  sel.value = value || ""; sel.addEventListener("change", () => onChange(sel.value));
+  label.append(sel); return label;
+ }
+ const momentOf = id => S.data.evolution.find(m => m.id === id);
+ function renderOverview(body) {
+  const d = S.data;
+  if (!d.moments.length) {
+   const empty = el("section", "tr-card tr-empty");
+   empty.append(el("h3", "", "Ainda não há avaliações coletivas"), el("p", "tr-muted", "Cria uma avaliação coletiva (os dias em que o plantel é avaliado). As avaliações de cada jogador ficam também na ficha individual."),
+    btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)));
+   body.append(empty); return;
+  }
+  const cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
+  const bar = el("section", "tr-toolbar");
+  bar.append(twoLineSelect("Avaliação coletiva", d.moments.slice().reverse().map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.current, v => { S.moment = v; S.compare = null; reload().catch(e => say(message(e), true)); }));
+  const earlier = d.moments.filter(m => m.started_on < cur.started_on).reverse();
+  if (earlier.length) bar.append(twoLineSelect("Comparar com", earlier.map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.compare, v => { S.compare = v; reload().catch(e => say(message(e), true)); }));
+  bar.append(pill(cur.assessed + " de " + cur.eligible + " avaliados", cur.assessed === cur.eligible ? "ok" : "warn"));
+  const chips = el("div", "tr-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filtrar posição");
+  for (const [v, l] of [["", "Todas"], ...GROUPS.map(g => [g, g])]) { const b = btn("tr-chip", l, () => { S.pos = v; renderTeam(); }); b.setAttribute("aria-pressed", String(S.pos === v)); chips.append(b); }
+  bar.append(chips); body.append(bar);
+  if (!cur.assessed) { const c = el("section", "tr-card tr-empty"); c.append(el("p", "tr-muted", "Ainda não há avaliações publicadas nesta avaliação coletiva."), btn("tr-ghost", "Ver avaliações", () => { S.tab = "moments"; S.selMoment = cur.id; renderTeam(); })); body.append(c); return; }
+  // Cartões: os 4 indicadores principais da ficha, em média do plantel.
+  const kpis = el("section", "tr-kpis"); kpis.setAttribute("aria-label", "Médias do plantel");
+  for (const [k, [label, unit, dir]] of Object.entries(METRICS)) {
+   const now = cur.metrics[k], before = cmp ? cmp.metrics[k] : null, on = S.metric === k;
+   const card = btn("tr-kpi", "", () => { S.metric = k; renderTeam(); }); card.setAttribute("aria-pressed", String(on));
+   card.append(el("small", "", label + " · média"), el("strong", "", fmt(now.mean) + " " + unit));
+   const delta = before && before.n && now.n ? now.mean - before.mean : null;
+   const em = el("em", "", delta == null ? (cmp ? "Sem comparação" : "Primeira avaliação coletiva") : (Math.abs(delta) < 0.05 ? "→ " : delta > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(delta)) + " " + unit + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"));
+   if (delta != null && dir && Math.abs(delta) >= 0.05) em.classList.add(delta * dir > 0 ? "is-good" : "is-bad");
+   card.append(em, el("span", "tr-muted", now.n > 1 ? "P25–P75 · " + fmt(now.p25) + "–" + fmt(now.p75) : "n = " + now.n));
+   kpis.append(card);
+  }
+  body.append(kpis);
+  const grid = el("div", "tr-grid");
+  grid.append(distributionCard());
+  const side = el("div", "tr-stack");
+  side.append(evolutionCard());
+  if (S.metric === "sum_8") side.append(cutoffsCard(cur, cmp));
+  grid.append(side); body.append(grid, playersTable());
+ }
+ const valueOf = (p, k) => p.values ? p.values[k] : null;
+ const dotColor = (p, k) => k === "sum_8" && p.category != null ? CATS[p.category][1] : "var(--tr-brand)";
+ function distributionCard() {
+  const k = S.metric, [label, unit] = METRICS[k], done = S.data.players.filter(p => valueOf(p, k) != null);
+  const card = el("section", "tr-card tr-dist");
+  const h = el("div", "tr-card-head"); h.append(el("h3", "", "Distribuição · " + label.toLocaleLowerCase("pt-PT")), el("span", "tr-muted", "cada ponto é um jogador · caixa P25–P75 · traço = mediana"));
+  card.append(h);
+  const vals = done.map(p => valueOf(p, k)), lo = Math.floor(Math.min(...vals) - 2), hi = Math.ceil(Math.max(...vals) + 2), x = v => ((v - lo) / (hi - lo || 1) * 100) + "%";
+  for (const [g, list] of [["Plantel", done], ...GROUPS.map(g => [g, done.filter(p => p.group === g)])]) {
+   if (g !== "Plantel" && !list.length) continue;
+   const row = el("div", "tr-dist-row");
+   const lab = el("div", "tr-dist-label"); lab.append(el("strong", "", g), el("span", "tr-muted", "n = " + list.length));
+   const track = el("div", "tr-track" + (g === "Plantel" ? " is-squad" : ""));
+   if (S.pos && g !== "Plantel" && g !== S.pos) track.classList.add("is-dim");
+   const vs = list.map(p => valueOf(p, k)), a = quantile(vs, .25), b = quantile(vs, .75), md = quantile(vs, .5);
+   if (list.length > 1) { const box = el("span", "tr-box"); box.style.left = x(a); box.style.width = "calc(" + x(b) + " - " + x(a) + ")"; track.append(box); }
+   const med = el("span", "tr-median"); med.style.left = x(md); track.append(med);
+   list.forEach((p, j) => {
+    const dot = btn("tr-dot", "", () => openPlayer(p.athlete_id));
+    const t = p.name + " · " + (p.position || "—") + " · " + fmt(valueOf(p, k)) + " " + unit;
+    dot.title = t; dot.setAttribute("aria-label", t);
+    dot.style.left = x(valueOf(p, k)); dot.style.top = (j % 2 ? 64 : 36) + "%"; dot.style.background = dotColor(p, k);
+    if (S.pos && g === "Plantel") dot.classList.toggle(p.group === S.pos ? "is-on" : "is-dim", true);
+    track.append(dot);
+   });
+   row.append(lab, track, el("span", "tr-num", fmt(md) + " " + unit));
+   card.append(row);
+  }
+  const axis = el("div", "tr-dist-row tr-axis"); const ticks = el("div", "tr-ticks");
+  for (let t = 0; t <= 4; t++) ticks.append(el("span", "", fmt(lo + (hi - lo) * t / 4, 0)));
+  axis.append(el("span"), ticks, el("span", "tr-muted", "mediana")); card.append(axis);
+  if (k === "sum_8") {
+   const legend = el("div", "tr-legend"); legend.append(el("span", "", "Cor = pontos de corte de cada jogador:"));
+   for (const [l, c] of CATS) { const s = el("span", "tr-legend-item"); const i = el("i"); i.style.background = c; s.append(i, l); legend.append(s); }
+   card.append(legend);
+  }
+  return card;
+ }
+ function evolutionCard() {
+  const k = S.metric, [label, unit] = METRICS[k];
+  const card = el("section", "tr-card");
+  const h = el("div", "tr-card-head"); h.append(el("h3", "", "Evolução do plantel"), el("span", "tr-muted", "mediana e faixa P25–P75 por avaliação coletiva")); card.append(h);
+  const pts = S.data.evolution.filter(m => m.metrics[k].n);
+  if (pts.length < 2) { card.append(el("p", "tr-muted", pts.length ? "A evolução aparece a partir da 2.ª avaliação coletiva." : "Sem dados.")); return card; }
+  const W = 520, H = 190, all = pts.flatMap(m => [m.metrics[k].p25 ?? m.metrics[k].median, m.metrics[k].p75 ?? m.metrics[k].median]);
+  const lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo || Math.abs(hi) * .05 || 1) * .2;
+  const X = i => 40 + i * (W - 80) / (pts.length - 1), Y = v => 165 - (v - (lo - pad)) / ((hi + pad) - (lo - pad)) * 140;
+  const wrap = el("div", "tr-evo");
+  const svg = svgEl("svg", {viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Evolução da mediana de " + label.toLocaleLowerCase("pt-PT")});
+  for (let t = 0; t < 4; t++) svg.append(svgEl("line", {x1: 20, x2: W - 20, y1: 25 + t * 46, y2: 25 + t * 46, stroke: "currentColor", opacity: ".13", "stroke-dasharray": "3 5"}));
+  const band = pts.filter(m => m.metrics[k].p25 != null);
+  if (band.length > 1) svg.append(svgEl("path", {d: "M" + band.map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p75)).join(" L") + " L" + band.slice().reverse().map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p25)).join(" L") + "Z", fill: "var(--tr-brand)", opacity: ".18"}));
+  svg.append(svgEl("polyline", {points: pts.map((m, i) => X(i) + "," + Y(m.metrics[k].median)).join(" "), fill: "none", stroke: "var(--tr-brand)", "stroke-width": 2.3, "stroke-linejoin": "round"}));
+  pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4.5, fill: "var(--tr-brand)"})); const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 11, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "currentColor"}); t.textContent = fmt(m.metrics[k].median) + " " + unit; svg.append(t); });
+  wrap.append(svg); card.append(wrap);
+  const axis = el("div", "tr-evo-axis");
+  for (const m of pts) { const s = el("span"); s.append(el("span", "", m.name), el("span", "tr-muted", "n = " + m.metrics[k].n)); axis.append(s); }
+  card.append(axis);
+  return card;
+ }
+ function cutoffsCard(cur, cmp) {
+  const card = el("section", "tr-card");
+  card.append(el("h3", "", "Pontos de corte · soma de 8 pregas"));
+  const total = cur.categories.reduce((a, b) => a + b, 0) || 1;
+  const bar = el("div", "tr-cutbar");
+  cur.categories.forEach((n, i) => { const s = el("span"); s.style.flex = String(n || 0.0001); s.style.background = CATS[i][1]; s.title = CATS[i][0] + ": " + n; if (!n) s.style.display = "none"; bar.append(s); });
+  const grid = el("div", "tr-cutgrid");
+  cur.categories.forEach((n, i) => {
+   const c = el("div"); const l = el("span", "tr-legend-item"); const dot = el("i"); dot.style.background = CATS[i][1]; l.append(dot, CATS[i][0]);
+   const v = el("strong", "", n); if (cmp && cmp.assessed) { const diff = n - cmp.categories[i]; v.append(el("small", "tr-muted", " " + (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"))); }
+   c.append(l, v); grid.append(c);
   });
-  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;shape("text",{x:x(v),y:valid.length*42+12,fill:"currentColor","font-size":10,"text-anchor":"middle"},trFmt(v));}
-  root.append(svg);const legend=document.createElement("p");legend.className="hint";legend.textContent="Caixa: P25–P75; linha: mediana; ponto: média; bigodes: mínimo e máximo. Grupos pequenos exigem cautela.";root.append(legend);
-}
-function trRender(){
-  const root=$("tr-result");root.replaceChildren();if(!trData)return;
-  const collective=$("tr-context").value==="moments";
-  const history=collective?trData.moments.map(m=>({...m,date:m.name+" · "+m.started_on})):trData.history;
-  const current=collective?(history.find(m=>m.id===$("tr-stat-moment").value)||history.at(-1)||null):trData.current;
-  if(!current&&trView==="now"){trTitle(root,"Sem momentos coletivos no período.");return;}
-  const d={...trData,history},cur=current;
-  $("tr-now").setAttribute("aria-pressed",String(trView==="now"));$("tr-history").setAttribute("aria-pressed",String(trView==="history"));
-  if(trView==="now"){
-    trTitle(root,(collective?cur.name+" · "+cur.started_on+" a "+cur.ended_on:"Último valor disponível no período")+" · "+cur.rows.length+"/"+cur.eligible+" jogadores");
-    const groups=[["Plantel",cur.statistics.squad],...Object.entries(cur.statistics.positions)];
-    trBoxes(root,groups);trStats(root,groups);
-    trTitle(root,"Distribuição individual");trBars(root,cur.rows);
-    trTable(root,["Jogador","Posição","Data","Valor","Percentil plantel","Percentil posição"],[...cur.rows].sort((a,b)=>b.value-a.value).map(r=>{const s=cur.statistics.individual[r.athlete_id];return [r.name,r.position,r.assessed_on,{text:trFmt(r.value),band:r.reference_band},trFmt(s.squad_percentile),trFmt(s.position_percentile)];}));
-  }else{
-    const names=new Map();d.history.forEach(h=>h.rows.forEach(r=>names.set(r.athlete_id,r.name)));
-    trTitle(root,collective?"Distribuição por momento coletivo":"Distribuição por data de avaliação");const moments=d.history.map(h=>[h.date,h.statistics.squad]);trBoxes(root,moments);trStats(root,moments);
-    trTitle(root,"Matriz comparativa");trTable(root,["Jogador",...d.history.map(h=>h.date)],[...names].map(([id,name])=>[name,...d.history.map(h=>{const r=h.rows.find(r=>r.athlete_id===id);return {text:trFmt(r?.value),band:r?.reference_band};})]));
-    if(collective)trTitle(root,"Estatística de todos os registos do período (não limitada aos momentos)");
-    trTitle(root,"Variabilidade individual");const individual=Object.entries(d.overview.individual).map(([id,s])=>[names.get(id)||id,s]);trBoxes(root,individual);trStats(root,individual);
-    trTitle(root,"Overview");const overview=[["Todas as avaliações",d.overview.all_assessments],["Médias individuais",d.overview.athlete_means]];trBoxes(root,overview);trStats(root,overview);
-    trTitle(root,"Evolução por posição");trTrend(root,d.history);trTable(root,["Data","GR","DC","DL","MED","AV"],d.history.map(h=>[h.date,...["GR","DC","DL","MED","AV"].map(p=>trFmt(h.statistics.positions[p].mean))]));
+  card.append(bar, grid);
+  card.title = Math.round(cur.categories[0] / total * 100) + "% em verde escuro";
+  return card;
+ }
+ function stateOf(p) { return p.status === "published" ? ["Publicada", "ok"] : p.status === "draft" ? ["Rascunho", "neutral"] : ["Por avaliar", "warn"]; }
+ function playersTable() {
+  const k = S.metric, dir = METRICS[k][2];
+  const card = el("section", "tr-card");
+  const h = el("div", "tr-card-head"); h.append(el("h3", "", "Jogadores nesta avaliação"), el("span", "tr-muted", "clica num jogador para abrir a ficha individual")); card.append(h);
+  const rows = S.data.players.slice().sort((a, b) => (Number(!!b.values) - Number(!!a.values)) || (dir < 0 ? valueOf(b, k) - valueOf(a, k) : valueOf(a, k) - valueOf(b, k)));
+  const table = tableOf(["Jogador", "Posição", ["Soma 8 pregas", "num"], ["vs. anterior", "num"], ["Gordura", "num"], ["Peso", "num"], ["IMM", "num"], "Estado"], rows.map(p => {
+   const v = p.values, prev = p.previous, delta = v && prev && v.sum_8 != null && prev.sum_8 != null ? v.sum_8 - prev.sum_8 : null;
+   const name = btn("tr-link", p.name, () => openPlayer(p.athlete_id));
+   const sum = el("span", "tr-sum"); const dot = el("i"); if (p.category != null) dot.style.background = CATS[p.category][1]; sum.append(dot, v ? fmt(v.sum_8) + " mm" : "—");
+   const dl = el("span", delta == null ? "tr-muted" : delta < 0 ? "is-good" : delta > 0 ? "is-bad" : "", delta == null ? "—" : (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)));
+   const [st, kind] = stateOf(p);
+   return {cells: [name, p.position || "—", sum, dl, v ? fmt(v.body_fat) + " %" : "—", v ? fmt(v.weight) + " kg" : "—", v ? fmt(v.smi) : "—", pill(st, kind)], dim: S.pos && p.group !== S.pos};
+  }));
+  card.append(table); return card;
+ }
+ function tableOf(headers, rows) {
+  const wrap = el("div", "tr-table-wrap"), table = el("table", "tr-table"), thead = el("thead"), hr = el("tr");
+  for (const hd of headers) { const [t, cls] = Array.isArray(hd) ? hd : [hd, ""]; hr.append(el("th", cls, t)); }
+  thead.append(hr); table.append(thead);
+  const tbody = el("tbody");
+  for (const r of rows) {
+   const tr = el("tr"); if (r.dim) tr.classList.add("is-dim");
+   r.cells.forEach((c, i) => { const td = el("td", Array.isArray(headers[i]) ? headers[i][1] : ""); if (c instanceof Node) td.append(c); else td.textContent = c ?? "—"; tr.append(td); });
+   tbody.append(tr);
   }
-}
-async function trLoad(){
-  const generation=++trGeneration;trData=null;$("tr-result").replaceChildren();
-  const params=new URLSearchParams({indicator:$("tr-indicator").value,start:$("tr-start").value,end:$("tr-end").value,formula_note:$("tr-method").value});
-  const d=await request(trPath()+"/statistics?"+params);if(generation!==trGeneration||$("team-report-panel").hidden)return;
-  trData=d;trFill($("tr-method"),[...new Set(["",...d.available_formula_notes])].map(n=>[n,n||"Sem nota (método não confirmado)"]),d.formula_note);
-  $("tr-status").textContent="Avaliações publicadas · "+d.start+" a "+d.end+" · "+(d.method_sensitive?(d.formula_note||"Método não confirmado"):"Medições comparáveis")+".";
-  trRender();
-}
-function trAction(id,fn){$(id).addEventListener("click",async()=>{const b=$(id);b.disabled=true;try{await fn();}catch(e){trError(e);}finally{b.disabled=false;}});}
+  table.append(tbody); wrap.append(table); return wrap;
+ }
 
-trAction("tr-add",async()=>{await request(trPath()+"/members",{method:"POST",body:JSON.stringify({athlete_id:$("tr-athlete").value,position:$("tr-position").value||null,started_on:$("tr-entry").value,ended_on:$("tr-exit").value||null})});await trMembers();});
-trAction("tr-load",trLoad);
-$("tr-team").addEventListener("change",()=>trMembers().catch(trError));
-for(const id of ["tr-indicator","tr-start","tr-end","tr-method"])$(id).addEventListener("change",()=>{trGeneration++;trData=null;$("tr-result").replaceChildren();$("tr-status").textContent="Carrega em Consultar para atualizar.";});
-$("tr-now").addEventListener("click",()=>trShowEvaluation().catch(trError));
-$("tr-stat-moment").addEventListener("change",()=>trShowEvaluation().catch(trError));
-$("tr-history").addEventListener("click",()=>{trView="history";trLoad().catch(trError);});
+ /* ---------- ficha individual (a mesma dos clientes) ---------- */
+ function openPlayer(athleteId, selectedId) {
+  if (!window.TmAssessments || !window.TmAssessments.openEmbedded) { say("A ficha individual ainda não carregou. Tenta de novo.", true); return; }
+  const holder = el("div", "tr-person");
+  app.replaceChildren(holder);
+  window.TmAssessments.openEmbedded({mount: holder, key: "a:" + athleteId, selectedId, backLabel: teamTitle(), team: {evolution: S.data.evolution},
+   onBack: () => reload().catch(e => say(message(e), true))});
+  panel.scrollIntoView({block: "start"});
+ }
 
-async function trSettings(path){
-  const [refs,moments]=await Promise.all([request(path+"/references"),request(path+"/moments")]);
-  if(!$("tr-team").value||path!==trPath())return;
-  trReferenceRows=refs.references;
-  trStatMoments=moments.moments;
-  trFill($("tr-stat-moment"),trStatMoments.map(m=>[m.id,m.name+" · "+trDay(m.started_on)]),trStatMoments.some(m=>m.id===$("tr-stat-moment").value)?$("tr-stat-moment").value:trStatMoments.at(-1)?.id);
-  $("tr-refs").replaceChildren();$("tr-moments").replaceChildren();
-  trTable($("tr-refs"),["Indicador","Grupo","Vigência","Limites"],refs.references.map(r=>[r.indicator,r.cohort==="FIELD"?"Campo (geral)":r.cohort,r.effective_on,[r.low,r.middle,r.high].map(trFmt).join(" / ")]));
-  $("tr-moment-roster").hidden=true;
-  trRenderHomeMoment(path,moments.moments);
-  for(const m of moments.moments){
-    const b=document.createElement("button");b.type="button";b.className="tm-action-secondary tr-moment-link";b.textContent=m.name+" · "+m.started_on+(m.started_on===m.ended_on?"":" a "+m.ended_on);
-    b.onclick=()=>trMomentRoster(path,m.id).catch(trError);$("tr-moments").append(b);
+ /* ---------- Plantel ---------- */
+ function accountType(m) { return m.team_only ? ["Só equipa", "neutral"] : m.service_mode === "consulta" ? ["Consulta", "brand"] : ["Acompanhamento", "ok"]; }
+ function currentMembers() {
+  const t = today(), by = new Map();
+  for (const m of S.members) if (m.started_on <= t && (!m.ended_on || m.ended_on >= t)) by.set(m.athlete_id, m);
+  return [...by.values()];
+ }
+ function renderRoster(body) {
+  const card = el("section", "tr-card");
+  const h = el("div", "tr-card-head tr-roster-head");
+  const list = currentMembers();
+  h.append(el("h3", "", "Plantel · " + list.length + (list.length === 1 ? " jogador" : " jogadores")));
+  const search = el("input", "tr-search"); search.type = "search"; search.placeholder = "Pesquisar jogador"; search.setAttribute("aria-label", "Pesquisar jogador"); search.value = S.search;
+  const tools = el("div", "tr-roster-tools"); tools.append(search, btn("tr-ghost tr-pill-btn", "+ Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
+  h.append(tools);
+  card.append(h);
+  const host = el("div");
+  const draw = () => {
+   const q = S.search.trim().toLocaleLowerCase("pt-PT");
+   const rows = list.filter(m => !q || m.name.toLocaleLowerCase("pt-PT").includes(q)).map(m => {
+    const [t, kind] = accountType(m);
+    const menu = el("div", "tr-row-actions");
+    menu.append(btn("tr-ghost tr-small", "Ficha", () => openPlayer(m.athlete_id)), btn("tr-ghost tr-small", "Saída", () => exitDialog(m)));
+    return {cells: [btn("tr-link", m.name, () => openPlayer(m.athlete_id)), m.field_position || m.position || "—", dayLabel(m.started_on), pill(t, kind), m.user_id ? "Ativa" : "—", m.last_assessed ? dayLabel(m.last_assessed) : "—", menu]};
+   });
+   host.replaceChildren(rows.length ? tableOf(["Jogador", "Posição", "Na equipa desde", "Tipo de conta", "App", "Última avaliação", ""], rows) : el("p", "tr-muted", list.length ? "Ninguém encontrado." : "Ainda não há jogadores no plantel."));
+  };
+  search.addEventListener("input", () => { S.search = search.value; draw(); });
+  draw();
+  card.append(host, el("p", "tr-muted tr-note", "Posição, data de nascimento, altura e pontos de medição vêm da ficha do cliente. «Só equipa» = sem Acompanhamento nem Consulta: não aparece em Clientes, mas usa o mesmo perfil e as mesmas avaliações."));
+  const past = S.members.filter(m => m.ended_on && m.ended_on < today() && !list.some(x => x.athlete_id === m.athlete_id));
+  if (past.length) { const d = el("details", "tr-past"); d.append(el("summary", "", "Saíram do plantel · " + past.length)); d.append(tableOf(["Jogador", "Entrada", "Saída"], past.map(m => ({cells: [m.name, dayLabel(m.started_on), dayLabel(m.ended_on)]})))); card.append(d); }
+  body.append(card);
+ }
+
+ /* ---------- Avaliações coletivas ---------- */
+ function renderMoments(body) {
+  const d = S.data;
+  if (!d.moments.length) { renderOverview(body); return; }
+  const layout = el("div", "tr-moments");
+  const list = el("section", "tr-moment-list"); list.setAttribute("aria-label", "Avaliações coletivas");
+  for (const m of d.evolution.slice().reverse()) {
+   const b = btn("tr-card tr-moment", "", async () => { S.selMoment = m.id; if (S.moment !== m.id) { S.moment = m.id; S.compare = null; await reload(); } else renderTeam(); });
+   b.setAttribute("aria-pressed", String(S.selMoment === m.id));
+   const top = el("span", "tr-moment-top"); top.append(el("strong", "", m.name), el("span", "tr-muted", m.assessed + "/" + m.eligible));
+   const prog = el("span", "tr-progress"); const fill = el("span"); fill.style.width = (m.eligible ? m.assessed / m.eligible * 100 : 0) + "%"; if (m.assessed === m.eligible) fill.classList.add("is-ok"); prog.append(fill);
+   b.append(top, el("span", "tr-muted", span(m.started_on, m.ended_on)), prog);
+   list.append(b);
   }
-  for(const id of ["tr-ref-date","tr-moment-start","tr-moment-end"])if(!$(id).value)$(id).value=isoDay(new Date());
-}
-let trReferenceRows=[],trStatMoments=[];
-const trRefPositions=["GR","DC","DL","MED","AV"];
-let trRefInitial={},trRefInputs={},trRefOutputs={},trRefAsked="";
-function trRefValues(p){return trRefInputs[p].map(i=>i.value.trim());}
-function trRefValid(v){return v.every(x=>x!=="")&&v.every(x=>Number.isFinite(Number(x)))&&Number(v[0])<Number(v[1])&&Number(v[1])<Number(v[2]);}
-function trRefSync(changed){
- let invalid=false,dirty=false;
- for(const p of trRefPositions){
-  const v=trRefValues(p);
-  trRefOutputs[p].forEach((o,i)=>o.textContent=v[i]===""?"—":v[i].replace(".",","));
-  const touched=JSON.stringify(v)!==JSON.stringify(trRefInitial[p]);
-  dirty=dirty||touched;
-  if(touched&&!trRefValid(v))invalid=true;
+  const m = d.moments.find(x => x.id === S.selMoment) || d.moments.at(-1);
+  const detail = el("section", "tr-card tr-moment-detail");
+  if (m.id !== d.current) { detail.append(el("p", "tr-muted", "A carregar…")); S.moment = m.id; reload().catch(e => say(message(e), true)); layout.append(list, detail); body.append(layout); return; }
+  const players = d.players, pending = players.filter(p => p.status === "pending").length, drafts = players.filter(p => p.status === "draft");
+  const head = el("div", "tr-card-head tr-moment-head");
+  const copy = el("div"); copy.append(el("h3", "", m.name), el("p", "tr-muted", span(m.started_on, m.ended_on) + " · cada avaliação fica também na ficha individual do jogador"));
+  head.append(copy);
+  if (pending) head.append(pill(pending + " por avaliar", "warn"));
+  head.append(btn("tr-ghost", "Editar datas", () => momentDialog(m)));
+  if (drafts.length) head.append(btn("tr-primary", "Publicar rascunhos (" + drafts.length + ")", () => publishDrafts(drafts)));
+  detail.append(head);
+  const chips = el("div", "tr-chips");
+  for (const [v, l] of [["", "Todos · " + players.length], ["pending", "Por avaliar · " + pending], ["draft", "Rascunho · " + drafts.length], ["published", "Publicada · " + players.filter(p => p.status === "published").length]]) {
+   const b = btn("tr-chip", l, () => { S.filter = v; renderTeam(); }); b.setAttribute("aria-pressed", String(S.filter === v)); chips.append(b);
+  }
+  detail.append(chips);
+  const rows = players.filter(p => !S.filter || p.status === S.filter).map(p => {
+   const [st, kind] = stateOf(p);
+   const action = p.status === "pending" ? btn("tr-primary tr-small", "Registar", () => registerFor(p, null))
+    : p.status === "draft" ? btn("tr-ghost tr-small", "Continuar", () => registerFor(p, p.record_id))
+     : btn("tr-ghost tr-small", "Abrir", () => openPlayer(p.athlete_id, p.record_id));
+   return {cells: [btn("tr-link", p.name, () => openPlayer(p.athlete_id)), p.position || "—", p.assessed_on ? dayLabel(p.assessed_on) : "—", p.values ? fmt(p.values.weight) + " kg" : "—", p.values ? fmt(p.values.sum_8) + " mm" : "—", pill(st, kind), action]};
+  });
+  detail.append(tableOf(["Jogador", "Posição", "Data", ["Peso", "num"], ["Soma 8 pregas", "num"], "Estado", ["", "num"]], rows),
+   el("p", "tr-muted tr-note", "«Registar» abre a mesma janela de avaliação dos clientes, com a data limitada aos dias desta avaliação coletiva."));
+  layout.append(list, detail); body.append(layout);
  }
- const dc=trRefValues("DC"),signature=JSON.stringify(dc);
- if(changed==="DC"){
-  if(trRefValid(dc)&&signature!==JSON.stringify(trRefInitial.DC)&&signature!==trRefAsked)$("tr-ref-copy").hidden=false;
-  else $("tr-ref-copy").hidden=true;
+ async function registerFor(p, recordId) {
+  if (!window.TmAssessments) return;
+  const [start, end] = p.window, t = today();
+  try {
+   await window.TmAssessments.openTeamAssessment({athleteId: p.athlete_id, recordId, start, end, day: t < start ? start : t > end ? end : t, mount: panel,
+    saved: async () => { await reload(); }});
+  } catch (e) { say(message(e), true); }
  }
- $("tr-ref-save").disabled=invalid||!dirty||!$("tr-ref-date").value||!$("tr-ref-indicator").value;
- $("tr-ref-feedback").textContent=invalid?"Preenche os três limites por ordem crescente em cada posição alterada.":"";
-}
-function trRefLoad(){
- const root=$("tr-ref-matrix");root.replaceChildren();trRefInitial={};trRefInputs={};trRefOutputs={};trRefAsked="";$("tr-ref-copy").hidden=true;
- const table=document.createElement("table"),head=document.createElement("thead"),hr=document.createElement("tr");
- for(const title of ["Classificação",...trRefPositions]){const th=document.createElement("th");th.textContent=title;hr.append(th);}head.append(hr);table.append(head);
- for(const p of trRefPositions){
-  const rows=trReferenceRows.filter(r=>r.indicator===$("tr-ref-indicator").value&&r.effective_on<=$("tr-ref-date").value);
-  const latest=cohort=>rows.filter(r=>r.cohort===cohort).sort((a,b)=>b.effective_on.localeCompare(a.effective_on))[0];
-  const row=latest(p)||(p!=="GR"?latest("FIELD"):null);
-  trRefInitial[p]=["low","middle","high"].map(k=>row?String(row[k]):"");trRefInputs[p]=[];trRefOutputs[p]=[];
+ async function publishDrafts(drafts) {
+  let ok = 0, missing = 0;
+  for (const p of drafts) {
+   try {
+    const a = (await request("/api/v2/body-assessments/" + encodeURIComponent(p.record_id))).assessment;
+    await request("/api/v2/body-assessments/" + encodeURIComponent(p.record_id), {method: "PUT", body: JSON.stringify({version: a.version, status: "published"})});
+    ok++;
+   } catch (e) { missing++; }
+  }
+  await reload();
+  say(ok + (ok === 1 ? " avaliação publicada." : " avaliações publicadas.") + (missing ? " " + missing + " por completar (são precisas as 8 pregas)." : ""), !!missing);
  }
- const body=document.createElement("tbody");
- for(const [i,label] of ["Ótimo","Bom","Aceitável","A melhorar"].entries()){
-  const row=document.createElement("tr"),th=document.createElement("th"),pill=document.createElement("span");pill.className="tr-ref-pill";pill.textContent=label;th.className=["tr-ref-opt","tr-ref-good","tr-ref-ok","tr-ref-bad"][i];th.append(pill);row.append(th);
-  for(const p of trRefPositions){
-   const td=document.createElement("td"),cell=document.createElement("div");cell.className="tr-ref-cell";
-   const hint=document.createElement("span");hint.className="tr-ref-bound";
-   if(i===0)hint.textContent="<";
-   else{const output=document.createElement("output");trRefOutputs[p].push(output);hint.append(output,document.createTextNode(i===3?" < valor":i===2?" ≤ valor ≤":" ≤ valor <"));}
-   cell.append(hint);
-   if(i<3){const input=document.createElement("input");input.type="number";input.step="any";input.placeholder="—";input.value=trRefInitial[p][i];input.setAttribute("aria-label",p+" · limite de "+label);trRefInputs[p].push(input);input.addEventListener("input",()=>trRefSync(p));cell.append(input);}
-   td.append(cell);row.append(td);
-  }body.append(row);
- }table.append(body);root.append(table);trRefSync();
-}
-$("tr-ref-copy-yes").onclick=()=>{const v=trRefValues("DC");if(!trRefValid(v))return;for(const p of ["DL","MED","AV"])trRefInputs[p].forEach((input,i)=>input.value=v[i]);trRefAsked=JSON.stringify(v);$("tr-ref-copy").hidden=true;trRefSync();};
-$("tr-ref-copy-no").onclick=()=>{trRefAsked=JSON.stringify(trRefValues("DC"));$("tr-ref-copy").hidden=true;};
-for(const id of ["tr-ref-indicator","tr-ref-date"])$(id).addEventListener("change",trRefLoad);
-$("tr-ref-save").onclick=async()=>{
- trRefSync();const button=$("tr-ref-save");if(button.disabled)return;
- if(!$("tr-ref-copy").hidden){$("tr-ref-feedback").textContent="Escolhe se pretendes aplicar os limites de DC às restantes posições.";return;}
- const positions={};for(const p of trRefPositions){const v=trRefValues(p);if(JSON.stringify(v)!==JSON.stringify(trRefInitial[p]))positions[p]=v.map(Number);}
- const path=trPath();button.disabled=true;
- try{await request(path+"/references",{method:"POST",body:JSON.stringify({indicator:$("tr-ref-indicator").value,effective_on:$("tr-ref-date").value,positions})});$("tr-refs-dialog").close();await trMembers();}
- catch(e){$("tr-ref-feedback").textContent="Não foi possível guardar: "+e.message;button.disabled=false;}
-};
-trAction("tr-moment-save",async()=>{
-  await request(trPath()+"/moments",{method:"POST",body:JSON.stringify({name:$("tr-moment-name").value,start:$("tr-moment-start").value,end:$("tr-moment-end").value})});
-  $("tr-moment-name").value="";$("tr-moment-dialog").close();await trMembers();
-});
-$("tr-context").addEventListener("change",trRender);
 
-async function trShowEvaluation(){
- const moment=trStatMoments.find(m=>m.id===$("tr-stat-moment").value);
- if(!moment){$("tr-result").textContent="Ainda não existem momentos de avaliação.";return;}
- const path=trPath(),generation=++trGeneration,root=$("tr-result");
- trView="now";trData=null;root.textContent="A carregar avaliação…";
- $("tr-now").setAttribute("aria-pressed","true");$("tr-history").setAttribute("aria-pressed","false");
- const previous=trStatMoments.filter(m=>m.started_on<moment.started_on).at(-1);
- const indicator=$("tr-indicator").value||"sum_8";
- const params=new URLSearchParams({indicator,start:previous?.started_on||moment.started_on,end:moment.ended_on,formula_note:$("tr-method").value});
- const [data,roster]=await Promise.all([request(path+"/statistics?"+params),request(path+"/moments/"+encodeURIComponent(moment.id)+"/roster")]);
- if(generation!==trGeneration||path!==trPath()||$("team-report-panel").hidden)return;
- trData=data;const current=data.moments.find(m=>m.id===moment.id);
- if(!current){root.textContent="Sem resultados disponíveis.";return;}
- root.replaceChildren();$("tr-status").textContent="";
- const card=document.createElement("section");card.className="tr-evaluation-chart";root.append(card);
- const head=document.createElement("div");head.className="tr-eval-head";card.append(head);
- const heading=document.createElement("div");trReportText(heading,"h3",moment.name+" · "+trDay(moment.started_on));trReportText(heading,"p",$("tr-indicator").selectedOptions[0]?.textContent||"Soma de pregas");head.append(heading);
- const avg=document.createElement("div");avg.className="tr-eval-average";trReportText(avg,"span","Média do plantel");trReportText(avg,"strong",trFmt(current.statistics.squad.mean));head.append(avg);
- const prior=data.moments.find(m=>m.id===previous?.id);
- if(prior){const pairs=current.rows.map(r=>[r.value,prior.rows.find(p=>p.athlete_id===r.athlete_id)?.value]).filter(p=>p.every(Number.isFinite));if(pairs.length){const before=pairs.reduce((n,p)=>n+p[1],0),now=pairs.reduce((n,p)=>n+p[0],0);if(before!==0)trReportText(avg,"small",(now>=before?"+":"")+trFmt((now-before)/before*100)+"% · n="+pairs.length);}}
- const colors={1:"#5C963F",2:"#95C67E",3:"#FFD768",4:"#F4AE65"},max=Math.max(1,...current.rows.map(r=>r.value)),scale=Math.ceil(max/10)*10||10;
- for(const [label,players] of [["Guarda-redes",roster.players.filter(p=>p.position==="GR")],["Jogadores de campo",roster.players.filter(p=>p.position!=="GR")]]){
- if(!players.length)continue;const group=document.createElement("div");group.className="tr-eval-group";card.append(group);trReportText(group,"h4",label);
- const rows=players.map(p=>({p,r:current.rows.find(r=>r.athlete_id===p.athlete_id)})).sort((a,b)=>(b.r?.value??-Infinity)-(a.r?.value??-Infinity)||a.p.name.localeCompare(b.p.name,"pt"));
- for(const {p,r} of rows){const row=document.createElement("div");row.className="tr-eval-row";group.append(row);trReportText(row,"span",p.name,"tr-eval-name");const track=document.createElement("div");track.className="tr-eval-track";row.append(track);if(Number.isFinite(r?.value)){const bar=document.createElement("div");bar.className="tr-eval-bar";bar.style.width=Math.max(0,r.value/scale*100)+"%";bar.style.background=colors[r.reference_band]||"#A2A7B0";track.append(bar);}trReportText(row,"span",trFmt(r?.value),"tr-eval-value");}
+ /* ---------- diálogos ---------- */
+ function dialog(title) {
+  const dlg = el("dialog", "tr-dialog"); const form = el("form", "tr-dialog-inner"); form.method = "dialog";
+  const head = el("div", "tr-dialog-head"); head.append(el("h3", "", title), btn("tr-close", "×", () => dlg.close()));
+  head.querySelector(".tr-close").setAttribute("aria-label", "Fechar");
+  const fields = el("div", "tr-fields"), error = el("p", "tr-error"); error.setAttribute("role", "status");
+  const actions = el("div", "tr-dialog-actions");
+  form.append(head, fields, error, actions); dlg.append(form); panel.append(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  return {dlg, form, fields, error, actions};
  }
- const legend=document.createElement("div");legend.className="tr-eval-legend";for(const [i,label] of ["Ótimo","Bom","Aceitável","A melhorar","Sem referência"].entries()){const item=document.createElement("span"),dot=document.createElement("i");dot.style.background=colors[i+1]||"#A2A7B0";item.append(dot,document.createTextNode(label));legend.append(item);}card.append(legend);
-}
-function trBars(root,rows){
- const sorted=[...rows].sort((a,b)=>b.value-a.value);
- if(!sorted.length)return;
- const lo=Math.min(0,...sorted.map(r=>r.value)),hi=Math.max(0,...sorted.map(r=>r.value)),span=hi-lo||1;
- const chart=document.createElement("div");chart.className="tr-bars";
- for(const r of sorted){
-  const row=document.createElement("div");row.style.cssText="display:grid;grid-template-columns:minmax(90px,1fr) 2fr 65px;gap:8px;align-items:center;margin:7px 0";
-  const name=document.createElement("span");name.textContent=r.name+(r.position?" · "+r.position:"");
-  const track=document.createElement("div");track.style.cssText="height:16px;position:relative;background:#9992;border-radius:3px";
-  const bar=document.createElement("div");bar.style.cssText="position:absolute;height:100%;border-radius:3px";
-  bar.style.left=(Math.min(0,r.value)-lo)/span*100+"%";bar.style.width=Math.abs(r.value)/span*100+"%";bar.style.background=trBandColors[r.reference_band]||"#8da99b";track.append(bar);
-  const value=document.createElement("span");value.textContent=trFmt(r.value);row.append(name,track,value);chart.append(row);
- }root.append(chart);
- const legend=document.createElement("p");legend.className="hint";legend.textContent="Cores: faixas de referência configuradas à data da avaliação; neutro quando não definido.";root.append(legend);
-}
-function trTrend(root,history){
- const keys=["Plantel","GR","DC","DL","MED","AV"],colors=["#9a9a9a","#b9a276","#719b8b","#7495c1","#9985b0","#ca9672"];
- const values=history.map(h=>[h.statistics.squad.mean,...keys.slice(1).map(p=>h.statistics.positions[p].mean)]);
- const all=values.flat().filter(v=>v!=null);if(!all.length)return;
- const min=Math.min(...all),max=Math.max(...all),pad=(max-min||1)*.12,lo=min-pad,hi=max+pad;
- const width=Math.max(660,history.length*80),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
- svg.setAttribute("viewBox","0 0 "+width+" 250");svg.style.width=width+"px";svg.style.maxWidth="none";svg.setAttribute("role","img");svg.setAttribute("aria-label","Evolução das médias do plantel e posições");
- const x=i=>55+i*(width-100)/Math.max(1,history.length-1),y=v=>190-(v-lo)/(hi-lo)*160;
- function shape(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!=null)el.textContent=label;svg.append(el);}
- for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;shape("line",{x1:45,x2:width-30,y1:y(v),y2:y(v),stroke:"currentColor",opacity:.15});shape("text",{x:40,y:y(v)+4,"text-anchor":"end",fill:"currentColor","font-size":10},trFmt(v));}
- keys.forEach((key,k)=>{let prev=null;values.forEach((row,i)=>{const v=row[k];if(v==null){prev=null;return;}if(prev)shape("line",{x1:prev[0],y1:prev[1],x2:x(i),y2:y(v),stroke:colors[k],"stroke-width":2});shape("circle",{cx:x(i),cy:y(v),r:3,fill:colors[k]});prev=[x(i),y(v)];});shape("text",{x:55+k*90,y:240,fill:colors[k],"font-size":12},key);});
- history.forEach((h,i)=>shape("text",{x:x(i),y:210,fill:"currentColor","font-size":10,"text-anchor":"middle"},(h.started_on||h.date).slice(0,10)));
- const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(svg);root.append(wrap);
-}
-function trPrint(){
- if(!$("tr-result").children.length){trError(Error("Consulta primeiro os resultados"));return;}
- const root=$("tr-result"),groups=[];let group=null;
- for(const child of root.children){if(child.tagName==="H3"){group={title:child.textContent,nodes:[]};groups.push(group);}if(group)group.nodes.push(child);}
- const dialog=document.createElement("dialog"),form=document.createElement("form");form.method="dialog";
- const heading=document.createElement("h3");heading.textContent="Selecionar conteúdo do relatório";form.append(heading);
- const selections=groups.map(g=>{const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.checked=true;label.style.display="block";label.append(check,document.createTextNode(" "+g.title));form.append(label);return check;});
- const cancel=document.createElement("button");cancel.value="cancel";cancel.textContent="Cancelar";const ok=document.createElement("button");ok.value="print";ok.textContent="Imprimir / Guardar PDF";form.append(cancel,ok);dialog.append(form);document.body.append(dialog);
+ function field(host, label, input, hint) {
+  const l = el("label", "tr-field"); l.append(el("span", "tr-muted", label), input); if (hint) l.append(hint); host.append(l); return input;
+ }
+ function input(type, value, attrs = {}) { const i = el("input", "tr-input"); i.type = type; if (value != null) i.value = value; Object.assign(i, attrs); return i; }
+ function select(options, value) { const s = el("select", "tr-input"); for (const [v, l] of options) { const o = el("option", "", l); o.value = v; s.append(o); } if (value != null) s.value = value; return s; }
+ function submitWith(ui, label, fn, extra) {
+  const cancel = btn("tr-ghost", "Cancelar", () => ui.dlg.close());
+  const ok = el("button", "tr-primary", label); ok.type = "submit";
+  if (extra) ui.actions.append(extra);
+  ui.actions.append(cancel, ok);
+  ui.form.addEventListener("submit", async e => { e.preventDefault(); ok.disabled = true; ui.error.textContent = ""; try { await fn(); ui.dlg.close(); } catch (err) { ui.error.textContent = message(err); } finally { ok.disabled = false; } });
+  ui.dlg.showModal();
+ }
+ const readImage = file => new Promise((resolve, reject) => { if (!file) return resolve(null); const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1]); r.onerror = () => reject(Error("invalid_photo")); r.readAsDataURL(file); });
+ function teamDialog(team) {
+  const ui = dialog(team ? "Editar equipa" : "Adicionar equipa");
+  const club = field(ui.fields, "Clube", input("text", team ? team.club : "", {required: true, maxLength: 120}));
+  const name = field(ui.fields, "Equipa", input("text", team ? team.name : "", {required: true, maxLength: 120, placeholder: "Ex.: Sub-19"}));
+  const file = field(ui.fields, "Emblema", input("file", null, {accept: "image/png,image/jpeg,image/webp"}));
+  submitWith(ui, "Guardar", async () => {
+   const emblem = await readImage(file.files[0]);
+   if (team) { await api("/" + encodeURIComponent(team.id), "PUT", {club: club.value, name: name.value, emblem: emblem ?? undefined}); delete emblemCache[team.id]; await reload(); }
+   else { const r = await api("", "POST", {club: club.value, name: name.value, emblem: emblem ?? undefined}); await openTeam(r.id, "roster"); }
+  });
+ }
+ function momentDialog(m) {
+  const ui = dialog(m ? "Editar avaliação coletiva" : "Nova avaliação coletiva");
+  const name = field(ui.fields, "Nome", input("text", m ? m.name : "", {required: true, maxLength: 120, placeholder: "Ex.: Pré-época"}));
+  const row = el("div", "tr-field-row"); ui.fields.append(row);
+  const start = field(row, "Primeiro dia", input("date", m ? m.started_on : today(), {required: true}));
+  const end = field(row, "Último dia", input("date", m ? m.ended_on : today(), {required: true}));
+  start.addEventListener("change", () => { if (end.value < start.value) end.value = start.value; });
+  const del = m ? btn("tr-ghost is-danger", "Apagar", async () => {
+   if (!confirm("Apagar a avaliação coletiva «" + m.name + "»? As avaliações dos jogadores continuam nas fichas.")) return;
+   try { await api("/" + encodeURIComponent(S.team) + "/moments/" + encodeURIComponent(m.id), "DELETE"); ui.dlg.close(); S.moment = null; S.selMoment = null; await reload(); } catch (e) { ui.error.textContent = message(e); }
+  }) : null;
+  submitWith(ui, m ? "Guardar" : "Criar", async () => {
+   const body = {name: name.value, start: start.value, end: end.value}, base = "/" + encodeURIComponent(S.team) + "/moments";
+   if (m) await api(base + "/" + encodeURIComponent(m.id), "PUT", body);
+   else { const r = await api(base, "POST", body); S.moment = r.id; S.selMoment = r.id; S.compare = null; S.tab = "moments"; }
+   await reload();
+  }, del);
+ }
+ function exitDialog(m) {
+  const ui = dialog("Saída do plantel");
+  ui.fields.append(el("p", "tr-muted", m.name + " · as avaliações e o histórico mantêm-se."));
+  const day = field(ui.fields, "Último dia no plantel", input("date", today(), {required: true}));
+  submitWith(ui, "Guardar saída", async () => { await api("/" + encodeURIComponent(S.team) + "/members/" + encodeURIComponent(m.athlete_id), "PUT", {started_on: m.started_on, ended_on: day.value}); await reload(); });
+ }
+ async function playerDialog() {
+  const ui = dialog("Adicionar jogador");
+  const mode = el("div", "tr-segment"); mode.setAttribute("role", "group");
+  let current = "new";
+  const body = el("div", "tr-fields");
+  const roster = (await request("/api/v2/athletes?include_team_only=1")).athletes;
+  const inTeam = new Set(currentMembers().map(m => m.athlete_id));
+  let controls = {};
+  const paint = () => {
+   body.replaceChildren(); controls = {};
+   for (const b of mode.children) b.setAttribute("aria-pressed", String(b.dataset.mode === current));
+   if (current === "existing") {
+    controls.athlete_id = field(body, "Cliente", select([["", "Escolher cliente"], ...roster.filter(a => !inTeam.has(a.id)).map(a => [a.id, a.name])]));
+    controls.athlete_id.required = true;
+    controls.position = field(body, "Posição (se a ficha ainda não tiver)", select([["", "A da ficha"], ...FIELD_POS]));
+   } else {
+    controls.name = field(body, "Nome", input("text", "", {required: true, maxLength: 120}));
+    const r1 = el("div", "tr-field-row"); body.append(r1);
+    controls.sex = field(r1, "Sexo", select([["", "Escolher"], ["M", "Masculino"], ["F", "Feminino"]])); controls.sex.required = true;
+    controls.birth_date = field(r1, "Data de nascimento", input("date", "", {required: true}));
+    const r2 = el("div", "tr-field-row"); body.append(r2);
+    controls.position = field(r2, "Posição", select([["", "Escolher"], ...FIELD_POS])); controls.position.required = true;
+    controls.ethnicity = field(r2, "Etnia", select([["none", "Sem indicação"], ["african", "Africana"], ["asian", "Asiática"]]));
+    controls.height_cm = field(body, "Altura inicial (cm)", input("text", "", {required: true, inputMode: "decimal", placeholder: "Ex.: 178"}));
+    // Distâncias medidas uma vez; na ficha fica o ponto médio (metade), fixo em todas as avaliações.
+    const pts = el("div", "tr-field-row"); body.append(pts);
+    for (const [k, label, pointLabel] of [["arm_distance", "Distância do braço (cm)", "Ponto do braço"], ["thigh_distance", "Distância da coxa (cm)", "Ponto da coxa"]]) {
+     const out = el("strong", "tr-point", pointLabel + ": —");
+     const inp = field(pts, label, input("text", "", {inputMode: "decimal"}), out);
+     inp.addEventListener("input", () => { const v = Number(inp.value.replace(",", ".").trim()); out.textContent = pointLabel + ": " + (inp.value.trim() && Number.isFinite(v) && v > 0 ? fmt(Math.round(v / 2 * 10) / 10) + " cm" : "—"); });
+     controls[k] = inp;
+    }
+    body.append(el("p", "tr-muted tr-note", "Braço: acrómio–olecrânio. Coxa: prega inguinal–rótula. O ponto (metade da distância) fica na ficha e aparece em todas as avaliações como referência do local de medição."));
+    controls.photo = field(body, "Fotografia (opcional)", input("file", null, {accept: "image/png,image/jpeg,image/webp"}));
+   }
+   controls.started_on = field(body, "Entrada no plantel", input("date", today(), {required: true}));
+  };
+  for (const [v, l] of [["new", "Novo jogador"], ["existing", "Cliente existente"]]) { const b = btn("tr-chip", l, () => { current = v; paint(); }); b.dataset.mode = v; mode.append(b); }
+  ui.fields.append(mode, body); paint();
+  submitWith(ui, "Adicionar", async () => {
+   const base = "/" + encodeURIComponent(S.team);
+   if (current === "existing") await api(base + "/members", "POST", {athlete_id: controls.athlete_id.value, started_on: controls.started_on.value, position: controls.position.value || null});
+   else {
+    const payload = {};
+    for (const [k, c] of Object.entries(controls)) payload[k] = k === "photo" ? await readImage(c.files[0]) : c.value;
+    await api(base + "/new-player", "POST", payload);
+   }
+   await reload();
+  });
+ }
 
- cancel.type="button";cancel.addEventListener("click",()=>dialog.close());
- ok.type="button";ok.addEventListener("click",()=>{
-  if(!selections.some(c=>c.checked)){trError(Error("Seleciona pelo menos uma secção"));return;}
-  const old=document.getElementById("tr-print-sheet");if(old)old.remove();
-  const sheet=document.createElement("article");sheet.id="tr-print-sheet";
-  const title=document.createElement("h1");title.textContent="the mile. · "+$("tr-team").selectedOptions[0].textContent;sheet.append(title);const emblem=$("tr-emblem-preview");if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.style.cssText="width:48px;height:48px;object-fit:contain;float:right";sheet.prepend(img);}
-  const subtitle=document.createElement("p");subtitle.textContent=$("tr-indicator").selectedOptions[0].textContent+" · "+$("tr-status").textContent;sheet.append(subtitle);
-  groups.forEach((g,i)=>{if(selections[i].checked)g.nodes.forEach(n=>sheet.append(n.cloneNode(true)));});
-  const style=document.createElement("style");style.textContent="@page{size:A4 landscape;margin:12mm}@media screen{#tr-print-sheet{display:none!important}}@media print{html,body{background:white!important;color:#222!important;width:auto!important;height:auto!important;overflow:visible!important}body> :not(#tr-print-sheet){display:none!important}#tr-print-sheet{display:block!important;position:static!important;width:100%!important;color:#222!important;background:white!important;font:500 11px Inter Tight,system-ui,sans-serif}#tr-print-sheet h1{font-size:20px;color:#222!important}#tr-print-sheet h3{font-size:15px;color:#222!important;margin:20px 0 8px;break-after:avoid}#tr-print-sheet table{width:100%;border-collapse:collapse;font-size:10px;table-layout:auto}#tr-print-sheet td,#tr-print-sheet th{padding:5px;border-bottom:1px solid #ccc;text-align:left;color:#222!important}#tr-print-sheet thead{display:table-header-group}#tr-print-sheet tr{break-inside:avoid}#tr-print-sheet div{overflow:visible!important}#tr-print-sheet svg{max-width:100%!important;height:auto;break-inside:avoid}#tr-print-sheet .hint{color:#555!important}#tr-print-sheet *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}";document.head.append(style);document.body.append(sheet);
-  const cleanup=()=>{sheet.remove();style.remove();};window.addEventListener("afterprint",cleanup,{once:true});
-  dialog.close();
+ /* ---------- Relatórios ---------- */
+ const COLLECTIVE = {cover: ["Capa", 1], summary: ["Resumo do plantel", 1], dist: ["Distribuição por posição", 1], cuts: ["Pontos de corte", 1], evo: ["Evolução", 1], table: ["Tabela de jogadores", 1], sheets: ["Fichas individuais", 0]};
+ const INDIVIDUAL = {cover: ["Capa", 1], main: ["Indicadores e evolução", 1], body: ["Pregas e perímetros", 1], team: ["Comparação com a equipa", 1]};
+ function renderReports(body) {
+  const d = S.data, R = S.report;
+  if (!d.moments.length) { renderOverview(body); return; }
+  const layout = el("div", "tr-report");
+  const opts = el("section", "tr-card tr-report-options"); opts.setAttribute("aria-label", "Opções do relatório");
+  opts.append(el("h3", "", "Gerar relatório"));
+  const seg = el("div", "tr-segment is-wide"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Tipo de relatório");
+  for (const [v, l] of [["collective", "Coletivo"], ["individual", "Individual"]]) { const b = btn("tr-chip", l, () => { R.kind = v; renderTeam(); }); b.setAttribute("aria-pressed", String(R.kind === v)); seg.append(b); }
+  opts.append(seg);
+  const assessed = d.players.filter(p => p.values);
+  if (R.kind === "individual") {
+   if (!assessed.some(p => p.athlete_id === R.player)) R.player = assessed[0]?.athlete_id || "";
+   opts.append(field(el("div"), "Jogador", select(assessed.map(p => [p.athlete_id, p.name + " · " + (p.position || "—")]), R.player)).parentNode);
+   opts.lastChild.querySelector("select").addEventListener("change", e => { R.player = e.target.value; renderTeam(); });
+  }
+  opts.append(twoLineSelect("Avaliação coletiva", d.moments.slice().reverse().map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.current, v => { S.moment = v; S.compare = null; reload().catch(e => say(message(e), true)); }));
+  const cur = momentOf(d.current), earlier = d.moments.filter(m => m.started_on < cur.started_on).reverse();
+  if (earlier.length) opts.append(twoLineSelect("Comparar com", earlier.map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.compare, v => { S.compare = v; reload().catch(e => say(message(e), true)); }));
+  const set = R.kind === "individual" ? INDIVIDUAL : COLLECTIVE;
+  const secs = el("div", "tr-sections"); secs.append(el("span", "tr-muted", "Secções"));
+  for (const [k, [label, n]] of Object.entries(set)) {
+   const on = !R.off[k];
+   const row = el("label", "tr-check"); const cb = input("checkbox"); cb.checked = on;
+   cb.addEventListener("change", () => { R.off = {...R.off, [k]: !cb.checked}; renderTeam(); });
+   row.append(cb, el("span", "", label), el("span", "tr-muted", k === "sheets" ? assessed.length + " pág." : n + " pág."));
+   secs.append(row);
+  }
+  opts.append(secs);
+  const preview = el("section", "tr-report-preview"); preview.setAttribute("aria-label", "Pré-visualização");
+  const ph = el("div", "tr-card-head"); ph.append(el("h3", "", "Pré-visualização · A4"), el("span", "tr-muted", "sempre em fundo claro, para imprimir"));
+  const pagesHost = el("div", "tr-pages"); preview.append(ph, pagesHost);
+  const exportBtn = btn("tr-primary tr-export", "Exportar PDF", () => printPages(sheet));
+  opts.append(exportBtn);
+  layout.append(opts, preview); body.append(layout);
+  let sheet = null;
+  buildReport().then(pages => {
+   sheet = pages; exportBtn.textContent = "Exportar PDF · " + pages.length + (pages.length === 1 ? " página" : " páginas");
+   for (const p of pages) { const thumb = el("div", "tr-thumb"); const clone = p.cloneNode(true); thumb.append(clone); pagesHost.append(thumb); }
+   if (!pages.length) pagesHost.append(el("p", "tr-muted", "Escolhe pelo menos uma secção."));
+  }).catch(e => { pagesHost.append(el("p", "tr-error", "Não foi possível preparar o relatório: " + message(e))); });
+ }
+ function printPages(pages) {
+  if (!pages || !pages.length) return;
+  document.getElementById("tr-print-sheet")?.remove();
+  const sheet = el("div", "trp-sheet"); sheet.id = "tr-print-sheet";
+  for (const p of pages) sheet.append(p.cloneNode(true));
+  document.body.append(sheet);
+  window.addEventListener("afterprint", () => sheet.remove(), {once: true});
   window.print();
- });
- dialog.addEventListener("close",()=>dialog.remove());dialog.showModal();
-}
-$("tr-print").addEventListener("click",trPrint);
-
-function trContextParams(){
- return new URLSearchParams({indicator:$("tr-indicator").value,start:$("tr-start").value,end:$("tr-end").value,formula_note:$("tr-method").value,collective:$("tr-context").value==="moments"?"1":"0"});
-}
-async function trSummary(){
- const generation=++trGeneration,path=trPath(),params=trContextParams();
- const d=await request(path+"/summary?"+params);
- if(generation!==trGeneration||$("team-report-panel").hidden||path!==trPath())return;
- const root=$("tr-result");root.replaceChildren();
- $("tr-status").textContent="Resumo antropométrico · "+params.get("start")+" a "+params.get("end")+" · "+(params.get("formula_note")||"Método não confirmado");
- trAnatomy(root,d.summary);
- for(const [key,label] of [["resumo","Resumo antropométrico"],["pregas","Pregas cutâneas"],["perimetros","Perímetros"]]){
-  trTitle(root,label);
-  trTable(root,["Indicador","n / elegíveis","Média","Mediana","Anterior","Diferença"],d.summary[key].map(r=>[r.label+(r.unit?" ("+r.unit+")":""),r.statistics.n+" / "+r.eligible,trFmt(r.statistics.mean),trFmt(r.statistics.median),trFmt(r.previous.mean),trFmt(r.statistics.mean!=null&&r.previous.mean!=null?r.statistics.mean-r.previous.mean:null)]));
  }
-}
-async function trIndividual(){
- const athlete=$("tr-individual-player").value;if(!athlete)throw Error("Seleciona um jogador");
- const generation=++trGeneration,path=trPath(),params=trContextParams();params.set("athlete_id",athlete);
- const d=await request(path+"/individual?"+params);
- if(generation!==trGeneration||$("team-report-panel").hidden||path!==trPath()||athlete!==$("tr-individual-player").value)return;
- const root=$("tr-result");root.replaceChildren();const name=$("tr-individual-player").selectedOptions[0].textContent;
- $("tr-status").textContent="Análise individual · "+name+" · "+params.get("start")+" a "+params.get("end")+" · "+(params.get("formula_note")||"Método não confirmado");
- trTitle(root,"Contextualização atual · "+name);
- const c=d.current;
- if(c){
-  trTable(root,["Valor atual","Posição","Data","Percentil posição","Percentil plantel"],[[trFmt(c.value),c.position,c.assessed_on,trFmt(c.position_percentile),trFmt(c.squad_percentile)]]);
-  const groups=[["Histórico individual",d.individual_history],...(c.position_stats?[[c.position,c.position_stats]]:[]),["Plantel",c.squad]];
-  trBoxes(root,groups);trStats(root,groups);
- }else{const p=document.createElement("p");p.textContent="Sem avaliação disponível neste contexto.";root.append(p);}
- trTitle(root,"Evolução comparativa e percentis");
- trTable(root,["Momento","Valor","Média posição","Média plantel","P posição","P plantel"],d.history.map(h=>[h.name||h.date,trFmt(h.comparison?.value),trFmt(h.comparison?.position_stats?.mean),trFmt(h.comparison?.squad?.mean),trFmt(h.comparison?.position_percentile),trFmt(h.comparison?.squad_percentile)]));
- trIndividualTrend(root,d.history,false);trIndividualTrend(root,d.history,true);
-}
-function trIndividualTrend(root,history,percentiles){
- const values=history.map(h=>percentiles?[h.comparison?.position_percentile,h.comparison?.squad_percentile]:[h.comparison?.value,h.comparison?.position_stats?.mean,h.comparison?.squad?.mean]);
- const all=values.flat().filter(v=>v!=null);if(!all.length)return;
- const min=Math.min(...all),max=Math.max(...all),pad=(max-min||1)*.12,lo=percentiles?0:min-pad,hi=percentiles?100:max+pad;
- const labels=percentiles?["Posição","Plantel"]:["Jogador","Posição","Plantel"],colors=percentiles?["#7495c1","#999999"]:["#719b8b","#7495c1","#999999"];
- trTitle(root,percentiles?"Evolução dos percentis":"Evolução dos valores");
- const width=Math.max(660,history.length*80),ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
- svg.setAttribute("viewBox","0 0 "+width+" 250");svg.style.width=width+"px";
- const x=i=>55+i*(width-100)/Math.max(1,history.length-1),y=v=>190-(v-lo)/(hi-lo)*160;
- function shape(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!=null)el.textContent=label;svg.append(el);}
- for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;shape("line",{x1:45,x2:width-30,y1:y(v),y2:y(v),stroke:"currentColor",opacity:.15});shape("text",{x:40,y:y(v)+4,"text-anchor":"end",fill:"currentColor","font-size":10},trFmt(v));}
- labels.forEach((label,k)=>{let prev=null;values.forEach((row,i)=>{const v=row[k];if(v==null){prev=null;return;}if(prev)shape("line",{x1:prev[0],y1:prev[1],x2:x(i),y2:y(v),stroke:colors[k],"stroke-width":2});shape("circle",{cx:x(i),cy:y(v),r:3,fill:colors[k]});prev=[x(i),y(v)];});shape("text",{x:55+k*105,y:240,fill:colors[k],"font-size":12},label);});
- history.forEach((h,i)=>shape("text",{x:x(i),y:210,fill:"currentColor","font-size":10,"text-anchor":"middle"},h.date));
- const wrap=document.createElement("div");wrap.style.overflowX="auto";wrap.append(svg);root.append(wrap);
-}
-trAction("tr-summary",trSummary);
-trAction("tr-individual",trIndividual);
-$("tr-individual-player").addEventListener("change",()=>{trGeneration++;$("tr-result").replaceChildren();});
-
-async function trRefreshClientTeams(){
- const d=await request("/api/v2/team-reports");
-
-}
-
-
-function trAnatomy(root,summary){
- trTitle(root,"Mapa antropométrico coletivo");
- const fields=new Map(Object.values(summary).flat().map(r=>[r.indicator,r]));
- const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
- svg.setAttribute("viewBox","0 0 760 440");svg.setAttribute("role","img");svg.setAttribute("aria-label","Mapa esquemático das médias de pregas e perímetros");svg.style.width="100%";svg.style.maxWidth="850px";
- function shape(tag,attrs,label){const el=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,v));if(label!=null)el.textContent=label;svg.append(el);return el;}
- for(const [cx,label] of [[250,"Anterior"],[510,"Posterior"]]){
-  shape("text",{x:cx,y:22,"text-anchor":"middle",fill:"currentColor","font-size":13},label);
-  shape("circle",{cx,cy:61,r:23,fill:"#b2bcb5",stroke:"#72867a"});
-  shape("path",{d:"M "+(cx-13)+" 85 L "+(cx-15)+" 97 L "+(cx-48)+" 108 L "+(cx-65)+" 197 L "+(cx-61)+" 243 L "+(cx-47)+" 243 L "+(cx-40)+" 169 L "+(cx-29)+" 157 L "+(cx-32)+" 225 L "+(cx-39)+" 268 L "+(cx-33)+" 396 L "+(cx-12)+" 396 L "+cx+" 277 L "+(cx+12)+" 396 L "+(cx+33)+" 396 L "+(cx+39)+" 268 L "+(cx+32)+" 225 L "+(cx+29)+" 157 L "+(cx+40)+" 169 L "+(cx+47)+" 243 L "+(cx+61)+" 243 L "+(cx+65)+" 197 L "+(cx+48)+" 108 L "+(cx+15)+" 97 L "+(cx+13)+" 85 Z",fill:"#b2bcb5",stroke:"#72867a","stroke-width":1.5});
+ // Páginas A4 (794 × 1123 px a 96 ppp), as mesmas na pré-visualização e na impressão.
+ function page(title, sub) {
+  const p = el("section", "trp-page");
+  const top = el("div", "trp-top"); top.append(el("span", "", "The Mile · " + teamTitle()), el("span", "trp-num"));
+  p.append(top);
+  if (title) p.append(el("h1", "", title));
+  if (sub) p.append(el("p", "trp-sub", sub));
+  return p;
  }
- const marks=[["biceps",210,151,12,125],["chest",250,126,12,170],["waist",250,192,12,215],["abdominal_skin",259,205,12,260],["thigh_skin",231,300,12,305],["calf_right",270,357,12,350],["back",498,135,595,115],["triceps",556,153,595,160],["suprailiac",536,192,595,205],["supraspinal",530,210,595,250],["thigh_right",530,300,595,295],["calf_skin",530,355,595,340]];
- for(const [key,x,y,tx,ty] of marks){const r=fields.get(key);if(!r)continue;
-  const left=tx<200,edge=left?180:590;
-  shape("path",{d:"M "+x+" "+y+" L "+edge+" "+ty+" L "+(left?tx+155:tx)+" "+ty,fill:"none",stroke:"currentColor",opacity:.55});
-  shape("circle",{cx:x,cy:y,r:3.5,fill:"#567b68"});
-  shape("text",{x:tx,y:ty-5,fill:"currentColor","font-size":11},r.label);
-  shape("text",{x:tx,y:ty+14,fill:"currentColor","font-size":13,"font-weight":600},trFmt(r.statistics.mean)+(r.statistics.mean==null?"":" "+r.unit)+" · n="+r.statistics.n);
+ function trpKpis(items) {
+  const g = el("div", "trp-kpis");
+  for (const [label, value, delta, cls] of items) { const c = el("div", "trp-kpi"); c.append(el("small", "", label), el("strong", "", value)); if (delta) c.append(el("em", cls || "", delta)); g.append(c); }
+  return g;
  }
- root.append(svg);const note=document.createElement("p");note.className="hint";note.textContent="Representação esquemática; cada média utiliza apenas os valores disponíveis. Consultar a tabela para todos os indicadores.";root.append(note);
-}
-
-async function trReadEmblem(input){
- const file=input.files?.[0];if(!file)return null;
- if(file.size>2000000)throw Error("Emblema: máximo 2 MB");
- if(!["image/png","image/jpeg","image/webp"].includes(file.type))throw Error("Escolhe PNG, JPG ou WebP");
- const bytes=new Uint8Array(await file.arrayBuffer());let text="";
- for(let i=0;i<bytes.length;i+=8192)text+=String.fromCharCode(...bytes.subarray(i,i+8192));
- return btoa(text);
-}
-trAction("tr-edit",async()=>{
- const path=trPath(),d=await request(path);if(path!==trPath())return;
- const dialog=document.createElement("dialog"),form=document.createElement("form");form.method="dialog";
- const heading=document.createElement("h3");heading.textContent="Editar equipa";form.append(heading);
- function field(label,type,value){const wrap=document.createElement("label"),input=document.createElement("input");input.type=type;wrap.textContent=label;wrap.style.display="block";if(type!=="file")input.value=value||"";wrap.append(input);form.append(wrap);return input;}
- const club=field("Clube","text",d.team.club),name=field("Equipa","text",d.team.name),file=field("Novo emblema","file");file.accept="image/png,image/jpeg,image/webp";club.required=name.required=true;club.maxLength=name.maxLength=120;
- if(d.team.image_base64){const image=document.createElement("img");image.src="data:image/png;base64,"+d.team.image_base64;image.alt="Emblema atual";image.style.cssText="width:64px;height:64px;object-fit:contain";form.append(image);}
- const remove=field("Remover emblema","checkbox");remove.value="1";
- const msg=document.createElement("p");msg.setAttribute("role","status");form.append(msg);
- const cancel=document.createElement("button"),save=document.createElement("button");cancel.type="button";cancel.textContent="Cancelar";save.type="submit";save.textContent="Guardar";form.append(cancel,save);dialog.append(form);document.body.append(dialog);
- cancel.onclick=()=>dialog.close();dialog.addEventListener("close",()=>dialog.remove());
- form.addEventListener("submit",async e=>{e.preventDefault();save.disabled=true;try{const emblem=remove.checked?"":await trReadEmblem(file);await request(path,{method:"PUT",body:JSON.stringify({club:club.value,name:name.value,emblem})});dialog.close();await trInit(d.team.id);}catch(err){msg.textContent=err.message;}finally{save.disabled=false;}});
- dialog.showModal();
-});
-
-async function trList(){
- trTab("home");
- $("tr-detail-view").hidden=true;$("tr-list-view").hidden=false;trGeneration++;trData=null;
- const root=$("tr-team-list");root.replaceChildren();$("tr-list-status").textContent="";
- try{
-  const d=await request(trBase);
-  if(!d.teams.length)return;
-  const table=document.createElement("table");table.className="tm-as-table tr-list-table";
-  const head=document.createElement("thead"),hr=document.createElement("tr");
-  for(const title of ["Clube","Equipa",""]){const th=document.createElement("th");th.textContent=title;hr.append(th);}head.append(hr);table.append(head);
-  const body=document.createElement("tbody");
-  for(const t of d.teams){
-   const row=document.createElement("tr");row.tabIndex=0;row.setAttribute("role","link");
-   const open=async()=>{ $("tr-list-view").hidden=true;$("tr-detail-view").hidden=false;$("tr-detail-title").textContent=t.club+" · "+t.name;try{await trInit(t.id);}catch(e){trError(e);}};
-   row.onclick=open;row.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();open();}};
-   for(const value of [t.club,t.name,"›"]){const td=document.createElement("td");td.textContent=value;row.append(td);}body.append(row);
-  }table.append(body);root.append(table);
- }catch(e){$("tr-list-status").textContent="Não foi possível carregar equipas: "+e.message;}
-}
-$("tr-new").onclick=()=>{$("tr-create-form").reset();$("tr-create-error").textContent="";$("tr-create-dialog").showModal();};
-$("tr-cancel").onclick=()=>$("tr-create-dialog").close();
-$("tr-back").onclick=trList;
-$("tr-create-form").addEventListener("submit",async e=>{
- e.preventDefault();const button=$("tr-create");button.disabled=true;
- try{const emblem=await trReadEmblem($("tr-emblem-file"));await request(trBase,{method:"POST",body:JSON.stringify({club:$("tr-club").value,name:$("tr-name").value,emblem})});$("tr-create-dialog").close();await trList();}
- catch(err){$("tr-create-error").textContent=err.message;}finally{button.disabled=false;}
-});
-
-$("tr-add-player").onclick=()=>{
- const path=trPath(),dialog=document.createElement("dialog");dialog.className="tm-clients-choice-dialog tr-player-dialog";
- const form=document.createElement("form");form.className="tm-clients-choice-inner";dialog.append(form);document.body.append(dialog);
- const title=document.createElement("h2");title.textContent="Adicionar jogador";form.append(title);
- const mode=document.createElement("select");for(const [v,l] of [["existing","Associar cliente existente"],["new","Criar novo jogador"]])trOption(mode,v,l);form.append(mode);
- const fields=document.createElement("div");fields.className="tr-player-fields";form.append(fields);
- const msg=document.createElement("p");msg.setAttribute("role","status");form.append(msg);
- const actions=document.createElement("div");actions.className="tr-modal-actions";const cancel=document.createElement("button"),save=document.createElement("button");cancel.type="button";cancel.textContent="Cancelar";save.type="submit";save.textContent="Guardar";actions.append(cancel,save);form.append(actions);
- let controls={};
- function field(key,label,type,opts){const wrap=document.createElement("label");wrap.textContent=label;const input=document.createElement(type==="select"?"select":"input");if(type==="select"){trOption(input,"","Selecionar");for(const [v,l] of opts)trOption(input,v,l);}else input.type=type;wrap.append(input);fields.append(wrap);controls[key]=input;return input;}
- function paint(){
- fields.replaceChildren();controls={};
- if(mode.value==="existing"){const a=field("athlete_id","Cliente","select",Array.from($("tr-athlete").options).filter(o=>o.value).map(o=>[o.value,o.textContent]));a.required=true;}
- else{
- field("name","Nome","text").required=true;
- field("photo","Fotografia","file").accept="image/png,image/jpeg,image/webp";
- field("ethnicity","Etnia","select",[["none","C0"],["african","N1"]]).required=true;
- field("sex","Sexo","select",[["M","Homem · H1"],["F","Mulher · M0"]]).required=true;
- field("birth_date","Data de nascimento","date").required=true;
- for(const [key,label] of [["height_m","Altura (m)"],["arm_distance","Distância braço (cm)"],["arm_point","Ponto braço (cm)"],["thigh_distance","Distância coxa (cm)"],["thigh_point","Ponto coxa (cm)"]]){const n=field(key,label,"number");n.step="0.01";n.min="0";n.required=key==="height_m";}
+ function trpTable(headers, rows) {
+  const t = el("table", "trp-table"), h = el("tr"); headers.forEach(x => h.append(el("th", "", x))); const thead = el("thead"); thead.append(h); t.append(thead);
+  const b = el("tbody"); for (const r of rows) { const tr = el("tr"); r.forEach(c => { const td = el("td"); if (c instanceof Node) td.append(c); else td.textContent = c; tr.append(td); }); b.append(tr); } t.append(b); return t;
  }
- field("position","Posição em campo","select",[["GR","Guarda-redes"],["DC","Defesa central"],["DL","Defesa lateral"],["MED","Médio"],["AV","Avançado"]]).required=true;
- const start=field("started_on","Data de entrada","date");start.value=isoDay(new Date());start.required=true;
+ const deltaText = (now, before, unit, dir) => { if (now == null || before == null) return ["", ""]; const dl = now - before; return [(Math.abs(dl) < 0.05 ? "→ " : dl > 0 ? "↑ +" : "↓ −") + fmt(Math.abs(dl)) + " " + unit, dir && Math.abs(dl) >= 0.05 ? (dl * dir > 0 ? "is-good" : "is-bad") : ""]; };
+ function catDot(cat) { const i = el("i", "trp-dot"); if (cat != null) i.style.background = CATS[cat][1]; return i; }
+ function trpDistribution(players, k) {
+  const [, unit] = METRICS[k], done = players.filter(p => valueOf(p, k) != null);
+  const box = el("div", "trp-dist");
+  if (!done.length) return box;
+  const vals = done.map(p => valueOf(p, k)), lo = Math.floor(Math.min(...vals) - 2), hi = Math.ceil(Math.max(...vals) + 2), x = v => ((v - lo) / (hi - lo || 1) * 100) + "%";
+  for (const [g, list] of [["Plantel", done], ...GROUPS.map(g => [g, done.filter(p => p.group === g)])]) {
+   if (!list.length) continue;
+   const row = el("div", "trp-dist-row"); row.append(el("strong", "", g + " · " + list.length));
+   const track = el("div", "trp-track"); const vs = list.map(p => valueOf(p, k));
+   if (list.length > 1) { const b = el("span", "trp-box"); b.style.left = x(quantile(vs, .25)); b.style.width = "calc(" + x(quantile(vs, .75)) + " - " + x(quantile(vs, .25)) + ")"; track.append(b); }
+   const md = el("span", "trp-median"); md.style.left = x(quantile(vs, .5)); track.append(md);
+   list.forEach((p, j) => { const d = el("span", "trp-pt"); d.style.left = x(valueOf(p, k)); d.style.top = (j % 2 ? 64 : 36) + "%"; d.style.background = k === "sum_8" && p.category != null ? CATS[p.category][1] : "#4f6f93"; track.append(d); });
+   row.append(track, el("span", "trp-val", fmt(quantile(vs, .5)) + " " + unit)); box.append(row);
+  }
+  const ax = el("div", "trp-dist-row trp-axis"); const ticks = el("div", "trp-ticks"); for (let t = 0; t <= 4; t++) ticks.append(el("span", "", fmt(lo + (hi - lo) * t / 4, 0))); ax.append(el("span"), ticks, el("span")); box.append(ax);
+  return box;
  }
- mode.onchange=paint;paint();cancel.onclick=()=>dialog.close();dialog.addEventListener("close",()=>dialog.remove());
- form.onsubmit=async e=>{e.preventDefault();save.disabled=true;msg.textContent="";try{
- const payload={};for(const [key,input] of Object.entries(controls))payload[key]=key==="photo"?await trReadEmblem(input):input.value;
- await request(path+(mode.value==="new"?"/new-player":"/members"),{method:"POST",body:JSON.stringify(payload)});dialog.close();await trInit($("tr-team").value);
- }catch(err){msg.textContent=err.message;}finally{save.disabled=false;}};
- dialog.showModal();
-};
-async function trMomentRoster(path,id){
- const data=await request(path+"/moments/"+encodeURIComponent(id)+"/roster");if(path!==trPath())return;
- const root=$("tr-moment-roster");root.hidden=false;root.replaceChildren();
- trTitle(root,data.moment.name);
- const count=data.players.filter(p=>p.status==="published").length;
- const progress=document.createElement("p");progress.textContent=count+" de "+data.players.length+" jogadores avaliados";root.append(progress);
- const bar=document.createElement("progress");bar.max=Math.max(1,data.players.length);bar.value=count;bar.style.width="100%";root.append(bar);
- const labels={published:"Avaliado",draft:"Rascunho",pending:"Por avaliar"};
- const open=async(p,record)=>{
-  try{const today=isoDay(new Date());await window.TmAssessments.openTeamAssessment({athleteId:p.athlete_id,recordId:record?.id,start:p.start,end:p.end,day:today<p.start?p.start:today>p.end?p.end:today,mount:$("team-report-panel"),saved:async()=>{await trMomentRoster(path,id);const d=await request(path+"/moments");await trRenderHomeMoment(path,d.moments);}});}
-  catch(e){trError(e);}
+ function trpEvolution(k) {
+  const pts = S.data.evolution.filter(m => m.metrics[k].n && m.started_on <= momentOf(S.data.current).started_on);
+  const wrap = el("div", "trp-evo"); const [label, unit] = METRICS[k];
+  wrap.append(el("h3", "", label));
+  if (pts.length < 2) { wrap.append(el("p", "trp-sub", pts.length ? fmt(pts[0].metrics[k].median) + " " + unit + " (mediana) · só uma avaliação coletiva" : "Sem dados")); return wrap; }
+  const W = 680, H = 150, all = pts.flatMap(m => [m.metrics[k].p25 ?? m.metrics[k].median, m.metrics[k].p75 ?? m.metrics[k].median]), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo || 1) * .2;
+  const X = i => 50 + i * (W - 100) / (pts.length - 1), Y = v => 125 - (v - (lo - pad)) / ((hi + pad) - (lo - pad)) * 100;
+  const svg = svgEl("svg", {viewBox: "0 0 " + W + " " + H, width: "100%"});
+  const band = pts.filter(m => m.metrics[k].p25 != null);
+  if (band.length > 1) svg.append(svgEl("path", {d: "M" + band.map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p75)).join(" L") + " L" + band.slice().reverse().map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p25)).join(" L") + "Z", fill: "#4f6f93", opacity: ".15"}));
+  svg.append(svgEl("polyline", {points: pts.map((m, i) => X(i) + "," + Y(m.metrics[k].median)).join(" "), fill: "none", stroke: "#4f6f93", "stroke-width": 2}));
+  pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4, fill: "#4f6f93"}));
+   const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 9, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1e1e20"}); t.textContent = fmt(m.metrics[k].median); svg.append(t);
+   const l = svgEl("text", {x: X(i), y: 145, "text-anchor": "middle", "font-size": 10, fill: "#636366"}); l.textContent = m.name + " · n=" + m.metrics[k].n; svg.append(l); });
+  wrap.append(svg); return wrap;
+ }
+ async function buildReport() {
+  const d = S.data, R = S.report, cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
+  const pages = [], off = R.off, sub = cur.name + " · " + span(cur.started_on, cur.ended_on) + (cmp ? " · comparação com " + cmp.name.toLocaleLowerCase("pt-PT") : "");
+  const cover = (title, line) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (emblemCache[d.team.id]) { const img = el("img"); img.src = "data:image/png;base64," + emblemCache[d.team.id]; img.alt = ""; badge.replaceChildren(img); } b.append(badge, el("h1", "", title), el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a " + dayLabel(today()))); p.append(b); return p; };
+  if (R.kind === "collective") {
+   const done = d.players.filter(p => p.values);
+   if (!off.cover) pages.push(cover("Relatório de composição corporal", teamTitle() + " · " + sub));
+   if (!off.summary) {
+    const p = page("Resumo do plantel", cur.assessed + " de " + cur.eligible + " jogadores avaliados · médias" + (cmp ? " e variação vs. " + cmp.name.toLocaleLowerCase("pt-PT") : ""));
+    p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(cur.metrics[k].mean, cmp && cmp.metrics[k].n ? cmp.metrics[k].mean : null, u, dir); return [l, fmt(cur.metrics[k].mean) + " " + u, dt, cls]; })));
+    p.append(el("h3", "", "Por posição (mediana)"));
+    p.append(trpTable(["Posição", "n", "Soma 8 pregas", "Gordura", "Peso", "IMM"], GROUPS.filter(g => cur.groups[g].sum_8.n).map(g => [g, String(cur.groups[g].sum_8.n), fmt(cur.groups[g].sum_8.median) + " mm", fmt(cur.groups[g].body_fat.median) + " %", fmt(cur.groups[g].weight.median) + " kg", fmt(cur.groups[g].smi.median)])));
+    pages.push(p);
+   }
+   if (!off.dist) { const p = page("Distribuição por posição", "Cada ponto é um jogador · caixa P25–P75 · traço = mediana"); p.append(el("h3", "", "Soma de 8 pregas (cor = pontos de corte de cada jogador)"), trpDistribution(d.players, "sum_8"), el("h3", "", "Gordura corporal"), trpDistribution(d.players, "body_fat")); pages.push(p); }
+   if (!off.cuts) {
+    const p = page("Pontos de corte", "Soma de 8 pregas · categoria de cada jogador com os seus próprios pontos de corte");
+    p.append(trpKpis(CATS.map(([l], i) => { const diff = cmp && cmp.assessed ? cur.categories[i] - cmp.categories[i] : null; return [l, String(cur.categories[i]), diff == null ? "" : (diff > 0 ? "+" : diff < 0 ? "−" : "±") + Math.abs(diff) + " vs. " + cmp.name.toLocaleLowerCase("pt-PT"), ""]; })));
+    for (const [i, [l]] of CATS.entries()) { const list = done.filter(x => x.category === i); if (!list.length) continue; const h = el("h3"); h.append(catDot(i), " " + l); p.append(h, el("p", "trp-names", list.map(x => x.name + " (" + fmt(x.values.sum_8) + ")").join(" · "))); }
+    pages.push(p);
+   }
+   if (!off.evo) { const p = page("Evolução", "Mediana e faixa P25–P75 em cada avaliação coletiva"); for (const k of Object.keys(METRICS)) p.append(trpEvolution(k)); pages.push(p); }
+   if (!off.table) {
+    const rows = d.players.slice().sort((a, b) => a.name.localeCompare(b.name, "pt-PT")).map(x => { const v = x.values, pv = x.previous; const s = el("span"); s.append(catDot(x.category), " " + (v ? fmt(v.sum_8) : "—")); return [x.name, x.position || "—", s, v && pv ? (v.sum_8 - pv.sum_8 > 0 ? "+" : "−") + fmt(Math.abs(v.sum_8 - pv.sum_8)) : "—", v ? fmt(v.body_fat) : "—", v ? fmt(v.weight) : "—", v ? fmt(v.smi) : "—"]; });
+    for (let i = 0; i < Math.max(rows.length, 1); i += 28) { const p = page(i ? "Tabela de jogadores (cont.)" : "Tabela de jogadores", sub); p.append(trpTable(["Jogador", "Posição", "Soma 8 pregas (mm)", "vs. anterior", "Gordura (%)", "Peso (kg)", "IMM"], rows.slice(i, i + 28))); pages.push(p); }
+   }
+   if (!off.sheets) for (const x of done) pages.push(sheetPage(x, cur, cmp));
+  } else {
+   const x = d.players.find(p => p.athlete_id === R.player);
+   if (!x) return [];
+   if (!off.cover) pages.push(cover("Relatório individual\n" + x.name, teamTitle() + " · " + (x.position || "") + " · avaliação de " + dayLabel(x.assessed_on)));
+   const view = await request("/api/v2/body-assessments/person?key=" + encodeURIComponent("a:" + x.athlete_id));
+   const list = view.assessments.filter(a => a.status === "published" && a.assessed_on <= x.assessed_on), a = list.find(r => r.id === x.record_id) || list.at(-1), prev = list[list.indexOf(a) - 1];
+   if (!off.main) {
+    const p = page(x.name + " · " + (x.position || ""), "Avaliação de " + dayLabel(a.assessed_on));
+    const v = r => ({sum_8: r.results.sum8, body_fat: r.results.fat_pct, weight: r.measures.weight_kg, smi: r.results.smi});
+    const cv = v(a), pv = prev ? v(prev) : null;
+    p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(cv[k], pv ? pv[k] : null, u, dir); return [l, fmt(cv[k]) + " " + u, dt ? dt + " vs. anterior" : "", cls]; })));
+    p.append(el("h3", "", "Evolução"), trpTable(["Data", "Peso (kg)", "Soma 8 pregas (mm)", "Gordura (%)", "IMM", "Soma perímetros (cm)"], list.slice(-10).map(r => [dayLabel(r.assessed_on), fmt(r.measures.weight_kg), fmt(r.results.sum8), fmt(r.results.fat_pct), fmt(r.results.smi), fmt(r.results.girth_sum)])));
+    pages.push(p);
+   }
+   if (!off.body && window.TmBodyFigures) {
+    const p = page("Pregas e perímetros", "Avaliação de " + dayLabel(a.assessed_on) + " · pontos de medição: braço " + fmt(view.person.arm_point_cm) + " cm, coxa " + fmt(view.person.thigh_point_cm) + " cm");
+    const F = window.TmBodyFigures, fig = F.figureFor(view.person.sex), cat = F.skinfoldCategory(a.results.sum8, view.person.cutoffs);
+    const g = el("div", "trp-figures");
+    const c1 = el("div"); c1.append(el("h3", "", "Pregas · soma " + fmt(a.results.sum8) + " mm"), F.skinfoldMap(fig, a.measures, cat ? cat.color : null, {}));
+    const c2 = el("div"); c2.append(el("h3", "", "Perímetros · soma muscular " + fmt(a.results.girth_sum) + " cm"), F.perimeterMap(fig, a.measures, {}));
+    g.append(c1, c2); p.append(g); pages.push(p);
+   }
+   if (!off.team) {
+    const p = page("Comparação com a equipa", cur.name + " · mediana do plantel e da posição (" + (x.group || "—") + ")");
+    p.append(trpTable(["Indicador", "Jogador", "Mediana do plantel", "Mediana " + (x.group || "posição"), "P25–P75 do plantel"], Object.entries(METRICS).map(([k, [l, u]]) => [l, fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—", cur.metrics[k].n > 1 ? fmt(cur.metrics[k].p25) + "–" + fmt(cur.metrics[k].p75) : "—"])));
+    p.append(el("h3", "", "Soma de 8 pregas no plantel"), trpDistribution(d.players.map(q => q.athlete_id === x.athlete_id ? q : {...q, category: null}), "sum_8"));
+    pages.push(p);
+   }
+  }
+  pages.forEach((p, i) => { const n = p.querySelector(".trp-num"); if (n) n.textContent = String(i + 1); });
+  return pages;
+ }
+ function sheetPage(x, cur, cmp) {
+  const p = page(x.name, (x.position || "—") + " · avaliação de " + dayLabel(x.assessed_on));
+  p.append(trpKpis(Object.entries(METRICS).map(([k, [l, u, dir]]) => { const [dt, cls] = deltaText(x.values[k], x.previous ? x.previous[k] : null, u, dir); return [l, fmt(x.values[k]) + " " + u, dt ? dt + (cmp ? " vs. " + cmp.name.toLocaleLowerCase("pt-PT") : "") : "", cls]; })));
+  const cat = el("p", "trp-sub"); cat.append(catDot(x.category), " " + (x.category != null ? CATS[x.category][0] : "Sem categoria") + " · pontos de corte " + fmt(x.cutoffs.dark_max, 0) + " / " + fmt(x.cutoffs.yellow_min, 0) + " / " + fmt(x.cutoffs.red_min, 0) + " mm");
+  p.append(cat, el("h3", "", "No plantel"), trpTable(["Indicador", "Jogador", "Mediana do plantel", "Mediana " + (x.group || "posição")], Object.entries(METRICS).map(([k, [l, u]]) => [l, fmt(x.values[k]) + " " + u, fmt(cur.metrics[k].median) + " " + u, x.group ? fmt(cur.groups[x.group][k].median) + " " + u : "—"])));
+  return p;
+ }
+
+ /* ---------- entrada pela navegação ---------- */
+ window.tmOpenTeamReports = async aid => {
+  try {
+   if (window.TmAssessments && window.TmAssessments.leaveEmbed && app.querySelector(".tm-as")) window.TmAssessments.leaveEmbed();
+   if (!aid) return await showList();
+   const d = await api("/client-directory");
+   const member = d.clients.find(r => r.id === aid);
+   if (!member) return await showList();
+   await openTeam(member.team_id, "overview");
+   openPlayer(aid);
+  } catch (e) { app.replaceChildren(el("p", "tr-error", "Não foi possível carregar as equipas: " + message(e))); }
  };
- const rows=data.players.map(p=>[p.name,p.position,labels[p.status],{text:p.assessments.length?"Editar avaliação":"Avaliar",action:()=>open(p,p.assessments.find(a=>a.status==="published")||p.assessments[0])}]);
- trTable(root,["Jogador","Posição","Estado",""],rows);
-}
-
-let trRoster=[];
-function trTab(tab){
- const stale=$("tr-print-sheet");if(stale)stale.remove();if($("tr-visible-error"))$("tr-visible-error").hidden=true;
- for(const node of document.querySelectorAll("#team-report-panel [data-tr-view]"))node.hidden=node.dataset.trView!==tab;
- for(const b of document.querySelectorAll("#team-report-panel [data-tr-tab]"))b.setAttribute("aria-pressed",String(b.dataset.trTab===tab));
-}
-for(const b of document.querySelectorAll("#team-report-panel [data-tr-tab],#team-report-panel [data-tr-go]"))b.onclick=()=>{const tab=b.dataset.trTab||b.dataset.trGo;trTab(tab);if(tab==="stats")trShowEvaluation().catch(trError);};
-for(const b of document.querySelectorAll("#team-report-panel [data-tr-close]"))b.onclick=()=>$(b.dataset.trClose).close();
-$("tr-settings").onclick=()=>$("tr-settings-dialog").showModal();
-$("tr-open-refs").onclick=()=>{$("tr-settings-dialog").close();trRefLoad();$("tr-refs-dialog").showModal();};
-$("tr-moment-new").onclick=()=>{$("tr-moment-name").value="";$("tr-moment-dialog").showModal();};
-const trDay=v=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.split("-").reverse().join("/"):v||"—";
-function trActive(){const today=isoDay(new Date());return trRoster.filter(m=>m.started_on<=today&&(!m.ended_on||m.ended_on>=today));}
-function trRenderRoster(){
- const root=$("tr-members");root.replaceChildren();
- const term=$("tr-roster-search").value.toLocaleLowerCase("pt-PT"),position=$("tr-roster-position").value;
- const rows=trRoster.filter(m=>m.name.toLocaleLowerCase("pt-PT").includes(term)&&(!position||m.position===position));
- trTable(root,["Jogador","Data nascimento","Etnia","Sexo","Altura (m)","Dist. braço (cm)","Ponto braço (cm)","Dist. coxa (cm)","Ponto coxa (cm)","Posição","Entrada","Saída"],rows.map(m=>[m.name,trDay(m.birth_date),m.ethnicity==="none"?"C0":m.ethnicity==="african"?"N1":m.ethnicity||"—",m.sex==="M"?"H1":m.sex==="F"?"M0":"—",trFmt(m.height_cm==null?null:m.height_cm/100),trFmt(m.arm_distance),trFmt(m.arm_point),trFmt(m.thigh_distance),trFmt(m.thigh_point),m.position,trDay(m.started_on),trDay(m.ended_on)]));
-}
-$("tr-roster-search").oninput=trRenderRoster;$("tr-roster-position").onchange=trRenderRoster;
-function trRenderHomeRoster(){
- const rows=trActive(),root=$("tr-home-roster");root.replaceChildren();$("tr-team-subtitle").textContent=rows.length+" jogadores";
- const count=document.createElement("strong");count.className="tr-big-number";count.textContent=rows.length;root.append(count);
- const label=document.createElement("p");label.textContent="Jogadores no plantel";root.append(label);
- const pos=$("tr-home-positions");pos.replaceChildren();
- const line=document.createElement("div");line.className="tr-position-strip";
- for(const p of ["GR","DC","DL","MED","AV"]){const cell=document.createElement("div"),name=document.createElement("span"),n=document.createElement("strong");name.textContent=p;n.textContent=rows.filter(m=>m.position===p).length;cell.append(name,n);line.append(cell);}pos.append(line);
-}
-async function trRenderHomeMoment(path,moments){
- const root=$("tr-home-moment"),statsRoot=$("tr-home-stats");root.replaceChildren();statsRoot.replaceChildren();
- const m=moments.at(-1);if(!m){root.textContent="Sem momentos coletivos.";statsRoot.textContent="Sem avaliações publicadas.";return;}
- try{const d=await request(path+"/moments/"+encodeURIComponent(m.id)+"/roster");if(path!==trPath())return;
- const title=document.createElement("p");title.className="tr-moment-title";title.textContent=m.name+" · "+trDay(m.started_on);root.append(title);
- const n=d.players.filter(p=>p.status==="published").length;
- const count=document.createElement("strong");count.className="tr-big-number";count.textContent=n+" / "+d.players.length;root.append(count);
- const bar=document.createElement("progress");bar.max=Math.max(1,d.players.length);bar.value=n;root.append(bar);
- const hint=document.createElement("p");hint.textContent="Jogadores avaliados";root.append(hint);
- if(!n){statsRoot.textContent="Sem avaliações publicadas neste momento.";return;}
- const params=new URLSearchParams({start:m.started_on,end:m.ended_on,collective:"1",formula_note:""});
- const summary=await request(path+"/summary?"+params);if(path!==trPath())return;
- const metrics=Object.values(summary.summary).flat().filter(r=>["sum_8","weight","body_fat","bmi"].includes(r.indicator));
- const grid=document.createElement("div");grid.className="tr-kpis";
- for(const r of metrics){const card=document.createElement("div");const label=document.createElement("span");label.textContent=r.label;const value=document.createElement("strong");value.textContent=trFmt(r.statistics.mean)+(r.statistics.mean==null?"":" "+r.unit);const note=document.createElement("small");note.textContent=r.statistics.n?r.statistics.n+" avaliados":"Sem dados comparáveis";card.append(label,value,note);grid.append(card);}statsRoot.append(grid);
- }catch(e){statsRoot.textContent="Não foi possível consultar as estatísticas: "+e.message;}
-}
-let trReportMoments=[],trPreparedReport=null;
-function trReportDates(){
- const root=$("tr-report-dates");root.replaceChildren();trPreparedReport=null;$("tr-report-run").textContent="Preparar relatório";
- const current=trReportMoments.find(m=>m.id===$("tr-report-moment").value);
- for(const m of trReportMoments.filter(m=>current&&m.started_on<=current.started_on)){
-  const label=document.createElement("label"),input=document.createElement("input");input.type="checkbox";input.value=m.id;input.checked=true;input.addEventListener("change",trInvalidateReport);label.append(input,document.createTextNode(m.name+" · "+trDay(m.started_on)));root.append(label);
- }
-}
-function trInvalidateReport(){trPreparedReport=null;$("tr-report-run").textContent="Preparar relatório";}
-$("tr-report-kind").onchange=()=>{$("tr-report-player-field").hidden=$("tr-report-kind").value!=="individual";trInvalidateReport();};
-$("tr-report-player").onchange=trInvalidateReport;$("tr-report-moment").onchange=trReportDates;
-$("tr-report-all").onclick=()=>{const checks=Array.from($("tr-report-dates").querySelectorAll("input"));const next=checks.some(c=>!c.checked);checks.forEach(c=>c.checked=next);trInvalidateReport();};
-$("tr-home-report").onclick=async()=>{
- try{
- const path=trPath(),d=await request(path+"/moments");if(path!==trPath())return;
- trReportMoments=d.moments;trFill($("tr-report-moment"),d.moments.map(m=>[m.id,m.name+" · "+trDay(m.started_on)]),d.moments.at(-1)?.id);
- trFill($("tr-report-player"),Array.from($("tr-individual-player").options).map(o=>[o.value,o.textContent]),$("tr-individual-player").value);
- $("tr-report-kind").value="collective";$("tr-report-player-field").hidden=true;$("tr-report-error").textContent="";trReportDates();$("tr-report-dialog").showModal();
- }catch(e){trError(e);}
-};
-function trReportText(root,tag,value,cls){const node=document.createElement(tag);node.textContent=value;if(cls)node.className=cls;root.append(node);return node;}
-function trReportTable(root,headers,rows){
- trTable(root,headers,rows);root.lastElementChild.className="tr-pdf-table";
-}
-function trBuildReport(config,metrics,rosters){
- const sheet=document.createElement("article");sheet.id="tr-print-sheet";sheet.className="tr-three-page-report";
- function page(title,sub){const p=document.createElement("section");p.className="tr-pdf-page";sheet.append(p);trReportText(p,"div",config.team,"tr-pdf-team");trReportText(p,"h1",title);if(sub)trReportText(p,"p",sub,"tr-pdf-sub");return p;}
- const cover=page("Relatório de avaliação antropométrica",config.kind==="individual"?config.playerName:"Relatório coletivo");cover.classList.add("tr-pdf-cover");
- const emblem=$("tr-emblem-preview");if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.className="tr-pdf-emblem";cover.prepend(img);}
- trReportText(cover,"h2",config.moment.name);trReportText(cover,"p",trDay(config.moment.started_on)+(config.moment.ended_on!==config.moment.started_on?" — "+trDay(config.moment.ended_on):""));trReportText(cover,"div","the mile.","tr-pdf-brand");
- const current=page("Resumo da avaliação selecionada",config.moment.name+" · "+trDay(config.moment.started_on));
- current.classList.add("tr-pdf-current");
- const heading=current.querySelector("h1");heading.textContent=config.moment.id===trReportMoments.at(-1)?.id?"Resumo da avaliação mais recente":"Resumo da avaliação selecionada";
- const translation=document.createElement("p");translation.className="tr-pdf-translation";translation.textContent=config.moment.id===trReportMoments.at(-1)?.id?"Summary of the most recent assessment":"Summary of the selected assessment";heading.after(translation);
- if(!emblem.hidden&&emblem.src){const img=emblem.cloneNode();img.removeAttribute("id");img.className="tr-pdf-corner-emblem";current.prepend(img);}
- const filter=p=>config.kind!=="individual"||p.athlete_id===config.player;
- const people=rosters[config.moment.id].players.filter(filter);
- const fmt=v=>v==null?"—":trFmt(v);
- const lookup=(metric,moment,aid)=>metric.data.moments.find(m=>m.id===moment)?.rows.find(r=>r.athlete_id===aid);
- const metric=metrics.find(m=>m.data.indicator==="sum_8");
- if(metric){
- const chart=document.createElement("div");chart.className="tr-pdf-bar-chart";current.append(chart);
- const title=document.createElement("div");title.className="tr-pdf-chart-header";chart.append(title);
- const label=document.createElement("div");trReportText(label,"h2","Soma de pregas");trReportText(label,"p","Sum of skinfolds","tr-pdf-translation");title.append(label);
- const values=people.map(p=>lookup(metric,config.moment.id,p.athlete_id)?.value).filter(Number.isFinite);
- const average=values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
- const avg=document.createElement("div");avg.className="tr-pdf-mean";trReportText(avg,"span","média/average");trReportText(avg,"strong",fmt(average)+(average==null?"":" mm"));title.append(avg);
- const prev=[...metric.data.moments].filter(m=>m.started_on<config.moment.started_on).sort((a,b)=>b.started_on.localeCompare(a.started_on))[0];
- if(prev&&average!=null){
- const paired=people.map(p=>[lookup(metric,config.moment.id,p.athlete_id)?.value,lookup(metric,prev.id,p.athlete_id)?.value]).filter(pair=>pair.every(Number.isFinite));
- if(paired.length){const now=paired.reduce((v,p)=>v+p[0],0)/paired.length,before=paired.reduce((v,p)=>v+p[1],0)/paired.length;if(before!==0){const delta=(now-before)/before*100;trReportText(avg,"small",(delta>0?"+":"")+fmt(delta)+"% · n="+paired.length,"tr-pdf-change");}}
- }
- const max=Math.max(10,...values),scale=Math.ceil(max/10)*10;
- const colors={1:"#5C963F",2:"#95C67E",3:"#FFD768",4:"#F4AE65"};
- const groups=[people.filter(p=>p.position==="GR"),people.filter(p=>p.position!=="GR")];
- const rowHeight=Math.min(8,Math.max(4.4,190/Math.max(1,people.length)));
- chart.style.setProperty("--tr-bar-row",rowHeight+"mm");
- for(const group of groups){if(!group.length)continue;const box=document.createElement("div");box.className="tr-pdf-bar-group";chart.append(box);
- const sorted=group.map(p=>({p,r:lookup(metric,config.moment.id,p.athlete_id)})).sort((a,b)=>(b.r?.value??-Infinity)-(a.r?.value??-Infinity)||a.p.name.localeCompare(b.p.name,"pt"));
- for(const {p,r} of sorted){const row=document.createElement("div");row.className="tr-pdf-bar-row";box.append(row);trReportText(row,"span",p.name,"tr-pdf-bar-name");const track=document.createElement("div");track.className="tr-pdf-bar-track";row.append(track);if(Number.isFinite(r?.value)){const fill=document.createElement("div");fill.className="tr-pdf-bar-fill";fill.style.width=Math.max(0,r.value/scale*100)+"%";fill.style.backgroundColor=colors[r.reference_band]||"#B7BEC5";track.append(fill);trReportText(fill,"span",fmt(r.value),"tr-pdf-bar-value");}else trReportText(track,"span","—","tr-pdf-bar-missing");}
- }
- const axis=document.createElement("div");axis.className="tr-pdf-bar-axis";chart.append(axis);for(let n=0;n<=5;n++)trReportText(axis,"span",fmt(scale*n/5));
- const legend=document.createElement("div");legend.className="tr-pdf-bar-legend";for(const [i,label] of ["Ótimo","Bom","Aceitável","A melhorar"].entries()){const item=document.createElement("span"),dot=document.createElement("i");dot.style.backgroundColor=colors[i+1];item.append(dot,document.createTextNode(label));legend.append(item);}chart.append(legend);
- }else trReportText(current,"p","Sem indicador de soma de pregas disponível.");
- const history=page("Evolução geral",config.selected.map(m=>trDay(m.started_on)).join(" · ")||"Sem momentos históricos selecionados");
- const persons=new Map();for(const m of config.selected)for(const p of rosters[m.id].players.filter(filter))persons.set(p.athlete_id,p.name);
- for(const metric of metrics){
- trReportText(history,"h3",metric.label);
- trReportTable(history,["Jogador",...config.selected.map(m=>trDay(m.started_on))],Array.from(persons,([id,name])=>[name,...config.selected.map(m=>{const r=lookup(metric,m.id,id);return {text:fmt(r?.value),band:r?.reference_band};})]));
- }
- trReportText(history,"p","— Sem valor publicado e comparável. Cores segundo a referência vigente na data.","tr-pdf-sub");
- return sheet;
-}
-$("tr-report-run").onclick=async()=>{
- const button=$("tr-report-run"),error=$("tr-report-error");
- if(trPreparedReport){
-  const old=$("tr-print-sheet");if(old)old.remove();const sheet=trPreparedReport;trPreparedReport=null;
-  document.body.append(sheet);window.addEventListener("afterprint",()=>sheet.remove(),{once:true});$("tr-report-dialog").close();window.print();return;
- }
- const moment=trReportMoments.find(m=>m.id===$("tr-report-moment").value),kind=$("tr-report-kind").value,player=$("tr-report-player").value;
- if(!moment||(kind==="individual"&&!player)){error.textContent="Seleciona a avaliação e, se aplicável, o jogador.";return;}
- const ids=new Set(Array.from($("tr-report-dates").querySelectorAll("input:checked"),c=>c.value));
- const selected=trReportMoments.filter(m=>ids.has(m.id)),all=[...new Map([moment,...selected].map(m=>[m.id,m])).values()];
- const config={kind,player,playerName:$("tr-report-player").selectedOptions[0]?.textContent,team:$("tr-team").selectedOptions[0].textContent,moment,selected};
- button.disabled=true;error.textContent="";
- try{
- const path=trPath(),start=all.map(m=>m.started_on).sort()[0],end=moment.ended_on;
- const rosters={};for(const m of all){rosters[m.id]=await request(path+"/moments/"+encodeURIComponent(m.id)+"/roster");}
- const wanted=["sum_8","weight","body_fat","bmi","muscle_index","sum_perimeters"];
- const metrics=[];
- for(const indicator of wanted){const option=Array.from($("tr-indicator").options).find(o=>o.value===indicator);if(!option)continue;const data=await request(path+"/statistics?"+new URLSearchParams({indicator,start,end,formula_note:""}));metrics.push({label:option.textContent,data});}
- if(path!==trPath())return;
- trPreparedReport=trBuildReport(config,metrics,rosters);button.textContent="Imprimir / Guardar PDF";
- }catch(e){error.textContent="Não foi possível preparar o relatório: "+e.message;}finally{button.disabled=false;}
-};
-window.tmOpenTeamReports=async aid=>{
- if(!aid)return trList();
- try{const d=await request(trBase+"/client-directory");const member=d.clients.find(r=>r.id===aid);if(!member)return trList();
- $("tr-list-view").hidden=true;$("tr-detail-view").hidden=false;await trInit(member.team_id);$("tr-individual-player").value=aid;trTab("stats");
- }catch(e){trError(e);}
-};
 })();

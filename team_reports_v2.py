@@ -1,4 +1,11 @@
-"""Internal team reporting storage. Existing athlete assessments remain unchanged."""
+"""Equipas: grupos de clientes (plantel com datas de entrada e saída) e avaliações coletivas.
+
+Uma avaliação coletiva é só um intervalo de dias. As avaliações de cada jogador são as
+avaliações normais da tabela comum (``body_assessments``) e os resultados vêm sempre dos
+mesmos cálculos da ficha individual (``body_assessments_v2`` / ``body_comp_v2``).
+Nada aqui lê a tabela antiga (``v2_body_assessments``) nem guarda resultados próprios.
+Posição, data de nascimento, altura, pontos do braço/coxa e pontos de corte vêm da ficha.
+"""
 from datetime import date
 import secrets
 import time
@@ -6,12 +13,20 @@ import math
 import base64
 import io
 from PIL import Image, ImageOps
-import assessments_v2
 import team_statistics_v2 as stats
 
-INDICATORS = {key for fields in assessments_v2.FIELDS.values() for key, _, _ in fields}
-
+# Grupos dos gráficos coletivos. A posição de cada jogador é a da ficha (lista fina);
+# aqui só se agrupa.
 POSITIONS = ("GR", "DC", "DL", "MED", "AV")
+FIELD_POSITIONS = ("GR", "DD", "DE", "DC", "MDC", "MC", "MOC", "ED", "EE", "PL", "Outro")
+GROUP = {"GR": "GR", "DC": "DC", "DD": "DL", "DE": "DL", "DL": "DL", "MDC": "MED", "MC": "MED",
+         "MOC": "MED", "MED": "MED", "ED": "AV", "EE": "AV", "PL": "AV", "AV": "AV"}
+# Os 4 indicadores principais da ficha individual (mesmos nomes e cálculos).
+METRICS = ("sum_8", "body_fat", "weight", "smi")
+
+
+def group_of(position):
+    return GROUP.get(str(position or "").strip().upper()) if position else None
 
 
 def initialize(c):
@@ -45,38 +60,6 @@ def initialize(c):
         name TEXT NOT NULL, started_on TEXT NOT NULL, ended_on TEXT NOT NULL)""")
 
 
-def save_reference(c, team_id, indicator, cohort, effective_on, limits):
-    valid_date(effective_on)
-    if indicator not in INDICATORS or cohort not in ("GR","FIELD","DC","DL","MED","AV"):
-        raise ValueError("invalid_reference")
-    if not isinstance(limits,list) or len(limits)!=3 or len(stats.clean(limits))!=3:
-        raise ValueError("invalid_limits")
-    if not limits[0]<limits[1]<limits[2]:
-        raise ValueError("invalid_limits")
-    c.execute("""INSERT INTO v2_report_references
-        (team_id,indicator,cohort,effective_on,low,middle,high) VALUES(?,?,?,?,?,?,?)
-        ON CONFLICT(team_id,indicator,cohort,effective_on) DO UPDATE SET
-        low=excluded.low,middle=excluded.middle,high=excluded.high""",
-        (team_id,indicator,cohort,effective_on,*limits))
-
-
-def references(c, team_id):
-    return [dict(r) for r in c.execute("""SELECT * FROM v2_report_references
-        WHERE team_id=? ORDER BY effective_on,indicator,cohort""",(team_id,)).fetchall()]
-
-
-def classify(refs, indicator, position, day, value):
-    if position not in POSITIONS:
-        return None
-    candidates=[r for r in refs if r["indicator"]==indicator and r["cohort"]==position and r["effective_on"]<=day]
-    if not candidates and position!="GR":
-        candidates=[r for r in refs if r["indicator"]==indicator and r["cohort"]=="FIELD" and r["effective_on"]<=day]
-    if not candidates:
-        return None
-    r=max(candidates,key=lambda x:x["effective_on"])
-    return 1 if value<r["low"] else 2 if value<r["middle"] else 3 if value<=r["high"] else 4
-
-
 def create_moment(c, team_id, name, start, end):
     valid_date(start);valid_date(end)
     name=str(name or "").strip()
@@ -108,8 +91,17 @@ def create_team(c, club, name, emblem=None):
 
 
 def list_teams(c):
-    return [dict(r) for r in c.execute(
+    """Lista de equipas: plantel atual e última avaliação coletiva."""
+    today=date.today().isoformat()
+    teams=[dict(r) for r in c.execute(
         "SELECT t.id,t.club,t.name,CASE WHEN e.team_id IS NULL THEN 0 ELSE 1 END AS has_emblem FROM v2_report_teams t LEFT JOIN v2_report_emblems e ON e.team_id=t.id ORDER BY t.club,t.name").fetchall()]
+    for t in teams:
+        t["squad"]=c.execute("""SELECT COUNT(DISTINCT athlete_id) AS n FROM v2_report_memberships
+            WHERE team_id=? AND started_on<=? AND (ended_on IS NULL OR ended_on>=?)""",(t["id"],today,today)).fetchone()["n"]
+        last=c.execute("""SELECT name,started_on,ended_on FROM v2_report_moments WHERE team_id=?
+            ORDER BY started_on DESC LIMIT 1""",(t["id"],)).fetchone()
+        t["last_moment"]=dict(last) if last else None
+    return teams
 
 
 def valid_date(value):
@@ -124,7 +116,7 @@ def add_membership(c, team_id, athlete_id, started_on, position=None, ended_on=N
         valid_date(ended_on)
         if ended_on < started_on:
             raise ValueError("invalid_membership_dates")
-    if position is not None and position not in POSITIONS:
+    if position is not None and position not in FIELD_POSITIONS and position not in POSITIONS:
         raise ValueError("invalid_position")
     if not c.execute("SELECT id FROM v2_report_teams WHERE id=?",(team_id,)).fetchone():
         raise ValueError("unknown_team")
@@ -139,135 +131,45 @@ def add_membership(c, team_id, athlete_id, started_on, position=None, ended_on=N
     c.execute("""INSERT INTO v2_report_memberships
         (team_id,athlete_id,started_on,ended_on,position) VALUES(?,?,?,?,?)""",
         (team_id,athlete_id,started_on,ended_on,position))
+    # A posição vive na ficha: só se preenche quando a ficha ainda não tem nenhuma.
+    if position in FIELD_POSITIONS:
+        c.execute("""UPDATE v2_athletes SET field_position=? WHERE id=?
+            AND (field_position IS NULL OR field_position='')""",(position,athlete_id))
 
 
 def memberships(c,team_id):
+    """Plantel com os dados da ficha (posição, altura, pontos) e o tipo de conta."""
     return [dict(r) for r in c.execute("""SELECT m.*,a.name,a.height_cm,a.ethnicity,a.sex,a.arm_point,a.thigh_point,
-        d.arm_distance,d.thigh_distance,COALESCE(u.birth_date,d.birth_date) AS birth_date,
-        CASE WHEN d.photo_base64 IS NOT NULL THEN 1 ELSE 0 END AS has_team_photo
+        a.field_position,COALESCE(u.birth_date,d.birth_date) AS birth_date,
+        CASE WHEN d.photo_base64 IS NOT NULL THEN 1 ELSE 0 END AS has_team_photo,
+        u.id AS user_id,CASE WHEN u.photo IS NOT NULL THEN 1 ELSE 0 END AS has_photo,
+        CASE WHEN s.athlete_id IS NOT NULL AND s.individual_followup=0 AND s.individual_consultation=0
+             THEN 1 ELSE 0 END AS team_only,
+        a.service_mode,
+        (SELECT MAX(b.assessed_on) FROM body_assessments b WHERE b.athlete_id=a.id AND b.status='published') AS last_assessed
         FROM v2_report_memberships m JOIN v2_athletes a ON a.id=m.athlete_id
         LEFT JOIN v2_report_player_details d ON d.athlete_id=a.id
         LEFT JOIN v2_player_links l ON l.athlete_id=a.id
-        LEFT JOIN users u ON u.id=l.user_id
+        LEFT JOIN users u ON u.id=l.user_id AND u.role='player'
+        LEFT JOIN v2_report_client_services s ON s.athlete_id=a.id
         WHERE m.team_id=? ORDER BY a.name,m.started_on""",(team_id,)).fetchall()]
+
+
+def end_membership(c,team_id,athlete_id,started_on,ended_on):
+    """Saída do plantel: o histórico (e as avaliações) mantém-se."""
+    valid_date(ended_on)
+    row=c.execute("""SELECT started_on FROM v2_report_memberships WHERE team_id=? AND athlete_id=?
+        AND started_on=?""",(team_id,athlete_id,started_on)).fetchone()
+    if not row:
+        raise LookupError("membership_not_found")
+    if ended_on<row["started_on"]:
+        raise ValueError("invalid_membership_dates")
+    c.execute("""UPDATE v2_report_memberships SET ended_on=? WHERE team_id=? AND athlete_id=?
+        AND started_on=?""",(ended_on,team_id,athlete_id,started_on))
 
 
 def active_on(m, day):
     return m["started_on"] <= day and (m["ended_on"] is None or day <= m["ended_on"])
-
-
-def report(c, team_id, indicator, start, end, formula_note=None):
-    """Published, date-scoped anthropometry only; no cross-membership history.
-    Exact assessment dates are not treated as multi-day sessions.
-    Formula notes must match explicitly; unknown method is not verified.
-    """
-    valid_date(start); valid_date(end)
-    if start > end or indicator not in INDICATORS:
-        raise ValueError("invalid_report")
-    if not c.execute("SELECT id FROM v2_report_teams WHERE id=?",(team_id,)).fetchone():
-        raise ValueError("unknown_team")
-    members = memberships(c,team_id)
-    refs = references(c,team_id)
-    sessions = moments(c,team_id)
-    by_day = {}
-    series = {}
-    latest = {}
-    available_notes = set()
-    # Equation labels affect derived fat estimates, not directly measured values.
-    method_sensitive = indicator == "body_fat"
-    published = {aid: assessments_v2.rows(c,aid,public=True) for aid in {m["athlete_id"] for m in members}}
-    if method_sensitive:
-        notes = {a.get("formula_note") or "" for aid,records in published.items() for a in records
-                 if start<=a["assessed_on"]<=end and stats.clean([a["measurements"].get(indicator)])
-                 and any(m["athlete_id"]==aid and active_on(m,a["assessed_on"]) for m in members)}
-        if not formula_note and len(notes)==1:
-            formula_note=next(iter(notes))
-    for aid in sorted({m["athlete_id"] for m in members}):
-        own = [m for m in members if m["athlete_id"] == aid]
-        for a in published[aid]:
-            day = a["assessed_on"]
-            if not start <= day <= end:
-                continue
-            member = next((m for m in own if active_on(m,day)),None)
-            value = a["measurements"].get(indicator)
-            if member is None or not stats.clean([value]):
-                continue
-            note = a.get("formula_note") or ""
-            available_notes.add(note)
-            if method_sensitive and note != (formula_note or ""):
-                continue
-            row = {"athlete_id":aid,"name":member["name"],"position":member["position"],
-                   "value":value,"assessed_on":day,
-                   "reference_band":classify(refs,indicator,member["position"],day,value)}
-            by_day.setdefault(day,[]).append(row)
-            series.setdefault(aid,[]).append(value)
-            if active_on(member,end):
-                latest[aid] = row
-    collective=[]
-    for moment in sessions:
-        if moment["started_on"]<start or moment["ended_on"]>end:
-            continue
-        selected={}
-        for day,rows in sorted(by_day.items()):
-            if moment["started_on"]<=day<=moment["ended_on"]:
-                for row in rows:
-                    selected[row["athlete_id"]]=row
-        collective.append({**moment,"rows":list(selected.values()),
-                           "statistics":stats.snapshot(selected.values()),
-                           "eligible":len({m["athlete_id"] for m in members
-                                           if m["started_on"]<=moment["ended_on"] and
-                                           (m["ended_on"] is None or m["ended_on"]>=moment["started_on"])})})
-    return {"moments":collective,"indicator":indicator,"start":start,"end":end,
-            "formula_note":formula_note or "","available_formula_notes":sorted(available_notes),"method_sensitive":method_sensitive,
-            "current":{"rows":list(latest.values()),"statistics":stats.snapshot(latest.values()),
-                       "eligible":len({m["athlete_id"] for m in members if active_on(m,end)})},
-            "history":[{"date":day,"rows":rows,"statistics":stats.snapshot(rows)}
-                       for day,rows in sorted(by_day.items())],
-            "overview":stats.overview(series)}
-
-
-def contextualize(data, athlete_id, collective=False):
-    """Use the same cohort statistics as the collective dashboard."""
-    history=data["moments"] if collective else data["history"]
-    current=(history[-1] if history else None) if collective else data["current"]
-    def point(snapshot):
-        if not snapshot:
-            return None
-        row=next((r for r in snapshot["rows"] if r["athlete_id"]==athlete_id),None)
-        if row is None:
-            return None
-        statistics=snapshot["statistics"]
-        position=statistics["positions"].get(row["position"])
-        individual=statistics["individual"][athlete_id]
-        return {**row,"squad":statistics["squad"],"position_stats":position,
-                "squad_percentile":individual["squad_percentile"],
-                "position_percentile":individual["position_percentile"]}
-    timeline=[{"date":h.get("date",h.get("started_on")),"name":h.get("name"),
-               "comparison":point(h)} for h in history]
-    return {"current":point(current),"history":timeline,
-            "individual_history":data["overview"]["individual"].get(athlete_id,stats.describe([]))}
-
-
-def anthropometric_summary(c,team_id,start,end,formula_note=None,collective=False):
-    """Summarize each existing indicator independently; never impute missing values."""
-    result={}
-    for group,fields in assessments_v2.FIELDS.items():
-        result[group]=[]
-        for key,label,unit in fields:
-            data=report(c,team_id,key,start,end,formula_note)
-            if collective:
-                moments_data=data["moments"]
-                current=moments_data[-1] if moments_data else None
-                previous=moments_data[-2] if len(moments_data)>1 else None
-            else:
-                current=data["current"]
-                previous=None
-            stat=current["statistics"]["squad"] if current else stats.describe([])
-            prior=previous["statistics"]["squad"] if previous else stats.describe([])
-            result[group].append({"indicator":key,"label":label,"unit":unit,
-                                  "statistics":stat,"previous":prior,
-                                  "eligible":current["eligible"] if current else 0,"formula_note":data["formula_note"],"method_sensitive":data["method_sensitive"]})
-    return result
 
 
 def save_emblem(c,team_id,encoded):
@@ -346,33 +248,36 @@ def client_team_context(c,athlete_id):
 
 
 def create_team_player(c,team_id,payload):
-    """Create an athlete, not an app account; no invented initial weight."""
+    """Cria o perfil de um jogador da equipa (sem conta da app nem peso inventado).
+
+    Mede-se a distância do braço (acrómio–olecrânio) e a da coxa; na ficha fica o ponto
+    médio (metade), que é a referência fixa dos locais de medição em todas as avaliações.
+    """
     name=str(payload.get("name") or "").strip()
     sex=payload.get("sex")
     ethnicity=payload.get("ethnicity")
     pos=payload.get("position")
     birth=valid_date(payload.get("birth_date"))
     start=valid_date(payload.get("started_on"))
-    if not 2<=len(name)<=120 or sex not in ("M","F") or ethnicity not in ("none","african") or pos not in POSITIONS or birth>=date.today().isoformat():
+    if not 2<=len(name)<=120 or sex not in ("M","F") or ethnicity not in ("none","african","asian") \
+            or pos not in FIELD_POSITIONS or birth>=date.today().isoformat():
         raise ValueError("invalid_team_player")
     def number(key,lo,hi,required=False):
         value=payload.get(key)
         if value in (None,"") and not required:
             return None
         try:
-            value=float(value)
+            value=float(str(value).replace(",","."))
         except (TypeError,ValueError):
             raise ValueError("invalid_"+key)
         if not math.isfinite(value) or not lo<=value<=hi:
             raise ValueError("invalid_"+key)
         return value
-    height=number("height_m",0.8,2.5,True)*100
-    arm=number("arm_distance",0.1,100)
-    thigh=number("thigh_distance",0.1,150)
-    ap=number("arm_point",0.1,100)
-    tp=number("thigh_point",0.1,150)
-    if (arm is not None and ap is not None and ap>arm) or (thigh is not None and tp is not None and tp>thigh):
-        raise ValueError("invalid_anthropometric_point")
+    height=number("height_cm",80,250,True)
+    arm=number("arm_distance",2,100)
+    thigh=number("thigh_distance",2,150)
+    arm_point=round(arm/2,1) if arm is not None else None
+    thigh_point=round(thigh/2,1) if thigh is not None else None
     photo=payload.get("photo")
     if photo:
         try:
@@ -390,37 +295,142 @@ def create_team_player(c,team_id,payload):
             raise ValueError("invalid_photo") from exc
     aid=secrets.token_hex(16)
     c.execute("""INSERT INTO v2_athletes(id,name,created_at,sex,ethnicity,height_cm,field_position,arm_point,thigh_point)
-        VALUES(?,?,?,?,?,?,?,?,?)""",(aid,name,int(time.time()),sex,ethnicity,height,pos,ap,tp))
+        VALUES(?,?,?,?,?,?,?,?,?)""",(aid,name,int(time.time()),sex,ethnicity,height,pos,arm_point,thigh_point))
     import microcycles_v2
     for kind in microcycles_v2.TYPES:
         c.execute("INSERT INTO v2_microcycle_rows(athlete_id,classification,configured) VALUES(?,?,0)",(aid,kind))
-    c.execute("INSERT INTO v2_report_player_details VALUES(?,?,?,?,?)",(aid,birth,arm,thigh,photo or None))
+    # Data de nascimento e fotografia de quem não tem conta da app (lidas pela ficha).
+    c.execute("""INSERT INTO v2_report_player_details(athlete_id,birth_date,arm_distance,thigh_distance,photo_base64)
+        VALUES(?,?,?,?,?)""",(aid,birth,arm,thigh,photo or None))
     add_membership(c,team_id,aid,start,pos)
     set_client_services(c,aid,False,False)
     return aid
 
 
-def moment_roster(c,team_id,moment_id):
-    moment=c.execute("SELECT * FROM v2_report_moments WHERE team_id=? AND id=?",(team_id,moment_id)).fetchone()
-    if not moment:
+def update_moment(c,team_id,moment_id,name,start,end):
+    valid_date(start);valid_date(end)
+    name=str(name or "").strip()
+    if not name or len(name)>120 or start>end:
+        raise ValueError("invalid_moment")
+    if not c.execute("SELECT 1 FROM v2_report_moments WHERE team_id=? AND id=?",(team_id,moment_id)).fetchone():
         raise LookupError("moment_not_found")
-    start,end=moment["started_on"],moment["ended_on"]
-    members={}
-    for member in memberships(c,team_id):
-        if member["started_on"]<=end and (member["ended_on"] is None or member["ended_on"]>=start):
-            aid=member["athlete_id"]
-            if aid not in members or member["started_on"]>members[aid]["started_on"]:
-                members[aid]=member
-    result=[]
-    for aid,member in sorted(members.items(),key=lambda item:item[1]["name"].casefold()):
-        lo=max(start,member["started_on"])
-        hi=min(end,member["ended_on"] or end)
-        records=c.execute("""SELECT id,assessed_on,status FROM body_assessments
-            WHERE athlete_id=? AND assessed_on>=? AND assessed_on<=?
-            ORDER BY assessed_on DESC,created_at DESC""",(aid,lo,hi)).fetchall()
-        records=[dict(r) for r in records]
-        published=[r for r in records if r["status"]=="published"]
-        result.append({"athlete_id":aid,"name":member["name"],"position":member["position"],
-                       "start":lo,"end":hi,"assessments":records,
-                       "status":"published" if published else ("draft" if records else "pending")})
-    return {"moment":dict(moment),"players":result}
+    if c.execute("""SELECT 1 FROM v2_report_moments WHERE team_id=? AND id<>?
+        AND started_on<=? AND ended_on>=?""",(team_id,moment_id,end,start)).fetchone():
+        raise ValueError("overlapping_moment")
+    c.execute("UPDATE v2_report_moments SET name=?,started_on=?,ended_on=? WHERE team_id=? AND id=?",
+              (name,start,end,team_id,moment_id))
+
+
+def delete_moment(c,team_id,moment_id):
+    """Apaga só o intervalo; as avaliações dos jogadores ficam nas fichas."""
+    c.execute("DELETE FROM v2_report_moments WHERE team_id=? AND id=?",(team_id,moment_id))
+
+
+def _values(record):
+    r=record["results"] or {}
+    return {"sum_8":r.get("sum8"),"body_fat":r.get("fat_pct"),
+            "weight":record["measures"].get("weight_kg"),"smi":r.get("smi")}
+
+
+def category(value,cutoffs):
+    """Mesma regra da ficha (pontos de corte da pessoa): 0 verde escuro … 3 vermelho."""
+    if value is None or not cutoffs:
+        return None
+    if value>=cutoffs["red_min"]:
+        return 3
+    if value>=cutoffs["yellow_min"]:
+        return 2
+    if value>cutoffs["dark_max"]:
+        return 1
+    return 0
+
+
+def _summary(values):
+    s=stats.describe(values)
+    p=s["percentiles"]
+    return {"n":s["n"],"mean":s["mean"],"median":s["median"],"p25":p["25"],"p75":p["75"],
+            "min":s["min"],"max":s["max"]}
+
+
+def overview(c,team_id,moment_id=None,compare_id=None):
+    """Tudo o que a Visão geral, as Avaliações e os relatórios precisam, numa só leitura.
+
+    Em cada avaliação coletiva conta, por jogador, a avaliação publicada mais recente dentro
+    do intervalo (e dentro do período em que estava no plantel). Rascunhos só contam para o estado.
+    """
+    import body_assessments_v2 as ba
+    team=team_details(c,team_id)
+    team.pop("image_base64",None)
+    moms=moments(c,team_id)
+    members=memberships(c,team_id)
+    latest={}
+    for m in members:
+        if m["athlete_id"] not in latest or m["started_on"]>latest[m["athlete_id"]]["started_on"]:
+            latest[m["athlete_id"]]=m
+    people={}
+    for aid,m in latest.items():
+        try:
+            prof,items=ba.history(c,{"athlete_id":aid,"consult_client_id":None})
+        except LookupError:
+            continue
+        people[aid]={"member":m,"profile":prof,"items":items,
+                     "spans":[x for x in members if x["athlete_id"]==aid]}
+    def eligible(person,mom):
+        return any(s["started_on"]<=mom["ended_on"] and (s["ended_on"] is None or s["ended_on"]>=mom["started_on"])
+                   for s in person["spans"])
+    def pick(person,mom,status=None):
+        inside=[a for a in person["items"] if mom["started_on"]<=a["assessed_on"]<=mom["ended_on"]
+                and any(active_on(s,a["assessed_on"]) for s in person["spans"])
+                and (status is None or a["status"]==status)]
+        return inside[-1] if inside else None
+    def snapshot(mom):
+        rows=[]
+        for aid,person in people.items():
+            if not eligible(person,mom):
+                continue
+            pub=pick(person,mom,"published")
+            rows.append((aid,person,pub,pick(person,mom)))
+        done=[(aid,p,a) for aid,p,a,_ in rows if a]
+        metrics={k:_summary([_values(a)[k] for _,_,a in done]) for k in METRICS}
+        groups={g:{k:_summary([_values(a)[k] for _,p,a in done if group_of(p["profile"]["field_position"] or p["member"]["position"])==g])
+                   for k in METRICS} for g in POSITIONS}
+        cats=[0,0,0,0]
+        for _,p,a in done:
+            k=category(_values(a)["sum_8"],p["profile"]["cutoffs"])
+            if k is not None:
+                cats[k]+=1
+        return rows,{"id":mom["id"],"name":mom["name"],"started_on":mom["started_on"],"ended_on":mom["ended_on"],
+                     "eligible":len(rows),"assessed":len(done),
+                     "drafts":sum(1 for _,_,a,anyrec in rows if not a and anyrec),
+                     "metrics":metrics,"groups":groups,"categories":cats}
+    evolution=[snapshot(m)[1] for m in moms]
+    # Por omissão: a avaliação coletiva mais recente que já tem avaliações publicadas.
+    with_data=[m for m,e in zip(moms,evolution) if e["assessed"]]
+    fallback=with_data[-1] if with_data else (moms[-1] if moms else None)
+    current=next((m for m in moms if m["id"]==moment_id),fallback)
+    compare=None
+    if current:
+        before=[m for m in moms if m["started_on"]<current["started_on"]]
+        compare=next((m for m in moms if m["id"]==compare_id and m["id"]!=current["id"]),before[-1] if before else None)
+    players=[]
+    if current:
+        rows,_=snapshot(current)
+        for aid,person,pub,anyrec in rows:
+            prof=person["profile"]
+            prev=pick(person,compare,"published") if compare else None
+            values=_values(pub) if pub else None
+            prev_values=_values(prev) if prev else None
+            players.append({"athlete_id":aid,"name":prof["name"],"position":prof["field_position"] or person["member"]["position"] or "",
+                "group":group_of(prof["field_position"] or person["member"]["position"]),
+                "status":"published" if pub else ("draft" if anyrec else "pending"),
+                "record_id":(pub or anyrec or {}).get("id"),"assessed_on":(pub or anyrec or {}).get("assessed_on"),
+                "values":values,"previous":prev_values,"cutoffs":prof["cutoffs"],
+                "category":category(values["sum_8"],prof["cutoffs"]) if values else None,
+                "previous_category":category(prev_values["sum_8"],prof["cutoffs"]) if prev_values else None,
+                "window":[max(current["started_on"],person["member"]["started_on"]),
+                          min(current["ended_on"],person["member"]["ended_on"] or current["ended_on"])]})
+        players.sort(key=lambda p:p["name"].casefold())
+    pick_id=lambda m:m["id"] if m else None
+    return {"team":team,"moments":moms,"current":pick_id(current),"compare":pick_id(compare),
+            "evolution":evolution,"players":players,
+            "squad":len([m for m in latest.values() if active_on(m,date.today().isoformat())])}

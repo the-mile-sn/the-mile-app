@@ -3679,8 +3679,7 @@ def application(env, start_response):
                     raise Problem(403, 'forbidden')
                 parts = path.strip('/').split('/')
                 if len(parts) == 3 and method == 'GET':
-                    return respond(200, {'teams': team_reports_v2.list_teams(c),
-                                         'fields': assessments_v2.FIELDS})
+                    return respond(200, {'teams': team_reports_v2.list_teams(c)})
                 if len(parts) == 3 and method == 'POST':
                     body = read_json(env)
                     tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
@@ -3724,65 +3723,57 @@ def application(env, start_response):
                         return respond(200, {'members': team_reports_v2.memberships(c, parts[3])})
                     if method == 'POST':
                         body = read_json(env)
-                        team_reports_v2.add_membership(c, parts[3], body.get('athlete_id'),
-                            body.get('started_on'), body.get('position'), body.get('ended_on'))
-                        c.commit()
-                        return respond(201, {'ok': True})
-                if len(parts) == 5 and parts[4] == 'references':
-                    if method == 'GET':
-                        return respond(200, {'references': team_reports_v2.references(c, parts[3])})
-                    if method == 'POST':
-                        body = read_json(env)
-                        matrix=body.get('positions')
                         try:
-                            if matrix is not None:
-                                if not isinstance(matrix,dict) or not matrix or not set(matrix).issubset({'GR','DC','DL','MED','AV'}):
-                                    raise ValueError('invalid_positions')
-                                for position,limits in matrix.items():
-                                    team_reports_v2.save_reference(c,parts[3],body.get('indicator'),position,body.get('effective_on'),limits)
-                            else:
-                                team_reports_v2.save_reference(c, parts[3], body.get('indicator'),
-                                    body.get('cohort'), body.get('effective_on'), body.get('limits'))
+                            team_reports_v2.add_membership(c, parts[3], body.get('athlete_id'),
+                                body.get('started_on'), body.get('position') or None, body.get('ended_on') or None)
                         except ValueError as exc:
-                            c.rollback()
-                            raise Problem(400,str(exc))
+                            raise Problem(400, str(exc))
                         c.commit()
                         return respond(201, {'ok': True})
-                if len(parts) == 7 and parts[4] == 'moments' and parts[6] == 'roster' and method == 'GET':
+                if len(parts) == 6 and parts[4] == 'members' and method == 'PUT':
+                    # Saída do plantel (o histórico mantém-se).
+                    body = read_json(env)
                     try:
-                        return respond(200,team_reports_v2.moment_roster(c,parts[3],parts[5]))
+                        team_reports_v2.end_membership(c, parts[3], parts[5], body.get('started_on'), body.get('ended_on'))
                     except LookupError as exc:
-                        raise Problem(404,str(exc))
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
+                    c.commit()
+                    return respond(200, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'overview' and method == 'GET':
+                    q = parse_qs(env.get('QUERY_STRING', ''))
+                    try:
+                        return respond(200, team_reports_v2.overview(c, parts[3],
+                            (q.get('moment') or [None])[0], (q.get('compare') or [None])[0]))
+                    except ValueError as exc:
+                        raise Problem(404, str(exc))
+                if len(parts) == 6 and parts[4] == 'moments' and method in ('PUT', 'DELETE'):
+                    try:
+                        if method == 'PUT':
+                            body = read_json(env)
+                            team_reports_v2.update_moment(c, parts[3], parts[5], body.get('name'),
+                                body.get('start'), body.get('end'))
+                        else:
+                            team_reports_v2.delete_moment(c, parts[3], parts[5])
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
+                    c.commit()
+                    return respond(200, {'ok': True})
                 if len(parts) == 5 and parts[4] == 'moments':
                     if method == 'GET':
                         return respond(200, {'moments': team_reports_v2.moments(c, parts[3])})
                     if method == 'POST':
                         body = read_json(env)
-                        mid = team_reports_v2.create_moment(c, parts[3], body.get('name'),
-                            body.get('start'), body.get('end'))
+                        try:
+                            mid = team_reports_v2.create_moment(c, parts[3], body.get('name'),
+                                body.get('start'), body.get('end'))
+                        except ValueError as exc:
+                            raise Problem(400, str(exc))
                         c.commit()
                         return respond(201, {'id': mid})
-                if len(parts) == 5 and parts[4] == 'summary' and method == 'GET':
-                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
-                    def param(key, default=''):
-                        return q.get(key, [default])[0]
-                    return respond(200, {'summary': team_reports_v2.anthropometric_summary(
-                        c, parts[3], param('start'), param('end'), param('formula_note'),
-                        param('collective') == '1')})
-                if len(parts) == 5 and parts[4] == 'individual' and method == 'GET':
-                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
-                    def param(key, default=''):
-                        return q.get(key, [default])[0]
-                    data = team_reports_v2.report(c, parts[3], param('indicator'),
-                        param('start'), param('end'), param('formula_note'))
-                    return respond(200, team_reports_v2.contextualize(
-                        data, param('athlete_id'), param('collective') == '1'))
-                if len(parts) == 5 and parts[4] == 'statistics' and method == 'GET':
-                    q = parse_qs(env.get('QUERY_STRING', ''), keep_blank_values=True)
-                    def param(key, default=''):
-                        return q.get(key, [default])[0]
-                    return respond(200, team_reports_v2.report(c, parts[3], param('indicator'),
-                        param('start'), param('end'), param('formula_note')))
                 raise Problem(404, 'not_found')
 
             if path == '/api/v2/athletes':
