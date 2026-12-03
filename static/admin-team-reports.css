@@ -437,3 +437,5 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-history td.trp-history-delta.is-empty{text-align:center;color:#8e8e93}
 .trp-history th:last-child{text-align:center}
 .trp-history th:last-child .trp-bi{align-items:center}
+.trp-mean-line .trp-en{font-weight:400}
+.trp-bars-mean .trp-sub .trp-en{display:inline;font-size:inherit;color:#8e8e93}

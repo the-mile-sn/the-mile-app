@@ -1036,7 +1036,7 @@
   head.append(t); p.append(head);
   const metric = el("div", "trp-bars-metric");
   const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); m1.append(mt, el("span", "trp-sub", spanNum(cur.started_on, cur.ended_on)));
-  const m2 = el("div", "trp-bars-mean"); m2.append(el("span", "trp-sub", "média / average"));
+  const m2 = el("div", "trp-bars-mean"); const ml = el("span", "trp-sub", "média"); ml.append(el("em", "trp-en", " · average")); m2.append(ml);
   const mv = el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"); m2.append(mv);
   // Valor e, entre parênteses, a diferença face à avaliação anterior.
   if (cmp && cmp.metrics.sum_8.n) { const dl = cur.metrics.sum_8.mean - cmp.metrics.sum_8.mean; mv.append(el("span", "trp-bars-diff" + (Math.abs(dl) < 0.05 ? "" : dl < 0 ? " is-good" : " is-bad"), " (" + (Math.abs(dl) < 0.05 ? "±" : dl > 0 ? "+" : "−") + fmt(Math.abs(dl)) + ")")); }
@@ -1065,7 +1065,7 @@
     if (x.previous && x.previous.sum_8 != null) { const dd = x.values.sum_8 - x.previous.sum_8; val.append(el("span", "trp-hbar-diff", " (" + (Math.abs(dd) < 0.05 ? "±" : dd > 0 ? "+" : "−") + fmt(Math.abs(dd)) + ")")); }
     row.append(bar, val); plot.append(row);
    }
-   const mean = groupMean(g), line = el("span", "trp-mean-line"); line.style.left = scale.pct(mean) + "%"; line.append(el("span", "", "média / avg. " + fmt(mean))); plot.append(line);
+   const mean = groupMean(g), line = el("span", "trp-mean-line"); line.style.left = scale.pct(mean) + "%"; const lt = el("span", "", "média "); lt.append(el("em", "trp-en", "· avg. "), fmt(mean)); line.append(lt); plot.append(line);
    grid.append(names, plot); sec.append(cap, grid); box.append(sec);
   }
   const ax = el("div", "trp-hbars-axis"); const ticks = el("div");
