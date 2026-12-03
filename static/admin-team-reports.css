@@ -445,3 +445,5 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-bars-metric>div:first-child .trp-sub{display:block;font-size:13px;line-height:18px}
 .trp-bars-mean>.trp-sub{display:block;font-size:13px;line-height:18px;margin:0}
 .trp-bars-mean>strong{display:block;font-size:22px;line-height:24px;margin-top:-2px}
+/* Capa: bloco no terço de cima, visível na pré-visualização do PDF (ex.: WhatsApp) */
+.trp-cover{flex:0 0 auto;justify-content:flex-start;padding-top:64px}
