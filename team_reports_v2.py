@@ -183,7 +183,7 @@ def save_emblem(c,team_id,encoded):
     try:
         raw=base64.b64decode(encoded,validate=True)
         with Image.open(io.BytesIO(raw)) as im:
-            if im.format not in ("PNG","JPEG","WEBP") or im.width*im.height>4000000:
+            if im.format not in ("PNG","JPEG","WEBP") or im.width*im.height>40000000:
                 raise ValueError("invalid_emblem")
             im=ImageOps.exif_transpose(im).convert("RGBA")
             im.thumbnail((512,512),Image.Resampling.LANCZOS)
@@ -413,7 +413,7 @@ def overview(c,team_id,moment_id=None,compare_id=None):
     """
     import body_assessments_v2 as ba
     team=team_details(c,team_id)
-    team.pop("image_base64",None)
+    team["has_emblem"]=bool(team.pop("image_base64",None))
     moms=moments(c,team_id)
     members=memberships(c,team_id)
     history=cutoffs_history(c,team_id)

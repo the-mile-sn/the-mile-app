@@ -3682,7 +3682,10 @@ def application(env, start_response):
                     return respond(200, {'teams': team_reports_v2.list_teams(c)})
                 if len(parts) == 3 and method == 'POST':
                     body = read_json(env)
-                    tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
+                    try:
+                        tid = team_reports_v2.create_team(c, body.get('club'), body.get('name'), body.get('emblem'))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
                     c.commit()
                     return respond(201, {'id': tid})
                 if len(parts) == 4 and parts[3] == 'client-directory' and method == 'GET':
@@ -3708,7 +3711,10 @@ def application(env, start_response):
                         return respond(200, {'team': team_reports_v2.team_details(c, parts[3])})
                     if method == 'PUT':
                         body = read_json(env)
-                        team_reports_v2.edit_team(c, parts[3], body.get('club'), body.get('name'), body.get('emblem'))
+                        try:
+                            team_reports_v2.edit_team(c, parts[3], body.get('club'), body.get('name'), body.get('emblem'))
+                        except ValueError as exc:
+                            raise Problem(400, str(exc))
                         c.commit()
                         return respond(200, {'ok': True})
                 if len(parts) == 5 and parts[4] == 'new-player' and method == 'POST':
@@ -3753,6 +3759,12 @@ def application(env, start_response):
                             raise Problem(400, str(exc))
                         c.commit()
                         return respond(200, team_reports_v2.cutoffs_view(c, parts[3]))
+                if len(parts) == 5 and parts[4] == 'emblem' and method == 'GET':
+                    # Servido como imagem (a política de segurança da página não permite data: URIs).
+                    row = c.execute("SELECT image_base64 FROM v2_report_emblems WHERE team_id=?", (parts[3],)).fetchone()
+                    if not row:
+                        raise Problem(404, 'not_found')
+                    return respond(200, base64.b64decode(row['image_base64']), 'image/png')
                 if len(parts) == 5 and parts[4] == 'overview' and method == 'GET':
                     q = parse_qs(env.get('QUERY_STRING', ''))
                     try:

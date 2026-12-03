@@ -48,6 +48,18 @@ class TeamReportsTests(unittest.TestCase):
             row = c.execute("SELECT arm_point,thigh_point,field_position FROM v2_athletes WHERE id=?", (aid,)).fetchone()
         self.assertEqual((row["arm_point"], row["thigh_point"], row["field_position"]), (18.2, 22.8, None))
 
+    def test_emblem_errors_are_clear_and_large_images_are_reduced(self):
+        import base64, io
+        from PIL import Image
+        bad = self.admin.request(self.base, "PUT", {"club": "FC Exemplo", "name": "Sub-19", "emblem": "bm90LWFuLWltYWdl"})
+        self.assertEqual((bad["status"], bad["body"].get("error")), (400, "invalid_emblem"))
+        buf = io.BytesIO(); Image.new("RGB", (2600, 2600), "white").save(buf, format="PNG")
+        ok = self.admin.request(self.base, "PUT", {"club": "FC Exemplo", "name": "Sub-19", "emblem": base64.b64encode(buf.getvalue()).decode()})
+        self.assertEqual(ok["status"], 200, ok)
+        stored = self.admin.request(self.base)["body"]["team"]["image_base64"]
+        with Image.open(io.BytesIO(base64.b64decode(stored))) as im:
+            self.assertEqual(im.size, (512, 512))
+
     def test_rejects_group_codes_as_field_position_for_new_players(self):
         r = self.admin.request(self.base + "/new-player", "POST", {
             "name": "Rui", "sex": "M", "ethnicity": "none", "birth_date": "2008-03-01", "height_cm": 178,
