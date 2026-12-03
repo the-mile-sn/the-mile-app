@@ -876,7 +876,9 @@
   if (band.length > 1) svg.append(svgEl("path", {d: "M" + band.map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p75)).join(" L") + " L" + band.slice().reverse().map(m => X(pts.indexOf(m)) + " " + Y(m.metrics[k].p25)).join(" L") + "Z", fill: "#4f6f93", opacity: ".15"}));
   svg.append(svgEl("polyline", {points: pts.map((m, i) => X(i) + "," + Y(m.metrics[k].median)).join(" "), fill: "none", stroke: "#4f6f93", "stroke-width": 2}));
   pts.forEach((m, i) => { svg.append(svgEl("circle", {cx: X(i), cy: Y(m.metrics[k].median), r: 4, fill: "#fff", stroke: "#4f6f93", "stroke-width": 2}));
-   const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 9, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1e1e20"}); t.textContent = fmt(m.metrics[k].median); svg.append(t);
+   const t = svgEl("text", {x: X(i), y: Y(m.metrics[k].median) - 9, "text-anchor": "middle", "font-size": 11, "font-weight": 600, fill: "#1e1e20"}); t.textContent = fmt(m.metrics[k].median);
+   // Unidade ao lado do valor: mais pequena, peso normal e cor neutra.
+   const tu = svgEl("tspan", {"font-size": 9, "font-weight": 400, fill: "#8e8e93", dx: 2}); tu.textContent = unit; t.append(tu); svg.append(t);
    const l = svgEl("text", {x: X(i), y: 145, "text-anchor": "middle", "font-size": 10, fill: "#636366"}); l.textContent = momentDate(m) + " · n=" + m.metrics[k].n; svg.append(l); });
   wrap.append(svg); return wrap;
  }
