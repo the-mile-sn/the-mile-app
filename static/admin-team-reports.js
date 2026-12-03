@@ -876,7 +876,7 @@
   const d = S.data, R = S.report, cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
   const pages = [], off = R.off, sub = cur.name + " · " + spanNum(cur.started_on, cur.ended_on) + (cmp ? " · comparação com " + cmp.name.toLocaleLowerCase("pt-PT") : ""); const subEn = nameEn(cur.name) + " · " + spanNum(cur.started_on, cur.ended_on) + (cmp ? " · compared with " + vsNameEn(cmp) : "");
   const cover = (title, line, titleEn) => { const p = page(); p.classList.add("is-cover"); const b = el("div", "trp-cover"); const badge = el("div", "trp-emblem", initials(d.team.club)); if (d.team.has_emblem) { const img = el("img"); img.src = emblemUrl(d.team.id); img.alt = ""; badge.replaceChildren(img); } const tp = el("div", "trp-pair"); tp.append(el("h1", "", title), el("p", "trp-en trp-en-title", titleEn));
-   const lines = el("div", "trp-pair"); lines.append(el("p", "trp-sub", line), el("p", "trp-sub", "Gerado a / Generated on " + dnum(today())));
+   const lines = el("div", "trp-pair"); lines.append(el("p", "trp-sub", line));
    b.append(badge, tp, lines); p.append(b); return p; };
   if (R.kind === "collective") {
    const done = d.players.filter(p => p.values);
