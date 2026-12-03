@@ -880,7 +880,7 @@
    b.append(badge, tp, lines); p.append(b); return p; };
   if (R.kind === "collective") {
    const done = d.players.filter(p => p.values);
-   if (!off.cover) pages.push(cover("Relatório de composição corporal", teamTitle() + " · " + sub, "Body composition report"));
+   if (!off.cover) pages.push(cover("Relatório de composição corporal", teamTitle() + " · " + spanNum(cur.started_on, cur.ended_on), "Body composition report"));
    if (!off.summary) {
     const p = page("Resumo do plantel", cur.assessed + " de " + cur.eligible + " jogadores avaliados · médias" + (cmp ? " e variação vs. " + vsName(cmp) : ""),
      "Squad summary", cur.assessed + " of " + cur.eligible + " players assessed · means" + (cmp ? " and change vs. " + vsNameEn(cmp) : ""));
@@ -1009,7 +1009,7 @@
   const t = el("div", "trp-pair is-inline"); t.append(el("h1", "", "Resumo da avaliação mais recente"), el("p", "trp-en trp-en-title", "Summary of the most recent assessment"));
   head.append(t); p.append(head);
   const metric = el("div", "trp-bars-metric");
-  const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); const when = el("span", "trp-sub", cur.name + (nameEn(cur.name) !== cur.name ? "" : "") + " · " + spanNum(cur.started_on, cur.ended_on)); if (nameEn(cur.name) !== cur.name) when.append(el("em", "trp-en", " · " + nameEn(cur.name))); m1.append(mt, when);
+  const m1 = el("div"); const mt = el("strong"); mt.append("Soma de 8 pregas", el("em", "trp-en", " · Sum of 8 skinfolds")); m1.append(mt, el("span", "trp-sub", spanNum(cur.started_on, cur.ended_on)));
   const m2 = el("div", "trp-bars-mean"); m2.append(el("span", "trp-sub", "média / average"));
   const mv = el("strong", "", fmt(cur.metrics.sum_8.mean) + " mm"); m2.append(mv);
   // Valor e, entre parênteses, a diferença face à avaliação anterior.
