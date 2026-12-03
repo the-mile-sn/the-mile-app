@@ -981,6 +981,8 @@
   // Tudo numa só página: a altura das linhas ajusta-se ao número de jogadores.
   const land = moms.length > 8, height = land ? 682 : 1011, perPage = rows.length;
   const rowH = Math.max(13, Math.min(26, Math.floor((height - 250) / (rows.length + 1))));
+  const deltaOf = r => { const seq = moms.map(m => r.values[m.id]).filter(Boolean).map(v => v.sum_8); return seq.length > 1 ? seq.at(-1) - seq[0] : null; };
+  const maxDelta = Math.max(0, ...rows.map(r => Math.abs(deltaOf(r) ?? 0)));
   const out = [];
   for (let i = 0; i < rows.length; i += perPage) {
    const p = page("Evolução da soma de 8 pregas" + (i ? " (cont.)" : ""), "Todos os jogadores em todas as avaliações coletivas · mm · cor = categoria nos pontos de corte dessa data",
@@ -1003,7 +1005,16 @@
      tr.append(td);
     }
     const dl = seq.length > 1 ? seq.at(-1) - seq[0] : null;
-    tr.append(el("td", "trp-history-delta" + (dl == null || Math.abs(dl) < 0.05 ? "" : dl < 0 ? " is-good" : " is-bad"), dl == null ? "—" : (Math.abs(dl) < 0.05 ? "± 0" : (dl > 0 ? "+" : "−") + fmt(Math.abs(dl)))));
+    // Variação com barra de dados: parte do zero (ao centro) para a esquerda quando desce e para
+    // a direita quando sobe; o comprimento é proporcional à maior variação da tabela.
+    const td = el("td", "trp-history-delta");
+    if (dl == null) td.textContent = "—";
+    else {
+     const track = el("span", "trp-dbar"), bar = el("i"), w = maxDelta ? Math.abs(dl) / maxDelta * 50 : 0;
+     bar.style.width = w + "%"; bar.style.left = dl < 0 ? (50 - w) + "%" : "50%"; track.append(bar);
+     td.append(track, el("span", "trp-dbar-value", Math.abs(dl) < 0.05 ? "± 0" : (dl > 0 ? "+" : "−") + fmt(Math.abs(dl))));
+    }
+    tr.append(td);
     body.append(tr);
    }
    t.append(body); p.append(t);

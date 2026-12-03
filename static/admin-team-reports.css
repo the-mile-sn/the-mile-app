@@ -415,3 +415,12 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-dist-label{display:flex;flex-direction:column;line-height:1.2}
 .trp-dist-label .trp-en{font-weight:400}
 .trp-dist-n{font-size:10.5px;color:#8e8e93;font-weight:400}
+/* Variação com barra de dados (zero ao centro) */
+.trp-history th:last-child{width:128px}
+.trp-history td.trp-history-delta{font-weight:500;color:#1e1e20}
+.trp-history td.trp-history-delta>*{vertical-align:middle}
+.trp-dbar{position:relative;display:inline-block;width:76px;height:10px;margin-right:6px}
+.trp-dbar::before{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#c7c7cc}
+.trp-dbar i{position:absolute;top:0;bottom:0;background:#8e8e93;border-radius:2px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.trp-dbar-value{display:inline-block;min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.trp-history th{white-space:nowrap;padding-left:3px;padding-right:3px}
