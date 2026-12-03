@@ -65,7 +65,7 @@ def rows(c,athlete_id,public=False):
   result.append({**dict(r),"measurements":measurement,"averages":json.loads(r["averages"])})
  return result
 
-def write_projection(c,record_id,athlete_id,assessed_on,measurements,averages,status,formula_note=""):
+def write_projection(c,record_id,athlete_id,assessed_on,measurements,averages,status,formula_note="",notify=True):
  """Linha desta tabela reescrita a partir da tabela comum (body_assessments_v2).
 
  Transição: a app, as notificações e o peso de referência dos ecrãs antigos ainda leem
@@ -74,7 +74,8 @@ def write_projection(c,record_id,athlete_id,assessed_on,measurements,averages,st
  import notification_capture_v2 as capture
  previous=c.execute("SELECT assessed_on FROM v2_body_assessments WHERE id=?",(record_id,)).fetchone()
  days={assessed_on}|({previous["assessed_on"]} if previous else set())
- before={d:capture.before(c,lambda d=d:capture.assessment(c,athlete_id,d)) for d in days}
+ # notify=False: recálculo em bloco do histórico — não conta como avaliação atualizada.
+ before={d:capture.before(c,lambda d=d:capture.assessment(c,athlete_id,d)) for d in days} if notify else {}
  if previous:
   c.execute("""UPDATE v2_body_assessments SET assessed_on=?,measurements=?,averages=?,formula_note=?,status=?
         WHERE id=? AND athlete_id=?""",(assessed_on,json.dumps(measurements),json.dumps(averages),formula_note,status,record_id,athlete_id))

@@ -413,9 +413,13 @@ def list_page(c, query="", page=1, org_id=ORG_ID):
 
 def _clean_date(value):
     try:
-        return date.fromisoformat(str(value)).isoformat()
+        day = date.fromisoformat(str(value))
     except ValueError:
         raise ValueError("invalid_date")
+    # Evita datas como 01/05/0004 (ano mal escrito) e datas no futuro distante.
+    if not 1990 <= day.year <= date.today().year + 1:
+        raise ValueError("invalid_date")
+    return day.isoformat()
 
 
 def _clean_equation(value):
@@ -636,7 +640,7 @@ def formula_note(equation):
     return "* " + ("Média de 4" if equation == "media4" else body.EQUATIONS[equation][0])
 
 
-def _project_person(c, athlete_id, org_id=ORG_ID):
+def _project_person(c, athlete_id, org_id=ORG_ID, notify=True):
     """Reescreve as linhas desta pessoa na tabela antiga a partir da tabela comum."""
     if not athlete_id:
         return
@@ -660,7 +664,8 @@ def _project_person(c, athlete_id, org_id=ORG_ID):
             if vals:
                 averages[avg] = round(sum(vals) / len(vals), 2)
         assessments_v2.write_projection(c, rec["legacy_id"] or rec["id"], athlete_id, rec["assessed_on"],
-                                        values, averages, rec["status"], formula_note(rec["equation"]))
+                                        values, averages, rec["status"], formula_note(rec["equation"]),
+                                        notify=notify)
 
 
 def review(c, org_id=ORG_ID):
@@ -696,7 +701,8 @@ def apply_recalc(c, actor, org_id=ORG_ID):
     """Passa a mostrar na app os valores recalculados de todo o histórico copiado."""
     _set_state(c, STATE_APPLIED, actor or "1")
     for r in c.execute("SELECT DISTINCT athlete_id FROM body_assessments WHERE athlete_id IS NOT NULL").fetchall():
-        _project_person(c, r["athlete_id"], org_id)
+        # O recálculo do histórico não regista «atualizações» para notificar aos jogadores.
+        _project_person(c, r["athlete_id"], org_id, notify=False)
     return review(c, org_id)
 
 
