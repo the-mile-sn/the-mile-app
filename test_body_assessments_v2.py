@@ -123,6 +123,24 @@ class BodyAssessmentsTests(unittest.TestCase):
         self.assertIsNone(point["wfa"])  # 14 anos: peso para a idade bloqueado
         self.assertFalse(growth["indicators"]["wfa"]["available"])
 
+    def test_skinfold_colors_default_and_toggle(self):
+        person = self.req("/person?key=" + self.key)["body"]["person"]
+        self.assertTrue(person["skinfold_colors"])  # jogador: cores ligadas por defeito
+        made = self.admin.request("/api/v2/admin/consult-clients", "POST", {"name": "Cliente Normal", "sex": "F"})
+        self.assertEqual(made["status"], 201, made)
+        ckey = "c:" + made["body"]["id"]
+        client = self.req("/person?key=" + ckey)["body"]["person"]
+        self.assertFalse(client["skinfold_colors"])  # cliente de consulta: desligadas
+        on = self.req("/person/cutoffs?key=" + ckey, "PUT", {"colors": True})
+        self.assertEqual(on["status"], 200, on)
+        self.assertTrue(on["body"]["person"]["skinfold_colors"])
+        self.assertTrue(on["body"]["person"]["skinfold_colors_custom"])
+        back = self.req("/person/cutoffs?key=" + ckey, "PUT", {"colors": None})
+        self.assertFalse(back["body"]["person"]["skinfold_colors"])
+        self.assertEqual(self.req("/person/cutoffs?key=" + ckey, "PUT", {"colors": "sim"})["status"], 400)
+        off = self.req("/person/cutoffs?key=" + self.key, "PUT", {"colors": False})
+        self.assertFalse(off["body"]["person"]["skinfold_colors"])
+
     def test_rejects_year_typos(self):
         bad = self.req("", "POST", {"person": self.key, "assessed_on": "0004-05-01", "measures": FULL})
         self.assertEqual((bad["status"], bad["body"]["error"]), (400, "invalid_date"))

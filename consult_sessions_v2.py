@@ -239,6 +239,7 @@ def session(c, kind, booking_id, org_id=ORG_ID):
     assessment = assessments.for_session(c, row["id"]) if row else None
     prev_assessment = assessments.previous_for_client(c, b["client_id"], assessment["id"] if assessment else None, org_id)
     age = body.age_on(basics.get("birth_date"), b["day"])
+    person = assessments.profile(c, assessments.resolve_person(c, "c:" + b["client_id"], org_id), org_id)
     return {"booking": _item(b, names, row), "session": _public(row), "previous": _public(previous),
             "profile_notes": client["notes"] if client else "",
             "contact": {"name": client["name"], "email": client["email"], "phone": client["phone"]} if client else None,
@@ -246,8 +247,9 @@ def session(c, kind, booking_id, org_id=ORG_ID):
             "client": {**basics, "age": age},
             "assessment": assessment,
             "previous_assessment": prev_assessment,
-            "default_equation": assessments.profile(c, assessments.resolve_person(c, "c:" + b["client_id"], org_id),
-                                                    org_id)["default_equation"],
+            "default_equation": person["default_equation"],
+            # Cores da soma das 8 pregas (pontos de corte da pessoa), só se estiverem ligadas para ela.
+            "skinfold": {"colors": person["skinfold_colors"], "cutoffs": person["cutoffs"]},
             "equations": body.equations_for(basics.get("sex"), age),
             "form": forms.for_client(c, b["client_id"], org_id)}
 

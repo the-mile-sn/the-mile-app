@@ -90,6 +90,11 @@ def initialize(c):
         c.execute("ALTER TABLE v2_athletes ADD COLUMN skinfold_cutoffs TEXT")
     if "skinfold_cutoffs" not in _columns(c, "consult_clients"):
         c.execute("ALTER TABLE consult_clients ADD COLUMN skinfold_cutoffs TEXT")
+    # Cores das pregas (pontos de corte) por pessoa: NULL = por defeito (jogadores sim, consultas não).
+    if "skinfold_colors" not in athletes:
+        c.execute("ALTER TABLE v2_athletes ADD COLUMN skinfold_colors INTEGER")
+    if "skinfold_colors" not in _columns(c, "consult_clients"):
+        c.execute("ALTER TABLE consult_clients ADD COLUMN skinfold_colors INTEGER")
     _copy_existing(c)
 
 
@@ -167,7 +172,7 @@ def _tables(c):
 
 def _athlete_profile(c, athlete_id):
     row = c.execute("""SELECT a.id,a.name,a.height_cm,a.field_position,a.arm_point,a.thigh_point,
-            a.ethnicity,a.skinfold_cutoffs,a.archived_at,COALESCE(u.sex,a.sex) AS sex,u.birth_date,
+            a.ethnicity,a.skinfold_cutoffs,a.skinfold_colors,a.service_mode,a.archived_at,COALESCE(u.sex,a.sex) AS sex,u.birth_date,
             u.id AS user_id,CASE WHEN u.photo IS NOT NULL THEN 1 ELSE 0 END AS has_photo
         FROM v2_athletes a LEFT JOIN v2_player_links l ON l.athlete_id=a.id
         LEFT JOIN users u ON u.id=l.user_id AND u.role='player' WHERE a.id=?""", (athlete_id,)).fetchone()
@@ -182,7 +187,7 @@ def _athlete_profile(c, athlete_id):
 
 
 def _client_profile(c, client_id, org_id=ORG_ID):
-    row = c.execute("""SELECT id,name,height_cm,arm_point_cm,thigh_point_cm,ethnicity,skinfold_cutoffs,
+    row = c.execute("""SELECT id,name,height_cm,arm_point_cm,thigh_point_cm,ethnicity,skinfold_cutoffs,skinfold_colors,
             sex,birth_date,athlete_id,status FROM consult_clients WHERE org_id=? AND id=?""",
                     (org_id, client_id)).fetchone()
     return dict(row) if row else None
@@ -217,7 +222,11 @@ def profile(c, ids, org_id=ORG_ID):
     pick = lambda key, alt=None: (client or {}).get(key) or (athlete or {}).get(alt or key)
     sex = pick("sex") or ""
     position = (athlete or {}).get("field_position") or ""
-    stored = (athlete if athlete else client or {}).get("skinfold_cutoffs")
+    owner = athlete if athlete else client or {}
+    stored = owner.get("skinfold_cutoffs")
+    # Jogadores (acompanhamento/equipas) usam as cores das pregas; clientes só de consulta não.
+    colors_default = bool(athlete) and (athlete.get("service_mode") or "") not in ("consulta", "wellness")
+    colors_set = owner.get("skinfold_colors")
     suggested = body.skinfold_suggestion(sex, position)
     try:
         custom = body.clean_cutoffs(json.loads(stored)) if stored else None
@@ -231,6 +240,8 @@ def profile(c, ids, org_id=ORG_ID):
         "ethnicity": pick("ethnicity") or "none", "field_position": position,
         "arm_point_cm": pick("arm_point_cm", "arm_point"), "thigh_point_cm": pick("thigh_point_cm", "thigh_point"),
         "cutoffs": custom or suggested, "cutoffs_suggested": suggested, "cutoffs_custom": bool(custom),
+        "skinfold_colors": colors_default if colors_set is None else bool(colors_set),
+        "skinfold_colors_default": colors_default, "skinfold_colors_custom": colors_set is not None,
         "default_equation": default_equation(athlete is not None, sex),
         # Fotografia do jogador (a mesma do Backoffice); clientes só de consulta ficam com as iniciais.
         "photo_url": ("/api/players/" + athlete["user_id"] + "/photo")
@@ -249,6 +260,18 @@ def set_cutoffs(c, ids, payload, actor, org_id=ORG_ID):
     """Pontos de corte da soma das 8 pregas desta pessoa; ``reset`` volta à sugestão.
 
     Ficam na ficha do jogador quando existe (é a que a app lê); senão na ficha de Consulta."""
+    if "colors" in payload:
+        # Ligar/desligar as cores das pregas desta pessoa (None = volta ao que é por defeito).
+        colors = payload["colors"]
+        if colors not in (True, False, None):
+            raise ValueError("invalid_cutoffs")
+        flag = None if colors is None else int(colors)
+        if ids.get("athlete_id"):
+            c.execute("UPDATE v2_athletes SET skinfold_colors=? WHERE id=?", (flag, ids["athlete_id"]))
+        else:
+            c.execute("UPDATE consult_clients SET skinfold_colors=?,version=version+1,updated_by=?,updated_at=? "
+                      "WHERE org_id=? AND id=?", (flag, actor, int(time.time()), org_id, ids["consult_client_id"]))
+        return profile(c, ids, org_id)
     value = None if payload.get("reset") else json.dumps(body.clean_cutoffs(payload.get("cutoffs")), sort_keys=True)
     if ids.get("athlete_id"):
         c.execute("UPDATE v2_athletes SET skinfold_cutoffs=? WHERE id=?", (value, ids["athlete_id"]))

@@ -222,7 +222,7 @@
   const trend = trendOf(key, cur, old);
   const card = el(interactive ? "button" : "div", "tm-as-metric tm-as-trend-" + trend);
   if (interactive) { card.type = "button"; card.dataset.series = key; card.classList.add("is-primary"); }
-  if (key === "sum_8" && p.kind === "athlete") {
+  if (key === "sum_8" && p.skinfold_colors) {
    const cat = skinfoldCategory(cur, p.cutoffs);
    if (cat) { card.classList.add("is-solid"); card.classList.remove("tm-as-trend-" + trend); card.style.setProperty("--tm-skinfold-color", cat.color); card.title = cat.label; }
   }
@@ -265,6 +265,18 @@
  }
  function cutoffsLine(p) {
   const wrap = el("div", "tm-as-cutoffs");
+  // Cores desligadas para esta pessoa: só a linha para as ligar (ex.: cliente de consulta que é atleta).
+  const setColors = async value => {
+   try { const r = await api("/person/cutoffs?key=" + encodeURIComponent(current.key), "PUT", {colors: value}); current.view.person = r.person; drawPerson(); }
+   catch (e) { say(message(e), true); }
+  };
+  if (!p.skinfold_colors) {
+   const off = el("p", "tm-as-cutoffs-line");
+   off.append(el("span", "tm-as-muted", "Cores das pregas (pontos de corte) desligadas" + (p.skinfold_colors_custom ? "" : " · por defeito em clientes de consulta")));
+   const on = button("tm-as-link tm-as-cutoffs-toggle", "Usar pontos de corte", () => setColors(true));
+   off.append(on); wrap.append(off);
+   return wrap;
+  }
   const c = p.cutoffs;
   const line = el("p", "tm-as-cutoffs-line");
   line.append(el("span", "tm-as-muted", "Pontos de corte (" + (p.cutoffs_custom ? "ajustados" : "sugestão") + "):"));
@@ -288,6 +300,8 @@
    const inp = el("input", "tm-as-num-input"); inp.inputMode = "decimal"; inp.value = num(c[k]); inputs[k] = inp;
    l.append(inp); edit.append(l);
   }
+  edit.append(button("tm-as-ghost", "Desligar cores para esta pessoa", () => setColors(false)));
+  if (p.skinfold_colors_custom) edit.append(button("tm-as-ghost", "Voltar ao por defeito", () => setColors(null)));
   edit.append(button("tm-as-primary", "Guardar", async () => {
    const cut = {}; for (const [k, inp] of Object.entries(inputs)) cut[k] = Number(inp.value.replace(",", "."));
    try { const r = await api("/person/cutoffs?key=" + encodeURIComponent(current.key), "PUT", {cutoffs: cut}); current.view.person = r.person; drawPerson(); say("Pontos de corte guardados. A app usa estes valores."); }
@@ -326,7 +340,7 @@
  function figures(p, m, r, before, opts) {
   const fig = figureFor(p.sex);
   const sum = r ? r.sum8 : null;
-  const cat = p.kind === "athlete" ? skinfoldCategory(sum, p.cutoffs) : null;
+  const cat = p.skinfold_colors ? skinfoldCategory(sum, p.cutoffs) : null;
   const pregas = el("section", "tm-as-card");
   const ph = el("div", "tm-as-section-head"); ph.append(el("h4", "", "Pregas"));
   const foot = el("div", "tm-as-sum");
@@ -507,7 +521,7 @@
   const graph = el("div", "tm-as-evo-plot"); visual.append(graph);
   let selected = ["weight"];
   try { const saved = JSON.parse(localStorage.getItem("tm-assessment-series-v1") || "null"); if (Array.isArray(saved) && saved.length && saved.every(k => PRIMARY.includes(k))) selected = [...new Set(saved)].slice(0, 4); } catch {}
-  const markerInk = (s, v) => s.key === "sum_8" && p.kind === "athlete" ? ((skinfoldCategory(v, p.cutoffs) || {}).color || s.color) : s.color;
+  const markerInk = (s, v) => s.key === "sum_8" && p.skinfold_colors ? ((skinfoldCategory(v, p.cutoffs) || {}).color || s.color) : s.color;
   const toggle = key => {
    if (selected.includes(key)) { if (selected.length > 1) selected = selected.filter(k => k !== key); }
    else { selected = selected.filter(k => PRIMARY.includes(k)); selected.push(key); }
@@ -635,6 +649,7 @@
   dialog.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); close(); } };
   const content = el("div", "tm-as-form");
   dialog.append(content);
+  if (!dialog.dataset.enterNext) { window.TmBodyFigures.advanceOnEnter(dialog, "input.tm-as-num-input"); dialog.dataset.enterNext = "1"; }
   if (!dialog.open) dialog.showModal();
   if (!key) {
    // Escolher a pessoa: jogadores e clientes na mesma pesquisa.
