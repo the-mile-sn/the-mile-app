@@ -636,7 +636,7 @@
    });
   };
   draw();
-  const add = el("button", "tm-cq-ghost", "+ Adicionar objetivo"); add.type = "button"; add.disabled = closed;
+  const add = el("button", "tm-cq-ghost tm-action-inline-add", "+ Adicionar objetivo"); add.type = "button"; add.disabled = closed;
   add.addEventListener("click", () => { if (items.length >= 10) return; items.push(""); draw(); list.lastElementChild?.querySelector("input")?.focus(); });
   obj.append(list, add); main.append(obj);
 

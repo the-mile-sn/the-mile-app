@@ -285,7 +285,7 @@
 #tm-plan-page .meal-picker{position:relative;padding-top:20px}#tm-plan-page .meal-picker #cancel-meal{position:absolute;top:10px;right:12px;min-width:34px;min-height:34px;padding:3px;text-align:center;font-size:22px;line-height:1;background:var(--lib-panel-2)}#tm-plan-page .meal-picker strong{padding-right:42px}#tm-plan-page .planhead select{width:100%;min-height:42px;border:0;border-radius:10px;background:var(--lib-panel-2);color:var(--lib-fg);padding:10px 12px}#tm-plan-page .plan-meta .danger:not(:disabled){background:#9f4a3826;color:#e79b87}
 
 /* Consistent high-contrast add actions and unfilled close icons. */
-#tm-plan-page .meal .meal-controls #add-note, #tm-plan-page .meal .meal-controls #add-meal-inline, #tm-plan-page .meal .option-toolbar #add-option{background:#f4f5f7!important;color:#1d2025!important;border:0!important;min-height:42px!important;height:42px;padding:0 16px!important;border-radius:10px!important;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+#tm-plan-page .meal .meal-controls #add-note, #tm-plan-page .meal .meal-controls #add-meal-inline, #tm-plan-page .meal .option-toolbar #add-option{background:#f4f5f7!important;color:#1d2025!important;border:0!important;min-height:42px!important;height:42px;padding:0 16px!important;border-radius:var(--tm-action-add-radius,999px)!important;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 #tm-plan-page .meal .meal-toggle{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--lib-muted)!important;min-width:34px;min-height:34px;padding:2px 7px;font-size:24px;line-height:1}
 #tm-plan-page .meal .meal-toggle:hover{background:transparent!important;color:var(--lib-fg)!important}
 #tm-plan-page .meal-picker #cancel-meal{background:transparent!important;border:0!important;box-shadow:none!important;color:var(--lib-muted)!important}
@@ -315,7 +315,7 @@
 /* Neutral compact selectors and aligned creation controls. */
 #tm-plan-page .planhead.plan-selectors select{border-radius:10px!important;color:#939397!important}
 #tm-plan-page .meal .meal-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#tm-plan-page .meal .meal-controls #add-option, #tm-plan-page .meal .meal-controls #add-note, #tm-plan-page .meal .meal-controls #add-meal-inline, #tm-plan-page .meal .food-add #add-food{background:#f4f5f7!important;color:#1d2025!important;border:0!important;border-radius:10px!important;height:42px!important;min-height:42px!important;padding:0 16px!important;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
+#tm-plan-page .meal .meal-controls #add-option, #tm-plan-page .meal .meal-controls #add-note, #tm-plan-page .meal .meal-controls #add-meal-inline, #tm-plan-page .meal .food-add #add-food{background:#f4f5f7!important;color:#1d2025!important;border:0!important;border-radius:var(--tm-action-add-radius,999px)!important;height:42px!important;min-height:42px!important;padding:0 16px!important;font-weight:600;display:inline-flex;align-items:center;justify-content:center}
 
 /* iOS-style dropdowns, populated values and discreet meal controls. */
 #tm-plan-page .planhead.plan-selectors select{appearance:none;-webkit-appearance:none;border-radius:18px!important;background-color:var(--lib-panel-2)!important;color:#939397!important;padding:0 42px 0 18px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23939397' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 16px center}
@@ -1019,7 +1019,7 @@
 #tm-plan-page #plan-editor .plan-inline-note{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:stretch;gap:14px;max-width:none;width:100%;box-sizing:border-box;margin:14px 0 18px}
 #tm-plan-page #plan-editor .plan-inline-note #new-plan-note{width:100%;min-width:0;min-height:57px;box-sizing:border-box;background:var(--lib-panel-2,#24262c);border:1px solid var(--lib-border,#484b55);border-radius:12px;padding:16px 20px;color:var(--lib-fg,#f3f4f6);font:inherit;font-size:14px;resize:vertical}
 #tm-plan-page #plan-editor .plan-inline-note #new-plan-note::placeholder{color:var(--lib-muted,#939397);opacity:1}
-#tm-plan-page #plan-editor .plan-inline-note #add-note{display:inline-flex;align-items:center;justify-content:center;min-height:57px;height:auto;padding:0 26px;border-radius:12px;background:#f4f5f7;color:#1d2025;border:0;font:inherit;font-weight:650;cursor:pointer}
+#tm-plan-page #plan-editor .plan-inline-note #add-note{display:inline-flex;align-items:center;justify-content:center;min-height:57px;height:auto;padding:0 26px;border-radius:var(--tm-action-add-radius,999px);background:#f4f5f7;color:#1d2025;border:0;font:inherit;font-weight:650;cursor:pointer}
 @media(max-width:560px){#tm-plan-page #plan-editor .plan-inline-note{gap:8px}#tm-plan-page #plan-editor .plan-inline-note #add-note{padding:0 16px}}
 #tm-plan-page #plan-preview .plan-preview-macros>div:nth-child(1)>strong, #tm-plan-page #plan-preview .preview-kcal{color:#70b389}
 #tm-plan-page #plan-preview .plan-preview-macros>div:nth-child(2)>strong, #tm-plan-page #plan-preview .preview-protein{color:#74b0e0}
@@ -1029,7 +1029,7 @@
 /* Final alignment: note entry mirrors the food input and buttons */
 #tm-plan-page #plan-editor .plan-inline-note{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:9px!important;margin:14px 0!important;align-items:center!important}
 #tm-plan-page #plan-editor .plan-inline-note #new-plan-note{height:57px!important;min-height:57px!important;resize:none!important;overflow:auto!important;border-radius:14px!important;padding:16px 20px!important;line-height:24px!important;background:var(--lib-panel-2,#f1f3f6)!important;color:var(--lib-fg,#243344)!important;border:1px solid transparent!important;box-shadow:none!important}
-#tm-plan-page #plan-editor .plan-inline-note #add-note{min-height:57px!important;height:57px!important;min-width:120px!important;padding:0 24px!important;background:#f4f5f7!important;color:#1d2025!important;border:0!important;border-radius:12px!important;font-weight:650!important}
+#tm-plan-page #plan-editor .plan-inline-note #add-note{min-height:57px!important;height:57px!important;min-width:120px!important;padding:0 24px!important;background:#f4f5f7!important;color:#1d2025!important;border:0!important;border-radius:var(--tm-action-add-radius,999px)!important;font-weight:650!important}
 #tm-plan-page #plan-editor .meal-controls #delete-option{background:transparent!important;color:#be757a!important;border:1px solid #be757a66!important;border-radius:10px!important;box-shadow:none!important}
 #tm-plan-page #plan-editor .meal-controls #delete-option:hover{background:rgba(190,117,122,.08)!important;border-color:#be757a!important}
 #tm-plan-page[data-admin-theme="light"] #plan-editor .meal-controls #delete-option{color:#a74f58!important;border-color:#bf8187!important;background:transparent!important}

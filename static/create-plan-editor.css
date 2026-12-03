@@ -16,7 +16,7 @@
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-rail-open{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 8px 10px 2px!important;border:0!important;background:transparent!important;color:var(--pe-text)!important;text-align:left;box-shadow:none!important;min-height:0!important}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-rail-open strong{font-weight:600;font-size:15px}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-rail-open small{font-size:12px;color:var(--pe-muted)}
-:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-meal{min-height:46px;border-radius:12px!important;border:1px dashed var(--pe-border)!important;background:transparent!important;color:var(--pe-text)!important;font-size:15px;box-shadow:none!important}
+:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-meal{min-height:46px;border-radius:var(--tm-action-add-radius,999px)!important;border:1px dashed var(--pe-border)!important;background:transparent!important;color:var(--pe-text)!important;font-size:15px;box-shadow:none!important}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-meal:hover{background:var(--pe-muted-bg)!important}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-empty-meals{color:var(--pe-muted);padding:24px 4px}
 
@@ -46,8 +46,8 @@
 /* —— Adicionar: um só painel (Alimento | Nota) e um só botão —— */
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-trigger,:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-backdrop,:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-sheet-head{display:none}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-panel{margin-top:14px;padding:10px;border-radius:16px;background:var(--pe-muted-bg);display:flex;flex-direction:column;gap:10px}
-:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-mode{display:inline-grid;grid-template-columns:1fr 1fr;align-self:flex-start;padding:3px;border-radius:11px;background:var(--pe-surface)}
-:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-mode button{min-height:34px!important;padding:0 16px!important;border:0!important;border-radius:9px!important;background:transparent!important;color:var(--pe-muted)!important;box-shadow:none!important}
+:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-mode{display:inline-grid;grid-template-columns:1fr 1fr;align-self:flex-start;padding:3px;border-radius:var(--tm-action-add-radius,999px);background:var(--pe-surface)}
+:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-mode button{min-height:34px!important;padding:0 16px!important;border:0!important;border-radius:var(--tm-action-add-radius,999px)!important;background:transparent!important;color:var(--pe-muted)!important;box-shadow:none!important}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-mode button[aria-selected="true"]{background:var(--tm-control-bg,#292c34)!important;color:var(--pe-text)!important}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-panel[data-mode="food"] .plan-inline-note,:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-panel[data-mode="note"] .food-add{display:none!important}
 :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-panel .food-add,:is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .plan-add-panel .plan-inline-note{margin:0!important;flex-wrap:wrap}
@@ -104,7 +104,7 @@
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-grams-stepper button:last-child{grid-column:3!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-dose-chips{grid-column:1/-1!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .selected-food-note{position:static!important;grid-column:1/-1!important;margin:0!important}
- :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-add-submit{grid-column:1/-1!important;min-height:52px!important;border-radius:14px!important;font-size:16px!important;font-weight:650!important}
+ :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-add-submit{grid-column:1/-1!important;min-height:52px!important;border-radius:var(--tm-action-add-radius,999px)!important;font-size:16px!important;font-weight:650!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note{display:flex!important;flex-direction:column!important;gap:10px!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note textarea{min-height:120px!important;font-size:16px!important}
  :is(html[data-admin-theme] #tm-plan-page,html body) #plan-editor #meals .drag-handle{width:40px!important;height:44px!important;min-width:40px!important}
@@ -298,7 +298,7 @@ html[data-admin-theme="light"] #plan-editor#plan-editor .actions>#plan-finish{ba
 /* Dentro da refeição: «+ Nota» e «+ Alimento» lado a lado; «Terminar refeição» fecha o cartão. */
 #plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{display:none}
 @media (max-width:1099px){
- #plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{display:block!important;width:100%!important;min-height:52px!important;margin:16px 0 2px!important;border:0!important;border-radius:14px!important;background:#6e8db0!important;color:#f5f5f7!important;font-size:16px!important;font-weight:650!important}
+ #plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{display:block!important;width:100%!important;min-height:52px!important;margin:16px 0 2px!important;border:0!important;border-radius:var(--tm-action-add-radius,999px)!important;background:#6e8db0!important;color:#f5f5f7!important;font-size:16px!important;font-weight:650!important}
  html[data-admin-theme="light"] #plan-editor#plan-editor #meals#meals#meals .plan-finish-meal{background:#3f526f!important;color:#fff!important}
 }
 @media (max-width:830px){
@@ -395,7 +395,7 @@ html[data-admin-theme="light"] #tm-plan-page#tm-plan-page #plan-entry .plan-libr
 /* 30/11: todos os alimentos centrados na linha, alinhados com kcal, macros e ⋯. */
 @media (min-width:831px){ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list:not(.is-reordering)>.nutrition-row.food-row.food-row>:is(.food-identity,.macro-values,.plan-row-more){grid-row:1!important;align-self:center!important} }
 /* Botões de ação ao estilo iOS (30/11): mesmo tamanho para Adicionar e Terminar refeição/plano. */
-:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor :is(#add-food,#add-note,.plan-add-submit,.plan-finish-meal,#plan-finish){min-height:50px!important;height:50px!important;border-radius:12px!important;font-size:17px!important;font-weight:600!important;border:0!important;box-shadow:none!important}
+:is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor :is(#add-food,#add-note,.plan-add-submit,.plan-finish-meal,#plan-finish){min-height:50px!important;height:50px!important;border-radius:var(--tm-action-add-radius,999px)!important;font-size:17px!important;font-weight:600!important;border:0!important;box-shadow:none!important}
 /* 01/12: mobile e iPad (≤ 830 px) — todos os alimentos iguais: nome e ⋯ na 1.ª linha, kcal e macros na 2.ª,
    em 4 colunas fixas encostadas à direita (antes uns ficavam ao lado do ⋯ e outros desciam, conforme tinham nota da biblioteca). */
 @media (max-width:830px){
