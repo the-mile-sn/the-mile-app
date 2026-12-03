@@ -396,3 +396,6 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-fold-good{fill:#317154;font-weight:500}.trp-fold-bad{fill:#a4572a;font-weight:500}.trp-fold-eq{fill:#8e8e93;font-weight:500}
 /* Título de cada grupo das barras: cinzento, peso normal */
 .trp-hbars-cap strong{color:#939397;font-weight:400}
+/* O título de cada grupo fica na mesma linha do texto da média */
+.trp-hbars-cap{margin-bottom:3px;line-height:14px;font-size:11px}
+.trp-hbars-group{margin-top:6px}
