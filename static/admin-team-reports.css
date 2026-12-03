@@ -280,7 +280,7 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-legend span{display:inline-flex;align-items:center;gap:6px}
 .trp-legend i{width:10px;height:10px;border-radius:3px}
 .trp-hbars{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
-.trp-hbars-cap{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#636366;margin-bottom:4px}
+.trp-hbars-cap{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#636366;margin-bottom:18px}
 .trp-hbars-cap strong{color:#1e1e20;font-size:12px}
 .trp-hbars-grid,.trp-hbars-axis{display:grid;grid-template-columns:150px 1fr;gap:10px}
 .trp-hbars-names{display:flex;flex-direction:column}
@@ -291,3 +291,54 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-hbar-value{margin-left:5px;font-size:min(10.5px,calc(var(--row) - 3px));font-variant-numeric:tabular-nums;color:#1e1e20}
 .trp-hbars-axis>div{position:relative;height:14px;border-top:1px solid #d1d1d6}
 .trp-hbars-axis>div span{position:absolute;top:2px;transform:translateX(-50%);font-size:10px;color:#8e8e93}
+
+/* Linha tracejada da média (dashboard e PDF) */
+#team-report-panel .tr-vbars-plot{position:relative}
+#team-report-panel .tr-mean-line{position:absolute;left:0;right:0;height:0;border-top:1.5px dashed var(--tm-ui-text);opacity:.75;pointer-events:none;z-index:1}
+#team-report-panel .tr-mean-line span{position:absolute;right:6px;bottom:3px;font-size:10px;font-weight:600;color:var(--tm-ui-text);background:var(--tm-ui-card);padding:0 5px;border-radius:5px;white-space:nowrap}
+.trp-hbars-plot{position:relative}
+.trp-mean-line{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed #1e1e20;opacity:.8;z-index:1}
+.trp-mean-line span{position:absolute;top:-16px;left:0;transform:translateX(-50%);font-size:9.5px;font-weight:600;color:#1e1e20;background:#fff;padding:0 4px;border-radius:4px;white-space:nowrap}
+/* Emblema no topo de todas as páginas */
+.trp-top{align-items:center}
+.trp-top-right{display:inline-flex;align-items:center;gap:10px}
+.trp-badge{width:30px;height:30px;border-radius:50%;background:#e7edf4;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#1e1e20;overflow:hidden;box-shadow:inset 0 0 0 1px #e2e2e5}
+.trp-badge:has(img){background:#fff}
+.trp-badge img{width:100%;height:100%;padding:14%;object-fit:contain}
+/* Tabela de evolução da soma de pregas */
+.trp-history{table-layout:fixed}
+.trp-history th{text-align:center;font-size:10.5px;white-space:normal;line-height:1.2}
+.trp-history th:first-child{text-align:left;width:30%}
+.trp-history th:nth-child(2){width:44px}
+.trp-history td{padding:0 6px;height:24px;font-size:11.5px;font-variant-numeric:tabular-nums;border-bottom:2px solid #fff}
+.trp-history .trp-history-name{overflow:hidden;text-overflow:ellipsis}
+.trp-history .trp-history-name.is-past{color:#8e8e93}
+.trp-history .trp-history-pos{color:#636366;font-size:10.5px}
+.trp-history .trp-history-cell{text-align:center;border-left:2px solid #fff}
+.trp-history .trp-history-delta{text-align:right;font-weight:600}
+.trp-history th:last-child{width:70px;text-align:right}
+.trp-history .is-good{color:#317154}.trp-history .is-bad{color:#a4572a}
+/* Página horizontal: o conteúdo roda dentro da folha A4 (funciona em qualquer browser) */
+.trp-page.is-landscape{position:relative;padding:0}
+.trp-land{position:absolute;left:0;top:0;width:1123px;height:794px;padding:56px 60px;display:flex;flex-direction:column;gap:12px;transform-origin:0 0;transform:translateY(1123px) rotate(-90deg)}
+#team-report-panel .tr-thumb.is-land{width:354px;height:250px}
+#team-report-panel .tr-thumb.is-land>.trp-page{width:1123px;height:794px}
+#team-report-panel .tr-thumb.is-land .trp-land{transform:none}
+
+/* Linhas clicáveis e menu «…» */
+#team-report-panel .tr-table tr.is-clickable{cursor:pointer}
+#team-report-panel .tr-table tr.is-clickable:focus-within td{background:var(--tm-ui-subcard)}
+#team-report-panel .tr-more{position:relative;display:inline-flex;justify-content:flex-end}
+#team-report-panel .tr-more-btn{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:10px;background:transparent;color:var(--tm-ui-muted);cursor:pointer;transition:background .15s,color .15s}
+#team-report-panel .tr-more-btn:hover,#team-report-panel .tr-more-btn[aria-expanded="true"]{background:var(--tm-ui-card);color:var(--tm-ui-text)}
+#team-report-panel .tr-more-btn:focus-visible{outline:2px solid #90b8d8;outline-offset:2px}
+#team-report-panel .tr-more-menu{position:fixed;z-index:60;min-width:150px;display:flex;flex-direction:column;padding:6px;border-radius:12px;background:var(--tm-ui-subcard);box-shadow:0 12px 32px rgba(0,0,0,.28);animation:tr-pop .14s ease-out;transform-origin:top right}
+#team-report-panel .tr-more-menu.is-up{transform-origin:bottom right}
+#team-report-panel .tr-more-menu[hidden]{display:none}
+#team-report-panel .tr-more-item{padding:9px 12px;border:0;border-radius:8px;background:none;color:var(--tm-ui-text);text-align:left;font-size:14px;cursor:pointer}
+#team-report-panel .tr-more-item:hover,#team-report-panel .tr-more-item:focus-visible{background:color-mix(in srgb,var(--tm-ui-text) 9%,transparent);outline:none}
+#team-report-panel .tr-more-item.is-danger{color:#e2834a}
+@keyframes tr-pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#team-report-panel .tr-more-menu{animation:none}}
+/* Nas Equipas só há uma seta de retorno (a da própria página); o início está na barra de navegação. */
+#admin-workspace:has(#team-report-panel:not([hidden])) #tm-dashboard-return{display:none!important}

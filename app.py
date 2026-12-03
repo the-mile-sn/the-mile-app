@@ -3736,6 +3736,16 @@ def application(env, start_response):
                             raise Problem(400, str(exc))
                         c.commit()
                         return respond(201, {'ok': True})
+                if len(parts) == 6 and parts[4] == 'players' and method == 'PUT':
+                    # Perfil do jogador (nome, posição, nascimento, altura, pontos de medição).
+                    try:
+                        team_reports_v2.update_team_player(c, parts[3], parts[5], read_json(env))
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
+                    c.commit()
+                    return respond(200, {'ok': True})
                 if len(parts) == 6 and parts[4] == 'members' and method == 'PUT':
                     # Saída do plantel (o histórico mantém-se).
                     body = read_json(env)

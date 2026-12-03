@@ -100,6 +100,11 @@ class TeamReportsTests(unittest.TestCase):
         self.assertEqual((now["eligible"], now["assessed"], now["drafts"]), (3, 2, 1))
         self.assertEqual(now["metrics"]["weight"]["n"], 2)
         self.assertEqual(sum(now["categories"]), 2)
+        # Evolução da soma de 8 pregas: GR primeiro, uma célula por avaliação coletiva com dados.
+        hist = data["sum8_history"]
+        self.assertEqual([h["name"] for h in hist], ["Tomás Reis", "João Correia"])
+        self.assertEqual(len(hist[0]["values"]), 2)
+        self.assertEqual(list(hist[1]["values"].values())[0]["sum_8"], record["results"]["sum8"])
         older = self.admin.request(self.base + "/overview?moment=" + data["moments"][0]["id"])["body"]
         self.assertIsNone(older["compare"])
         self.assertEqual(len([p for p in older["players"] if p["values"]]), 1)
@@ -155,6 +160,22 @@ class TeamReportsTests(unittest.TestCase):
         # A ficha individual não muda.
         person = self.admin.request("/api/v2/body-assessments/person?key=a:" + mc)["body"]["person"]
         self.assertFalse(person["cutoffs_custom"])
+
+
+    def test_player_profile_can_be_edited_from_the_team(self):
+        aid = self.new_player("Tomás Reis", None)
+        r = self.admin.request(self.base + "/players/" + aid, "PUT",
+            {"name": "Tomás Reis Silva", "sex": "M", "ethnicity": "none", "birth_date": "2007-05-02",
+             "position": "GR", "height_cm": "181", "arm_distance": "34,5", "thigh_distance": 40})
+        self.assertEqual(r["status"], 200, r)
+        m = [x for x in self.admin.request(self.base + "/members")["body"]["members"] if x["athlete_id"] == aid][0]
+        self.assertEqual((m["name"], m["field_position"], m["position"], m["birth_date"], m["height_cm"]),
+                         ("Tomás Reis Silva", "GR", "GR", "2007-05-02", 181))
+        self.assertEqual((m["arm_point"], m["thigh_point"], m["arm_distance"]), (17.3, 20.0, 34.5))
+        bad = self.admin.request(self.base + "/players/" + aid, "PUT", {"name": "X", "sex": "M", "birth_date": "2007-05-02"})
+        self.assertEqual(bad["status"], 400)
+        other = self.admin.request(self.base + "/players/nope", "PUT", {"name": "Tomás", "sex": "M", "birth_date": "2007-05-02"})
+        self.assertEqual(other["status"], 404)
 
 
 if __name__ == "__main__":

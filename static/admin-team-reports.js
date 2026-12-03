@@ -272,10 +272,15 @@
  const rgba = (hex, a) => "rgba(" + parseInt(hex.slice(1, 3), 16) + "," + parseInt(hex.slice(3, 5), 16) + "," + parseInt(hex.slice(5, 7), 16) + "," + a + ")";
  function bandGradient(cutoffs, scale, dir, mode, alpha) {
   const w = 1.5, P = [0, 1, 2, 3].map(i => cutColor(i, mode)), at = v => scale.pct(v).toFixed(2) + "%", c = cutoffs;
-  const stops = [rgba(P[0], alpha) + " 0%", rgba(P[0], alpha) + " " + at(c.dark_max - w), rgba(P[1], alpha) + " " + at(c.dark_max + w), rgba(P[1], alpha) + " " + at(c.yellow_min - w),
-   rgba(P[2], alpha) + " " + at(c.yellow_min + w), rgba(P[2], alpha) + " " + at(c.red_min - w), rgba(P[3], alpha) + " " + at(c.red_min + w), rgba(P[3], alpha) + " 100%"];
+  // Na impressão, cores sólidas (já misturadas com o branco): alguns browsers imprimem as
+  // transparências como cor cheia.
+  const tint = mode === "print" ? (hex, a) => mixWhite(hex, a) : rgba;
+  const stops = [tint(P[0], alpha) + " 0%", tint(P[0], alpha) + " " + at(c.dark_max - w), tint(P[1], alpha) + " " + at(c.dark_max + w), tint(P[1], alpha) + " " + at(c.yellow_min - w),
+   tint(P[2], alpha) + " " + at(c.yellow_min + w), tint(P[2], alpha) + " " + at(c.red_min - w), tint(P[3], alpha) + " " + at(c.red_min + w), tint(P[3], alpha) + " 100%"];
   return "linear-gradient(" + dir + "," + stops.join(",") + ")";
  }
+ const mixWhite = (hex, a) => "rgb(" + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + 255 * (1 - a))).join(",") + ")";
+ const groupMean = g => g.rows.reduce((t, p) => t + p.values.sum_8, 0) / g.rows.length;
  const cutsText = c => "Ótimo ≤ " + fmt(c.dark_max, 0) + " · Aceitável ≥ " + fmt(c.yellow_min, 0) + " · A melhorar ≥ " + fmt(c.red_min, 0) + " mm";
  function barsCard() {
   const card = el("section", "tr-card tr-bars");
@@ -308,6 +313,8 @@
     slot.append(el("span", "tr-vbar-value", fmt(p.values.sum_8)), bar); plot.append(slot);
     const n = el("span", "tr-vbar-name"); n.append(el("span", "", p.name)); names.append(n);
    }
+   const mean = groupMean(g), line = el("span", "tr-mean-line"); line.style.bottom = scale.pct(mean) + "%";
+   line.append(el("span", "", "média " + fmt(mean))); line.title = "Média deste gráfico: " + fmt(mean) + " mm"; plot.append(line);
    col.append(el("strong", "tr-vbars-title", g.title), plot, names, el("span", "tr-muted tr-vbars-cuts", cutsText(g.cutoffs)));
    wrap.append(col);
   }
@@ -337,6 +344,8 @@
   const tbody = el("tbody");
   for (const r of rows) {
    const tr = el("tr"); if (r.dim) tr.classList.add("is-dim");
+   // Linha inteira clicável (exceto botões e menus dentro dela).
+   if (r.open) { tr.classList.add("is-clickable"); tr.addEventListener("click", e => { if (!e.target.closest("button, a, input, select, .tr-more")) r.open(); }); }
    r.cells.forEach((c, i) => { const td = el("td", Array.isArray(headers[i]) ? headers[i][1] : ""); if (c instanceof Node) td.append(c); else td.textContent = c ?? "—"; tr.append(td); });
    tbody.append(tr);
   }
@@ -362,6 +371,34 @@
  }
 
  /* ---------- Plantel ---------- */
+ // Menu «…» com as ações de uma linha.
+ function moreMenu(label, items) {
+  const wrap = el("div", "tr-more"), trigger = btn("tr-more-btn", "");
+  trigger.setAttribute("aria-label", label); trigger.setAttribute("aria-haspopup", "menu"); trigger.setAttribute("aria-expanded", "false");
+  trigger.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+  const menu = el("div", "tr-more-menu"); menu.setAttribute("role", "menu"); menu.hidden = true;
+  const close = () => { menu.hidden = true; trigger.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", esc); };
+  const outside = e => { if (!wrap.contains(e.target)) close(); };
+  const esc = e => { if (e.key === "Escape") { close(); trigger.focus(); } };
+  for (const [text, fn, danger] of items) {
+   const b = btn("tr-more-item" + (danger ? " is-danger" : ""), text, () => { close(); fn(); }); b.setAttribute("role", "menuitem"); menu.append(b);
+  }
+  trigger.addEventListener("click", e => {
+   e.stopPropagation();
+   if (!menu.hidden) return close();
+   document.querySelectorAll("#team-report-panel .tr-more-menu:not([hidden])").forEach(m => { m.hidden = true; });
+   menu.hidden = false; trigger.setAttribute("aria-expanded", "true");
+   // Posição fixa: a tabela tem scroll horizontal e cortaria o menu.
+   const r = trigger.getBoundingClientRect(), up = window.innerHeight - r.bottom < 40 + items.length * 40;
+   menu.classList.toggle("is-up", up);
+   menu.style.right = Math.max(8, window.innerWidth - r.right) + "px";
+   menu.style.top = up ? "" : (r.bottom + 4) + "px"; menu.style.bottom = up ? (window.innerHeight - r.top + 4) + "px" : "";
+   document.addEventListener("click", outside, true); document.addEventListener("keydown", esc);
+   window.addEventListener("scroll", close, {once: true, capture: true});
+   menu.querySelector("button")?.focus();
+  });
+  wrap.append(trigger, menu); return wrap;
+ }
  function accountType(m) { return m.team_only ? ["Só equipa", "neutral"] : m.service_mode === "consulta" ? ["Consulta", "brand"] : ["Acompanhamento", "ok"]; }
  function currentMembers() {
   const t = today(), by = new Map();
@@ -382,15 +419,14 @@
    const q = S.search.trim().toLocaleLowerCase("pt-PT");
    const rows = list.filter(m => !q || m.name.toLocaleLowerCase("pt-PT").includes(q)).map(m => {
     const [t, kind] = accountType(m);
-    const menu = el("div", "tr-row-actions");
-    menu.append(btn("tr-ghost tr-small", "Ficha", () => openPlayer(m.athlete_id)), btn("tr-ghost tr-small", "Saída", () => exitDialog(m)));
-    return {cells: [btn("tr-link", m.name, () => openPlayer(m.athlete_id)), m.field_position || m.position || "—", dayLabel(m.started_on), pill(t, kind), m.user_id ? "Ativa" : "—", m.last_assessed ? dayLabel(m.last_assessed) : "—", menu]};
+    const menu = moreMenu("Ações de " + m.name, [["Ficha", () => openPlayer(m.athlete_id)], ["Saída", () => exitDialog(m), true]]);
+    return {open: () => profileDialog(m), cells: [btn("tr-link", m.name, () => profileDialog(m)), m.field_position || m.position || "—", dayLabel(m.started_on), pill(t, kind), m.user_id ? "Ativa" : "—", m.last_assessed ? dayLabel(m.last_assessed) : "—", menu]};
    });
    host.replaceChildren(rows.length ? tableOf(["Jogador", "Posição", "Na equipa desde", "Tipo de conta", "App", "Última avaliação", ""], rows) : el("p", "tr-muted", list.length ? "Ninguém encontrado." : "Ainda não há jogadores no plantel."));
   };
   search.addEventListener("input", () => { S.search = search.value; draw(); });
   draw();
-  card.append(host, el("p", "tr-muted tr-note", "Posição, data de nascimento, altura e pontos de medição vêm da ficha do cliente. «Só equipa» = sem Acompanhamento nem Consulta: não aparece em Clientes, mas usa o mesmo perfil e as mesmas avaliações."));
+  card.append(host, el("p", "tr-muted tr-note", "Carrega num jogador para ver e editar o perfil (posição, data de nascimento, altura e pontos de medição), que é o mesmo da ficha do cliente. «Só equipa» = sem Acompanhamento nem Consulta: não aparece em Clientes, mas usa o mesmo perfil e as mesmas avaliações."));
   const past = S.members.filter(m => m.ended_on && m.ended_on < today() && !list.some(x => x.athlete_id === m.athlete_id));
   if (past.length) { const d = el("details", "tr-past"); d.append(el("summary", "", "Saíram do plantel · " + past.length)); d.append(tableOf(["Jogador", "Entrada", "Saída"], past.map(m => ({cells: [m.name, dayLabel(m.started_on), dayLabel(m.ended_on)]})))); card.append(d); }
   body.append(card);
@@ -428,13 +464,15 @@
   detail.append(chips);
   const rows = players.filter(p => !S.filter || p.status === S.filter).map(p => {
    const [st, kind] = stateOf(p);
-   const action = p.status === "pending" ? btn("tr-primary tr-small", "Registar", () => registerFor(p, null))
-    : p.status === "draft" ? btn("tr-ghost tr-small", "Continuar", () => registerFor(p, p.record_id))
-     : btn("tr-ghost tr-small", "Abrir", () => openPlayer(p.athlete_id, p.record_id));
-   return {cells: [btn("tr-link", p.name, () => openPlayer(p.athlete_id)), p.position || "—", p.assessed_on ? dayLabel(p.assessed_on) : "—", p.values ? fmt(p.values.weight) + " kg" : "—", p.values ? fmt(p.values.sum_8) + " mm" : "—", pill(st, kind), action]};
+   // Linha inteira: abre a avaliação na ficha (ou regista, se ainda não há). «…»: editar ou apagar.
+   const go = p.status === "pending" ? () => registerFor(p, null) : p.status === "draft" ? () => registerFor(p, p.record_id) : () => openPlayer(p.athlete_id, p.record_id);
+   const action = el("div", "tr-row-actions");
+   if (p.status === "pending") action.append(btn("tr-primary tr-small", "Registar", go));
+   else action.append(moreMenu("Ações da avaliação de " + p.name, [["Editar", () => registerFor(p, p.record_id)], ["Apagar", () => deleteAssessment(p), true]]));
+   return {open: go, cells: [btn("tr-link", p.name, go), p.position || "—", p.assessed_on ? dayLabel(p.assessed_on) : "—", p.values ? fmt(p.values.weight) + " kg" : "—", p.values ? fmt(p.values.sum_8) + " mm" : "—", pill(st, kind), action]};
   });
   detail.append(tableOf(["Jogador", "Posição", "Data", ["Peso", "num"], ["Soma 8 pregas", "num"], "Estado", ["", "num"]], rows),
-   el("p", "tr-muted tr-note", "«Registar» abre a mesma janela de avaliação dos clientes, com a data limitada aos dias desta avaliação coletiva."));
+   el("p", "tr-muted tr-note", "Carrega num jogador para abrir a avaliação. «Registar» abre a mesma janela de avaliação dos clientes, com a data limitada aos dias desta avaliação coletiva."));
   layout.append(list, detail); body.append(layout);
  }
  async function registerFor(p, recordId) {
@@ -444,6 +482,11 @@
    await window.TmAssessments.openTeamAssessment({athleteId: p.athlete_id, recordId, start, end, day: t < start ? start : t > end ? end : t, mount: panel,
     saved: async () => { await reload(); }});
   } catch (e) { say(message(e), true); }
+ }
+ async function deleteAssessment(p) {
+  if (!confirm("Apagar a avaliação de " + p.name + (p.assessed_on ? " (" + dayLabel(p.assessed_on) + ")" : "") + "? Sai também da ficha e da app e não pode ser anulado.")) return;
+  try { await request("/api/v2/body-assessments/" + encodeURIComponent(p.record_id) + "/delete", {method: "POST", body: "{}"}); await reload(); say("Avaliação apagada."); }
+  catch (e) { say(message(e), true); }
  }
  async function publishDrafts(drafts) {
   let ok = 0, missing = 0;
@@ -569,6 +612,35 @@
    await reload(); say("Pontos de corte da equipa guardados.");
   });
  }
+ // Perfil do jogador (o mesmo da ficha): dados pessoais, posição e pontos de medição.
+ function profileDialog(m) {
+  const ui = dialog(m.name);
+  const [t] = accountType(m);
+  ui.fields.append(el("p", "tr-muted", "No plantel desde " + dayLabel(m.started_on) + " · " + t + (m.last_assessed ? " · última avaliação a " + dayLabel(m.last_assessed) : " · ainda sem avaliações")));
+  const c = {};
+  c.name = field(ui.fields, "Nome", input("text", m.name, {required: true, maxLength: 120}));
+  const r1 = el("div", "tr-field-row"); ui.fields.append(r1);
+  c.sex = field(r1, "Sexo", select([["", "Escolher"], ["M", "Masculino"], ["F", "Feminino"]], m.sex || "")); c.sex.required = true;
+  c.birth_date = field(r1, "Data de nascimento", input("date", m.birth_date || "", {required: true}));
+  const r2 = el("div", "tr-field-row"); ui.fields.append(r2);
+  c.position = field(r2, "Posição", select([["", "Por definir"], ...FIELD_POS], m.field_position || m.position || ""));
+  c.ethnicity = field(r2, "Etnia", select([["none", "Sem indicação"], ["african", "Africana"], ["asian", "Asiática"]], m.ethnicity || "none"));
+  c.height_cm = field(ui.fields, "Altura inicial (cm)", input("text", m.height_cm != null ? String(m.height_cm).replace(".", ",") : "", {inputMode: "decimal"}));
+  const pts = el("div", "tr-field-row"); ui.fields.append(pts);
+  const dist = (d, point) => d != null ? d : point != null ? Math.round(point * 20) / 10 : null;
+  for (const [k, label, pointLabel, d] of [["arm_distance", "Distância do braço (cm)", "Ponto do braço", dist(m.arm_distance, m.arm_point)], ["thigh_distance", "Distância da coxa (cm)", "Ponto da coxa", dist(m.thigh_distance, m.thigh_point)]]) {
+   const out = el("strong", "tr-point");
+   const inp = field(pts, label, input("text", d != null ? String(d).replace(".", ",") : "", {inputMode: "decimal"}), out);
+   const paint = () => { const v = Number(inp.value.replace(",", ".").trim()); out.textContent = pointLabel + ": " + (inp.value.trim() && Number.isFinite(v) && v > 0 ? fmt(Math.round(v / 2 * 10) / 10) + " cm" : "—"); };
+   inp.addEventListener("input", paint); paint(); c[k] = inp;
+  }
+  const ficha = btn("tr-ghost", "Abrir ficha", () => { ui.dlg.close(); openPlayer(m.athlete_id); });
+  submitWith(ui, "Guardar", async () => {
+   const payload = {}; for (const [k, x] of Object.entries(c)) payload[k] = x.value;
+   await api("/" + encodeURIComponent(S.team) + "/players/" + encodeURIComponent(m.athlete_id), "PUT", payload);
+   await reload(); say("Perfil guardado.");
+  }, ficha);
+ }
  function exitDialog(m) {
   const ui = dialog("Saída do plantel");
   ui.fields.append(el("p", "tr-muted", m.name + " · as avaliações e o histórico mantêm-se."));
@@ -627,7 +699,7 @@
  }
 
  /* ---------- Relatórios ---------- */
- const COLLECTIVE = {cover: ["Capa", 1], summary: ["Resumo do plantel", 1], bars: ["Soma de pregas por jogador", 1], dist: ["Distribuição por posição", 1], cuts: ["Pontos de corte", 1], evo: ["Evolução", 1], table: ["Tabela de jogadores", 1], sheets: ["Fichas individuais", 0]};
+ const COLLECTIVE = {cover: ["Capa", 1], summary: ["Resumo do plantel", 1], bars: ["Soma de pregas por jogador", 1], dist: ["Distribuição por posição", 1], cuts: ["Pontos de corte", 1], evo: ["Evolução", 1], table: ["Tabela de jogadores", 1], sheets: ["Fichas individuais", 0], history: ["Evolução da soma de pregas (última página)", 1]};
  const INDIVIDUAL = {cover: ["Capa", 1], main: ["Indicadores e evolução", 1], body: ["Pregas e perímetros", 1], team: ["Comparação com a equipa", 1]};
  function renderReports(body) {
   const d = S.data, R = S.report;
@@ -666,7 +738,7 @@
   let sheet = null;
   buildReport().then(pages => {
    sheet = pages; exportBtn.textContent = "Exportar PDF · " + pages.length + (pages.length === 1 ? " página" : " páginas");
-   for (const p of pages) { const thumb = el("div", "tr-thumb"); const clone = p.cloneNode(true); thumb.append(clone); pagesHost.append(thumb); }
+   for (const p of pages) { const thumb = el("div", "tr-thumb" + (p.classList.contains("is-landscape") ? " is-land" : "")); const clone = p.cloneNode(true); thumb.append(clone); pagesHost.append(thumb); }
    if (!pages.length) pagesHost.append(el("p", "tr-muted", "Escolhe pelo menos uma secção."));
   }).catch(e => { pagesHost.append(el("p", "tr-error", "Não foi possível preparar o relatório: " + message(e))); });
  }
@@ -682,7 +754,12 @@
  // Páginas A4 (794 × 1123 px a 96 ppp), as mesmas na pré-visualização e na impressão.
  function page(title, sub) {
   const p = el("section", "trp-page");
-  const top = el("div", "trp-top"); top.append(el("span", "", "The Mile · " + teamTitle()), el("span", "trp-num"));
+  // Topo de todas as páginas: equipa à esquerda; número da página e emblema à direita.
+  const top = el("div", "trp-top"), right = el("span", "trp-top-right"), badge = el("span", "trp-badge");
+  const t = S.data.team;
+  if (t.has_emblem) { const img = el("img"); img.src = emblemUrl(t.id); img.alt = ""; badge.append(img); } else badge.textContent = initials(t.club);
+  right.append(el("span", "trp-num"), badge);
+  top.append(el("span", "", "The Mile · " + teamTitle()), right);
   p.append(top);
   if (title) p.append(el("h1", "", title));
   if (sub) p.append(el("p", "trp-sub", sub));
@@ -761,6 +838,7 @@
     for (let i = 0; i < Math.max(rows.length, 1); i += 28) { const p = page(i ? "Tabela de jogadores (cont.)" : "Tabela de jogadores", sub); p.append(trpTable(["Jogador", "Posição", "Soma 8 pregas (mm)", "vs. anterior", "Gordura (%)", "Peso (kg)", "IMM"], rows.slice(i, i + 28))); pages.push(p); }
    }
    if (!off.sheets) for (const x of done) pages.push(sheetPage(x, cur, cmp));
+   if (!off.history) pages.push(...historyPages(d));
   } else {
    const x = d.players.find(p => p.athlete_id === R.player);
    if (!x) return [];
@@ -792,6 +870,42 @@
   }
   pages.forEach((p, i) => { const n = p.querySelector(".trp-num"); if (n) n.textContent = String(i + 1); });
   return pages;
+ }
+ // Última página: soma de 8 pregas de todos os jogadores em todas as avaliações coletivas,
+ // com a cor da categoria no fundo. Com muitas avaliações a página passa a horizontal.
+ function historyPages(d) {
+  const moms = d.evolution.filter(m => m.assessed), rows = d.sum8_history || [];
+  if (!moms.length || !rows.length) return [];
+  const land = moms.length > 8, height = land ? 682 : 1011, perPage = Math.max(8, Math.floor((height - 200) / 25));
+  const out = [];
+  for (let i = 0; i < rows.length; i += perPage) {
+   const p = page("Evolução da soma de 8 pregas" + (i ? " (cont.)" : ""), "Todos os jogadores em todas as avaliações coletivas · mm · cor = categoria nos pontos de corte dessa data");
+   const legend = el("div", "trp-legend");
+   CUT_NAMES.forEach((l, n) => { const sp = el("span"); const dot = el("i"); dot.style.background = mixWhite(cutColor(n, "print"), .55); sp.append(dot, l); legend.append(sp); });
+   p.append(legend);
+   const t = el("table", "trp-table trp-history"), hr = el("tr");
+   for (const h of ["Jogador", "Pos.", ...moms.map(m => m.name), "Variação"]) hr.append(el("th", "", h));
+   const thead = el("thead"); thead.append(hr); t.append(thead);
+   const body = el("tbody");
+   for (const r of rows.slice(i, i + perPage)) {
+    const tr = el("tr"); const name = el("td", "trp-history-name", r.name); if (!r.active) { name.classList.add("is-past"); name.title = "Já não está no plantel"; }
+    tr.append(name, el("td", "trp-history-pos", r.group || "—"));
+    const seq = [];
+    for (const m of moms) {
+     const v = r.values[m.id], td = el("td", "trp-history-cell", v ? fmt(v.sum_8) : "");
+     if (v) { seq.push(v.sum_8); if (v.category != null) td.style.background = mixWhite(cutColor(v.category, "print"), .55); }
+     tr.append(td);
+    }
+    const dl = seq.length > 1 ? seq.at(-1) - seq[0] : null;
+    tr.append(el("td", "trp-history-delta" + (dl == null || Math.abs(dl) < 0.05 ? "" : dl < 0 ? " is-good" : " is-bad"), dl == null ? "—" : (Math.abs(dl) < 0.05 ? "± 0" : (dl > 0 ? "+" : "−") + fmt(Math.abs(dl)))));
+    body.append(tr);
+   }
+   t.append(body); p.append(t);
+   p.append(el("p", "trp-sub", "Variação = última avaliação com dados menos a primeira. Nomes a cinzento: jogadores que já saíram do plantel."));
+   if (land) { const inner = el("div", "trp-land"); inner.append(...p.childNodes); p.append(inner); p.classList.add("is-landscape"); }
+   out.push(p);
+  }
+  return out;
  }
  // Página do PDF: barras horizontais por jogador, uma secção por conjunto de pontos de corte.
  function barsPage(d, cur, cmp) {
@@ -825,6 +939,7 @@
     const row = el("div", "trp-hbar"); const bar = el("span", "trp-hbar-fill"); bar.style.width = scale.pct(x.values.sum_8) + "%"; bar.style.background = cutColor(i, "print");
     row.append(bar, el("span", "trp-hbar-value", fmt(x.values.sum_8))); plot.append(row);
    }
+   const mean = groupMean(g), line = el("span", "trp-mean-line"); line.style.left = scale.pct(mean) + "%"; line.append(el("span", "", "média " + fmt(mean))); plot.append(line);
    grid.append(names, plot); sec.append(cap, grid); box.append(sec);
   }
   const ax = el("div", "trp-hbars-axis"); const ticks = el("div");

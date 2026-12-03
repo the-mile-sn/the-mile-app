@@ -142,7 +142,7 @@ def add_membership(c, team_id, athlete_id, started_on, position=None, ended_on=N
 def memberships(c,team_id):
     """Plantel com os dados da ficha (posição, altura, pontos) e o tipo de conta."""
     return [dict(r) for r in c.execute("""SELECT m.*,a.name,a.height_cm,a.ethnicity,a.sex,a.arm_point,a.thigh_point,
-        a.field_position,COALESCE(u.birth_date,d.birth_date) AS birth_date,
+        a.field_position,COALESCE(u.birth_date,d.birth_date) AS birth_date,d.arm_distance,d.thigh_distance,
         CASE WHEN d.photo_base64 IS NOT NULL THEN 1 ELSE 0 END AS has_team_photo,
         u.id AS user_id,CASE WHEN u.photo IS NOT NULL THEN 1 ELSE 0 END AS has_photo,
         CASE WHEN s.athlete_id IS NOT NULL AND s.individual_followup=0 AND s.individual_consultation=0
@@ -155,6 +155,55 @@ def memberships(c,team_id):
         LEFT JOIN users u ON u.id=l.user_id AND u.role='player'
         LEFT JOIN v2_report_client_services s ON s.athlete_id=a.id
         WHERE m.team_id=? ORDER BY a.name,m.started_on""",(team_id,)).fetchall()]
+
+
+def update_team_player(c,team_id,athlete_id,payload):
+    """Perfil do jogador a partir das Equipas: nome, sexo, nascimento, posição, etnia, altura
+    e distâncias do braço e da coxa (na ficha fica o ponto, metade da distância)."""
+    if not c.execute("SELECT 1 FROM v2_report_memberships WHERE team_id=? AND athlete_id=?",(team_id,athlete_id)).fetchone():
+        raise LookupError("membership_not_found")
+    row=c.execute("SELECT * FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
+    name=str(payload.get("name") or "").strip()
+    sex=payload.get("sex")
+    ethnicity=payload.get("ethnicity") or "none"
+    pos=payload.get("position") or None
+    birth=valid_date(payload.get("birth_date"))
+    if not 2<=len(name)<=120 or sex not in ("M","F") or ethnicity not in ("none","african","asian") \
+            or (pos is not None and pos not in FIELD_POSITIONS) or birth>=date.today().isoformat():
+        raise ValueError("invalid_team_player")
+    def number(key,lo,hi):
+        value=payload.get(key)
+        if value in (None,""):
+            return None
+        try:
+            value=float(str(value).replace(",","."))
+        except (TypeError,ValueError):
+            raise ValueError("invalid_"+key)
+        if not math.isfinite(value) or not lo<=value<=hi:
+            raise ValueError("invalid_"+key)
+        return value
+    height=number("height_cm",80,250)
+    arm=number("arm_distance",2,100)
+    thigh=number("thigh_distance",2,150)
+    half=lambda d: float((Decimal(str(d))/2).quantize(Decimal("0.1"),rounding=ROUND_HALF_UP))
+    c.execute("""UPDATE v2_athletes SET name=?,sex=?,ethnicity=?,field_position=?,height_cm=?,arm_point=?,thigh_point=?
+        WHERE id=?""",(name,sex,ethnicity,pos,height if height is not None else row["height_cm"],
+        half(arm) if arm is not None else None,half(thigh) if thigh is not None else None,athlete_id))
+    import body_assessments_v2 as ba
+    if "consult_clients" in ba._tables(c):
+        c.execute("UPDATE consult_clients SET ethnicity=? WHERE athlete_id=?",(ethnicity,athlete_id))
+    # A posição do plantel acompanha a da ficha (a ficha é a fonte).
+    c.execute("UPDATE v2_report_memberships SET position=? WHERE team_id=? AND athlete_id=? AND ended_on IS NULL",(pos,team_id,athlete_id))
+    linked=c.execute("""SELECT u.id FROM v2_player_links l JOIN users u ON u.id=l.user_id AND u.role='player'
+        WHERE l.athlete_id=?""",(athlete_id,)).fetchone()
+    if linked:
+        c.execute("UPDATE users SET name=?,sex=?,birth_date=? WHERE id=?",(name,sex,birth,linked["id"]))
+    if c.execute("SELECT 1 FROM v2_report_player_details WHERE athlete_id=?",(athlete_id,)).fetchone():
+        c.execute("UPDATE v2_report_player_details SET birth_date=?,arm_distance=?,thigh_distance=? WHERE athlete_id=?",
+                  (birth,arm,thigh,athlete_id))
+    else:
+        c.execute("INSERT INTO v2_report_player_details(athlete_id,birth_date,arm_distance,thigh_distance) VALUES(?,?,?,?)",
+                  (athlete_id,birth,arm,thigh))
 
 
 def end_membership(c,team_id,athlete_id,started_on,ended_on):
@@ -461,7 +510,22 @@ def overview(c,team_id,moment_id=None,compare_id=None):
                      "eligible":len(rows),"assessed":len(done),
                      "drafts":sum(1 for _,_,a,anyrec in rows if not a and anyrec),
                      "metrics":metrics,"groups":groups,"categories":cats}
-    evolution=[snapshot(m)[1] for m in moms]
+    # Soma de 8 pregas de cada jogador em cada avaliação coletiva (tabela de evolução do relatório).
+    timeline={}
+    evolution=[]
+    for m in moms:
+        rows,summary=snapshot(m)
+        evolution.append(summary)
+        for aid,person,pub,_ in rows:
+            prof=person["profile"]
+            entry=timeline.setdefault(aid,{"athlete_id":aid,"name":prof["name"],
+                "group":group_of(prof["field_position"] or person["member"]["position"]),
+                "active":active_on(person["member"],date.today().isoformat()),"values":{}})
+            if pub:
+                v=_values(pub)["sum_8"]
+                entry["values"][m["id"]]={"sum_8":v,"category":category(v,cut(person,pub))}
+    sum8_history=sorted((t for t in timeline.values() if t["values"]),
+        key=lambda t:(POSITIONS.index(t["group"]) if t["group"] in POSITIONS else 99,t["name"].casefold()))
     # Por omissão: a avaliação coletiva mais recente que já tem avaliações publicadas.
     with_data=[m for m,e in zip(moms,evolution) if e["assessed"]]
     fallback=with_data[-1] if with_data else (moms[-1] if moms else None)
@@ -491,5 +555,5 @@ def overview(c,team_id,moment_id=None,compare_id=None):
         players.sort(key=lambda p:p["name"].casefold())
     pick_id=lambda m:m["id"] if m else None
     return {"team":team,"moments":moms,"current":pick_id(current),"compare":pick_id(compare),
-            "evolution":evolution,"players":players,"cutoffs":cutoffs_view(c,team_id),
+            "evolution":evolution,"players":players,"sum8_history":sum8_history,"cutoffs":cutoffs_view(c,team_id),
             "squad":len([m for m in latest.values() if active_on(m,date.today().isoformat())])}
