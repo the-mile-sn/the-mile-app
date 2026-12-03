@@ -29,7 +29,7 @@ test("no duplicate IDs, no altered functionality, no forced card height",()=>{
   const matches=[...html.matchAll(new RegExp('id="'+id+'"','g'))];
   assert.equal(matches.length,1,id+" must appear once");
  }
- assert.match(html,/admin-work\.css\?v=8/);
+ assert.match(html,/admin-work\.css\?v=\d+/);
  assert.match(html,/admin-work\.js\?v=10/);
  assert.doesNotMatch(css,/#tm-dashboard \.tm-db-today-tasks\{[^}]*min-height/);
 });
@@ -43,5 +43,5 @@ test("all four Today subcards retain matching inner padding and aligned title to
  assert.match(layout,/#tm-dashboard \.tm-db-miniagenda-toolbar h3\{\s*margin:0;align-self:flex-start/);
  assert.match(css,/#tm-dashboard \.tm-db-tasks-header h3\{margin:0;align-self:flex-start/);
  assert.match(html,/admin-microcycles\.css\?v=\d+/);
- assert.match(html,/admin-work\.css\?v=8/);
+ assert.match(html,/admin-work\.css\?v=\d+/);
 });

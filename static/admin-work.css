@@ -8,7 +8,7 @@
 .tm-work-subtle-button{
  appearance:none;display:inline-flex;align-items:center;justify-content:center;
  min-height:38px;padding:8px 14px;background:var(--tm-ui-search);
- border:0;border-radius:10px;color:var(--tm-ui-text);
+ border:0;border-radius:var(--tm-action-new-radius,999px);color:var(--tm-ui-text);
  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 .tm-work-subtle-button:hover{background:var(--tm-ui-hover)}
