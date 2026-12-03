@@ -205,3 +205,6 @@ html[data-admin-theme="light"] .tm-as .tm-as-metric.is-solid{background:var(--tm
 .tm-as-table td:nth-child(1){min-width:80px}
 @media (max-width:900px){.tm-as-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tm-as-figures{grid-template-columns:1fr}}
 @media (max-width:640px){.tm-as-table th:nth-child(2),.tm-as-table td:nth-child(2){position:static;box-shadow:none}}
+/* Tabela: valores em peso normal; só o nome em destaque */
+.tm-as .tm-as-table td{font-weight:400}
+.tm-as .tm-as-table td.tm-as-name strong{font-weight:600}

@@ -51,16 +51,17 @@
   const scroll = el("div", "tm-as-table-scroll");
   const table = el("table", "tm-as-table");
   // Todas as medidas da avaliação: resultados primeiro, depois as medições diretas.
-  const unit = (v, u) => v == null || v === "" ? "—" : num(v) + (u ? " " + u : "");
+  // Unidades só no cabeçalho, entre parênteses; nas células, só o número.
+  const val = v => v == null || v === "" ? "—" : num(v);
   const cols = [
-   ["Peso", it => unit(it.weight_kg, "kg")],
-   ["Altura", it => it.height_cm == null ? "—" : num(it.height_cm) + " cm" + (it.height_from === "profile" ? "*" : it.height_from === "previous" ? "†" : "")],
-   ["IMC", it => unit(it.bmi)], ["Σ 8 pregas", it => unit(it.sum8, "mm")],
-   ["% MG", it => it.fat_pct == null ? "—" : num(it.fat_pct) + "%"], ["Massa gorda", it => unit(it.fat_kg, "kg")],
-   ["Massa muscular", it => unit(it.muscle_kg, "kg")], ["IMM", it => unit(it.smi, "kg/m²")],
-   ["Σ perímetros", it => unit(it.girth_sum, "cm")],
-   ...FIELDS.skinfolds.map(([k, l]) => [l, it => unit(it.measures[k])]),
-   ...[...FIELDS.girths, ...FIELDS.girthsLeft].map(([k, l]) => [l, it => unit(it.measures[k])]),
+   ["Peso (kg)", it => val(it.weight_kg)],
+   ["Altura (cm)", it => it.height_cm == null ? "—" : num(it.height_cm) + (it.height_from === "profile" ? "*" : it.height_from === "previous" ? "†" : "")],
+   ["IMC (kg/m²)", it => val(it.bmi)], ["Σ 8 pregas (mm)", it => val(it.sum8)],
+   ["MG (%)", it => val(it.fat_pct)], ["Massa gorda (kg)", it => val(it.fat_kg)],
+   ["Massa muscular (kg)", it => val(it.muscle_kg)], ["IMM (kg/m²)", it => val(it.smi)],
+   ["Σ perímetros (cm)", it => val(it.girth_sum)],
+   ...FIELDS.skinfolds.map(([k, l, u]) => [l + " (" + u + ")", it => val(it.measures[k])]),
+   ...[...FIELDS.girths, ...FIELDS.girthsLeft].map(([k, l, u]) => [l + " (" + u + ")", it => val(it.measures[k])]),
   ];
   const thead = el("thead"); const hr = el("tr");
   for (const h of ["Data", "Nome", "Tipo", "Estado"]) hr.append(el("th", "tm-as-sticky-col", h));
