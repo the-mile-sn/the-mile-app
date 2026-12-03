@@ -411,3 +411,7 @@ html[data-admin-theme="light"] #team-report-panel{--tr-brand:#4f6f93}
 .trp-cut-legend h3{font-weight:400}
 .trp-cut-legend p{font-weight:400}
 .trp-cut-sep{color:#c7c7cc}
+/* Distribuição: posição em cima, número de jogadores por baixo */
+.trp-dist-label{display:flex;flex-direction:column;line-height:1.2}
+.trp-dist-label .trp-en{font-weight:400}
+.trp-dist-n{font-size:10.5px;color:#8e8e93;font-weight:400}

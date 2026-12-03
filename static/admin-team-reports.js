@@ -846,9 +846,12 @@
   const box = el("div", "trp-dist");
   if (!done.length) return box;
   const vals = done.map(p => valueOf(p, k)), lo = Math.floor(Math.min(...vals) - 2), hi = Math.ceil(Math.max(...vals) + 2), x = v => ((v - lo) / (hi - lo || 1) * 100) + "%";
-  for (const [g, list] of [["Plantel / Squad", done], ...GROUPS.map(g => [g, done.filter(p => p.group === g)])]) {
+  for (const [g, list] of [["Plantel", done], ...GROUPS.map(g => [g, done.filter(p => p.group === g)])]) {
    if (!list.length) continue;
-   const row = el("div", "trp-dist-row"); row.append(el("strong", "", g + " · " + list.length));
+   // Posição (Plantel com a tradução a cinzento) e, na linha de baixo, o número de jogadores.
+   const row = el("div", "trp-dist-row"), lab = el("div", "trp-dist-label"), nm = el("strong", "", g);
+   if (g === "Plantel") nm.append(el("em", "trp-en", " · Squad"));
+   lab.append(nm, el("span", "trp-dist-n", "n = " + list.length)); row.append(lab);
    const track = el("div", "trp-track"); const vs = list.map(p => valueOf(p, k));
    if (list.length > 1) { const b = el("span", "trp-box"); b.style.left = x(quantile(vs, .25)); b.style.width = "calc(" + x(quantile(vs, .75)) + " - " + x(quantile(vs, .25)) + ")"; track.append(b); }
    const md = el("span", "trp-median"); md.style.left = x(quantile(vs, .5)); track.append(md);
@@ -894,7 +897,7 @@
     pages.push(p);
    }
    if (!off.bars) pages.push(barsPage(d, cur, cmp));
-   if (!off.dist) { const p = page("Distribuição por posição", "Cada ponto é um jogador · caixa P25–P75 · traço = mediana", "Distribution by position", "Each dot is a player · box P25–P75 · line = median"); p.append(h3("Soma de 8 pregas (cor = " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição)" : "pontos de corte de cada jogador)"), "Sum of 8 skinfolds (colour = " + (hasTeamCutoffs() ? "team cut-offs by position)" : "each player's cut-offs)")), trpDistribution(d.players, "sum_8"), h3("Gordura corporal", "Body fat"), trpDistribution(d.players, "body_fat")); pages.push(p); }
+   if (!off.dist) { const p = page("Distribuição por posição", "Cada ponto é um jogador · caixa P25–P75 · traço = mediana", "Distribution by position", "Each dot is a player · box P25–P75 · line = median"); p.append(h3("Soma de 8 pregas", "Sum of 8 skinfolds"), trpDistribution(d.players, "sum_8"), h3("Gordura corporal", "Body fat"), trpDistribution(d.players, "body_fat")); pages.push(p); }
    if (!off.cuts) {
     const p = page("Pontos de corte", "Soma de 8 pregas · " + (hasTeamCutoffs() ? "pontos de corte da equipa por posição" : "pontos de corte da ficha de cada jogador"),
      "Cut-offs", "Sum of 8 skinfolds · " + (hasTeamCutoffs() ? "team cut-offs by position" : "each player's own cut-offs"));
