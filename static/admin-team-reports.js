@@ -784,6 +784,8 @@
  const momentDate = m => !m ? "" : m.started_on === m.ended_on || !m.ended_on ? dnum(m.started_on)
   : m.started_on.slice(0, 7) === m.ended_on.slice(0, 7) ? m.started_on.slice(8, 10) + "–" + dnum(m.ended_on) : dnum(m.started_on) + "–" + dnum(m.ended_on);
  const spanNum = (a, b) => !a ? "" : !b || a === b ? dnum(a) : dnum(a) + "–" + dnum(b);
+ // Época desportiva: de junho a maio (ex.: 28/11/2026 → 2026/27).
+ const seasonOf = d => { const y = +d.slice(0, 4), m = +d.slice(5, 7), a = m >= 6 ? y : y - 1; return a + "/" + String(a + 1).slice(2); };
  function page(title, sub, titleEn, subEn) {
   const p = el("section", "trp-page");
   // Topo de todas as páginas: equipa à esquerda; número da página e emblema à direita.
@@ -791,7 +793,8 @@
   const t = S.data.team;
   if (t.has_emblem) { const img = el("img"); img.src = emblemUrl(t.id); img.alt = ""; badge.append(img); } else badge.textContent = initials(t.club);
   right.append(el("span", "trp-num"), badge);
-  top.append(el("span", "", "The Mile · " + teamTitle()), right);
+  const curM = S.data.evolution.find(m => m.id === S.data.current), season = seasonOf(curM ? curM.started_on : today());
+  top.append(el("span", "", teamTitle() + " · " + season), right);
   p.append(top);
   // Cada texto e a sua tradução ficam juntos (a tradução na linha logo abaixo).
   if (title) { const g = el("div", "trp-pair is-inline"); g.append(el("h1", "", title)); if (titleEn) g.append(el("p", "trp-en trp-en-title", titleEn)); p.append(g); }
