@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=25">
+ <link rel="stylesheet" href="/admin-appointments.css?v=26">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -101,10 +101,14 @@
    <section id="tm-appointments-panel-disponibilidades" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-disponibilidades" tabindex="0" hidden>
     <section class="tm-appt-avail-panel" aria-label="Gestão de períodos">
      <div class="tm-appt-avail-toolbar">
-      <label class="tm-appt-field tm-appt-avail-picker"><span>Profissional</span><select id="tm-appt-avail-professional"><option value="">Toda a equipa</option></select></label>
+      <div class="tm-appt-avail-who">
+       <button type="button" id="tm-appt-avail-back" class="tm-appt-avail-back" hidden>‹ Equipa</button>
+       <h3 id="tm-appt-avail-heading" class="tm-appt-avail-heading">Equipa</h3>
+       <select id="tm-appt-avail-professional" hidden aria-hidden="true" tabindex="-1"><option value="">Toda a equipa</option></select>
+      </div>
       <div class="tm-appt-avail-period"><h3 id="tm-appt-avail-week-title" aria-live="polite"></h3><div class="tm-appointments-calendar-actions"><button type="button" id="tm-appt-avail-today">Esta semana</button><button type="button" id="tm-appt-avail-prev" aria-label="Semana anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button type="button" id="tm-appt-avail-next" aria-label="Semana seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button></div></div>
      </div>
-     <div class="tm-appt-avail-actionbar"><button type="button" class="tm-appt-create" id="tm-appt-add-availability">+ Disponibilidade</button><button type="button" class="tm-appt-outline-action" id="tm-appt-add-block">+ Bloqueio</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-day">Copiar dia</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-week">Copiar semana</button></div>
+     <div class="tm-appt-avail-actionbar"><button type="button" class="tm-appt-create" id="tm-appt-add-availability">+ Horário</button><button type="button" class="tm-appt-outline-action" id="tm-appt-add-block">+ Bloqueio</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-day">Copiar dia</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-week">Copiar semana</button></div>
      <div id="tm-appt-avail-week" class="tm-appt-avail-week" aria-live="polite"><p class="tm-appt-placeholder">Seleciona um profissional.</p></div>
      <p id="tm-appt-avail-feedback" class="tm-appt-catalog-feedback" role="status" aria-live="polite"></p>
     </section>
@@ -343,7 +347,7 @@
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
  <script src="/admin-appointments.js?v=9" defer></script>
- <script src="/admin-appointments-schedule.js?v=3" defer></script>
+ <script src="/admin-appointments-schedule.js?v=4" defer></script>
  <script src="/admin-appointments-bookings.js?v=26" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>

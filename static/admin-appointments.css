@@ -714,3 +714,21 @@ html[data-admin-theme="dark"] .tm-appt-status.tm-appt-internal{background:#25303
 .tm-appt-cal-intro{flex-wrap:wrap;gap:10px}
 .tm-appointments-body .tm-appt-cal-day.is-available{border-color:transparent!important;box-shadow:var(--tm-appt-shadow)}
 .tm-appointments-body .tm-appt-cal-day.is-available:hover:not(.is-selected){border-color:transparent!important}
+/* Disponibilidade: cabeçalho com «‹ Equipa» e semana da profissional mais limpa (04/12/2026) */
+.tm-appt-avail-toolbar{align-items:center;flex-wrap:wrap}
+.tm-appt-avail-who{display:flex;align-items:center;gap:12px;min-width:0}
+.tm-appt-avail-back{appearance:none;min-height:36px;padding:0 14px 0 11px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 13px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-avail-back[hidden]{display:none}
+.tm-appt-avail-heading{display:flex;align-items:center;gap:9px;margin:0;font:600 18px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+.tm-appointments-body .tm-appt-avail-actionbar button{min-height:36px;padding:0 16px;font-size:12px}
+.tm-appointments-body .tm-appt-day-card{min-height:190px;padding:12px;gap:6px;display:flex;flex-direction:column;background:var(--tm-ui-subcard);box-shadow:none}
+.tm-appointments-body .tm-appt-day-card.is-selected{background:var(--tm-ui-card);box-shadow:var(--tm-appt-shadow)}
+.tm-appointments-body .tm-appt-day-title{border-bottom:0;padding:0 0 4px;font-size:13px}
+.tm-appointments-body .tm-appt-day-empty{margin:0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appointments-body .tm-appt-period-row{align-items:center;padding:5px 6px 5px 9px;border:0;border-radius:9px;background:color-mix(in srgb,#2f7d52 14%,var(--tm-ui-card))}
+.tm-appointments-body .tm-appt-period-row.is-block{background:color-mix(in srgb,#c0392b 12%,var(--tm-ui-card))}
+.tm-appointments-body .tm-appt-period-description strong{font-size:12px;font-weight:500}
+.tm-appointments-body .tm-appt-period-description small{display:block;font-size:11px;color:var(--tm-ui-muted)}
+.tm-appointments-body .tm-appt-day-actions{margin-top:auto;display:flex;gap:6px}
+.tm-appointments-body .tm-appt-day-actions button{flex:1;min-height:30px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font-size:11px;box-shadow:none;cursor:pointer}
+.tm-appointments-body .tm-appt-day-actions button:hover{background:var(--tm-ui-card);color:var(--tm-ui-text)}
