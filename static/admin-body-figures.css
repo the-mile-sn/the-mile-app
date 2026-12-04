@@ -9,7 +9,7 @@
 .tm-cq-body-caption{fill:var(--tm-ui-muted);font:400 11px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-cq-tape{fill:none;stroke:var(--tm-cq-fig-dot,#f5f5f7);stroke-width:2.4;stroke-linecap:round}
 .tm-cq-tape-lead{fill:none;stroke:var(--tm-ui-muted);stroke-width:.8;stroke-dasharray:2 2}
-.tm-cq-tape-value{fill:var(--tm-ui-text);font:600 11px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+.tm-cq-tape-value{fill:var(--tm-ui-text);font:600 11px "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
 html[data-admin-theme="light"]{--tm-cq-fig:#d9d9de;--tm-cq-fig-line:#b4b4ba;--tm-cq-fig-wear:#c7c7cd;--tm-cq-fig-dot:#3f526f}
 .tm-cq-body-dot{cursor:pointer;transition:r .12s ease}
 .tm-cq-body-dot:hover,.tm-cq-body-dot:focus-visible{stroke:var(--tm-ui-text,#f2f3f5);stroke-width:1.5;outline:none}
@@ -20,5 +20,6 @@ html[data-admin-theme="light"]{--tm-cq-fig:#d9d9de;--tm-cq-fig-line:#b4b4ba;--tm
 .tm-cq-tape.is-hover,.tm-cq-tape.is-selected{stroke-width:3.6}
 .tm-cq-body-dot.is-selected{stroke:var(--tm-ui-text,#f2f3f5);stroke-width:2.5}
 /* Valores das pregas ao lado dos pontos e marcas D/E (direito/esquerdo da pessoa), discretos */
-.tm-cq-dot-value{fill:var(--tm-ui-muted);font:500 10px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
+/* Mesmo estilo dos valores dos perímetros */
+.tm-cq-dot-value{fill:var(--tm-ui-text);font:600 11px "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
 .tm-cq-side{fill:var(--tm-ui-muted);opacity:.75;font:600 10px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;letter-spacing:.04em;pointer-events:none}

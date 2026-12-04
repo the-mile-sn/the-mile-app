@@ -480,15 +480,28 @@
    tipLine2.setAttribute("x", tx + 12); tipLine2.setAttribute("y", ty + 35);
    tip.style.display = "";
   };
-  const hideTip = () => { tip.style.display = "none"; };
+  // Clicar num ponto fixa a etiqueta (o ponto fica marcado); clicar de novo nele ou fora larga.
+  // Ao passar o rato por outros pontos mostra esses e, ao sair, volta ao fixado. Nada vem pré-selecionado.
+  let pinned = null;
+  const dots = new Map();
+  const restore = () => { if (pinned) showTip(pinned.p, pinned.cx, pinned.cy); else tip.style.display = "none"; };
+  const hideTip = restore;
+  const pin = sp => {
+   if (pinned) dots.get(pinned)?.classList.remove("is-selected");
+   pinned = sp && sp !== pinned ? sp : null;
+   if (pinned) dots.get(pinned)?.classList.add("is-selected");
+   restore();
+  };
   const spots = pts.map(p => ({p, cx: x(p.age_months), cy: y(p[k].value)}));
   for (const sp of spots) {
    const dot = svgNode("circle", {cx: sp.cx, cy: sp.cy, r: 4.5, class: "tm-as-growth-dot", tabindex: 0});
    dot.setAttribute("aria-label", ageLabel(sp.p.age_months) + " · " + num(sp.p[k].value) + " " + info.unit + " · " + pLabel(sp.p[k].percentile) + " · " + zLabel(sp.p[k].z));
+   dot.addEventListener("pointerdown", e => e.preventDefault()); // o clique não dá foco (sem o quadrado à volta)
    dot.addEventListener("focus", () => showTip(sp.p, sp.cx, sp.cy)); dot.addEventListener("blur", hideTip);
+   dot.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pin(sp); } });
+   dots.set(sp, dot);
    svg.append(dot);
   }
-  // Rato/toque: o ponto mais próximo (até 18 px) mostra a etiqueta; nada fica pré-selecionado nem fixo.
   const nearest = e => {
    const rect = svg.getBoundingClientRect(); if (!rect.width) return null;
    const px = (e.clientX - rect.left) / rect.width * W, py = (e.clientY - rect.top) / rect.height * (H + 18);
@@ -496,9 +509,9 @@
    for (const sp of spots) { const d = Math.hypot(sp.cx - px, sp.cy - py); if (d < bestD) { best = sp; bestD = d; } }
    return best;
   };
-  svg.addEventListener("pointermove", e => { const sp = nearest(e); svg.style.cursor = sp ? "pointer" : ""; if (sp) showTip(sp.p, sp.cx, sp.cy); else hideTip(); });
-  svg.addEventListener("pointerleave", hideTip);
-  svg.addEventListener("click", e => { const sp = nearest(e); if (sp) showTip(sp.p, sp.cx, sp.cy); else hideTip(); });
+  svg.addEventListener("pointermove", e => { const sp = nearest(e); svg.style.cursor = sp ? "pointer" : ""; if (sp) showTip(sp.p, sp.cx, sp.cy); else restore(); });
+  svg.addEventListener("pointerleave", restore);
+  svg.addEventListener("click", e => pin(nearest(e)));
   svg.append(tip);
   return svg;
  }
