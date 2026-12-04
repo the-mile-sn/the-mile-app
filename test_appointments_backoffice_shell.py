@@ -14,7 +14,8 @@ class AppointmentsBackofficeShellTests(unittest.TestCase):
             page = client.request("/admin-appointments")
             self.assertEqual(page["status"], 200)
             self.assertIn(b"Agendamentos", page["body"])
-            self.assertIn(b"Sesami", page["body"])
+            # O Sesami já não é usado (04/12/2026): nenhuma referência no backoffice.
+            self.assertNotIn(b"Sesami", page["body"])
             self.assertIn(b"/api/me", client.request("/admin-appointments.js")["body"])
             self.assertEqual(client.request("/admin-appointments.js")["status"], 200)
             # The schedule DOM must load its controller, after the catalogue's

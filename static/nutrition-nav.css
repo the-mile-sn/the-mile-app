@@ -368,3 +368,15 @@
   background:transparent!important;border:0!important;box-shadow:none!important
  }
 }
+
+/* Modo claro: a barra lateral destas páginas (Agendamentos, Biblioteca…) ficava com
+   o texto do modo escuro sobre fundo branco. Mesmo contraste do Backoffice principal. */
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-sidebar{background:#fff;border-right-color:#e3e6eb}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-brand-home{color:#1e1e20}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link{color:#33465a}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link:hover{background:#e9edf2;color:#182838}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link.is-active{background:#e6edf4;color:#172c40}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-icon{color:#526b82}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link{color:#33465a}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link:hover{background:#e9edf2;color:#182838}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-sidebar-footer{border-top-color:#e3e6eb;color:#6b7280}

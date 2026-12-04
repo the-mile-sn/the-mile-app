@@ -576,3 +576,49 @@ html[data-admin-theme="light"] body.tm-appointments-body #tm-appt-new-booking:ho
 .tm-appt-booking-client{font-size:13px!important;color:var(--tm-ui-text)}
 .tm-appt-booking-client strong{font-weight:600}
 .tm-appt-link-button{appearance:none;border:0;background:none;box-shadow:none;padding:0;margin:0;min-height:0;color:var(--tm-ui-muted);font:inherit;text-decoration:underline;cursor:pointer}
+
+/* Agendamentos (04/12/2026): botões no topo e sem contornos — só sombreado. */
+.tm-appointments-heading{align-items:center}
+.tm-appointments-heading-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tm-appointments-heading-actions .tm-appt-create,.tm-appointments-heading-actions .tm-work-subtle-button{min-height:40px;padding:0 18px;font-size:13px;font-weight:500}
+.tm-appointments-panel-heading.is-switch-only{justify-content:flex-end}
+.tm-appointments-tabs{margin-top:6px}
+.tm-appointments-body{--tm-appt-shadow:0 1px 2px rgba(20,24,33,.06),0 2px 8px rgba(20,24,33,.08);--tm-appt-shadow-card:0 1px 2px rgba(20,24,33,.04),0 4px 14px rgba(20,24,33,.05)}
+html[data-admin-theme="dark"] .tm-appointments-body{--tm-appt-shadow:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.28);--tm-appt-shadow-card:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.22)}
+.tm-appointments-body :is(.tm-appointments-calendar,.tm-appointments-rules,.tm-appointments-config-card,.tm-appt-catalog-section,.tm-appt-avail-panel,.tm-appt-preview-panel,.tm-appt-bookings-panel,.tm-appt-google-settings,.tm-appt-dialog,.tm-appt-tech){border-color:transparent!important;box-shadow:var(--tm-appt-shadow-card)}
+.tm-appointments-body :is(.tm-appt-record,.tm-appt-booking-record,.tm-appt-google-calendar-row){border-color:transparent!important;box-shadow:var(--tm-appt-shadow)}
+.tm-appointments-body :is(.tm-appointments-calendar-actions button,.tm-appt-outline-action,.tm-appt-edit,.tm-appt-cancel,.tm-appt-dialog-close,.tm-appt-photo-upload,.tm-appt-day-actions button,.tm-appt-booking-actions button,.tm-appt-cal-controls button,.tm-appt-time-button,.tm-appt-checkout-refresh,.tm-appt-create,.tm-appt-save,.tm-work-subtle-button,.tm-appt-field input,.tm-appt-field select,.tm-appointments-rules select,.tm-appt-booking-confirm){border-color:transparent!important;box-shadow:var(--tm-appt-shadow)}
+.tm-appointments-body :is(.tm-appt-time-button.is-selected,.tm-appt-cal-day.is-selected){box-shadow:var(--tm-appt-shadow)!important}
+.tm-appointments-body :is(.tm-appt-status,.tm-appt-mode-badge,.tm-appt-google-pill,.tm-appt-slot-chip,.tm-appointments-phase,.tm-appt-modes,.tm-appt-associations,.tm-appt-month-calendar,.tm-appt-google-status,.tm-appt-period-row,.tm-appt-day-card,.tm-appt-choice,.tm-appt-photo-avatar){border-color:transparent!important}
+.tm-appt-month-calendar{background:var(--tm-ui-subcard)}
+/* Agenda: dias sem contorno; o dia escolhido sobe com sombra; hoje com o número destacado. */
+.tm-appointments-body .tm-appointments-day{border-color:transparent!important;background:var(--tm-ui-subcard)}
+.tm-appointments-body .tm-appointments-day.is-selected{outline:0;background:var(--tm-ui-card);box-shadow:0 2px 4px rgba(20,24,33,.08),0 8px 20px rgba(20,24,33,.14)}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-selected{box-shadow:0 2px 4px rgba(0,0,0,.4),0 8px 22px rgba(0,0,0,.35)}
+.tm-appointments-body .tm-appointments-day.is-today strong{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:var(--tm-control-new-bg,#3f526f);color:var(--tm-control-new-ink,#fff)}
+.tm-appointments-body .tm-appt-day-card.is-selected{box-shadow:var(--tm-appt-shadow)}
+.tm-appointments-body .tm-appt-period-row.is-block{background:color-mix(in srgb,#c0392b 10%,var(--tm-ui-card))}
+/* Detalhes técnicos (Shopify) recolhidos na Configuração. */
+.tm-appt-tech{margin-top:20px;padding:14px 18px;border-radius:17px;background:var(--tm-ui-card)}
+.tm-appt-tech>summary{cursor:pointer;font-weight:600;font-size:13px;color:var(--tm-ui-text)}
+.tm-appt-tech[open]>summary{margin-bottom:14px}
+.tm-appt-tech .tm-appointments-config-grid{grid-template-columns:1fr;margin:0}
+.tm-appt-tech .tm-appointments-config-card{box-shadow:none;padding:0;background:transparent}
+/* Disponibilidade: vista da equipa (sem profissional escolhido). */
+.tm-appt-team-week{display:grid;grid-template-columns:190px repeat(7,minmax(88px,1fr));gap:8px;min-width:860px}
+.tm-appt-team-scroll{overflow-x:auto}
+.tm-appt-team-head{font-size:12px;color:var(--tm-ui-muted);padding:2px 2px 6px}
+.tm-appt-team-head.is-today{color:var(--tm-ui-text);font-weight:600}
+.tm-appt-team-person{appearance:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:12px;background:var(--tm-ui-card);color:var(--tm-ui-text);text-align:left;cursor:pointer;box-shadow:var(--tm-appt-shadow);font:inherit}
+.tm-appt-team-person:hover{background:var(--tm-ui-hover)}
+.tm-appt-team-person strong{display:block;font-size:13px;font-weight:600}
+.tm-appt-team-person small{display:block;font-size:11px;color:var(--tm-ui-muted)}
+.tm-appt-team-cell{display:flex;flex-direction:column;gap:4px;min-height:54px;padding:8px;border-radius:12px;background:var(--tm-ui-subcard)}
+.tm-appt-team-slot{display:inline-flex;align-self:flex-start;padding:3px 8px;border-radius:8px;font-size:12px;background:color-mix(in srgb,#2f7d52 14%,var(--tm-ui-card));color:var(--tm-ui-text)}
+.tm-appt-team-slot.is-block{background:color-mix(in srgb,#c0392b 12%,var(--tm-ui-card))}
+.tm-appt-team-empty{font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-team-hint{margin:12px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-person-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#8a8f99}
+.tm-appt-person-dot.is-raquel{background:#B784F7}.tm-appt-person-dot.is-juliana{background:#46B37B}.tm-appt-person-dot.is-beatriz{background:#5B8DEF}
+.tm-appt-avail-week.is-team{display:block}
+.tm-appointments-body .tm-appt-cal-day.is-today:not(.is-selected){outline:0;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tm-ui-text) 35%,transparent)}

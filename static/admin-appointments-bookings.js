@@ -1,6 +1,6 @@
 "use strict";
 /* The Mile — internal bookings (phase 4.1).
-   These are manual backoffice entries only, with no Sesami/Shopify/Google API.
+   Manual backoffice entries (no payment); paid site bookings come from Shopify.
 */
 (()=>{
  const $=id=>document.getElementById(id);
@@ -281,16 +281,21 @@
   await Promise.all([loadList().catch(error=>feedback(error.message,true)),loadAgenda().catch(error=>feedback(error.message,true))]);
  }
  document.addEventListener("tm:appointments-range",()=>loadAgenda().catch(error=>showAgendaError(error.message)));
+ // Serviço primeiro, depois profissional; nada vem pré-escolhido (04/12/2026).
  function refreshServiceChoices(preferred){
-  const pid=$("tm-appt-booking-professional").value;
-  const professional=state.catalog.professionals.find(p=>p.id===pid);
-  const eligible=state.catalog.services.filter(s=>
-   (s.active||state.editing?.service_id===s.id)&&
-   (professional?.service_ids?.includes(s.id)||state.editing?.service_id===s.id));
+  const eligible=state.catalog.services.filter(s=>s.active||state.editing?.service_id===s.id);
   const select=$("tm-appt-booking-service");
   const current=preferred||select.value;
   populate(select,eligible.map(s=>[s.id,s.name+" · "+s.duration_minutes+" min"]),"Selecionar serviço",current);
-  if(!select.value&&eligible.length)select.value=eligible[0].id;
+ }
+ function refreshProfessionalChoices(preferred){
+  const sid=$("tm-appt-booking-service").value;
+  const people=state.catalog.professionals.filter(p=>
+   (p.active||state.editing?.professional_id===p.id)&&
+   (!sid||p.service_ids?.includes(sid)||state.editing?.professional_id===p.id));
+  const select=$("tm-appt-booking-professional");
+  const current=preferred||select.value;
+  populate(select,people.map(p=>[p.id,p.name]),"Selecionar profissional",current);
  }
  const monthFormat=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",month:"long",year:"numeric"});
  const monthYear=month=>new Date(month+"-01T12:00:00Z");
@@ -365,7 +370,7 @@
   if(!params.professional_id||!params.service_id){
    days.replaceChildren();
    days.setAttribute("aria-busy","false");
-   $("tm-appt-cal-feedback").textContent="Seleciona um profissional e um serviço para consultar vagas.";
+   $("tm-appt-cal-feedback").textContent=!params.service_id?"Escolhe o serviço e a profissional para ver as vagas.":"Escolhe a profissional para ver as vagas.";
    return;
   }
   try{
@@ -466,10 +471,11 @@
    const field=$(id);if(field)field.disabled=paid;
   }
   $("tm-appt-booking-error").textContent="";
-  const people=state.catalog.professionals.filter(p=>p.active||p.id===openItem?.professional_id);
-  populate($("tm-appt-booking-professional"),people.map(p=>[p.id,p.name]),"Selecionar profissional",openItem?.professional_id);
-  if(!openItem&&people.length)$("tm-appt-booking-professional").value=people[0].id;
-  refreshServiceChoices(openItem?.service_id);
+  $("tm-appt-booking-professional").replaceChildren();
+  refreshServiceChoices(openItem?.service_id||"");
+  if(!openItem)$("tm-appt-booking-service").value="";
+  refreshProfessionalChoices(openItem?.professional_id||"");
+  if(!openItem)$("tm-appt-booking-professional").value="";
   $("tm-appt-booking-mode").value=openItem?.mode||"presencial";
   $("tm-appt-booking-name").value=openItem?.customer_name||"";
   $("tm-appt-booking-email").value=openItem?.customer_email||"";
@@ -534,10 +540,8 @@
      "Falta configurar a chave da aplicação The Mile Booking";
    const variantCount=paid.service_formats_mapped+"/"+paid.service_formats_enabled+
      " formatos de serviço com variante Shopify associada";
-   const sesami=paid.sesami_migration_verified?"Migração Sesami assinalada":
-     paid.manual_calendar_mode_enabled?"Modo manual de agendamentos ativo (sem Google Calendar)":
-     "Migração Sesami por validar";
-   node.textContent=status+" · "+setup+" · "+variantCount+" · "+sesami+
+   const calendarMode=paid.manual_calendar_mode_enabled?"Modo manual de agendamentos ativo (sem Google Calendar)":"Google Calendar ligado";
+   node.textContent=status+" · "+setup+" · "+variantCount+" · "+calendarMode+
      " · "+result.active_holds+" retenção(ões) de "+result.hold_minutes+" min"+
      " · "+paid.confirmed_shopify_bookings+" marcação(ões) paga(s)"+
      " · "+paid.payments_requiring_review+" pagamento(s) para revisão";
@@ -696,7 +700,7 @@
  });
  for(const id of ["tm-appt-booking-professional","tm-appt-booking-service","tm-appt-booking-mode"]){
   $(id).addEventListener("change",()=>{
-   if(id==="tm-appt-booking-professional")refreshServiceChoices();
+   if(id==="tm-appt-booking-service")refreshProfessionalChoices();
    $("tm-appt-booking-error").textContent="";
    state.selectedDate="";state.selectedStart="";
    $("tm-appt-booking-date").value="";
@@ -764,7 +768,7 @@
   }catch(error){feedback(error.message,true);button.disabled=false;}
  }
  async function cancelBooking(item,button){
-  if(!confirm("Cancelar a marcação interna de "+item.customer_name+" em "+item.date+" às "+item.start+"? Esta ação não cancela reservas no Sesami nem em Google Calendar."))return;
+  if(!confirm("Cancelar a marcação de "+item.customer_name+" em "+item.date+" às "+item.start+"? O horário fica livre."))return;
   button.disabled=true;
   try{
    await api("/bookings/"+encodeURIComponent(item.id)+"/cancel","POST",{version:item.version});
