@@ -214,8 +214,10 @@
   return button;
  }
  // Linha da lista «Marcações».
+ const shortDate=iso=>{const t=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(iso+"T12:00:00Z"));return t.replace(/\./g,"").replace(/,/g,"");};
  function bookingLine(item){
-  const row=make("article","tm-appt-mrow"+(item.status==="cancelled"?" is-cancelled":""));
+  const row=make("article","tm-appt-mrow"+(item.status==="cancelled"?" is-cancelled":"")+(item.date===isoToday()?" is-today":""));
+  row.append(make("span","tm-appt-mrow-date",item.date===isoToday()?"Hoje":shortDate(item.date)));
   row.append(make("strong","tm-appt-mrow-time",item.start+"–"+item.end));
   const who=make("div","tm-appt-mrow-who");
   who.append(make("span","tm-appt-mrow-name",item.customer_name));
@@ -248,11 +250,10 @@
   if(term)items=items.filter(x=>[x.customer_name,x.customer_email,x.customer_phone].join(" ").toLowerCase().includes(term));
   $("tm-appt-bookings-count").textContent=items.length===1?"1 marcação":items.length+" marcações";
   if(!items.length){list.append(make("p","tm-appt-booking-empty","Sem marcações neste filtro."));return;}
-  let day="";
-  for(const item of items){
-   if(item.date!==day){day=item.date;list.append(make("h4","tm-appt-mday"+(day===now?" is-today":""),agendaDateLabel(day)));}
-   list.append(bookingLine(item));
-  }
+  const head=make("div","tm-appt-mrow tm-appt-mrow-head");head.setAttribute("aria-hidden","true");
+  for(const label of ["Data","Horário","Cliente","Serviço e profissional","Pagamento","Estado",""])head.append(make("span","",label));
+  list.append(head);
+  for(const item of items)list.append(bookingLine(item));
  }
  async function loadList(){
   const sequence=++state.rangeSequence;
