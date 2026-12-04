@@ -1582,6 +1582,34 @@ def application(env, start_response):
                 except ValueError as exc:
                     raise Problem(409 if str(exc) in ('booking_overlap','checkout_hold_conflict') else 400, str(exc))
                 return respond(201, {'id': identifier, 'consult_client_id': consult_id or None})
+            if (path.startswith('/api/v2/admin/appointments/bookings/paid/')
+                    and path.endswith('/cancel') and method == 'POST'):
+                # Paga no site, cancelada no backoffice: liberta o horário; o
+                # reembolso faz-se na Shopify (04/12/2026).
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                identifier = path.rsplit('/',2)[-2]
+                try:
+                    appointments_shopify_bridge_v2.cancel_paid(
+                        c, identifier, read_json(env), user['id'])
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+                except ValueError as exc:
+                    raise Problem(409 if str(exc) in ('stale_booking','booking_cancelled') else 400, str(exc))
+                return respond(200, {'ok': True})
+            if (path.startswith('/api/v2/admin/appointments/bookings/')
+                    and method == 'DELETE' and '/paid/' not in path):
+                # Eliminar de vez: só marcações do backoffice (sem pagamento).
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                identifier = path.rsplit('/',1)[-1]
+                try:
+                    appointments_bookings_v2.delete(c, identifier, user['id'])
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+                except ValueError as exc:
+                    raise Problem(409, str(exc))
+                return respond(200, {'ok': True})
             if (path.startswith('/api/v2/admin/appointments/bookings/')
                     and path.endswith('/cancel') and method == 'POST'):
                 if not user: raise Problem(401, 'unauthorized')

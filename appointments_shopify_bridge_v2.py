@@ -624,6 +624,34 @@ def reschedule_paid(c, hold_id, payload, actor, now=None):
     return hold_id
 
 
+def cancel_paid(c, hold_id, payload, actor, now=None):
+    """Cancelar no backoffice uma marcação paga no site: liberta o horário.
+    O reembolso continua a ser feito na encomenda da Shopify."""
+    import appointments_bookings_v2 as bookings
+    if not isinstance(payload, dict) or not HEX_ID.fullmatch(str(hold_id)):
+        raise ValueError("invalid_request")
+    row = c.execute("""SELECT * FROM appt_checkout_holds WHERE org_id=? AND id=?""",
+                    (ORG_ID, hold_id)).fetchone()
+    if not row or not c.execute("""SELECT 1 FROM appt_shopify_confirmations
+            WHERE org_id=? AND hold_id=?""", (ORG_ID, hold_id)).fetchone():
+        raise LookupError("booking_not_found")
+    bookings._acquire_transaction_locks(c, ORG_ID, [row["professional_id"]])
+    row = c.execute("""SELECT * FROM appt_checkout_holds WHERE org_id=? AND id=?""",
+                    (ORG_ID, hold_id)).fetchone()
+    if row["status"] != "confirmed":
+        raise ValueError("booking_cancelled")
+    if payload.get("version") != row["updated_at"]:
+        raise ValueError("stale_booking")
+    epoch = int(time.time()) if now is None else int(now)
+    if epoch <= row["updated_at"]:
+        epoch = row["updated_at"] + 1
+    c.execute("""UPDATE appt_checkout_holds SET status='released',updated_at=?
+        WHERE org_id=? AND id=? AND status='confirmed'""", (epoch, ORG_ID, hold_id))
+    _record_change(c, row, "released", "backoffice", epoch, actor)
+    bookings.clear_confirmation(c, "shopify", hold_id, ORG_ID)
+    return hold_id
+
+
 def payment_summary(c, now=None):
     epoch = int(time.time()) if now is None else int(now)
     confirmed = c.execute("""SELECT COUNT(*) AS n FROM appt_shopify_confirmations

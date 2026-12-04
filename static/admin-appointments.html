@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=21">
+ <link rel="stylesheet" href="/admin-appointments.css?v=23">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -51,34 +51,48 @@
     <div class="tm-appointments-calendar">
      <div class="tm-appointments-calendar-toolbar">
       <h3 id="tm-appointments-range" aria-live="polite"></h3>
+      <div id="tm-appt-agenda-people" class="tm-appt-people-filter" role="group" aria-label="Mostrar a agenda de"></div>
       <div class="tm-appointments-calendar-actions">
        <button type="button" id="tm-appointments-today">Hoje</button>
        <button type="button" id="tm-appointments-previous" aria-label="Período anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
        <button type="button" id="tm-appointments-next" aria-label="Período seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
       </div>
      </div>
-     <div id="tm-appointments-weekdays" class="tm-appointments-weekdays" aria-hidden="true" hidden><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
-      <div id="tm-appointments-days" class="tm-appointments-week" aria-label="Dias da agenda"></div>
-     <div class="tm-appt-agenda-feed">
-      <h4>Marcações internas</h4>
-      <div id="tm-appt-agenda-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar marcações internas…</p></div>
-      <div class="tm-work-section-divider"></div>
-      <div class="tm-work-list-header"><h4>Eventos internos</h4></div>
-      <div id="tm-work-agenda-list" class="tm-work-agenda-list" aria-live="polite"></div>
+     <div class="tm-appt-agenda-layout">
+      <div class="tm-appt-agenda-main">
+       <div id="tm-appointments-weekdays" class="tm-appointments-weekdays" aria-hidden="true" hidden><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+       <div id="tm-appointments-days" class="tm-appointments-week" aria-label="Dias da agenda"></div>
+      </div>
+      <aside class="tm-appt-agenda-feed" aria-label="Dia escolhido">
+       <h4>Hoje</h4>
+       <div id="tm-appt-agenda-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar marcações…</p></div>
+       <div class="tm-work-section-divider"></div>
+       <div class="tm-work-list-header"><h4>Eventos internos</h4></div>
+       <div id="tm-work-agenda-list" class="tm-work-agenda-list" aria-live="polite"></div>
+      </aside>
      </div>
     </div>
    </section>
    <section id="tm-appointments-panel-reservas" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-reservas" tabindex="0" hidden>
 <div class="tm-appt-bookings-panel">
-     <div class="tm-appt-bookings-filters">
-      <label class="tm-appt-field"><span>Profissional</span><select id="tm-appt-bookings-professional"><option value="">Todos</option></select></label>
-      <label class="tm-appt-field"><span>Serviço</span><select id="tm-appt-bookings-service"><option value="">Todos</option></select></label>
-      <label class="tm-appt-field"><span>Estado</span><select id="tm-appt-bookings-status"><option value="all">Todos</option><option value="scheduled">Agendadas</option><option value="cancelled">Canceladas</option></select></label>
-      <label class="tm-appt-field"><span>De</span><input id="tm-appt-bookings-from" type="date"></label>
-      <label class="tm-appt-field"><span>Até</span><input id="tm-appt-bookings-to" type="date"></label>
-      <button type="button" class="tm-appt-outline-action" id="tm-appt-bookings-refresh">Atualizar</button>
+     <div class="tm-appt-bookings-toolbar">
+      <label class="tm-appt-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="tm-appt-bookings-search" type="search" placeholder="Procurar cliente" aria-label="Procurar cliente" autocomplete="off"></label>
+      <div class="tm-appt-quick" id="tm-appt-bookings-quick" role="group" aria-label="Mostrar">
+       <button type="button" data-quick="next" aria-pressed="true">Próximas <span></span></button>
+       <button type="button" data-quick="pending" aria-pressed="false">Por confirmar <span></span></button>
+       <button type="button" data-quick="cancelled" aria-pressed="false">Canceladas <span></span></button>
+       <button type="button" data-quick="all" aria-pressed="false">Todas <span></span></button>
+      </div>
+      <div class="tm-appt-bookings-selects">
+       <label class="tm-appt-inline-field"><span>Profissional</span><select id="tm-appt-bookings-professional"><option value="">Todas</option></select></label>
+       <label class="tm-appt-inline-field"><span>Serviço</span><select id="tm-appt-bookings-service"><option value="">Todos</option></select></label>
+       <span class="tm-appt-bookings-range" id="tm-appt-bookings-range" hidden>
+        <label class="tm-appt-inline-field"><span>De</span><input id="tm-appt-bookings-from" type="date"></label>
+        <label class="tm-appt-inline-field"><span>Até</span><input id="tm-appt-bookings-to" type="date"></label>
+       </span>
+      </div>
      </div>
-     <div class="tm-appt-booking-list-title"><h3>Marcações registadas</h3><span id="tm-appt-bookings-count" aria-live="polite"></span></div>
+     <span id="tm-appt-bookings-count" class="tm-appt-bookings-count" aria-live="polite"></span>
      <p class="tm-appt-catalog-feedback" id="tm-appt-bookings-feedback" role="status" aria-live="polite"></p>
      <div id="tm-appt-bookings-list" class="tm-appt-bookings-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar marcações…</p></div>
     </div>
@@ -324,7 +338,7 @@
  <script src="/admin-nav-shell.js?v=18" defer></script>
  <script src="/admin-appointments.js?v=8" defer></script>
  <script src="/admin-appointments-schedule.js?v=3" defer></script>
- <script src="/admin-appointments-bookings.js?v=23" defer></script>
+ <script src="/admin-appointments-bookings.js?v=25" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
