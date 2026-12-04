@@ -827,9 +827,9 @@
    const sumValue = el("span", "", sum ? num(sum) + " mm" : "—"); if (cat) { sumValue.style.color = cat.color; sumValue.title = cat.label; }
    const foot = el("div", "tm-cq-sum"); foot.append(el("strong", "", "Soma de 8 pregas"), sumValue);
    if (sum && prevSum) foot.append(el("small", sum <= prevSum ? "is-good" : "is-up", (sum <= prevSum ? "−" : "+") + num(Math.abs(sum - prevSum))));
-   pregas.append(ph, skinfoldMap(fig, m, cat ? cat.color : null), foot);
+   pregas.append(ph, skinfoldMap(fig, m, cat ? cat.color : null, {labels: true}), foot);
    if (cat) pregas.append(el("p", "tm-cq-muted", cat.label));
-   perim.replaceChildren(); const qh = el("div", "tm-cq-section-head"); qh.append(el("h3", "", "Perímetros")); perim.append(qh, perimeterMap(fig, m));
+   perim.replaceChildren(); const qh = el("div", "tm-cq-section-head"); qh.append(el("h3", "", "Perímetros")); perim.append(qh, perimeterMap(fig, m, {labels: true}));
   }
   function drawResults(r) {
    results.replaceChildren();
