@@ -269,6 +269,7 @@ html[data-admin-theme="light"] .tm-as .tm-as-metric.is-solid{background:var(--tm
 .tm-as-growth-path{fill:none;stroke:var(--tm-ui-text);stroke-width:2}
 .tm-as-growth-dot{fill:var(--tm-ui-card);stroke:var(--tm-ui-text);stroke-width:2;cursor:default}
 .tm-as-growth-dot.is-selected{fill:var(--tm-ui-text)}
+.tm-as-growth-dot:focus{outline:none}
 .tm-as-growth-dot:focus-visible{outline:none;stroke-width:3}
 .tm-as-growth-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--tm-ui-muted)}
 .tm-as-growth-legend span{display:inline-flex;align-items:center;gap:6px}
