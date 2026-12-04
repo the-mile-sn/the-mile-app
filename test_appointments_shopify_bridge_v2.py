@@ -287,8 +287,13 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
                            topic="orders/cancelled")
         self.assertEqual(again["body"]["result"],"already_released")
         listing=self.admin.request(
-            "/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day)
+            "/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day+"&status=scheduled")
         self.assertEqual(listing["body"]["bookings"],[])
+        # Continua visível como cancelada (paga no site), em «Todas».
+        listing=self.admin.request(
+            "/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day)
+        self.assertEqual([(b["status"],b["source"]) for b in listing["body"]["bookings"]],
+                         [("cancelled","shopify")])
         # The slot is bookable again.
         with app.connect() as c:
             other=bridge.create_checkout_hold(c,self.signed_proxy(),
@@ -384,6 +389,36 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
             change=c.execute("SELECT * FROM appt_shopify_booking_changes").fetchone()
         self.assertEqual((change["action"],change["previous_start_minute"],
                           change["current_start_minute"]),("rescheduled",540,600))
+
+    def test_admin_cancels_paid_booking_slot_freed_and_listed_as_cancelled(self):
+        cart,order=self.confirmed()
+        listing=self.admin.request(
+            "/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day)
+        item=[b for b in listing["body"]["bookings"] if b["source"]=="shopify"][0]
+        path="/api/v2/admin/appointments/bookings/paid/"+cart["hold_id"]+"/cancel"
+        self.assertEqual(fixtures.Client().request(path,"POST",{})["status"],401)
+        stale=self.admin.request(path,"POST",{"version":item["version"]-1})
+        self.assertEqual(stale["status"],409,stale)
+        done=self.admin.request(path,"POST",{"version":item["version"]})
+        self.assertEqual(done["status"],200,done)
+        self.assertEqual(self.hold(cart["hold_id"])["status"],"released")
+        again=self.admin.request(path,"POST",{"version":item["version"]})
+        self.assertEqual(again["status"],409,again)
+        q="/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day
+        active=self.admin.request(q+"&status=scheduled")["body"]["bookings"]
+        self.assertFalse([b for b in active if b["source"]=="shopify"])
+        gone=self.admin.request(q+"&status=cancelled")["body"]["bookings"]
+        paid=[b for b in gone if b["source"]=="shopify"]
+        self.assertEqual((len(paid),paid[0]["status"],paid[0]["payment_status"]),(1,"cancelled","paid"))
+        # Delete never touches paid bookings.
+        self.assertEqual(self.admin.request("/api/v2/admin/appointments/bookings/"+cart["hold_id"],"DELETE",{})["status"],404)
+        with app.connect() as c:
+            change=c.execute("SELECT action,reason FROM appt_shopify_booking_changes").fetchone()
+        self.assertEqual((change["action"],change["reason"]),("released","backoffice"))
+        # The slot is free again for a new checkout.
+        with app.connect() as c:
+            fresh=bridge.create_checkout_hold(c,self.signed_proxy(),self.payload("after-cancel-key-0001"))
+        self.assertTrue(fresh["hold_id"])
 
     def test_phone_falls_back_to_billing_address(self):
         cart=self.start()

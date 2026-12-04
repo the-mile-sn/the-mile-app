@@ -622,3 +622,85 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-sele
 .tm-appt-person-dot.is-raquel{background:#B784F7}.tm-appt-person-dot.is-juliana{background:#46B37B}.tm-appt-person-dot.is-beatriz{background:#5B8DEF}
 .tm-appt-avail-week.is-team{display:block}
 .tm-appointments-body .tm-appt-cal-day.is-today:not(.is-selected){outline:0;box-shadow:inset 0 -3px 0 color-mix(in srgb,var(--tm-ui-text) 35%,transparent)}
+
+/* ===== Fase 2 (04/12/2026): Agenda com o dia ao lado, Marcações por dia, estados ===== */
+.tm-appointments-calendar-toolbar{flex-wrap:wrap;gap:10px}
+.tm-appt-people-filter{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;margin-right:8px}
+.tm-appt-people-chip{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-people-chip.is-active{background:var(--tm-ui-text);color:var(--tm-ui-card);box-shadow:none}
+.tm-appt-agenda-layout{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start}
+.tm-appt-agenda-main{flex:999 1 560px;min-width:0}
+.tm-appointments-body .tm-appt-agenda-feed{flex:1 1 320px;max-width:420px;min-width:0;margin:0;padding:16px;border:0;border-top:0;border-radius:16px;background:var(--tm-ui-subcard)}
+.tm-appt-agenda-feed>h4{margin:0 0 10px;font:600 15px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+.tm-appt-day-count{margin:0 0 8px;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-day-item{appearance:none;display:flex;flex-direction:column;gap:5px;width:100%;margin:0 0 8px;padding:11px 13px;border:0;border-radius:13px;background:var(--tm-ui-card);color:var(--tm-ui-text);text-align:left;cursor:pointer;box-shadow:var(--tm-appt-shadow);font:inherit}
+.tm-appt-day-item:hover{background:var(--tm-ui-hover)}
+.tm-appt-day-item.is-cancelled{opacity:.6}
+.tm-appt-day-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tm-appt-day-item-top strong{font-size:13px;font-weight:600}
+.tm-appt-day-item-what{font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-day-item-who{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--tm-ui-text)}
+.tm-appt-day-item-paid{color:var(--tm-ui-muted)}
+.tm-appt-state{display:inline-flex;align-items:center;flex:none;height:22px;padding:0 9px;border-radius:999px;font-size:11px;font-weight:500;white-space:nowrap}
+.tm-appt-state.is-pending{background:#fbf0dc;color:#7a4d0b}
+.tm-appt-state.is-confirmed{background:#e3f2e8;color:#22603d}
+.tm-appt-state.is-cancelled{background:#f8e6e4;color:#9a3328}
+html[data-admin-theme="dark"] .tm-appt-state.is-pending{background:#3b2f17;color:#f0cf8f}
+html[data-admin-theme="dark"] .tm-appt-state.is-confirmed{background:#1c3526;color:#93d3ad}
+html[data-admin-theme="dark"] .tm-appt-state.is-cancelled{background:#3a2020;color:#f0a8a0}
+.tm-appt-pay{display:inline-flex;align-items:center;justify-self:start;height:22px;padding:0 9px;border-radius:999px;font-size:11px;white-space:nowrap;background:var(--tm-ui-search);color:var(--tm-ui-muted)}
+.tm-appt-pay.is-paid{background:#e6eefb;color:#2b4f86}
+html[data-admin-theme="dark"] .tm-appt-pay.is-paid{background:#1d2a40;color:#a9c3ec}
+.tm-appt-confirm-button{appearance:none;display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:0 13px;border:0;border-radius:999px;background:#e3f2e8;color:#22603d;font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-confirm-button:hover{background:#d4ecdc}
+html[data-admin-theme="dark"] .tm-appt-confirm-button{background:#1c3526;color:#93d3ad}
+/* Detalhe da marcação no painel do dia */
+.tm-appt-detail{display:flex;flex-direction:column;gap:10px}
+.tm-appt-detail-back{appearance:none;align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--tm-ui-muted);font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
+.tm-appt-detail-back:hover{color:var(--tm-ui-text)}
+.tm-appt-detail h3{margin:0;font:600 19px/1.25 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+.tm-appt-detail-service{margin:0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-detail-chips{display:flex;flex-wrap:wrap;gap:6px}
+.tm-appt-detail-facts{display:grid;grid-template-columns:96px minmax(0,1fr);gap:7px 10px;margin:4px 0;font-size:12px}
+.tm-appt-detail-facts dt{color:var(--tm-ui-muted)}.tm-appt-detail-facts dd{margin:0;overflow-wrap:anywhere}
+.tm-appt-detail-prof{display:inline-flex;align-items:center;gap:6px}
+.tm-appt-detail-actions{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--tm-ui-divider)}
+.tm-appt-detail-actions .tm-appt-confirm-button{min-height:40px;font-size:13px}
+.tm-appt-detail-confirmed{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 13px;border-radius:12px;background:#e3f2e8;color:#22603d;font-size:13px}
+html[data-admin-theme="dark"] .tm-appt-detail-confirmed{background:#1c3526;color:#93d3ad}
+.tm-appt-detail-confirmed .tm-appt-link-button{color:inherit}
+.tm-appt-detail-secondary{appearance:none;min-height:40px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 13px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-detail-danger{display:flex;gap:8px}
+.tm-appt-detail-cancel,.tm-appt-detail-delete{appearance:none;flex:1;min-height:38px;border:0;border-radius:999px;font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;color:#9a3328}
+.tm-appt-detail-cancel{background:#fbf1ef}.tm-appt-detail-delete{background:transparent}
+html[data-admin-theme="dark"] .tm-appt-detail-cancel{background:#3a2020;color:#f0a8a0}html[data-admin-theme="dark"] .tm-appt-detail-delete{color:#f0a8a0}
+/* Lista «Marcações» */
+.tm-appt-bookings-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:6px}
+.tm-appt-search{flex:1 1 220px;max-width:300px;display:flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;background:var(--tm-ui-card);box-shadow:var(--tm-appt-shadow)}
+.tm-appt-search svg{width:16px;height:16px;fill:none;stroke:var(--tm-ui-muted);stroke-width:2;stroke-linecap:round;flex:none}
+.tm-appt-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:var(--tm-ui-text);font:inherit;font-size:13px}
+.tm-appt-quick{display:flex;flex-wrap:wrap;gap:6px}
+.tm-appt-quick button{appearance:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-quick button span{color:var(--tm-ui-muted);font-variant-numeric:tabular-nums}
+.tm-appt-quick button[aria-pressed="true"]{background:var(--tm-ui-text);color:var(--tm-ui-card);box-shadow:none}
+.tm-appt-quick button[aria-pressed="true"] span{color:inherit;opacity:.7}
+.tm-appt-bookings-selects{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-left:auto}
+.tm-appt-bookings-range{display:inline-flex;gap:10px}
+.tm-appt-bookings-range[hidden]{display:none}
+.tm-appt-inline-field{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-inline-field select,.tm-appt-inline-field input{min-height:36px;padding:0 10px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:inherit;font-size:12px;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-bookings-count{display:block;margin:4px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-mday{margin:18px 0 6px;font:600 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted)}
+.tm-appt-mday.is-today{color:var(--tm-ui-text)}
+.tm-appt-mrow{display:grid;grid-template-columns:96px minmax(150px,1.1fr) minmax(190px,1.5fr) 120px minmax(170px,auto) 38px;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--tm-ui-divider)}
+.tm-appt-mrow.is-cancelled>:not(.tm-row-more){opacity:.6}
+.tm-appt-mrow-time{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.tm-appt-mrow-who,.tm-appt-mrow-what,.tm-appt-mrow-state{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tm-appt-mrow-name{font-size:13px;font-weight:500}
+.tm-appt-mrow small{font-size:11px;color:var(--tm-ui-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-appt-mrow-what>span{font-size:12px}
+.tm-appt-mrow-what small{display:flex;align-items:center;gap:6px;color:var(--tm-ui-text)}
+.tm-appt-mrow-stateline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media(max-width:900px){.tm-appt-mrow{grid-template-columns:80px minmax(0,1fr) 38px;row-gap:6px}.tm-appt-mrow-what,.tm-appt-pay,.tm-appt-mrow-state{grid-column:2/3}.tm-appt-mrow .tm-row-more{grid-row:1;grid-column:3}}
+.tm-appointments-body .tm-appt-search{background:var(--tm-ui-card)!important}
+.tm-appointments-body .tm-appt-search input{min-height:0!important;height:auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;color:var(--tm-ui-text)!important}

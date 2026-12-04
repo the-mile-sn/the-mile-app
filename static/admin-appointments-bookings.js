@@ -121,7 +121,7 @@
   if(!data||!Array.isArray(data.professionals)||!Array.isArray(data.services))return;
   state.catalog=data;
   const p=$("tm-appt-bookings-professional"),s=$("tm-appt-bookings-service");
-  populate(p,data.professionals.map(x=>[x.id,x.name]),"Todos",p.value);
+  populate(p,data.professionals.map(x=>[x.id,x.name]),"Todas",p.value);
   populate(s,data.services.map(x=>[x.id,x.name]),"Todos",s.value);
   refreshBookings().catch(error=>feedback(error.message,true));
   if(quickAddPending&&state.catalog.professionals.length&&state.catalog.services.length){
@@ -148,83 +148,133 @@
   if(normalized==="beatriz gandra")return "is-beatriz";
   return "is-neutral";
  }
- function bookingLine(item,forAgenda=false){
-  const card=make("article","tm-appt-booking-record"+(item.status==="cancelled"?" is-cancelled":""));
-  const time=make("div","tm-appt-booking-when");
-  time.append(make("strong","",item.start+"–"+item.end));
-  if(!forAgenda)time.append(make("span","",dateLabel(item.date)));
-  const description=make("div","tm-appt-booking-info");
-  if(forAgenda){
-   const identity=make("div","tm-appt-agenda-identity");
-   identity.append(make("strong","tm-appt-agenda-hours",item.start+"–"+item.end));
-   identity.append(make("h4","",item.customer_name));
-   description.append(identity);
-  }else{
-   description.append(make("h4","",item.customer_name));
+ // ===== Marcações e Agenda (04/12/2026): estados, confirmação e ações =====
+ const mode=item=>item.mode==="online"?"Online":"Presencial";
+ const shortService=name=>String(name||"").replace(/^Consulta de /,"");
+ function statusOf(item){
+  if(item.status==="cancelled")return {key:"cancelled",label:"Cancelada"};
+  return item.confirmed?{key:"confirmed",label:"Confirmada"}:{key:"pending",label:"Por confirmar"};
+ }
+ function confirmedBy(item){
+  if(!item.confirmed)return "";
+  return item.confirmation_method==="client"?"pelo cliente":"pela equipa";
+ }
+ function personDot(name){const dot=make("span","tm-appt-person-dot "+professionalColorClass(name));dot.setAttribute("aria-hidden","true");return dot;}
+ function statusChip(item){const st=statusOf(item);return make("span","tm-appt-state is-"+st.key,st.label);}
+ function payChip(item){
+  const paid=item.source==="shopify";
+  const chip=make("span","tm-appt-pay"+(paid?" is-paid":""),paid?"Paga no site":"Sem pagamento");
+  if(paid&&item.shopify_order_id)chip.title="Encomenda "+item.shopify_order_id;
+  return chip;
+ }
+ function confirmButton(item,label="Confirmar"){
+  const button=make("button","tm-appt-confirm-button",label);button.type="button";
+  button.addEventListener("click",event=>{event.stopPropagation();toggleConfirmation(item,button);});
+  return button;
+ }
+ function menuItems(item){
+  const items=[],active=item.status!=="cancelled",paid=item.source==="shopify";
+  if(active){
+   items.push([paid?"Reagendar":"Reagendar ou editar",()=>openForm(item)]);
+   if(item.confirmed)items.push(["Anular confirmação",()=>toggleConfirmation(item)]);
+   items.push(["Cancelar marcação",()=>cancelBooking(item),true]);
   }
-  if(forAgenda){
-   const tags=make("div","tm-appt-booking-meta-tags");
-   tags.append(make("span","tm-appt-tag tm-appt-tag-professional "+professionalColorClass(item.professional_name),item.professional_name));
-   tags.append(make("span","tm-appt-tag",item.service_name));
-   tags.append(make("span","tm-appt-tag",item.mode==="online"?"Online":"Presencial"));
-   description.append(tags);
-  }else{
-   description.append(make("p","",item.service_name+" · "+item.professional_name+" · "+(item.mode==="online"?"Online":"Presencial")));
-  }
-  if(!forAgenda){
-   const contacts=[item.customer_email,item.customer_phone].filter(Boolean);
-   if(contacts.length)description.append(make("p","tm-appt-booking-contact",contacts.join(" · ")));
-  }
-  const right=make("div","tm-appt-booking-right");
-  const isShopify=item.source==="shopify";
-  const cancelled=item.status==="cancelled";
-  const presence=cancelled?"Cancelada":(item.confirmed?"Confirmada":"Agendada");
-  right.append(make("span","tm-appt-booking-status"+(cancelled?" is-cancelled":(item.confirmed?" is-confirmed":" is-pending")),presence+" · "+(isShopify?"Shopify":"Interna")));
-  if(!cancelled){
-   const toggle=make("button","tm-appt-booking-confirm",item.confirmed?"Anular confirmação":"Marcar como confirmada");
-   toggle.type="button";
-   toggle.title=item.confirmed?"Volta a ficar como Agendada.":"Usa quando o cliente confirmou a presença.";
-   toggle.addEventListener("click",()=>toggleConfirmation(item,toggle));
-   right.append(toggle);
-  }
-  if(!forAgenda){
-   right.append(make("span","tm-appt-booking-payment",isShopify?"Pagamento confirmado · Encomenda "+item.shopify_order_id:"Pagamento não associado"));
-   if(item.status==="scheduled"&&!isShopify){
-    const actions=make("div","tm-appt-booking-actions");
-    const edit=make("button","","Reagendar / editar");
-    edit.type="button";edit.addEventListener("click",()=>openForm(item));
-    const cancel=make("button","tm-appt-booking-cancel","Cancelar");
-    cancel.type="button";cancel.addEventListener("click",()=>cancelBooking(item,cancel));
-    actions.append(edit,cancel);right.append(actions);
-   }else if(item.status==="scheduled"&&isShopify){
-    const actions=make("div","tm-appt-booking-actions");
-    const edit=make("button","","Reagendar");
-    edit.type="button";edit.addEventListener("click",()=>openForm(item));
-    edit.title="Para cancelar, cancela ou reembolsa a encomenda na Shopify: o horário é libertado automaticamente.";
-    actions.append(edit);right.append(actions);
+  // Eliminar: só marcações do backoffice (sem pagamento), canceladas ou não.
+  if(!paid)items.push(["Eliminar",()=>deleteBooking(item),true]);
+  return items;
+ }
+ let openMenu=null;
+ function closeMenu(){if(!openMenu)return;openMenu.menu.remove();openMenu.button.setAttribute("aria-expanded","false");openMenu=null;}
+ document.addEventListener("click",event=>{if(openMenu&&!openMenu.menu.contains(event.target)&&event.target!==openMenu.button)closeMenu();});
+ document.addEventListener("keydown",event=>{if(event.key==="Escape")closeMenu();});
+ window.addEventListener("scroll",closeMenu,true);
+ function moreButton(item){
+  const button=make("button","tm-row-more","⋯");button.type="button";
+  button.setAttribute("aria-label","Ações da marcação de "+item.customer_name);
+  button.setAttribute("aria-haspopup","menu");button.setAttribute("aria-expanded","false");
+  button.addEventListener("click",event=>{
+   event.stopPropagation();
+   if(openMenu&&openMenu.button===button){closeMenu();return;}
+   closeMenu();
+   const menu=make("div","tm-row-menu");menu.setAttribute("role","menu");
+   for(const [label,run,danger] of menuItems(item)){
+    const entry=make("button","tm-row-menu-item"+(danger?" is-danger":""),label);entry.type="button";entry.setAttribute("role","menuitem");
+    entry.addEventListener("click",ev=>{ev.stopPropagation();closeMenu();run();});
+    menu.append(entry);
    }
+   document.body.append(menu);
+   const r=button.getBoundingClientRect(),w=menu.offsetWidth,h=menu.offsetHeight;
+   menu.style.left=Math.min(innerWidth-w-8,Math.max(8,r.right-w))+"px";
+   menu.style.top=(r.bottom+6+h>innerHeight-8?Math.max(8,r.top-h-6):r.bottom+6)+"px";
+   button.setAttribute("aria-expanded","true");openMenu={menu,button};
+   menu.querySelector("button")?.focus();
+  });
+  return button;
+ }
+ // Linha da lista «Marcações».
+ function bookingLine(item){
+  const row=make("article","tm-appt-mrow"+(item.status==="cancelled"?" is-cancelled":""));
+  row.append(make("strong","tm-appt-mrow-time",item.start+"–"+item.end));
+  const who=make("div","tm-appt-mrow-who");
+  who.append(make("span","tm-appt-mrow-name",item.customer_name));
+  const contacts=[item.customer_email,item.customer_phone].filter(Boolean);
+  if(contacts.length)who.append(make("small","",contacts.join(" · ")));
+  const what=make("div","tm-appt-mrow-what");
+  what.append(make("span","",shortService(item.service_name)+" · "+mode(item)));
+  const prof=make("small","");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));what.append(prof);
+  const state=make("div","tm-appt-mrow-state");
+  const line=make("div","tm-appt-mrow-stateline");line.append(statusChip(item));
+  if(item.status!=="cancelled"&&!item.confirmed)line.append(confirmButton(item));
+  state.append(line);
+  const by=confirmedBy(item);if(by)state.append(make("small","",by));
+  row.append(who,what,payChip(item),state,moreButton(item));
+  return row;
+ }
+ const listState={quick:"next",items:[]};
+ function quickRange(){
+  const today=isoToday();
+  if(listState.quick==="cancelled")return {from:shift(today,-30),to:shift(today,60),status:"cancelled"};
+  if(listState.quick==="all")return {from:$("tm-appt-bookings-from").value,to:$("tm-appt-bookings-to").value,status:"all"};
+  return {from:today,to:shift(today,60),status:"scheduled"};
+ }
+ function renderList(){
+  const list=$("tm-appt-bookings-list");list.replaceChildren();
+  const term=($("tm-appt-bookings-search")?.value||"").trim().toLowerCase();
+  const now=isoToday();
+  let items=listState.items;
+  if(listState.quick==="pending")items=items.filter(x=>x.status!=="cancelled"&&!x.confirmed);
+  if(term)items=items.filter(x=>[x.customer_name,x.customer_email,x.customer_phone].join(" ").toLowerCase().includes(term));
+  $("tm-appt-bookings-count").textContent=items.length===1?"1 marcação":items.length+" marcações";
+  if(!items.length){list.append(make("p","tm-appt-booking-empty","Sem marcações neste filtro."));return;}
+  let day="";
+  for(const item of items){
+   if(item.date!==day){day=item.date;list.append(make("h4","tm-appt-mday"+(day===now?" is-today":""),agendaDateLabel(day)));}
+   list.append(bookingLine(item));
   }
-  if(forAgenda)card.append(description,right);
-  else card.append(time,description,right);
-  return card;
  }
  async function loadList(){
   const sequence=++state.rangeSequence;
-  const from=$("tm-appt-bookings-from").value,to=$("tm-appt-bookings-to").value;
-  if(!from||!to)return;
-  const params=new URLSearchParams({from,to,status:$("tm-appt-bookings-status").value});
+  const range=quickRange();
+  $("tm-appt-bookings-range").hidden=listState.quick!=="all";
+  if(!range.from||!range.to)return;
+  const params=new URLSearchParams(range);
   if($("tm-appt-bookings-professional").value)params.set("professional_id",$("tm-appt-bookings-professional").value);
   if($("tm-appt-bookings-service").value)params.set("service_id",$("tm-appt-bookings-service").value);
   const result=await api("/bookings?"+params);
   if(sequence!==state.rangeSequence)return;
-  state.bookings=result.bookings||[];
-  const list=$("tm-appt-bookings-list");list.replaceChildren();
-  $("tm-appt-bookings-count").textContent=state.bookings.length+" marcação(ões)"+(result.truncated?" · lista limitada":"");
-  if(!state.bookings.length){
-   list.append(make("p","tm-appt-booking-empty","Ainda não existem marcações para estes filtros."));
-   return;
-  }
-  for(const item of state.bookings)list.append(bookingLine(item));
+  state.bookings=listState.items=result.bookings||[];
+  renderList();
+  updateQuickCounts().catch(()=>{});
+ }
+ async function updateQuickCounts(){
+  const today=isoToday(),base={};
+  if($("tm-appt-bookings-professional").value)base.professional_id=$("tm-appt-bookings-professional").value;
+  if($("tm-appt-bookings-service").value)base.service_id=$("tm-appt-bookings-service").value;
+  const [next,cancelled]=await Promise.all([
+   api("/bookings?"+new URLSearchParams({...base,from:today,to:shift(today,60),status:"scheduled"})),
+   api("/bookings?"+new URLSearchParams({...base,from:shift(today,-30),to:shift(today,60),status:"cancelled"}))]);
+  const counts={next:next.bookings.length,pending:next.bookings.filter(x=>!x.confirmed).length,cancelled:cancelled.bookings.length,all:""};
+  for(const btn of document.querySelectorAll("#tm-appt-bookings-quick [data-quick]"))btn.querySelector("span").textContent=counts[btn.dataset.quick]===""?"":String(counts[btn.dataset.quick]);
  }
  function appointmentDisplayName(value){
   const parts=String(value||"").trim().split(/\s+/).filter(Boolean);
@@ -241,41 +291,113 @@
   const feed=$("tm-appt-agenda-list");
   if(feed)feed.replaceChildren(make("p","tm-appt-booking-empty",message));
  }
+ const agendaState={person:"",items:[],selected:"",detail:null,people:[]};
+ function renderPeople(){
+  const host=$("tm-appt-agenda-people");if(!host)return;
+  const people=state.catalog.professionals.filter(p=>p.active);
+  host.replaceChildren();
+  if(people.length<2)return;
+  for(const [id,label,name] of [["","Todas",""],...people.map(p=>[p.id,p.name.split(/\s+/)[0],p.name])]){
+   const on=agendaState.person===id;
+   const b=make("button","tm-appt-people-chip"+(on?" is-active":""));b.type="button";b.setAttribute("aria-pressed",String(on));
+   if(name)b.append(personDot(name));
+   b.append(document.createTextNode(label));
+   b.addEventListener("click",()=>{agendaState.person=id;agendaState.detail=null;renderPeople();paintAgenda();});
+   host.append(b);
+  }
+ }
+ function agendaRow(item){
+  const card=make("button","tm-appt-day-item"+(item.status==="cancelled"?" is-cancelled":""));card.type="button";
+  const top=make("span","tm-appt-day-item-top");
+  top.append(make("strong","",item.start+"–"+item.end+" · "+item.customer_name),statusChip(item));
+  const what=make("span","tm-appt-day-item-what",shortService(item.service_name)+" · "+mode(item));
+  const who=make("span","tm-appt-day-item-who");who.append(personDot(item.professional_name),document.createTextNode(item.professional_name));
+  if(item.source==="shopify")who.append(make("span","tm-appt-day-item-paid"," · Paga no site"));
+  card.append(top,what,who);
+  card.addEventListener("click",()=>{agendaState.detail=item.source+":"+item.id;paintFeed();});
+  return card;
+ }
+ function agendaDetail(item){
+  const box=make("div","tm-appt-detail");
+  const back=make("button","tm-appt-detail-back","‹ "+agendaDateLabel(item.date));back.type="button";
+  back.addEventListener("click",()=>{agendaState.detail=null;paintFeed();});
+  box.append(back,make("h3","",item.customer_name),make("p","tm-appt-detail-service",item.service_name));
+  const chips=make("div","tm-appt-detail-chips");chips.append(statusChip(item),payChip(item));box.append(chips);
+  const dl=make("dl","tm-appt-detail-facts");
+  const fact=(k,v)=>{dl.append(make("dt","",k));const dd=make("dd","");if(v instanceof Node)dd.append(v);else dd.textContent=v;dl.append(dd);};
+  fact("Quando",agendaDateLabel(item.date)+", "+item.start+"–"+item.end);
+  const prof=make("span","tm-appt-detail-prof");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));fact("Profissional",prof);
+  fact("Formato",mode(item));
+  const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
+  if(item.source==="shopify"&&item.shopify_order_id)fact("Encomenda",item.shopify_order_id);
+  box.append(dl);
+  const actions=make("div","tm-appt-detail-actions");
+  if(item.status!=="cancelled"){
+   if(item.confirmed){
+    const done=make("div","tm-appt-detail-confirmed");
+    done.append(make("span","","Confirmada "+confirmedBy(item)));
+    const undo=make("button","tm-appt-link-button","Anular");undo.type="button";undo.addEventListener("click",()=>toggleConfirmation(item,undo));
+    done.append(undo);actions.append(done);
+   }else actions.append(confirmButton(item,"Confirmar presença"));
+   const edit=make("button","tm-appt-detail-secondary",item.source==="shopify"?"Reagendar":"Reagendar ou editar");edit.type="button";
+   edit.addEventListener("click",()=>openForm(item));actions.append(edit);
+   const danger=make("div","tm-appt-detail-danger");
+   const cancel=make("button","tm-appt-detail-cancel","Cancelar marcação");cancel.type="button";cancel.addEventListener("click",()=>cancelBooking(item,cancel));
+   danger.append(cancel);
+   if(item.source!=="shopify"){const del=make("button","tm-appt-detail-delete","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));danger.append(del);}
+   actions.append(danger);
+  }else{
+   actions.append(make("p","tm-appt-muted","Cancelada. O horário ficou livre."));
+   if(item.source!=="shopify"){const del=make("button","tm-appt-detail-cancel","Eliminar de vez");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));actions.append(del);}
+  }
+  box.append(actions);
+  return box;
+ }
+ function visibleAgenda(){return agendaState.items.filter(x=>!agendaState.person||x.professional_id===agendaState.person);}
+ function paintFeed(){
+  const feed=$("tm-appt-agenda-list");if(!feed)return;
+  const selected=agendaState.selected;
+  const heading=document.querySelector(".tm-appt-agenda-feed>h4");
+  const dayItems=visibleAgenda().filter(x=>x.date===selected).sort((a,b)=>a.start.localeCompare(b.start));
+  if(heading){heading.textContent=agendaDateLabel(selected);heading.hidden=!!agendaState.detail;}
+  feed.replaceChildren();
+  if(agendaState.detail){
+   const item=agendaState.items.find(x=>x.source+":"+x.id===agendaState.detail);
+   if(item){feed.append(agendaDetail(item));return;}
+   agendaState.detail=null;if(heading)heading.hidden=false;
+  }
+  if(!dayItems.length){feed.append(make("p","tm-appt-booking-empty","Sem marcações neste dia."));return;}
+  const count=make("p","tm-appt-day-count",dayItems.length===1?"1 marcação":dayItems.length+" marcações");feed.append(count);
+  for(const item of dayItems)feed.append(agendaRow(item));
+ }
+ function paintAgenda(){
+  const cards=[...document.querySelectorAll("#tm-appointments-days .tm-appointments-day")];
+  const grouped=new Map();
+  for(const item of visibleAgenda()){if(item.status==="cancelled")continue;if(!grouped.has(item.date))grouped.set(item.date,[]);grouped.get(item.date).push(item);}
+  for(const card of cards){
+   card.querySelectorAll(".tm-appt-agenda-count,.tm-appt-calendar-event").forEach(el=>el.remove());
+   const entries=(grouped.get(card.dataset.date)||[]).sort((a,b)=>a.start.localeCompare(b.start));
+   for(const item of entries){
+    const event=make("span","tm-appt-calendar-event "+professionalColorClass(item.professional_name),item.start+" "+appointmentDisplayName(item.customer_name));
+    event.title=item.start+"–"+item.end+" · "+item.customer_name+" · "+item.service_name;
+    card.append(event);
+   }
+  }
+  paintFeed();
+ }
  async function loadAgenda(){
   const cards=[...document.querySelectorAll("#tm-appointments-days .tm-appointments-day")];
   const dates=cards.map(n=>n.dataset.date).filter(Boolean);
   if(!dates.length)return;
   const token=++state.agendaSequence;
-  const selected=document.querySelector("#tm-appointments-days .tm-appointments-day.is-selected")?.dataset.date;
-  const heading=document.querySelector(".tm-appt-agenda-feed h4");
-  if(heading)heading.textContent=agendaDateLabel(selected);
-  const feed=$("tm-appt-agenda-list");
-  feed.replaceChildren(make("p","tm-appt-booking-empty","A carregar marcações…"));
-  const params=new URLSearchParams({from:dates[0],to:dates[dates.length-1],status:"scheduled"});
-  const result=await api("/bookings?"+params);
+  const selected=document.querySelector("#tm-appointments-days .tm-appointments-day.is-selected")?.dataset.date||isoToday();
+  if(selected!==agendaState.selected)agendaState.detail=null;
+  agendaState.selected=selected;
+  const result=await api("/bookings?"+new URLSearchParams({from:dates[0],to:dates[dates.length-1],status:"all"}));
   if(token!==state.agendaSequence)return;
-  const bookings=result.bookings||[],grouped=new Map();
-  for(const item of bookings){
-   if(!grouped.has(item.date))grouped.set(item.date,[]);
-   grouped.get(item.date).push(item);
-  }
-  for(const card of cards){
-   card.querySelectorAll(".tm-appt-agenda-count,.tm-appt-calendar-event").forEach(el=>el.remove());
-   const entries=(grouped.get(card.dataset.date)||[]).sort((a,b)=>a.start.localeCompare(b.start));
-   for(const item of entries){
-    const label=item.start+" "+appointmentDisplayName(item.customer_name);
-    const event=make("span","tm-appt-calendar-event "+professionalColorClass(item.professional_name),label);
-    event.title=item.start+"–"+item.end+" · "+item.customer_name+" · "+item.service_name;
-    card.append(event);
-   }
-  }
-  const visible=(grouped.get(selected)||[]).sort((a,b)=>a.start.localeCompare(b.start));
-  feed.replaceChildren();
-  if(!visible.length){
-   feed.append(make("p","tm-appt-booking-empty","Sem marcações neste dia."));
-   return;
-  }
-  for(const item of visible)feed.append(bookingLine(item,true));
+  agendaState.items=result.bookings||[];
+  renderPeople();
+  paintAgenda();
  }
  async function refreshBookings(){
   await Promise.all([loadList().catch(error=>feedback(error.message,true)),loadAgenda().catch(error=>feedback(error.message,true))]);
@@ -758,30 +880,51 @@
    }
   }finally{button.disabled=false;}
  });
+ async function afterChange(message){
+  feedback(message);
+  document.dispatchEvent(new CustomEvent("tm:appointments-bookings-updated"));
+  await refreshBookings();
+ }
  async function toggleConfirmation(item,button){
-  button.disabled=true;
+  if(button)button.disabled=true;
   try{
    await api("/bookings/"+encodeURIComponent(item.id)+"/confirmation","POST",{source:item.source==="shopify"?"shopify":"manual",confirmed:!item.confirmed});
-   feedback(item.confirmed?"Confirmação anulada: a marcação volta a ficar Agendada.":"Marcação assinalada como confirmada.");
-   document.dispatchEvent(new CustomEvent("tm:appointments-bookings-updated"));
-   await refreshBookings();
-  }catch(error){feedback(error.message,true);button.disabled=false;}
+   await afterChange(item.confirmed?"Confirmação anulada: a marcação volta a ficar por confirmar.":"Marcação confirmada.");
+  }catch(error){feedback(error.message,true);showAgendaError(error.message);if(button)button.disabled=false;}
  }
  async function cancelBooking(item,button){
-  if(!confirm("Cancelar a marcação de "+item.customer_name+" em "+item.date+" às "+item.start+"? O horário fica livre."))return;
-  button.disabled=true;
+  const paid=item.source==="shopify";
+  const text="Cancelar a marcação de "+item.customer_name+" ("+agendaDateLabel(item.date)+", "+item.start+")? O horário fica livre."+
+   (paid?" Foi paga no site: o reembolso faz-se na encomenda da Shopify.":"");
+  if(!confirm(text))return;
+  if(button)button.disabled=true;
   try{
-   await api("/bookings/"+encodeURIComponent(item.id)+"/cancel","POST",{version:item.version});
-   feedback("Marcação interna cancelada. O horário foi libertado.");
-   document.dispatchEvent(new CustomEvent("tm:appointments-bookings-updated"));
-   await refreshBookings();
-  }catch(error){feedback(error.message,true);button.disabled=false;}
+   await api(paid?"/bookings/paid/"+encodeURIComponent(item.id)+"/cancel":"/bookings/"+encodeURIComponent(item.id)+"/cancel","POST",{version:item.version});
+   await afterChange(paid?"Marcação cancelada. Falta fazer o reembolso na Shopify.":"Marcação cancelada. O horário ficou livre.");
+  }catch(error){feedback(error.message,true);showAgendaError(error.message);if(button)button.disabled=false;}
  }
- for(const id of ["tm-appt-bookings-professional","tm-appt-bookings-service","tm-appt-bookings-status",
+ async function deleteBooking(item,button){
+  if(item.source==="shopify")return;
+  if(!confirm("Eliminar de vez a marcação de "+item.customer_name+" ("+agendaDateLabel(item.date)+", "+item.start+")? Desaparece da agenda e das listas e não se pode recuperar. Para uma desistência, usa «Cancelar marcação»."))return;
+  if(button)button.disabled=true;
+  try{
+   await api("/bookings/"+encodeURIComponent(item.id),"DELETE",{});
+   agendaState.detail=null;
+   await afterChange("Marcação eliminada.");
+  }catch(error){feedback(error.message,true);showAgendaError(error.message);if(button)button.disabled=false;}
+ }
+ for(const id of ["tm-appt-bookings-professional","tm-appt-bookings-service",
                   "tm-appt-bookings-from","tm-appt-bookings-to"]){
   $(id).addEventListener("change",()=>loadList().catch(error=>feedback(error.message,true)));
  }
- $("tm-appt-bookings-refresh").addEventListener("click",()=>refreshBookings().catch(error=>feedback(error.message,true)));
+ for(const btn of document.querySelectorAll("#tm-appt-bookings-quick [data-quick]")){
+  btn.addEventListener("click",()=>{
+   listState.quick=btn.dataset.quick;
+   for(const other of document.querySelectorAll("#tm-appt-bookings-quick [data-quick]"))other.setAttribute("aria-pressed",String(other===btn));
+   loadList().catch(error=>feedback(error.message,true));
+  });
+ }
+ $("tm-appt-bookings-search")?.addEventListener("input",renderList);
  $("tm-appt-bookings-from").value=shift(isoToday(),-7);
  $("tm-appt-bookings-to").value=shift(isoToday(),60);
  if(window.tmAppointmentsCatalog)catalogChanged(window.tmAppointmentsCatalog);

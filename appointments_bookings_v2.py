@@ -362,6 +362,27 @@ def cancel(c, identifier, expected_version, actor, org_id=ORG_ID):
     _audit(c, org_id, identifier, actor, "cancelled", prev=current)
 
 
+def delete(c, identifier, actor, org_id=ORG_ID):
+    """Apaga de vez uma marcação do backoffice (enganos e testes). Só marcações
+    sem pagamento (as do site vêm da Shopify e não passam por aqui). Recusa se
+    já houver registo de consulta, para não perder notas clínicas."""
+    current = _get(c, org_id, identifier)
+    _acquire_transaction_locks(c, org_id, [current["professional_id"]])
+    current = _get(c, org_id, identifier)
+    if c.execute("""SELECT 1 FROM consult_sessions
+            WHERE org_id=? AND booking_kind='manual' AND booking_id=?""",
+            (org_id, identifier)).fetchone():
+        raise ValueError("booking_has_session")
+    c.execute("""DELETE FROM appt_booking_attendance
+        WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
+    c.execute("""DELETE FROM consult_client_bookings
+        WHERE org_id=? AND booking_kind='manual' AND booking_id=?""", (org_id, identifier))
+    c.execute("DELETE FROM appt_booking_history WHERE org_id=? AND booking_id=?",
+              (org_id, identifier))
+    c.execute("DELETE FROM appt_bookings WHERE org_id=? AND id=?", (org_id, identifier))
+    return identifier
+
+
 def _public_booking(row):
     return {
         "id": row["id"],
@@ -403,7 +424,7 @@ def _paid_shopify_booking(row):
         "customer_name": row["customer_name"],
         "customer_email": row["customer_email"],
         "customer_phone": row["customer_phone"],
-        "status": "scheduled",
+        "status": "cancelled" if row["status"] == "released" else "scheduled",
         "source": "shopify",
         "payment_status": "paid",
         "shopify_order_id": row["shopify_order_id"],
@@ -441,7 +462,11 @@ def list_bookings(c, from_day, to_day, professional_id="", service_id="", status
     rows = c.execute(sql, tuple(params)).fetchall()
     local = [_public_booking(row) for row in rows]
     paid = []
-    if status in ("all", "scheduled"):
+    # Pagas no site: ativas ('confirmed') e, em «Todas»/«Canceladas», as canceladas
+    # ('released': cancelamento/reembolso na Shopify ou cancelada no backoffice).
+    paid_states = {"all": ("confirmed", "released"), "scheduled": ("confirmed",),
+                   "cancelled": ("released",)}[status]
+    if paid_states:
         sql_paid = """SELECT h.*,p.name AS professional_name,
             s.name AS service_name,s.category AS service_category,paid.customer_name,paid.customer_email,
             paid.customer_phone,paid.shopify_order_id
@@ -453,8 +478,8 @@ def list_bookings(c, from_day, to_day, professional_id="", service_id="", status
             JOIN appt_services s
               ON s.org_id=h.org_id AND s.id=h.service_id
             WHERE h.org_id=? AND h.day BETWEEN ? AND ?
-              AND h.status='confirmed'"""
-        paid_params = [org_id, first.isoformat(), last.isoformat()]
+              AND h.status IN (""" + ",".join("?" for _ in paid_states) + ")"
+        paid_params = [org_id, first.isoformat(), last.isoformat(), *paid_states]
         if professional_id:
             sql_paid += " AND h.professional_id=?"
             paid_params.append(professional_id)

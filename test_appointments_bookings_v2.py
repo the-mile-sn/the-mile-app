@@ -46,6 +46,25 @@ class ManualBookingsTests(unittest.TestCase):
     def book(self,**kwargs):
         return self.req("/bookings","POST",self.payload(**kwargs))
 
+    def test_delete_removes_booking_but_not_when_consultation_exists(self):
+        a=self.book()
+        self.assertEqual(a["status"],201,a)
+        bid=a["body"]["id"]
+        self.assertEqual(self.req("/bookings/"+bid+"/confirmation","POST",{"source":"manual","confirmed":True})["status"],200)
+        deleted=self.req("/bookings/"+bid,"DELETE",{})
+        self.assertEqual(deleted["status"],200,deleted)
+        self.assertEqual(self.query()["body"]["bookings"],[])
+        self.assertEqual(self.req("/bookings/"+bid,"DELETE",{})["status"],404)
+        # Slot is free again.
+        self.assertEqual(self.book()["status"],201)
+        b=self.book(start="11:00")["body"]["id"]
+        import app as appmod
+        with appmod.connect() as c:
+            c.execute("""INSERT INTO consult_sessions(id,org_id,client_id,booking_kind,booking_id,created_at,updated_at)
+                VALUES('s1',?, 'x','manual',?,1,1)""",(bookings.ORG_ID,b))
+        refused=self.req("/bookings/"+b,"DELETE",{})
+        self.assertEqual((refused["status"],refused["body"]["error"]),(409,"booking_has_session"))
+
     def test_crud_overlap_adjacent_and_payment_is_not_faked(self):
         a=self.book()
         self.assertEqual(a["status"],201,a)
