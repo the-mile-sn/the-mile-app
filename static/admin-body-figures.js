@@ -10,7 +10,7 @@
   frontWear:"M50 155 Q80 151 110 155 L109.5 192 L84 196 L80 184 L76 196 L50.5 192 Z",
   backWear:"M50 155 Q80 151 110 155 L109.5 192 Q96 198 80 194 Q64 198 50.5 192 Z",straps:"",
   sites:{biceps:[39,100],abdominal_skin:[91,145],suprailiac:[55,138],supraspinal:[63,151],thigh_skin:[65,215],calf_skin:[72,268],triceps:[311,100],back:[284,108]},
-  tapes:{arm_right_relaxed:[29,48,102],chest:[49,111,92],waist:[53,107,125],abdominal_perimeter:[51,109,146],thigh_right:[52,79,205],thigh_left:[81,108,205],calf_right:[53,75,268],calf_left:[85,107,268]}
+  tapes:{arm_right_relaxed:[29,48,102],chest:[49,111,92],waist:[53,107,125],abdominal_perimeter:[51,109,146],thigh_right:[52,79,205],thigh_left:[81,108,205],calf_right:[53,75,268],calf_left:[85,107,268],hip:[49,111,172]}
  },
  F:{
   half:"M80 12 C72 12 67 19 67 30 C67 40 70 46 73 50 L71 56 C66 60 56 62 48 64 C43 66 41 70 40 76 C39 84 38 90 37 97 C36 108 35.5 118 35.3 126 C34.5 140 34 154 33.5 166 C32 174 32 182 34 188 C36 192 41 192 42 189 C43 184 43 176 42 170 C43 165 45 162 46 159 C48 146 49 134 50 124 C51 108 52 94 53.6 84 L55 82 C56 98 57 112 56 122 C55 134 50 146 48 158 C47 172 49 186 51 199 C53 214 56 226 57 236 C56 246 55 256 56.6 265 C57.5 280 61 292 62.8 302 C61 310 56 318 56 322 C57 326 68 327 72 324 C73 316 72 308 72.7 302 C74 290 77 276 76.7 265 C76.5 254 75 244 75.6 236 C76 216 78 192 80 174",
@@ -20,12 +20,12 @@
   frontWear:"M56 84 Q80 80 104 84 L104.5 104 Q92 109 80 103 Q68 109 55.5 104 Z M49 158 Q80 155 111 158 L111 174 Q96 178 84 188 L76 188 Q64 178 49 174 Z",
   backWear:"M56 92 L104 92 L104 104 L56 104 Z M49 158 Q80 155 111 158 L111 180 Q96 188 80 186 Q64 188 49 180 Z",straps:"M64 66 L64 92 M96 66 L96 92",
   sites:{biceps:[44.5,100],abdominal_skin:[91,145],suprailiac:[53,136],supraspinal:[61,150],thigh_skin:[64,210],calf_skin:[72,265],triceps:[305.5,100],back:[284,114]},
-  tapes:{arm_right_relaxed:[37,53.6,102],chest:[54,106,92],waist:[56,104,122],abdominal_perimeter:[50,110,146],thigh_right:[51,79,200],thigh_left:[81,109,200],calf_right:[56.6,76.7,265],calf_left:[83.3,103.4,265]}
+  tapes:{arm_right_relaxed:[37,53.6,102],chest:[54,106,92],waist:[56,104,122],abdominal_perimeter:[50,110,146],thigh_right:[51,79,200],thigh_left:[81,109,200],calf_right:[56.6,76.7,265],calf_left:[83.3,103.4,265],hip:[47,113,170]}
  }
 };
 
  const SKIN_SITE = {subscapular:"back", triceps:"triceps", biceps:"biceps", suprailiac:"suprailiac", supraspinal:"supraspinal", abdominal:"abdominal_skin", thigh:"thigh_skin", calf:"calf_skin"};
- const TAPE_SITE = {arm_relaxed:"arm_right_relaxed", chest:"chest", waist:"waist", abdominal_girth:"abdominal_perimeter", thigh_mid:"thigh_right", thigh_mid_left:"thigh_left", calf_girth:"calf_right", calf_girth_left:"calf_left"};
+ const TAPE_SITE = {arm_relaxed:"arm_right_relaxed", chest:"chest", waist:"waist", abdominal_girth:"abdominal_perimeter", hip:"hip", thigh_mid:"thigh_right", thigh_mid_left:"thigh_left", calf_girth:"calf_right", calf_girth_left:"calf_left"};
  const FIELDS = {
   basics: [["weight_kg","Peso","kg"],["height_cm","Altura","cm"]],
   skinfolds: [["subscapular","Costas (subescapular)","mm"],["triceps","Tricipital","mm"],["biceps","Bicipital","mm"],["suprailiac","Suprailíaca","mm"],
@@ -47,6 +47,12 @@
    + '<g class="tm-cq-body-detail">' + mirror('<path d="' + (back ? fig.back : fig.front) + '"/>') + (back ? '<path d="' + fig.spine + '"/>' : '<ellipse cx="' + nx + '" cy="' + ny + '" rx="1.4" ry="1.9"/>') + '</g>'
    + '<path class="tm-cq-body-wear" d="' + (back ? fig.backWear : fig.frontWear) + '"/>'
    + (back && fig.straps ? '<path class="tm-cq-body-straps" d="' + fig.straps + '"/>' : "") + '</g>';
+ }
+ // D/E (lado direito/esquerdo da pessoa): de frente, o direito fica à esquerda de quem vê.
+ function sideMarks(svg, offset, back) {
+  const [l, r] = back ? ["E", "D"] : ["D", "E"];
+  svg.append(svgEl("text", {x: offset + 34, y: 30, "text-anchor": "middle", class: "tm-cq-side"}, l));
+  svg.append(svgEl("text", {x: offset + 126, y: 30, "text-anchor": "middle", class: "tm-cq-side"}, r));
  }
  function svgEl(tag, attrs, text) { const n = document.createElementNS(SVGNS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); if (text != null) n.textContent = text; return n; }
  // opts (opcional): {onPick(key), selected} — clicar num ponto escolhe essa medida (ex.: gráfico da Evolução).
@@ -71,7 +77,12 @@
    dot.addEventListener("pointerleave", () => hideDotLabel(svg)); dot.addEventListener("blur", () => hideDotLabel(svg));
    pickable(dot, key, opts);
    svg.append(dot);
+   // Valor ao lado do ponto, discreto (para fora do corpo) — só quando pedido (fichas, não relatórios).
+   if (!(opts && opts.labels)) continue;
+   const r = Number(dot.getAttribute("r")), outLeft = x < (x >= 190 ? 270 : 80);
+   svg.append(svgEl("text", {x: outLeft ? x - r - 3 : x + r + 3, y: y + 3.5, "text-anchor": outLeft ? "end" : "start", class: "tm-cq-dot-value", "aria-hidden": "true"}, num(v)));
   }
+  if (opts && opts.labels) { sideMarks(svg, 0, false); sideMarks(svg, 190, true); }
   svg.append(svgEl("text", {x: 80, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Frente"));
   svg.append(svgEl("text", {x: 270, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Costas"));
   return svg;
@@ -86,12 +97,12 @@
   g.append(svgEl("rect", {x: lx, y: ly, width: w, height: h, rx: 6}), svgEl("text", {x: lx + w / 2, y: ly + 15, "text-anchor": "middle"}, text));
   svg.append(g);
  }
- const TAPE_LABEL = {arm_relaxed: "Braço relaxado (dir.)", chest: "Peitoral", waist: "Cintura", abdominal_girth: "Abdominal",
+ const TAPE_LABEL = {arm_relaxed: "Braço relaxado (dir.)", chest: "Peitoral", waist: "Cintura", abdominal_girth: "Abdominal", hip: "Glúteo",
   thigh_mid: "Coxa média (dir.)", thigh_mid_left: "Coxa média (esq.)", calf_girth: "Gémeo (dir.)", calf_girth_left: "Gémeo (esq.)"};
  function perimeterMap(fig, m, opts) {
   const svg = svgEl("svg", {viewBox: "0 0 360 335", class: "tm-cq-body-map", role: "img", "aria-label": "Perímetros no corpo"});
   const g = svgEl("g", {transform: "translate(100,0)"}); g.innerHTML = bodyShape(fig, 0, false); svg.append(g);
-  const left = ["arm_relaxed", "thigh_mid", "calf_girth"], trunk = ["chest", "waist", "abdominal_girth"];
+  const left = ["arm_relaxed", "thigh_mid", "calf_girth"], trunk = ["chest", "waist", "abdominal_girth", "hip"];
   for (const [key, site] of Object.entries(TAPE_SITE)) {
    const v = m[key]; if (!v) continue;
    const [x1, x2, y] = fig.tapes[site];
@@ -111,6 +122,7 @@
    if (isTrunk) svg.append(svgEl("path", {d: "M" + (100 + x2 + 2) + " " + y + " L" + (tx - 4) + " " + y, class: "tm-cq-tape-lead"}));
    svg.append(svgEl("text", {x: tx, y: y + 4, "text-anchor": isLeft ? "end" : "start", class: "tm-cq-tape-value"}, num(v)));
   }
+  if (opts && opts.labels) sideMarks(svg, 100, false);
   return svg;
  }
 

@@ -211,6 +211,7 @@
   const chart = evolutionCard(p, list, eqLabel);
   const figs = el("div", "tm-as-figures");
   const drawFigures = () => figs.replaceChildren(...figures(p, a.measures, a.results, prev ? prev.measures : {}, {
+   labels: true, // valores ao lado das pregas e marcas D/E
    selected: chart.selected().length === 1 ? chart.selected()[0] : null,
    // Clicar num ponto do boneco mostra essa medida na Evolução.
    onPick: key => { chart.focus(key); chart.node.scrollIntoView({behavior: "smooth", block: "start"}); }}));
