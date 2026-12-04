@@ -44,6 +44,12 @@
  }
  function setControls(){
   const disabled=!state.professionalId;
+  // Cabeçalho: «‹ Equipa» + nome quando se edita uma profissional (04/12/2026).
+  const who=professional();
+  $("tm-appt-avail-back").hidden=disabled;
+  const heading=$("tm-appt-avail-heading");heading.replaceChildren();
+  if(who){const dot=el("span","tm-appt-person-dot "+personClass(who.name));dot.setAttribute("aria-hidden","true");heading.append(dot,document.createTextNode(who.name));}
+  else heading.textContent="Equipa";
   const bar=document.querySelector(".tm-appt-avail-actionbar");if(bar)bar.hidden=disabled;
   for(const id of ["tm-appt-add-availability","tm-appt-add-block","tm-appt-copy-day","tm-appt-copy-week","tm-appt-preview-run"]){
    $(id).disabled=disabled;
@@ -131,14 +137,13 @@
    panel.append(title);
    const ava=state.data.availability.filter(item=>item.date===day);
    const blocks=state.data.blocks.filter(item=>item.date===day);
-   if(!ava.length&&!blocks.length)panel.append(el("p","tm-appt-day-empty","Sem períodos definidos"));
+   if(!ava.length&&!blocks.length)panel.append(el("p","tm-appt-day-empty","Sem horário"));
    for(const [kind,items] of [["availability",ava],["block",blocks]]){
     for(const item of items){
      const line=el("div","tm-appt-period-row "+(kind==="block"?"is-block":"is-available"));
      const text=el("div","tm-appt-period-description");
-     text.append(el("span","tm-appt-period-type",kind==="block"?"Bloqueio":"Disponível"));
-     text.append(el("strong","",item.start+"–"+item.end));
-     if(item.note)text.append(el("small","",item.note));
+     text.append(el("strong","",(kind==="block"?"Bloqueio ":"")+item.start+"–"+item.end));
+     if(item.note)text.append(el("small","",item.note.replace(/^Evento interno: /,"")));
      const remove=el("button","tm-appt-period-delete","×");
      remove.type="button";remove.title="Remover período";remove.setAttribute("aria-label","Remover "+(kind==="block"?"bloqueio":"disponibilidade")+" "+item.start+"–"+item.end);
      remove.addEventListener("click",()=>removePeriod(kind,item));
@@ -265,6 +270,7 @@
  $("tm-appt-preview-date").addEventListener("change",event=>{state.selectedDate=event.target.value;if(state.selectedDate){state.weekStart=monday(state.selectedDate);loadWeek().catch(e=>note(e.message,true));}preview();});
  $("tm-appt-add-availability").addEventListener("click",()=>openPeriod("availability",state.selectedDate));
  $("tm-appt-add-block").addEventListener("click",()=>openPeriod("block",state.selectedDate));
+ $("tm-appt-avail-back").addEventListener("click",()=>{state.professionalId="";$("tm-appt-avail-professional").value="";setControls();loadWeek().catch(e=>note(e.message,true));});
  $("tm-appt-avail-professional").addEventListener("change",event=>{state.professionalId=event.target.value;setControls();loadWeek().catch(e=>note(e.message,true));preview();});
  $("tm-appt-avail-today").addEventListener("click",()=>{state.selectedDate=today();state.weekStart=monday(state.selectedDate);$("tm-appt-preview-date").value=state.selectedDate;loadWeek().catch(e=>note(e.message,true));preview();});
  $("tm-appt-avail-prev").addEventListener("click",()=>{state.weekStart=shift(state.weekStart,-7);state.selectedDate=state.weekStart;$("tm-appt-preview-date").value=state.selectedDate;loadWeek().catch(e=>note(e.message,true));preview();});
