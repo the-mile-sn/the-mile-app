@@ -732,3 +732,21 @@ html[data-admin-theme="dark"] .tm-appt-status.tm-appt-internal{background:#25303
 .tm-appointments-body .tm-appt-day-actions{margin-top:auto;display:flex;gap:6px}
 .tm-appointments-body .tm-appt-day-actions button{flex:1;min-height:30px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font-size:11px;box-shadow:none;cursor:pointer}
 .tm-appointments-body .tm-appt-day-actions button:hover{background:var(--tm-ui-card);color:var(--tm-ui-text)}
+/* Todos os botões em pill; setas em círculo (04/12/2026). */
+.tm-appointments-body :is(.tm-appointments-tabs button,.tm-appointments-view-switch,.tm-appointments-view-switch button,.tm-appointments-calendar-actions button,.tm-appt-rules-actions button,.tm-appointments-auth a,.tm-appt-edit,.tm-appt-dialog-actions button,.tm-appt-photo-upload,.tm-appt-outline-action,.tm-appt-booking-confirm,.tm-appt-booking-actions button,.tm-appt-slot-chip,.tm-appt-time-button,.tm-appt-create,.tm-appt-save,.tm-appt-cancel,.tm-appt-checkout-refresh,.tm-appt-google-buttons button,.tm-appt-mode-badge,.tm-work-subtle-button){border-radius:999px!important}
+.tm-appointments-body :is(#tm-appointments-previous,#tm-appointments-next,#tm-appt-avail-prev,#tm-appt-avail-next,#tm-appt-cal-prev,#tm-appt-cal-next,.tm-appt-dialog-close){width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:50%!important;display:inline-grid;place-items:center}
+/* «Sombreado» = cor de fundo, não sombra (04/12/2026): sem box-shadow; botões e
+   campos com fundo suave; o painel do dia sem o cinzento por trás. */
+.tm-appointments-body,html[data-admin-theme="dark"] .tm-appointments-body{--tm-appt-shadow:none;--tm-appt-shadow-card:none;--tm-appt-fill:var(--tm-ui-subcard);--tm-appt-fill-strong:color-mix(in srgb,var(--tm-ui-text) 9%,var(--tm-ui-card))}
+.tm-appointments-body :is(.tm-appt-people-chip:not(.is-active),.tm-appt-quick button[aria-pressed="false"],.tm-appt-search,.tm-appt-inline-field select,.tm-appt-inline-field input,.tm-appt-avail-back,.tm-appt-outside-toggle:not(.is-on),.tm-appt-detail-secondary,.tm-appt-team-person,.tm-work-subtle-button){background:var(--tm-appt-fill)!important;box-shadow:none!important}
+.tm-appointments-body :is(.tm-appt-people-chip:not(.is-active),.tm-appt-quick button[aria-pressed="false"],.tm-appt-avail-back,.tm-appt-outside-toggle:not(.is-on),.tm-appt-detail-secondary,.tm-appt-team-person):hover{background:var(--tm-appt-fill-strong)!important}
+.tm-appointments-body .tm-appt-confirm-button{box-shadow:none}
+.tm-appointments-body .tm-appt-cal-day.is-available{background:var(--tm-appt-fill);box-shadow:none}
+.tm-appointments-body .tm-appt-agenda-feed{background:transparent;padding:4px 0 0 4px}
+.tm-appointments-body .tm-appt-day-item{background:var(--tm-appt-fill);box-shadow:none}
+.tm-appointments-body .tm-appt-day-item:hover{background:var(--tm-appt-fill-strong)}
+.tm-appointments-body .tm-appointments-day.is-selected{background:var(--tm-appt-fill-strong);box-shadow:none}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-selected{box-shadow:none}
+.tm-appointments-body .tm-appt-day-card.is-selected{background:var(--tm-appt-fill-strong);box-shadow:none}
+.tm-appointments-body .tm-appointments-day.is-selected{background:color-mix(in srgb,var(--tm-ui-text) 16%,var(--tm-ui-card))}
+.tm-appointments-body .tm-appt-search input::placeholder{font-size:13px}
