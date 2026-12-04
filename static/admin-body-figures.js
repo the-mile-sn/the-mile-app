@@ -62,37 +62,53 @@
   node.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onPick(key); } });
   if (opts.selected === key) node.classList.add("is-selected");
  }
+ // Com opts.labels (fichas): os valores saem para colunas fora do corpo, com linha tracejada até ao ponto,
+ // como nos perímetros. Sem labels (relatórios das Equipas) mantém-se o desenho compacto.
  function skinfoldMap(fig, m, color, opts) {
-  const svg = svgEl("svg", {viewBox: "0 0 360 352", class: "tm-cq-body-map", role: "img", "aria-label": "Pregas no corpo"});
-  svg.innerHTML = bodyShape(fig, 0, false) + bodyShape(fig, 190, true);
+  const labels = !!(opts && opts.labels), BACK = labels ? 220 : 190, shift = BACK - 190;
+  const svg = svgEl("svg", {viewBox: labels ? "-42 0 466 352" : "0 0 360 352", class: "tm-cq-body-map" + (labels ? " is-labelled" : ""), role: "img", "aria-label": "Pregas no corpo"});
+  svg.innerHTML = bodyShape(fig, 0, false) + bodyShape(fig, BACK, true);
+  const leads = svgEl("g", {class: "tm-cq-dot-leads"}); svg.append(leads);
+  const cols = {};
   for (const [key, site] of Object.entries(SKIN_SITE)) {
-   const [x, y] = fig.sites[site], v = m[key];
+   let [x, y] = fig.sites[site]; const back = x >= 190; if (back) x += shift;
+   const v = m[key];
    if (!v) { svg.append(svgEl("circle", {cx: x, cy: y, r: 2.5, class: "tm-cq-body-empty"})); continue; }
-   const dot = svgEl("circle", {cx: x, cy: y, r: Math.max(3.5, Math.min(9, 2.5 + v * 0.45)), class: "tm-cq-body-dot", tabindex: 0,
+   const r = Math.max(3.5, Math.min(9, 2.5 + v * 0.45));
+   const dot = svgEl("circle", {cx: x, cy: y, r, class: "tm-cq-body-dot", tabindex: 0,
     role: "button", "aria-label": (SKIN_LABEL[key] || key) + ": " + num(v) + " mm"});
    if (color) dot.style.fill = color;
    // Ao passar o rato (ou com o teclado) aparece a prega e o valor junto ao ponto.
-   const show = () => showDotLabel(svg, x, y, (SKIN_LABEL[key] || key) + " · " + num(v) + " mm");
+   const show = () => showDotLabel(svg, x, y, (SKIN_LABEL[key] || key) + " · " + num(v) + " mm", labels ? [-42, 424] : [0, 360]);
    dot.addEventListener("pointerenter", show); dot.addEventListener("focus", show);
    dot.addEventListener("pointerleave", () => hideDotLabel(svg)); dot.addEventListener("blur", () => hideDotLabel(svg));
    pickable(dot, key, opts);
    svg.append(dot);
-   // Valor ao lado do ponto, discreto (para fora do corpo) — só quando pedido (fichas, não relatórios).
-   if (!(opts && opts.labels)) continue;
-   const r = Number(dot.getAttribute("r")), outLeft = x < (x >= 190 ? 270 : 80);
-   svg.append(svgEl("text", {x: outLeft ? x - r - 3 : x + r + 3, y: y + 3.5, "text-anchor": outLeft ? "end" : "start", class: "tm-cq-dot-value", "aria-hidden": "true"}, num(v)));
+   if (!labels) continue;
+   const off = back ? BACK : 0, side = x < off + 80 ? "l" : "r", col = (back ? "b" : "f") + side;
+   (cols[col] = cols[col] || {x: side === "l" ? off - 8 : off + 166, side, items: []}).items.push({x, y, r, v});
   }
-  if (opts && opts.labels) { sideMarks(svg, 0, false); sideMarks(svg, 190, true); }
+  // Cada coluna: valores por ordem de altura, sem se sobreporem (mín. 14 entre linhas).
+  for (const c of Object.values(cols)) {
+   c.items.sort((p, q) => p.y - q.y); let prev = -Infinity;
+   for (const it of c.items) {
+    const ly = Math.max(it.y, prev + 14); prev = ly;
+    const fromX = c.side === "l" ? it.x - it.r - 2 : it.x + it.r + 2, toX = c.side === "l" ? c.x + 4 : c.x - 4;
+    leads.append(svgEl("path", {d: "M" + fromX + " " + it.y + " L" + toX + " " + ly, class: "tm-cq-tape-lead"}));
+    svg.append(svgEl("text", {x: c.x, y: ly + 4, "text-anchor": c.side === "l" ? "end" : "start", class: "tm-cq-dot-value", "aria-hidden": "true"}, num(it.v)));
+   }
+  }
+  if (labels) { sideMarks(svg, 0, false); sideMarks(svg, BACK, true); }
   svg.append(svgEl("text", {x: 80, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Frente"));
-  svg.append(svgEl("text", {x: 270, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Costas"));
+  svg.append(svgEl("text", {x: BACK + 80, y: 348, "text-anchor": "middle", class: "tm-cq-body-caption"}, "Costas"));
   return svg;
  }
  const SKIN_LABEL = Object.fromEntries(FIELDS.skinfolds.map(([k, l]) => [k, l.replace(/\s*\(.*\)$/, "")]));
  function hideDotLabel(svg) { svg.querySelector(".tm-cq-body-hover")?.remove(); }
- function showDotLabel(svg, x, y, text) {
+ function showDotLabel(svg, x, y, text, bounds = [0, 360]) {
   hideDotLabel(svg);
   const w = Math.max(60, text.length * 6.2 + 16), h = 22;
-  const lx = Math.max(2, Math.min(358 - w, x - w / 2)), ly = y - 14 - h < 2 ? y + 12 : y - 14 - h;
+  const lx = Math.max(bounds[0] + 2, Math.min(bounds[1] - 2 - w, x - w / 2)), ly = y - 14 - h < 2 ? y + 12 : y - 14 - h;
   const g = svgEl("g", {class: "tm-cq-body-hover", "pointer-events": "none"});
   g.append(svgEl("rect", {x: lx, y: ly, width: w, height: h, rx: 6}), svgEl("text", {x: lx + w / 2, y: ly + 15, "text-anchor": "middle"}, text));
   svg.append(g);

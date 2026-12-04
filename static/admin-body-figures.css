@@ -23,3 +23,7 @@ html[data-admin-theme="light"]{--tm-cq-fig:#d9d9de;--tm-cq-fig-line:#b4b4ba;--tm
 /* Mesmo estilo dos valores dos perímetros */
 .tm-cq-dot-value{fill:var(--tm-ui-text);font:600 11px "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;pointer-events:none;font-variant-numeric:tabular-nums}
 .tm-cq-side{fill:var(--tm-ui-muted);opacity:.75;font:600 10px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;letter-spacing:.04em;pointer-events:none}
+/* Pregas com valores (fichas): mais largo para as colunas de valores; letra ajustada para ficar igual à dos perímetros */
+.tm-cq-body-map.is-labelled{max-width:520px}
+.tm-cq-body-map.is-labelled .tm-cq-dot-value{font-size:11.5px}
+.tm-cq-dot-leads{pointer-events:none}
