@@ -24,7 +24,7 @@ def eligible_professionals(c, org_id, service_id, mode):
         JOIN appt_services s ON s.id=ps.service_id AND s.org_id=ps.org_id
         JOIN appt_service_formats f ON f.org_id=s.org_id AND f.service_id=s.id
         WHERE ps.org_id=? AND ps.service_id=? AND f.mode=?
-          AND p.active=1 AND s.active=1 AND f.enabled=1
+          AND p.active=1 AND s.active=1 AND f.enabled=1 AND s.internal_only=0
           AND ((f.mode='presencial' AND p.presencial_enabled=1)
                OR (f.mode='online' AND p.online_enabled=1))
         ORDER BY p.id LIMIT 101

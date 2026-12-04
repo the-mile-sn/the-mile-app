@@ -34,7 +34,7 @@ def public_catalog(c, now=None):
     services = []
     attached = set()
     for service in source["services"]:
-        if not service["active"]:
+        if not service["active"] or service.get("internal_only"):
             continue
         formats = {
             mode: {"price_cents": int(config["price_cents"])}

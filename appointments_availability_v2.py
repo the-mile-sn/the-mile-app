@@ -230,8 +230,14 @@ def _valid_lisbon_window(day, start, end):
     return a, b
 
 
+def _flexible_enabled(c, org_id, service, mode):
+    """Backoffice: qualquer profissional pode fazer o serviço (formato ativo no serviço)."""
+    return c.execute("""SELECT enabled FROM appt_service_formats
+        WHERE org_id=? AND service_id=? AND mode=?""", (org_id, service, mode)).fetchone()
+
+
 def preview(c, org_id, professional, service, mode, day_value, now=None, exclude_booking_id=None,
-            exclude_hold_id=None):
+            exclude_hold_id=None, any_professional=False):
     """Internal approximation only. Never offer these slots as public bookable."""
     p = _professional(c, org_id, professional)
     day = clean_date(day_value)
@@ -249,12 +255,12 @@ def preview(c, org_id, professional, service, mode, day_value, now=None, exclude
         return {"date": day.isoformat(), "slots": [], "reason": "outside_booking_window",
                 "preview_only": True, "includes_google": False, "includes_bookings": True,
                 "includes_internal_bookings": True, "includes_sesami": False}
-    enabled = c.execute("""SELECT f.enabled FROM appt_professional_services x
+    enabled = _flexible_enabled(c, org_id, service, mode) if any_professional else c.execute("""SELECT f.enabled FROM appt_professional_services x
         JOIN appt_service_formats f ON f.org_id=x.org_id AND f.service_id=x.service_id AND f.mode=?
         WHERE x.org_id=? AND x.professional_id=? AND x.service_id=?""",
                         (mode, org_id, professional, service)).fetchone()
     if (not p["active"] or not s["active"] or not enabled or not enabled["enabled"] or
-            not p[mode + "_enabled"]):
+            (not any_professional and not p[mode + "_enabled"])):
         return {"date": day.isoformat(), "slots": [], "reason": "service_not_available",
                 "preview_only": True, "includes_google": False, "includes_bookings": True,
                 "includes_internal_bookings": True, "includes_sesami": False}
@@ -356,7 +362,7 @@ def _periods_by_day(c, table, org_id, professional, start_date, end_date, exclus
 
 
 def month_preview(c, org_id, professional, service, mode, month, now=None,
-                  exclude_booking_id=None, exclude_hold_id=None):
+                  exclude_booking_id=None, exclude_hold_id=None, any_professional=False):
     """One read-only request for every visible date in a calendar month.
 
     Considers published availability, manual blocks and internal bookings.
@@ -375,12 +381,12 @@ def month_preview(c, org_id, professional, service, mode, month, now=None,
          WHERE org_id=? AND id=?""", (org_id, service)).fetchone()
     if s is None:
         raise LookupError("service_not_found")
-    enabled = c.execute("""SELECT f.enabled FROM appt_professional_services x
+    enabled = _flexible_enabled(c, org_id, service, mode) if any_professional else c.execute("""SELECT f.enabled FROM appt_professional_services x
          JOIN appt_service_formats f ON f.org_id=x.org_id
               AND f.service_id=x.service_id AND f.mode=?
          WHERE x.org_id=? AND x.professional_id=? AND x.service_id=?""",
         (mode, org_id, professional, service)).fetchone()
-    eligible = bool(p["active"] and p[mode+"_enabled"] and s["active"] and
+    eligible = bool(p["active"] and (any_professional or p[mode+"_enabled"]) and s["active"] and
                     enabled and enabled["enabled"])
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:

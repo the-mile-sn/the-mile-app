@@ -1407,7 +1407,8 @@ def application(env, start_response):
                         (query.get('mode') or [''])[0],
                         (query.get('month') or [''])[0],
                         exclude_booking_id=(query.get('exclude_booking_id') or [''])[0],
-                        exclude_hold_id=(query.get('exclude_hold_id') or [''])[0])
+                        exclude_hold_id=(query.get('exclude_hold_id') or [''])[0],
+                        any_professional=(query.get('any_professional') or [''])[0] == '1')
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:
@@ -1425,7 +1426,8 @@ def application(env, start_response):
                         (query.get('mode') or [''])[0],
                         (query.get('date') or [''])[0],
                         exclude_booking_id=(query.get('exclude_booking_id') or [''])[0],
-                        exclude_hold_id=(query.get('exclude_hold_id') or [''])[0])
+                        exclude_hold_id=(query.get('exclude_hold_id') or [''])[0],
+                        any_professional=(query.get('any_professional') or [''])[0] == '1')
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:
@@ -1580,7 +1582,7 @@ def application(env, start_response):
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:
-                    raise Problem(409 if str(exc) in ('booking_overlap','checkout_hold_conflict') else 400, str(exc))
+                    raise Problem(409 if str(exc) in ('booking_overlap','checkout_hold_conflict','event_overlap') else 400, str(exc))
                 return respond(201, {'id': identifier, 'consult_client_id': consult_id or None})
             if (path.startswith('/api/v2/admin/appointments/bookings/paid/')
                     and path.endswith('/cancel') and method == 'POST'):
@@ -1664,7 +1666,7 @@ def application(env, start_response):
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:
-                    raise Problem(409 if str(exc) in ('booking_overlap','checkout_hold_conflict','stale_booking') else 400, str(exc))
+                    raise Problem(409 if str(exc) in ('booking_overlap','checkout_hold_conflict','stale_booking','event_overlap') else 400, str(exc))
                 return respond(200, {'id': identifier})
             # Consultas: listas, ficha e registo de cada consulta (Nota e Fecho).
             if path == '/api/v2/admin/consultations' or path.startswith('/api/v2/admin/consultations/'):

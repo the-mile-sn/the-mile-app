@@ -100,6 +100,30 @@ class PublicStorefrontPreviewTests(unittest.TestCase):
                 c, self.pid, self.follow["id"], "presencial", self.day[:7], now=now)
             self.assertTrue(next(d for d in month["days"] if d["date"] == self.day)["available"])
 
+    def test_internal_only_service_never_reaches_the_site(self):
+        created = self.admin.request(self.private + "/services", "POST", {
+            "name": "Avaliação (composição corporal)", "category": "Avaliações",
+            "duration_minutes": 30, "active": True, "internal_only": True,
+            "formats": {m: {"enabled": True, "price_cents": 0,
+                            "shopify_product_id": None, "shopify_variant_id": None}
+                        for m in ("presencial", "online")},
+            "professional_ids": [self.pid]})
+        self.assertEqual(created["status"], 201, created)
+        sid = created["body"]["id"]
+        cat = self.admin.request(self.private + "/catalog")["body"]
+        self.assertTrue(next(s for s in cat["services"] if s["id"] == sid)["internal_only"])
+        public = self.guest.request(self.public + "/catalog")["body"]
+        self.assertNotIn(sid, [s["id"] for s in public["services"]])
+        self.assertEqual(self.month(service=sid)["status"], 404)
+        self.assertEqual(self.slots(service=sid)["status"], 404)
+        # No backoffice marca-se normalmente.
+        booked = self.admin.request(self.private + "/bookings", "POST", {
+            "professional_id": self.pid, "service_id": sid, "mode": "presencial",
+            "date": self.day, "start": "09:00", "customer_name": "Cliente Interno"})
+        self.assertEqual(booked["status"], 201, booked)
+        # O resto do catálogo público mantém-se.
+        self.assertIn(self.first["id"], [s["id"] for s in public["services"]])
+
     def test_public_catalog_is_live_and_scrubs_all_private_fields(self):
         result = self.guest.request(self.public + "/catalog",
                                     origin="https://www.themile.pt")

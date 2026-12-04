@@ -78,7 +78,9 @@
   invalid_interval:"A consulta não pode terminar depois da meia-noite.",
   invalid_dst_window:"Este horário não é válido na mudança de hora.",
   start_not_on_quarter:"Seleciona um horário múltiplo de 15 minutos.",
-  start_not_on_interval:"O horário de início não respeita o intervalo configurado.",
+  start_not_on_interval:"O horário de início não respeita o intervalo configurado (fora do horário: de 5 em 5 minutos).",
+  event_overlap:"Coincide com um evento interno desta profissional.",
+  booking_has_session:"Esta marcação já tem registo de consulta: não pode ser eliminada. Cancela-a em vez disso.",
   invalid_booking_rules:"Seleciona valores válidos para as regras de agendamento.",
   stale_booking_rules:"Estas regras foram alteradas noutra sessão. Atualiza os valores e volta a guardar.",
   start_must_be_future:"A consulta tem de começar depois da hora atual.",
@@ -408,16 +410,23 @@
   const eligible=state.catalog.services.filter(s=>s.active||state.editing?.service_id===s.id);
   const select=$("tm-appt-booking-service");
   const current=preferred||select.value;
-  populate(select,eligible.map(s=>[s.id,s.name+" · "+s.duration_minutes+" min"]),"Selecionar serviço",current);
+  populate(select,eligible.map(s=>[s.id,s.name+" · "+s.duration_minutes+" min"+(s.internal_only?" · só interno":"")]),"Selecionar serviço",current);
  }
+ // Primeiro quem tem o serviço atribuído; depois as outras (só no backoffice, 04/12/2026).
  function refreshProfessionalChoices(preferred){
   const sid=$("tm-appt-booking-service").value;
-  const people=state.catalog.professionals.filter(p=>
-   (p.active||state.editing?.professional_id===p.id)&&
-   (!sid||p.service_ids?.includes(sid)||state.editing?.professional_id===p.id));
+  const paid=state.editing?.source==="shopify";
+  const active=state.catalog.professionals.filter(p=>p.active||state.editing?.professional_id===p.id);
+  const assigned=active.filter(p=>!sid||p.service_ids?.includes(sid)||state.editing?.professional_id===p.id);
+  const others=sid&&!paid?active.filter(p=>!assigned.includes(p)):[];
   const select=$("tm-appt-booking-professional");
   const current=preferred||select.value;
-  populate(select,people.map(p=>[p.id,p.name]),"Selecionar profissional",current);
+  populate(select,[...assigned.map(p=>[p.id,p.name]),...others.map(p=>[p.id,p.name+" — sem este serviço atribuído"])],"Selecionar profissional",current);
+  for(const option of select.options)if(others.some(p=>p.id===option.value))option.dataset.any="1";
+ }
+ function anyProfessional(){
+  const option=$("tm-appt-booking-professional").selectedOptions[0];
+  return !!option&&option.dataset.any==="1";
  }
  const monthFormat=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",month:"long",year:"numeric"});
  const monthYear=month=>new Date(month+"-01T12:00:00Z");
@@ -434,6 +443,7 @@
    if(state.editing.source==="shopify")data.exclude_hold_id=state.editing.id;
    else data.exclude_booking_id=state.editing.id;
   }
+  if(anyProfessional())data.any_professional="1";
   return data;
  }
  function clearTime(message="Seleciona um dia com vagas no calendário."){
@@ -463,19 +473,19 @@
   for(let number=1;number<=daysInMonth;number++){
    const iso=state.month+"-"+String(number).padStart(2,"0");
    const cell=state.monthDays.get(iso);
-   const available=!!cell?.available && iso>=today && iso<=max;
+   const available=(state.outside||!!cell?.available) && iso>=today && iso<=max;
    if(available)count++;
    const btn=make("button","tm-appt-cal-day"+(available?" is-available":" is-unavailable")+
      (iso===state.selectedDate?" is-selected":"")+(iso===today?" is-today":""),number);
    btn.type="button";btn.disabled=!available;btn.dataset.date=iso;
    btn.setAttribute("aria-pressed",String(iso===state.selectedDate));
-   btn.setAttribute("aria-label",dateLabel(iso)+(available?
+   btn.setAttribute("aria-label",dateLabel(iso)+(state.outside?"":available?
       ", "+cell.slots_count+" horários disponíveis":", sem horários disponíveis"));
    if(iso===today)btn.setAttribute("aria-current","date");
    if(available)btn.addEventListener("click",()=>chooseDay(iso));
    host.append(btn);
   }
-  $("tm-appt-cal-feedback").textContent=count?
+  $("tm-appt-cal-feedback").textContent=state.outside?"Fora do horário aberto: escolhe o dia e escreve a hora.":count?
     count+" dia"+(count!==1?"s":"")+" com vagas neste mês.":
     "Sem dias com horários disponíveis neste mês para esta seleção.";
  }
@@ -514,6 +524,13 @@
   }
  }
  function chooseDay(iso){
+  if(state.outside){
+   state.selectedDate=iso;$("tm-appt-booking-date").value=iso;$("tm-appt-booking-error").textContent="";
+   renderMonth();$("tm-appt-times-title").textContent=agendaDateLabel(iso);
+   $("tm-appt-times-description").textContent="Escreve a hora de início.";
+   $("tm-appt-booking-free-start").focus();
+   return;
+  }
   if(!state.monthDays.get(iso)?.available)return;
   state.selectedDate=iso;
   state.selectedStart="";
@@ -612,10 +629,27 @@
   $("tm-appt-booking-date").value="";
   $("tm-appt-booking-start").value="";
   clearTime();
+  setOutside(false);
+  $("tm-appt-booking-outside").hidden=paid;
   $("tm-appt-booking-dialog").showModal();
   loadMonth(allowed?date:null,allowed?openItem?.start:"")
    .catch(error=>{$("tm-appt-booking-error").textContent=error.message;});
  }
+ function setOutside(on){
+  state.outside=!!on;
+  const toggle=$("tm-appt-booking-outside");
+  toggle.setAttribute("aria-pressed",String(state.outside));toggle.classList.toggle("is-on",state.outside);
+  $("tm-appt-booking-free").hidden=!state.outside;
+  $("tm-appt-time-options").hidden=state.outside;
+  $("tm-appt-booking-free-start").value="";
+ }
+ $("tm-appt-booking-outside").addEventListener("click",()=>{
+  setOutside(!state.outside);
+  state.selectedDate="";state.selectedStart="";
+  $("tm-appt-booking-date").value="";$("tm-appt-booking-start").value="";
+  clearTime(state.outside?"Escolhe o dia e escreve a hora de início.":undefined);
+  if(state.outside)renderMonth();else loadMonth().catch(error=>{$("tm-appt-booking-error").textContent=error.message;});
+ });
  function openForm(item=null){
   if(!state.catalog.professionals.length||!state.catalog.services.length){
    const message="Primeiro configura os serviços e profissionais na aba Configuração.";
@@ -834,6 +868,10 @@
   event.preventDefault();
   const form=event.currentTarget;
   if(!form.reportValidity())return;
+  if(state.outside){
+   if(!$("tm-appt-booking-date").value){$("tm-appt-booking-error").textContent="Escolhe o dia.";return;}
+   if(!/^\d{2}:\d{2}$/.test($("tm-appt-booking-free-start").value)){$("tm-appt-booking-error").textContent="Escreve a hora de início.";return;}
+  }else{
   if(!$("tm-appt-booking-date").value||!state.monthDays.get(state.selectedDate)?.available){
    $("tm-appt-booking-error").textContent="Seleciona um dia com horários disponíveis.";
    return;
@@ -841,6 +879,7 @@
   if(!$("tm-appt-booking-start").value||!state.visibleSlots.some(s=>s.start===state.selectedStart)){
    $("tm-appt-booking-error").textContent="Seleciona um horário disponível para a consulta.";
    return;
+  }
   }
   const button=$("tm-appt-booking-save");
   button.disabled=true;$("tm-appt-booking-error").textContent="";
@@ -850,11 +889,13 @@
     service_id:$("tm-appt-booking-service").value,
     mode:$("tm-appt-booking-mode").value,
     date:$("tm-appt-booking-date").value,
-    start:$("tm-appt-booking-start").value,
+    start:state.outside?$("tm-appt-booking-free-start").value:$("tm-appt-booking-start").value,
     customer_name:$("tm-appt-booking-name").value.trim(),
     customer_email:$("tm-appt-booking-email").value.trim(),
     customer_phone:$("tm-appt-booking-phone").value.trim()
    };
+   if(state.outside)data.outside_hours=true;
+   if(anyProfessional())data.any_professional=true;
    if(state.editing)data.version=state.editing.version;
    else if(linkedClient)data.consult_client_id=linkedClient.id;
    const linkedName=!state.editing&&linkedClient?linkedClient.name:"";

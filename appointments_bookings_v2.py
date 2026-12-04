@@ -200,7 +200,17 @@ def _get(c, org_id, identifier):
     return row
 
 
-def _validate_candidate(c, org_id, payload, exclude=None, now=None):
+def _flexible_flags(payload):
+    """Só marcações do backoffice: «qualquer profissional» e «fora do horário aberto»."""
+    any_pro = payload.get("any_professional", False)
+    outside = payload.get("outside_hours", False)
+    if not isinstance(any_pro, bool) or not isinstance(outside, bool):
+        raise ValueError("invalid_request")
+    return any_pro, outside
+
+
+def _validate_candidate(c, org_id, payload, exclude=None, now=None,
+                        any_professional=False, outside_hours=False):
     if not isinstance(payload, dict):
         raise ValueError("invalid_request")
     pid, sid, mode = payload.get("professional_id"), payload.get("service_id"), payload.get("mode")
@@ -214,18 +224,22 @@ def _validate_candidate(c, org_id, payload, exclude=None, now=None):
     s = c.execute("SELECT * FROM appt_services WHERE org_id=? AND id=?", (org_id, sid)).fetchone()
     if s is None:
         raise LookupError("service_not_found")
-    association = c.execute("""
-        SELECT f.enabled FROM appt_professional_services ps
-        JOIN appt_service_formats f ON f.org_id=ps.org_id
-            AND f.service_id=ps.service_id AND f.mode=?
-        WHERE ps.org_id=? AND ps.professional_id=? AND ps.service_id=?
-    """, (mode, org_id, pid, sid)).fetchone()
-    if not (p["active"] and p[mode+"_enabled"] and s["active"] and
+    if any_professional:
+        association = c.execute("""SELECT enabled FROM appt_service_formats
+            WHERE org_id=? AND service_id=? AND mode=?""", (org_id, sid, mode)).fetchone()
+    else:
+        association = c.execute("""
+            SELECT f.enabled FROM appt_professional_services ps
+            JOIN appt_service_formats f ON f.org_id=ps.org_id
+                AND f.service_id=ps.service_id AND f.mode=?
+            WHERE ps.org_id=? AND ps.professional_id=? AND ps.service_id=?
+        """, (mode, org_id, pid, sid)).fetchone()
+    if not (p["active"] and (any_professional or p[mode+"_enabled"]) and s["active"] and
             association and association["enabled"]):
         raise ValueError("service_not_available")
     day = availability.clean_date(payload.get("date"))
     start = availability.clean_time(payload.get("start"))
-    interval_minutes = rules.get(c, org_id)["start_interval_minutes"]
+    interval_minutes = 5 if outside_hours else rules.get(c, org_id)["start_interval_minutes"]
     if start % interval_minutes:
         raise ValueError("start_not_on_quarter" if interval_minutes == 15 else "start_not_on_interval")
     end = start + int(s["duration_minutes"])
@@ -244,19 +258,20 @@ def _validate_candidate(c, org_id, payload, exclude=None, now=None):
     end_utc = int(window[1].astimezone(timezone.utc).timestamp())
     if start_utc <= now.timestamp():
         raise ValueError("start_must_be_future")
-    periods = c.execute("""
-        SELECT start_minute,end_minute FROM appt_availability_periods
-        WHERE org_id=? AND professional_id=? AND day=?
-    """, (org_id, pid, day.isoformat())).fetchall()
-    if not any(x["start_minute"] <= start and end <= x["end_minute"] for x in periods):
-        raise ValueError("outside_availability")
-    blocks = c.execute("""
-        SELECT 1 FROM appt_manual_blocks
-        WHERE org_id=? AND professional_id=? AND day=?
-            AND start_minute<? AND end_minute>? LIMIT 1
-    """, (org_id, pid, day.isoformat(), end, start)).fetchone()
-    if blocks:
-        raise ValueError("blocked_period")
+    if not outside_hours:
+        periods = c.execute("""
+            SELECT start_minute,end_minute FROM appt_availability_periods
+            WHERE org_id=? AND professional_id=? AND day=?
+        """, (org_id, pid, day.isoformat())).fetchall()
+        if not any(x["start_minute"] <= start and end <= x["end_minute"] for x in periods):
+            raise ValueError("outside_availability")
+        blocks = c.execute("""
+            SELECT 1 FROM appt_manual_blocks
+            WHERE org_id=? AND professional_id=? AND day=?
+                AND start_minute<? AND end_minute>? LIMIT 1
+        """, (org_id, pid, day.isoformat(), end, start)).fetchone()
+        if blocks:
+            raise ValueError("blocked_period")
     conflict = c.execute("""
         SELECT id FROM appt_bookings
         WHERE org_id=? AND professional_id=? AND status='scheduled'
@@ -266,6 +281,18 @@ def _validate_candidate(c, org_id, payload, exclude=None, now=None):
         raise ValueError("booking_overlap")
     if checkout.active_conflict(c,org_id,pid,start_utc,end_utc,now):
         raise ValueError("checkout_hold_conflict")
+    if outside_hours:
+        # Fora do horário aberto: só não pode colidir com outra marcação (acima)
+        # nem com um evento interno que bloqueia a agenda desta profissional.
+        event = c.execute("""
+            SELECT 1 FROM appt_manual_blocks m
+            JOIN tm_internal_event_blocks e ON e.block_id=m.id
+            WHERE m.org_id=? AND m.professional_id=? AND m.day=?
+                AND m.start_minute<? AND m.end_minute>? LIMIT 1
+        """, (org_id, pid, day.isoformat(), end, start)).fetchone()
+        if event:
+            raise ValueError("event_overlap")
+        return (pid, sid, mode, day.isoformat(), start, end, start_utc, end_utc)
     # Read real Google free/busy under the same local booking lock. If the
     # provider cannot be reached, reject instead of accidentally double-booking.
     busy = google.busy_intervals(
@@ -298,7 +325,9 @@ def create(c, payload, actor, org_id=ORG_ID, now=None):
     if not isinstance(pid, str) or not pid or len(pid)>70:
         raise ValueError("invalid_professional")
     _acquire_transaction_locks(c, org_id, [pid])
-    v = _validate_candidate(c, org_id, payload, now=now)
+    any_pro, outside = _flexible_flags(payload)
+    v = _validate_candidate(c, org_id, payload, now=now,
+                            any_professional=any_pro, outside_hours=outside)
     identifier = secrets.token_hex(16)
     timestamp = int(time.time())
     c.execute("""INSERT INTO appt_bookings
@@ -327,7 +356,9 @@ def reschedule(c, identifier, payload, actor, org_id=ORG_ID, now=None):
     if current["status"] != "scheduled":
         raise ValueError("booking_cancelled")
     name, email, phone = _customer(payload)
-    v = _validate_candidate(c, org_id, payload, exclude=identifier, now=now)
+    any_pro, outside = _flexible_flags(payload)
+    v = _validate_candidate(c, org_id, payload, exclude=identifier, now=now,
+                            any_professional=any_pro, outside_hours=outside)
     updated = int(time.time())
     result = c.execute("""UPDATE appt_bookings SET
         professional_id=?,service_id=?,mode=?,day=?,start_minute=?,end_minute=?,
