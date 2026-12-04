@@ -41,6 +41,7 @@
   byId("tm-appointments-previous").setAttribute("aria-label",labels[view][0]);
   byId("tm-appointments-next").setAttribute("aria-label",labels[view][1]);
   days.className="tm-appointments-week is-"+view;
+  const layout=document.querySelector(".tm-appt-agenda-layout");if(layout)layout.dataset.view=view;
   byId("tm-appointments-weekdays").hidden=view!=="month";
   days.replaceChildren();
   if(view==="month"){

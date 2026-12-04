@@ -750,3 +750,59 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-sele
 .tm-appointments-body .tm-appt-day-card.is-selected{background:var(--tm-appt-fill-strong);box-shadow:none}
 .tm-appointments-body .tm-appointments-day.is-selected{background:color-mix(in srgb,var(--tm-ui-text) 16%,var(--tm-ui-card))}
 .tm-appointments-body .tm-appt-search input::placeholder{font-size:13px}
+
+/* ===== Vistas e cores mais leves (04/12/2026, 18h) ===== */
+.tm-appointments-body{--tm-appt-soft:#f6f6f8}
+html[data-admin-theme="dark"] .tm-appointments-body{--tm-appt-soft:color-mix(in srgb,#fff 4%,var(--tm-ui-card))}
+/* Cartões menos cinzentos em todos os separadores */
+.tm-appointments-body :is(.tm-appt-record,.tm-appt-booking-record,.tm-appt-day-card,.tm-appt-team-cell,.tm-appt-month-calendar,.tm-appt-day-item,.tm-appt-mode){background:var(--tm-appt-soft)!important}
+.tm-appointments-body .tm-appt-day-card.is-selected{background:color-mix(in srgb,var(--tm-ui-text) 7%,var(--tm-ui-card))!important}
+.tm-appointments-body .tm-appt-day-item:hover{background:color-mix(in srgb,var(--tm-ui-text) 6%,var(--tm-ui-card))!important}
+.tm-appointments-body .tm-appt-mode-badge{background:var(--tm-ui-card);border-color:transparent!important}
+.tm-appointments-body .tm-appt-record .tm-appt-mode-badge{background:var(--tm-ui-subcard)}
+/* Ativo a verde (serviços e nutricionistas) */
+.tm-appointments-body .tm-appt-status{border-color:transparent!important}
+.tm-appointments-body .tm-appt-status.is-active{background:#e3f2e8;color:#22603d;opacity:1}
+.tm-appointments-body .tm-appt-status.is-inactive{background:var(--tm-ui-subcard);color:var(--tm-ui-muted)}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appt-status.is-active{background:#1c3526;color:#93d3ad}
+/* Mês: dias com fundo leve; o escolhido só um pouco mais escuro */
+.tm-appointments-body .tm-appointments-week.is-month .tm-appointments-day{background:var(--tm-appt-soft)}
+.tm-appointments-body .tm-appointments-day.is-selected{background:color-mix(in srgb,var(--tm-ui-text) 8%,var(--tm-ui-card))!important}
+/* Semana: colunas abertas, sem caixas cinzentas; hoje com a data a cor, sem pílula */
+.tm-appointments-body .tm-appointments-week.is-week{gap:6px}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day{min-height:300px;padding:10px 8px;align-items:stretch;justify-content:flex-start;gap:6px;text-align:left;background:transparent;border-radius:14px}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day:hover{background:var(--tm-appt-soft)}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day.is-selected{background:var(--tm-appt-soft)!important}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day small{order:-2;align-self:flex-start;margin:0;font-size:11px;text-transform:capitalize}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day strong{order:-1;align-self:flex-start;margin:0 0 6px;font-size:15px}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day.is-today strong{background:none;color:#3f6fb0;min-width:0;height:auto;padding:0}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day.is-today strong{color:#8fb3e8}
+.tm-appointments-body .tm-appointments-week.is-week .tm-appointments-day.is-today small{color:#3f6fb0}
+/* Eventos internos no calendário: linha simples como as marcações, sem caixa */
+.tm-appointments-body .tm-work-calendar-event{display:block;max-width:100%;min-width:0;padding:0 0 0 6px;border-left:3px dotted var(--tm-ui-muted);border-radius:0;background:transparent;color:var(--tm-ui-muted);font-size:11px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.tm-appointments-body .tm-work-calendar-event:before{display:none}
+/* Dia: sem o quadro grande — a lista do dia ocupa a largura toda */
+.tm-appt-agenda-layout[data-view="day"] .tm-appt-agenda-main{display:none}
+.tm-appt-agenda-layout[data-view="day"] .tm-appt-agenda-feed{flex:1 1 100%;max-width:none;padding:0}
+.tm-appt-agenda-layout[data-view="day"] #tm-appt-agenda-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.tm-appt-agenda-layout[data-view="day"] #tm-appt-agenda-list>:is(.tm-appt-day-count,.tm-appt-booking-empty,.tm-appt-detail){grid-column:1/-1}
+.tm-appt-agenda-layout[data-view="day"] .tm-appt-day-item{margin:0}
+.tm-appt-agenda-layout[data-view="day"] .tm-appt-detail{max-width:520px}
+/* Marcações: filtros numa linha, como Mês/Semana/Dia; tabela com Data e Horário */
+.tm-appt-bookings-toolbar{justify-content:space-between;gap:12px}
+.tm-appointments-body .tm-appt-quick{gap:3px;padding:4px;border-radius:999px;background:var(--tm-ui-subcard)}
+.tm-appointments-body .tm-appt-quick button,.tm-appointments-body .tm-appt-quick button[aria-pressed="false"]{min-height:32px;background:transparent!important;color:var(--tm-ui-muted)}
+.tm-appointments-body .tm-appt-quick button[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)}
+.tm-appointments-body .tm-appt-quick button[aria-pressed="true"] span{color:var(--tm-ui-muted);opacity:1}
+.tm-appointments-body .tm-appt-quick button:hover{color:var(--tm-ui-text)}
+.tm-appointments-body .tm-appt-bookings-selects{margin-left:0;gap:8px}
+.tm-appointments-body .tm-appt-search{flex:0 1 220px;min-height:38px}
+.tm-appt-pill-select{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 6px 0 14px;border-radius:999px;background:var(--tm-ui-subcard);font-size:12px;color:var(--tm-ui-muted)}
+.tm-appointments-body .tm-appt-pill-select :is(select,input){min-height:0!important;height:30px;max-width:200px;padding:0 6px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--tm-ui-text)!important;font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;cursor:pointer}
+.tm-appointments-body .tm-appt-bookings-count{margin:10px 0 2px}
+.tm-appointments-body .tm-appt-mrow{grid-template-columns:110px 96px minmax(150px,1.1fr) minmax(190px,1.5fr) 120px minmax(170px,auto) 38px}
+.tm-appointments-body .tm-appt-mrow-head{padding:8px 0;border-top:0;font-size:11px;color:var(--tm-ui-muted)}
+.tm-appointments-body .tm-appt-mrow-date{font-size:13px;color:var(--tm-ui-text);text-transform:capitalize}
+.tm-appointments-body .tm-appt-mrow.is-today .tm-appt-mrow-date{color:#3f6fb0;font-weight:600}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appt-mrow.is-today .tm-appt-mrow-date{color:#8fb3e8}
+@media(max-width:900px){.tm-appointments-body .tm-appt-mrow{grid-template-columns:90px minmax(0,1fr) 38px}.tm-appointments-body .tm-appt-mrow-head{display:none}.tm-appointments-body .tm-appt-mrow-time{grid-column:1}.tm-appointments-body .tm-appt-mrow :is(.tm-appt-mrow-who,.tm-appt-mrow-what,.tm-appt-pay,.tm-appt-mrow-state){grid-column:2/3}}

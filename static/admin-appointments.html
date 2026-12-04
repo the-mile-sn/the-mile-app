@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=29">
+ <link rel="stylesheet" href="/admin-appointments.css?v=30">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -76,7 +76,6 @@
    <section id="tm-appointments-panel-reservas" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-reservas" tabindex="0" hidden>
 <div class="tm-appt-bookings-panel">
      <div class="tm-appt-bookings-toolbar">
-      <label class="tm-appt-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="tm-appt-bookings-search" type="search" placeholder="Procurar cliente" aria-label="Procurar cliente" autocomplete="off"></label>
       <div class="tm-appt-quick" id="tm-appt-bookings-quick" role="group" aria-label="Mostrar">
        <button type="button" data-quick="next" aria-pressed="true">Próximas <span></span></button>
        <button type="button" data-quick="pending" aria-pressed="false">Por confirmar <span></span></button>
@@ -84,11 +83,12 @@
        <button type="button" data-quick="all" aria-pressed="false">Todas <span></span></button>
       </div>
       <div class="tm-appt-bookings-selects">
-       <label class="tm-appt-inline-field"><span>Profissional</span><select id="tm-appt-bookings-professional"><option value="">Todas</option></select></label>
-       <label class="tm-appt-inline-field"><span>Serviço</span><select id="tm-appt-bookings-service"><option value="">Todos</option></select></label>
+       <label class="tm-appt-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="tm-appt-bookings-search" type="search" placeholder="Procurar cliente" aria-label="Procurar cliente" autocomplete="off"></label>
+       <label class="tm-appt-pill-select"><span>Profissional</span><select id="tm-appt-bookings-professional"><option value="">Todas</option></select></label>
+       <label class="tm-appt-pill-select"><span>Serviço</span><select id="tm-appt-bookings-service"><option value="">Todos</option></select></label>
        <span class="tm-appt-bookings-range" id="tm-appt-bookings-range" hidden>
-        <label class="tm-appt-inline-field"><span>De</span><input id="tm-appt-bookings-from" type="date"></label>
-        <label class="tm-appt-inline-field"><span>Até</span><input id="tm-appt-bookings-to" type="date"></label>
+        <label class="tm-appt-pill-select"><span>De</span><input id="tm-appt-bookings-from" type="date"></label>
+        <label class="tm-appt-pill-select"><span>Até</span><input id="tm-appt-bookings-to" type="date"></label>
        </span>
       </div>
      </div>
@@ -346,9 +346,9 @@
   </main>
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
- <script src="/admin-appointments.js?v=9" defer></script>
+ <script src="/admin-appointments.js?v=10" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=26" defer></script>
+ <script src="/admin-appointments-bookings.js?v=27" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
