@@ -44,6 +44,7 @@
  }
  function setControls(){
   const disabled=!state.professionalId;
+  const bar=document.querySelector(".tm-appt-avail-actionbar");if(bar)bar.hidden=disabled;
   for(const id of ["tm-appt-add-availability","tm-appt-add-block","tm-appt-copy-day","tm-appt-copy-week","tm-appt-preview-run"]){
    $(id).disabled=disabled;
   }
@@ -55,10 +56,10 @@
   state.catalog=catalog;
   const select=$("tm-appt-avail-professional");
   const previous=state.professionalId;
-  select.replaceChildren();option(select,"","Selecionar profissional");
+  select.replaceChildren();option(select,"","Toda a equipa");
   for(const p of catalog.professionals)option(select,p.id,p.name+(p.active?"":" (inativo)"));
-  state.professionalId=catalog.professionals.some(p=>p.id===previous)?previous:
-   (catalog.professionals.find(p=>p.active)?.id||catalog.professionals[0]?.id||"");
+  // Sem ninguém pré-escolhido: abre na semana da equipa toda (04/12/2026).
+  state.professionalId=catalog.professionals.some(p=>p.id===previous)?previous:"";
   select.value=state.professionalId;
   const service=$("tm-appt-preview-service");
   const before=service.value;service.replaceChildren();
@@ -75,15 +76,51 @@
   const token=++state.seq;
   const mondayDay=state.weekStart,last=shift(mondayDay,6);
   $("tm-appt-avail-week-title").textContent=rangeFormat.format(utc(mondayDay))+" – "+rangeFormat.format(utc(last));
-  if(!state.professionalId){$("tm-appt-avail-week").replaceChildren(el("p","tm-appt-placeholder","Seleciona um profissional."));return;}
+  if(!state.professionalId){await renderTeam(token,mondayDay,last);return;}
   const params=new URLSearchParams({professional_id:state.professionalId,from:mondayDay,to:last});
   const data=await api(endpoint+"/schedule?"+params);
   if(token!==state.seq)return;
   state.data=data;
   renderWeek();
  }
+ function personClass(name){
+  const n=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+  return n==="raquel gomes"?"is-raquel":n==="juliana leiras"?"is-juliana":n==="beatriz gandra"?"is-beatriz":"";
+ }
+ // Vista da equipa: uma linha por profissional ativo, com a semana dela; clicar abre a edição.
+ async function renderTeam(token,first,last){
+  const people=state.catalog.professionals.filter(p=>p.active);
+  const host=$("tm-appt-avail-week");
+  if(!people.length){host.replaceChildren(el("p","tm-appt-placeholder","Adiciona um profissional na Configuração para publicar disponibilidades."));return;}
+  const weeks=await Promise.all(people.map(p=>api(endpoint+"/schedule?"+new URLSearchParams({professional_id:p.id,from:first,to:last}))));
+  if(token!==state.seq||state.professionalId)return;
+  const now=today(),grid=el("div","tm-appt-team-week");
+  grid.append(el("span",""));
+  for(let i=0;i<7;i++){const day=shift(first,i);grid.append(el("span","tm-appt-team-head"+(day===now?" is-today":""),dateFormat.format(utc(day))));}
+  people.forEach((p,index)=>{
+   const data=weeks[index]||{availability:[],blocks:[]};
+   let minutes=0;
+   for(const a of data.availability||[]){const [h1,m1]=a.start.split(":").map(Number),[h2,m2]=a.end.split(":").map(Number);minutes+=(h2*60+m2)-(h1*60+m1);}
+   const row=el("button","tm-appt-team-person");row.type="button";
+   const dot=el("span","tm-appt-person-dot "+personClass(p.name));dot.setAttribute("aria-hidden","true");
+   const text=el("span","");text.append(el("strong","",p.name),el("small","",minutes?String(Math.round(minutes/6)/10).replace(".",",")+" h esta semana":"Sem horários esta semana"));
+   row.append(dot,text);row.setAttribute("aria-label","Editar os horários de "+p.name);
+   row.addEventListener("click",()=>{state.professionalId=p.id;$("tm-appt-avail-professional").value=p.id;setControls();loadWeek().catch(e=>note(e.message,true));});
+   grid.append(row);
+   for(let i=0;i<7;i++){
+    const day=shift(first,i),cell=el("div","tm-appt-team-cell");
+    const items=[...(data.availability||[]).filter(x=>x.date===day).map(x=>[x,false]),...(data.blocks||[]).filter(x=>x.date===day).map(x=>[x,true])];
+    if(!items.length)cell.append(el("span","tm-appt-team-empty","—"));
+    for(const [x,block] of items){const chip=el("span","tm-appt-team-slot"+(block?" is-block":""),(block?"Bloqueio ":"")+x.start+"–"+x.end);if(block&&x.note)chip.title=x.note;cell.append(chip);}
+    grid.append(cell);
+   }
+  });
+  const scroll=el("div","tm-appt-team-scroll");scroll.append(grid);
+  host.classList.add("is-team");
+  host.replaceChildren(scroll,el("p","tm-appt-team-hint","Clica numa profissional para editar os horários dela."));
+ }
  function renderWeek(){
-  const host=$("tm-appt-avail-week");host.replaceChildren();
+  const host=$("tm-appt-avail-week");host.classList.remove("is-team");host.replaceChildren();
   for(let i=0;i<7;i++){
    const day=shift(state.weekStart,i);
    const panel=el("section","tm-appt-day-card"+(day===state.selectedDate?" is-selected":""));
@@ -219,7 +256,7 @@
    }
    const chips=el("div","tm-appt-preview-slots");
    for(const slot of result.slots)chips.append(el("span","tm-appt-slot-chip",slot.start+"–"+slot.end));
-   host.append(chips,el("p","tm-appt-form-hint",result.slots.length+" horário(s) potenciais. Incluem bloqueios, marcações internas e períodos Google quando a ligação está ativa; não incluem Sesami."));
+   host.append(chips,el("p","tm-appt-form-hint",result.slots.length+" horário(s) potenciais. Já descontam bloqueios e marcações."));
   }catch(error){showPreview(error.message,true);}
  }
  $("tm-appt-preview-run").addEventListener("click",preview);

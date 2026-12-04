@@ -11,9 +11,9 @@
  
  <script src="/nutrition-theme.js?v=2"></script>
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
- <link rel="stylesheet" href="/nutrition-nav.css?v=17">
+ <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=19">
+ <link rel="stylesheet" href="/admin-appointments.css?v=21">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -27,25 +27,21 @@
   <main class="shell tm-appointments-shell" id="tm-appointments-main">
    <header class="tm-appointments-heading">
     <div>
-
      <h1>Agendamentos</h1>
-
     </div>
-
+    <div class="tm-appointments-heading-actions tm-work-create-actions">
+     <button type="button" class="tm-work-subtle-button" id="tm-work-new-event">+ Evento</button>
+     <button type="button" class="tm-appt-create" id="tm-appt-new-booking">+ Nova marcação</button>
+    </div>
    </header>
-   <div class="tm-appointments-info" role="note">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/></svg>
-    <span>A agenda interna e os pagamentos Shopify estão ativos. Os compromissos registados apenas no Google Calendar devem ser bloqueados manualmente.</span>
-   </div>
    <div class="tm-appointments-tabs" role="tablist" aria-label="Áreas de agendamentos">
     <button id="tm-appointments-tab-agenda" role="tab" type="button" aria-selected="true" aria-controls="tm-appointments-panel-agenda" class="is-active" data-appointments-tab="agenda">Agenda</button>
-    <button id="tm-appointments-tab-reservas" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-reservas" tabindex="-1" data-appointments-tab="reservas">Reservas</button>
+    <button id="tm-appointments-tab-reservas" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-reservas" tabindex="-1" data-appointments-tab="reservas">Marcações</button>
     <button id="tm-appointments-tab-disponibilidades" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-disponibilidades" tabindex="-1" data-appointments-tab="disponibilidades">Disponibilidades</button>
     <button id="tm-appointments-tab-configuracao" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-configuracao" tabindex="-1" data-appointments-tab="configuracao">Configuração</button>
    </div>
    <section id="tm-appointments-panel-agenda" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-agenda" tabindex="0">
-    <div class="tm-appointments-panel-heading">
-     <div><h2>Agenda</h2></div>
+    <div class="tm-appointments-panel-heading is-switch-only">
      <div class="tm-appointments-view-switch" role="group" aria-label="Vista da agenda">
       <button type="button" data-appointments-view="month" class="is-active" aria-pressed="true">Mês</button>
        <button type="button" data-appointments-view="week" aria-pressed="false">Semana</button>
@@ -63,28 +59,17 @@
      </div>
      <div id="tm-appointments-weekdays" class="tm-appointments-weekdays" aria-hidden="true" hidden><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
       <div id="tm-appointments-days" class="tm-appointments-week" aria-label="Dias da agenda"></div>
-      <div class="tm-appointments-calendar-footer tm-work-create-actions"><button type="button" class="tm-appt-create" id="tm-appt-new-booking">+ Adicionar marcação</button><button type="button" class="tm-work-subtle-button" id="tm-work-new-event">+ Novo evento</button></div>
      <div class="tm-appt-agenda-feed">
       <h4>Marcações internas</h4>
       <div id="tm-appt-agenda-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar marcações internas…</p></div>
-      <p class="tm-appt-form-hint">Não inclui reservas do Sesami nem compromissos Google Calendar.</p>
       <div class="tm-work-section-divider"></div>
-      <div class="tm-work-list-header"><h4>Eventos internos</h4><span class="tm-work-small-note">Reuniões, formações e deslocações</span></div>
+      <div class="tm-work-list-header"><h4>Eventos internos</h4></div>
       <div id="tm-work-agenda-list" class="tm-work-agenda-list" aria-live="polite"></div>
-      <p class="tm-work-small-note">Um evento interno ocupa as vagas de consulta das pessoas escolhidas em «Bloquear a agenda de».</p>
      </div>
     </div>
    </section>
    <section id="tm-appointments-panel-reservas" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-reservas" tabindex="0" hidden>
-    <div class="tm-appointments-panel-heading tm-appt-reservations-head">
-     <div><h2>Reservas</h2><p>Criação e gestão de marcações internas.</p></div>
-
-    </div>
-    <div class="tm-appointments-info" role="note">
-     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/></svg>
-     <span>Marcações internas apenas: verificam a disponibilidade Google quando ligada, mas ainda não incluem o Sesami e não criam encomendas nem pagamentos Shopify.</span>
-    </div>
-    <div class="tm-appt-bookings-panel">
+<div class="tm-appt-bookings-panel">
      <div class="tm-appt-bookings-filters">
       <label class="tm-appt-field"><span>Profissional</span><select id="tm-appt-bookings-professional"><option value="">Todos</option></select></label>
       <label class="tm-appt-field"><span>Serviço</span><select id="tm-appt-bookings-service"><option value="">Todos</option></select></label>
@@ -100,26 +85,22 @@
    </section>
 
    <section id="tm-appointments-panel-disponibilidades" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-disponibilidades" tabindex="0" hidden>
-    <div class="tm-appointments-panel-heading"><div><h2>Disponibilidades</h2><p>Publica horários por profissional e dia, com possibilidade de copiar períodos e bloquear intervalos.</p></div></div>
-    <div class="tm-appointments-info" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.5v5M12 7.5h.01"/></svg><span>Pré-visualização interna: inclui marcações The Mile e ocupações Google apenas quando a ligação estiver ativa. Não inclui reservas do Sesami nem publica vagas no Shopify.</span></div>
     <section class="tm-appt-avail-panel" aria-label="Gestão de períodos">
      <div class="tm-appt-avail-toolbar">
-      <label class="tm-appt-field tm-appt-avail-picker"><span>Profissional</span><select id="tm-appt-avail-professional"><option value="">Selecionar profissional</option></select></label>
+      <label class="tm-appt-field tm-appt-avail-picker"><span>Profissional</span><select id="tm-appt-avail-professional"><option value="">Toda a equipa</option></select></label>
       <div class="tm-appt-avail-period"><h3 id="tm-appt-avail-week-title" aria-live="polite"></h3><div class="tm-appointments-calendar-actions"><button type="button" id="tm-appt-avail-today">Esta semana</button><button type="button" id="tm-appt-avail-prev" aria-label="Semana anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button type="button" id="tm-appt-avail-next" aria-label="Semana seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button></div></div>
      </div>
      <div class="tm-appt-avail-actionbar"><button type="button" class="tm-appt-create" id="tm-appt-add-availability">+ Disponibilidade</button><button type="button" class="tm-appt-outline-action" id="tm-appt-add-block">+ Bloqueio</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-day">Copiar dia</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-week">Copiar semana</button></div>
      <div id="tm-appt-avail-week" class="tm-appt-avail-week" aria-live="polite"><p class="tm-appt-placeholder">Seleciona um profissional.</p></div>
-     <p class="tm-appt-form-hint">Presencial e online partilham os períodos do mesmo profissional. Os bloqueios têm prioridade.</p>
      <p id="tm-appt-avail-feedback" class="tm-appt-catalog-feedback" role="status" aria-live="polite"></p>
     </section>
-    <section class="tm-appt-preview-panel">
+    <section class="tm-appt-preview-panel" hidden>
      <div class="tm-appt-catalog-header"><div><h3>Pré-visualizar horários</h3><p>Inícios possíveis de 15 em 15 minutos, tendo em conta o serviço, o profissional e os bloqueios.</p></div></div>
      <div class="tm-appt-preview-filters"><label class="tm-appt-field"><span>Serviço</span><select id="tm-appt-preview-service"></select></label><label class="tm-appt-field"><span>Formato</span><select id="tm-appt-preview-mode"><option value="presencial">Presencial</option><option value="online">Online</option></select></label><label class="tm-appt-field"><span>Dia</span><input type="date" id="tm-appt-preview-date"></label><button type="button" class="tm-appt-outline-action" id="tm-appt-preview-run">Ver horários</button></div>
      <div id="tm-appt-preview-result" class="tm-appt-preview-results" aria-live="polite">Seleciona um profissional, serviço e dia.</div>
     </section>
    </section>
    <section id="tm-appointments-panel-configuracao" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-configuracao" tabindex="0" hidden>
-    <div class="tm-appointments-panel-heading"><div><h2>Configuração</h2><p>Serviços, profissionais, disponibilidades e integrações.</p></div></div>
     <div class="tm-appt-catalog" id="tm-appt-catalog">
      <section class="tm-appt-catalog-section" aria-labelledby="tm-appt-services-title">
       <header class="tm-appt-catalog-header">
@@ -170,13 +151,13 @@
       </div>
      </section>
      <p id="tm-appt-catalog-feedback" class="tm-appt-catalog-feedback" role="status" aria-live="polite"></p>
-     <p class="tm-appt-shopify-note">As alterações à duração dos serviços são utilizadas nos horários do site. Os preços e variantes Shopify só devem ser alterados após confirmar a correspondência na loja.</p>
     </div>
+    <details class="tm-appt-tech">
+     <summary>Detalhes técnicos (Shopify)</summary>
     <div class="tm-appointments-config-grid tm-appt-next-phase">
-     <article class="tm-appointments-config-card"><h3>Disponibilidades e bloqueios</h3><p>Horários e exceções disponíveis na aba «Disponibilidades».</p><small>Em funcionamento interno</small></article>
-     <article class="tm-appointments-config-card"><h3>Google Calendar</h3><p>Ligação individual e seleção de calendários na Configuração, com sincronização de eventos numa fase posterior.</p><small>Ligação preparada</small></article>
-     <article class="tm-appointments-config-card"><h3>Shopify e pagamentos</h3><p>O pagamento utiliza uma retenção temporária configurável na secção Regras de agendamento. Os compromissos externos devem ser bloqueados manualmente enquanto o Google Calendar estiver desligado.</p><small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small><small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite">A confirmar a ligação dos calendários Google aos horários disponíveis…</small><button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button><button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar e registar webhook Shopify</button><small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small><button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook (simulação segura)</button><small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Teste interno; não substitui uma entrega real da Shopify.</small><button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar confirmação de reserva paga (simulação segura)</button><small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite">Ensaio fictício: retenção, pagamento e agenda, sem gravar reservas ou criar encomendas reais.</small></article>
+     <article class="tm-appointments-config-card"><h3>Shopify e pagamentos</h3><small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small><small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite">A confirmar a ligação dos calendários Google aos horários disponíveis…</small><button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button><button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar e registar webhook Shopify</button><small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small><button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook (simulação segura)</button><small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Teste interno; não substitui uma entrega real da Shopify.</small><button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar confirmação de reserva paga (simulação segura)</button><small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite">Ensaio fictício: retenção, pagamento e agenda, sem gravar reservas ou criar encomendas reais.</small></article>
     </div>
+    </details>
     <div class="tm-appointments-rules">
      <h3>Regras de agendamento</h3>
      <p>Altera os horários disponíveis e a retenção temporária de vagas. Depois de guardar, o calendário do site utiliza as novas regras automaticamente.</p>
@@ -274,11 +255,11 @@
     <dialog id="tm-appt-booking-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-booking-title">
      <form id="tm-appt-booking-form" novalidate>
       <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-booking-title">Nova marcação</h2></div><button type="button" class="tm-appt-dialog-close" data-close-booking-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
-      <p class="tm-appt-form-hint" id="tm-appt-booking-hint">Não gera pagamento Shopify nem evento Google. Quando o Google está ligado, verifica os períodos ocupados. Confirma também eventuais reservas no Sesami.</p>
+      <p class="tm-appt-form-hint" id="tm-appt-booking-hint">Marcação feita no backoffice: não gera pagamento.</p>
       <div class="tm-appt-dialog-grid tm-appt-booking-identity">
-       <label class="tm-appt-field"><span>Profissional</span><select id="tm-appt-booking-professional" required></select></label>
        <label class="tm-appt-field"><span>Serviço</span><select id="tm-appt-booking-service" required></select></label>
        <label class="tm-appt-field"><span>Formato</span><select id="tm-appt-booking-mode" required><option value="presencial">Presencial</option><option value="online">Online</option></select></label>
+       <label class="tm-appt-field"><span>Profissional</span><select id="tm-appt-booking-professional" required></select></label>
       </div>
       <section class="tm-appt-booking-date-section" aria-labelledby="tm-appt-cal-section-title">
        <div class="tm-appt-cal-intro">
@@ -342,8 +323,8 @@
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
  <script src="/admin-appointments.js?v=8" defer></script>
- <script src="/admin-appointments-schedule.js?v=2" defer></script>
- <script src="/admin-appointments-bookings.js?v=22" defer></script>
+ <script src="/admin-appointments-schedule.js?v=3" defer></script>
+ <script src="/admin-appointments-bookings.js?v=23" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
