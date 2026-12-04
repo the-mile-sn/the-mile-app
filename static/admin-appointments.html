@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=23">
+ <link rel="stylesheet" href="/admin-appointments.css?v=25">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -205,6 +205,7 @@
       <label class="tm-appt-field"><span>Duração (min)</span><input id="tm-appt-service-duration" type="number" name="duration" min="15" max="480" step="1" value="45" required></label>
      </div>
      <label class="tm-appt-checkbox tm-appt-availability-check"><input id="tm-appt-service-active" type="checkbox" checked><span>Serviço ativo</span></label>
+     <label class="tm-appt-checkbox tm-appt-availability-check"><input id="tm-appt-service-internal" type="checkbox"><span>Só interno (marca-se no backoffice, não aparece no site)</span></label>
      <fieldset class="tm-appt-modes"><legend>Formatos e preços</legend>
       <div class="tm-appt-mode">
        <label class="tm-appt-checkbox"><input id="tm-appt-service-presencial-enabled" type="checkbox" checked><span>Presencial</span></label>
@@ -278,6 +279,7 @@
       <section class="tm-appt-booking-date-section" aria-labelledby="tm-appt-cal-section-title">
        <div class="tm-appt-cal-intro">
         <div><h3 id="tm-appt-cal-section-title">Disponibilidade</h3><p>Seleciona um dia e, em seguida, um horário.</p></div>
+        <button type="button" id="tm-appt-booking-outside" class="tm-appt-outside-toggle" aria-pressed="false">Marcar fora do horário aberto</button>
         <div class="tm-appt-cal-legend" aria-label="Legenda do calendário">
          <span><i class="is-open" aria-hidden="true"></i>Com vagas</span>
          <span><i class="is-unavailable" aria-hidden="true"></i>Indisponível</span>
@@ -298,6 +300,10 @@
        <div class="tm-appt-booking-times">
         <div class="tm-appt-times-header"><h4 id="tm-appt-times-title">Seleciona uma data</h4><p id="tm-appt-times-description">Seleciona um dia com vagas no calendário.</p></div>
         <div id="tm-appt-time-options" class="tm-appt-time-options" role="group" aria-label="Selecionar horário" aria-busy="false"></div>
+        <div id="tm-appt-booking-free" class="tm-appt-booking-free" hidden>
+         <label class="tm-appt-field"><span>Hora de início</span><input type="time" id="tm-appt-booking-free-start" step="300"></label>
+         <p class="tm-appt-form-hint">Qualquer dia e hora, mesmo sem disponibilidade aberta. Só não pode coincidir com outra marcação ou evento desta profissional. Não abre vagas no site.</p>
+        </div>
        </div>
        <input type="hidden" id="tm-appt-booking-date" name="booking_date">
        <input type="hidden" id="tm-appt-booking-start" name="booking_start">
@@ -336,9 +342,9 @@
   </main>
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
- <script src="/admin-appointments.js?v=8" defer></script>
+ <script src="/admin-appointments.js?v=9" defer></script>
  <script src="/admin-appointments-schedule.js?v=3" defer></script>
- <script src="/admin-appointments-bookings.js?v=25" defer></script>
+ <script src="/admin-appointments-bookings.js?v=26" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>

@@ -704,3 +704,13 @@ html[data-admin-theme="dark"] .tm-appt-detail-cancel{background:#3a2020;color:#f
 @media(max-width:900px){.tm-appt-mrow{grid-template-columns:80px minmax(0,1fr) 38px;row-gap:6px}.tm-appt-mrow-what,.tm-appt-pay,.tm-appt-mrow-state{grid-column:2/3}.tm-appt-mrow .tm-row-more{grid-row:1;grid-column:3}}
 .tm-appointments-body .tm-appt-search{background:var(--tm-ui-card)!important}
 .tm-appointments-body .tm-appt-search input{min-height:0!important;height:auto!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;font-size:13px!important;color:var(--tm-ui-text)!important}
+/* Fase 3: marcar fora do horário aberto; serviços só internos */
+.tm-appt-outside-toggle{appearance:none;min-height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;box-shadow:var(--tm-appt-shadow)}
+.tm-appt-outside-toggle.is-on{background:var(--tm-ui-text);color:var(--tm-ui-card);box-shadow:none}
+.tm-appt-booking-free{display:flex;flex-direction:column;gap:8px;max-width:320px}
+.tm-appt-booking-free[hidden]{display:none}
+.tm-appt-status.tm-appt-internal{background:#eef1f5;color:#3f526f}
+html[data-admin-theme="dark"] .tm-appt-status.tm-appt-internal{background:#25303f;color:#b9c8dc}
+.tm-appt-cal-intro{flex-wrap:wrap;gap:10px}
+.tm-appointments-body .tm-appt-cal-day.is-available{border-color:transparent!important;box-shadow:var(--tm-appt-shadow)}
+.tm-appointments-body .tm-appt-cal-day.is-available:hover:not(.is-selected){border-color:transparent!important}

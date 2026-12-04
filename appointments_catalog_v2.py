@@ -85,6 +85,14 @@ def initialize(c):
     CREATE INDEX IF NOT EXISTS appt_professional_services_service
         ON appt_professional_services(org_id,service_id);
     """)
+    # Serviços só internos (ex.: Avaliação): marcam-se no backoffice, nunca aparecem no site.
+    if hasattr(c, "conn"):
+        cols = {r["column_name"] for r in c.execute("SELECT column_name FROM information_schema.columns "
+                "WHERE table_schema=current_schema() AND table_name='appt_services'").fetchall()}
+    else:
+        cols = {r["name"] for r in c.execute("PRAGMA table_info(appt_services)").fetchall()}
+    if "internal_only" not in cols:
+        c.execute("ALTER TABLE appt_services ADD COLUMN internal_only INTEGER NOT NULL DEFAULT 0")
     c.execute("""CREATE TABLE IF NOT EXISTS appt_professional_photos (
         org_id TEXT NOT NULL,
         professional_id TEXT NOT NULL,
@@ -206,7 +214,7 @@ def _validate_references(c, org_id, table, ids, field):
 
 def catalog(c, org_id=ORG_ID):
     services = [dict(row) for row in c.execute("""
-        SELECT id,name,category,duration_minutes,active,created_at,updated_at
+        SELECT id,name,category,duration_minutes,active,internal_only,created_at,updated_at
         FROM appt_services WHERE org_id=? ORDER BY active DESC, category, name
     """, (org_id,)).fetchall()]
     professionals = [dict(row) for row in c.execute("""
@@ -220,6 +228,7 @@ def catalog(c, org_id=ORG_ID):
     by_professional = {p["id"]: p for p in professionals}
     for s in services:
         s["active"] = bool(s["active"])
+        s["internal_only"] = bool(s["internal_only"])
         s["formats"] = {}
         s["professional_ids"] = []
     for p in professionals:
@@ -251,6 +260,9 @@ def catalog(c, org_id=ORG_ID):
 
 def save_service(c, body, identifier=None, org_id=ORG_ID):
     name, category, minutes, active, formats, professionals = _service_data(body)
+    internal = body.get("internal_only", False)
+    if not isinstance(internal, bool):
+        raise ValueError("invalid_internal_only")
     if identifier is not None and c.execute(
             "SELECT id FROM appt_services WHERE org_id=? AND id=?",
             (org_id, identifier)).fetchone() is None:
@@ -264,13 +276,13 @@ def save_service(c, body, identifier=None, org_id=ORG_ID):
     now = int(time.time())
     if identifier is None:
         identifier = secrets.token_hex(16)
-        c.execute("""INSERT INTO appt_services(id,org_id,name,category,duration_minutes,active,created_at,updated_at)
-                     VALUES(?,?,?,?,?,?,?,?)""",
-                  (identifier, org_id, name, category, minutes, active, now, now))
+        c.execute("""INSERT INTO appt_services(id,org_id,name,category,duration_minutes,active,internal_only,created_at,updated_at)
+                     VALUES(?,?,?,?,?,?,?,?,?)""",
+                  (identifier, org_id, name, category, minutes, active, int(internal), now, now))
     else:
-        c.execute("""UPDATE appt_services SET name=?,category=?,duration_minutes=?,active=?,updated_at=?
+        c.execute("""UPDATE appt_services SET name=?,category=?,duration_minutes=?,active=?,internal_only=?,updated_at=?
                      WHERE org_id=? AND id=?""",
-                  (name, category, minutes, active, now, org_id, identifier))
+                  (name, category, minutes, active, int(internal), now, org_id, identifier))
     for mode, (enabled, price, product, variant) in formats.items():
         c.execute("""INSERT INTO appt_service_formats
                       (org_id,service_id,mode,enabled,price_cents,shopify_product_id,shopify_variant_id)

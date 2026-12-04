@@ -198,6 +198,7 @@
    const body=element("div","tm-appt-record-body");
    const heading=element("div","tm-appt-record-title");
    heading.append(element("h4","",item.name),statusPill(item.active));
+   if(item.internal_only)heading.append(element("span","tm-appt-status tm-appt-internal","Só interno"));
    body.append(heading,element("p","tm-appt-record-meta",item.category+" · "+item.duration_minutes+" min"),modesSummary(item.formats));
    const names=item.professional_ids.map(id=>catalog.professionals.find(p=>p.id===id)?.name).filter(Boolean);
    body.append(element("p","tm-appt-record-assigned",names.length?"Profissionais: "+names.join(", "):"Sem profissionais associados"));
@@ -262,6 +263,7 @@
   $("tm-appt-service-category").value=item?.category||"Wellness";
   $("tm-appt-service-duration").value=item?.duration_minutes||45;
   $("tm-appt-service-active").checked=item?.active??true;
+  if($("tm-appt-service-internal"))$("tm-appt-service-internal").checked=!!item?.internal_only;
   for(const mode of ["presencial","online"]){
    const f=item?.formats?.[mode];
    $("tm-appt-service-"+mode+"-enabled").checked=f?.enabled??true;
@@ -367,6 +369,7 @@
      category:$("tm-appt-service-category").value,
      duration_minutes:Number($("tm-appt-service-duration").value),
      active:$("tm-appt-service-active").checked,
+     internal_only:!!$("tm-appt-service-internal")?.checked,
      formats,
      professional_ids:checkedIds("tm-appt-service-professionals")
     };

@@ -65,6 +65,33 @@ class ManualBookingsTests(unittest.TestCase):
         refused=self.req("/bookings/"+b,"DELETE",{})
         self.assertEqual((refused["status"],refused["body"]["error"]),(409,"booking_has_session"))
 
+    def test_backoffice_any_professional_and_outside_hours(self):
+        other=self.req("/professionals","POST",{"name":"Sem Este Serviço","email":"",
+            "active":True,"presencial_enabled":True,"online_enabled":True,
+            "service_ids":[self.follow["id"]]})["body"]["id"]
+        self.req("/availability","POST",{"professional_id":other,"date":self.day,"start":"09:00","end":"13:00"})
+        base={"professional_id":other,"service_id":self.first["id"],"mode":"presencial",
+              "date":self.day,"start":"09:00","customer_name":"Cliente Wellness"}
+        refused=self.req("/bookings","POST",base)
+        self.assertEqual(refused["body"]["error"],"service_not_available")
+        from urllib.parse import urlencode
+        q={"professional_id":other,"service_id":self.first["id"],"mode":"presencial","month":self.day[:7]}
+        month=self.req("/calendar-month?"+urlencode(q))["body"]
+        self.assertFalse(any(d["available"] for d in month["days"]))
+        month=self.req("/calendar-month?"+urlencode({**q,"any_professional":"1"}))["body"]
+        self.assertTrue(next(d for d in month["days"] if d["date"]==self.day)["available"])
+        ok=self.req("/bookings","POST",{**base,"any_professional":True})
+        self.assertEqual(ok["status"],201,ok)
+        # Fora do horário aberto (20:10, sem disponibilidade): só com a opção.
+        late={**self.payload(start="20:10"),"customer_name":"Cliente Fim do Dia"}
+        self.assertEqual(self.req("/bookings","POST",late)["status"],400)
+        done=self.req("/bookings","POST",{**late,"outside_hours":True})
+        self.assertEqual(done["status"],201,done)
+        clash=self.req("/bookings","POST",{**late,"start":"20:30","outside_hours":True})
+        self.assertEqual((clash["status"],clash["body"]["error"]),(409,"booking_overlap"))
+        bad=self.req("/bookings","POST",{**late,"start":"22:00","outside_hours":"yes"})
+        self.assertEqual(bad["status"],400)
+
     def test_crud_overlap_adjacent_and_payment_is_not_faked(self):
         a=self.book()
         self.assertEqual(a["status"],201,a)
