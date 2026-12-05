@@ -134,7 +134,7 @@
       </header>
       <div id="tm-appt-professionals-list" class="tm-appt-catalog-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar profissionais…</p></div>
      </section>
-     <section class="tm-appt-catalog-section tm-appt-google-panel" aria-labelledby="tm-appt-google-title">
+     <section class="tm-appt-catalog-section tm-appt-google-panel" aria-labelledby="tm-appt-google-title" hidden>
       <header class="tm-appt-catalog-header">
        <div><h3 id="tm-appt-google-title">Google Calendar</h3>
         <p>Liga a agenda de cada profissional e escolhe quais os calendários que bloqueiam horários.</p></div>
@@ -173,7 +173,6 @@
     <section class="tm-appt-integrations" aria-labelledby="tm-appt-int-title">
      <h3 id="tm-appt-int-title">Integrações</h3>
      <div class="tm-appt-int-row"><div><strong>Shopify (pagamentos do site)</strong><small id="tm-appt-int-shopify-text">A verificar…</small></div><span class="tm-appt-status" id="tm-appt-int-shopify-pill">…</span></div>
-     <div class="tm-appt-int-row"><div><strong>Google Calendar</strong><small id="tm-appt-int-google-text">A verificar…</small></div><span class="tm-appt-status" id="tm-appt-int-google-pill">…</span></div>
      <div hidden><article class="tm-appointments-config-card"><h3>Shopify e pagamentos</h3><small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small><small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite">A confirmar a ligação dos calendários Google aos horários disponíveis…</small><button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button><button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar e registar webhook Shopify</button><small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small><button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook (simulação segura)</button><small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Teste interno; não substitui uma entrega real da Shopify.</small><button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar confirmação de reserva paga (simulação segura)</button><small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite">Ensaio fictício: retenção, pagamento e agenda, sem gravar reservas ou criar encomendas reais.</small></article></div>
     </section>
     <div class="tm-appointments-rules">
@@ -239,7 +238,6 @@
       <label class="tm-appt-checkbox"><input id="tm-appt-professional-online" type="checkbox" checked><span>Online</span></label>
      </div></fieldset>
      <fieldset class="tm-appt-associations"><legend>Serviços realizados</legend><div id="tm-appt-professional-services" class="tm-appt-checkbox-group"></div></fieldset>
-     <p class="tm-appt-form-hint">A ligação ao Google Calendar de cada profissional é gerida na secção Google Calendar da Configuração.</p>
      <p id="tm-appt-professional-error" class="tm-appt-form-error" role="alert"></p>
      <div class="tm-appt-dialog-actions"><button type="button" class="tm-appt-cancel" data-close-appointment-dialog>Cancelar</button><button type="submit" class="tm-appt-save">Guardar profissional</button></div>
     </form>
@@ -348,7 +346,7 @@
  <script src="/admin-nav-shell.js?v=18" defer></script>
  <script src="/admin-appointments.js?v=11" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=28" defer></script>
+ <script src="/admin-appointments-bookings.js?v=29" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>

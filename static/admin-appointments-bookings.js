@@ -704,13 +704,7 @@
    const shop=$("tm-appt-int-shopify-text");
    if(shop)shop.textContent=paid.confirmed_shopify_bookings+(paid.confirmed_shopify_bookings===1?" marcação paga":" marcações pagas")+
      (paid.payments_requiring_review?" · "+paid.payments_requiring_review+" pagamento(s) por rever":" · nenhum pagamento por rever");
-   // A secção técnica do Google só aparece quando a ligação estiver preparada no servidor.
-   const googleSection=$("tm-appt-google-title")?.closest("section");
-   if(googleSection)googleSection.hidden=!googleReadiness.google_configured;
-   pill("tm-appt-int-google-pill",!paid.manual_calendar_mode_enabled&&googleReadiness.google_configured,"Ligado","Por ligar");
-   const goo=$("tm-appt-int-google-text");
-   if(goo)goo.textContent=googleReadiness.google_configured&&!paid.manual_calendar_mode_enabled?"Os compromissos do Google bloqueiam as vagas.":
-     "Enquanto não estiver ligado, bloqueia à mão na Disponibilidade os compromissos que só estão no Google.";
+   // O calendário é só o interno (sem Google Calendar), por decisão da equipa.
    node.textContent=status+" · "+setup+" · "+variantCount+" · "+calendarMode+
      " · "+result.active_holds+" retenção(ões) de "+result.hold_minutes+" min"+
      " · "+paid.confirmed_shopify_bookings+" marcação(ões) paga(s)"+
