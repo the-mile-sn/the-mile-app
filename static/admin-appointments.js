@@ -188,25 +188,30 @@
   if(!out.childElementCount)out.append(element("span","tm-appt-muted","Sem formatos ativos"));
   return out;
  }
+ // Serviços numa tabela compacta (05/12/2026).
  function renderServices(){
   const list=$("tm-appt-services-list");list.replaceChildren();
   if(!catalog.services.length){
    list.append(element("p","tm-appt-placeholder","Ainda não existem serviços. Cria o primeiro para começar."));
    return;
   }
+  const table=element("div","tm-appt-svc-table");table.setAttribute("role","table");
+  const head=element("div","tm-appt-svc-row is-head");head.setAttribute("role","row");
+  for(const label of ["Serviço","Duração","Presencial","Online","Profissionais","Estado",""]){const c=element("span","",label);c.setAttribute("role","columnheader");head.append(c);}
+  table.append(head);
+  const price=(f,m)=>f?.[m]?.enabled?euros.format((f[m].price_cents||0)/100):"—";
   for(const item of catalog.services){
-   const card=element("article","tm-appt-record");
-   const body=element("div","tm-appt-record-body");
-   const heading=element("div","tm-appt-record-title");
-   heading.append(element("h4","",item.name),statusPill(item.active));
-   if(item.internal_only)heading.append(element("span","tm-appt-status tm-appt-internal","Só interno"));
-   body.append(heading,element("p","tm-appt-record-meta",item.category+" · "+item.duration_minutes+" min"),modesSummary(item.formats));
+   const row=element("div","tm-appt-svc-row"+(item.active?"":" is-off"));row.setAttribute("role","row");
    const names=item.professional_ids.map(id=>catalog.professionals.find(p=>p.id===id)?.name).filter(Boolean);
-   body.append(element("p","tm-appt-record-assigned",names.length?"Profissionais: "+names.join(", "):"Sem profissionais associados"));
-   const button=element("button","tm-appt-edit","Editar");
-   button.type="button";button.dataset.editService=item.id;
-   card.append(body,button);list.append(card);
+   const who=names.length===catalog.professionals.filter(p=>p.active).length&&names.length>1?"Toda a equipa":names.length?names.join(", "):"Ninguém";
+   const state=element("span","tm-appt-svc-state");state.append(statusPill(item.active));
+   if(item.internal_only)state.append(element("span","tm-appt-status tm-appt-internal","Só interno"));
+   const button=element("button","tm-appt-edit","Editar");button.type="button";button.dataset.editService=item.id;
+   const cells=[element("strong","",item.name),element("span","",item.duration_minutes+" min"),element("span","",price(item.formats,"presencial")),element("span","",price(item.formats,"online")),element("span","tm-appt-svc-who",who),state,button];
+   for(const c of cells){c.setAttribute("role","cell");row.append(c);}
+   table.append(row);
   }
+  list.append(table);
  }
  function renderProfessionals(){
   const list=$("tm-appt-professionals-list");list.replaceChildren();

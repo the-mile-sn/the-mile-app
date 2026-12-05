@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=34">
+ <link rel="stylesheet" href="/admin-appointments.css?v=36">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -170,12 +170,12 @@
      </section>
      <p id="tm-appt-catalog-feedback" class="tm-appt-catalog-feedback" role="status" aria-live="polite"></p>
     </div>
-    <details class="tm-appt-tech">
-     <summary>Detalhes técnicos (Shopify)</summary>
-    <div class="tm-appointments-config-grid tm-appt-next-phase">
-     <article class="tm-appointments-config-card"><h3>Shopify e pagamentos</h3><small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small><small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite">A confirmar a ligação dos calendários Google aos horários disponíveis…</small><button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button><button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar e registar webhook Shopify</button><small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small><button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook (simulação segura)</button><small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Teste interno; não substitui uma entrega real da Shopify.</small><button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar confirmação de reserva paga (simulação segura)</button><small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite">Ensaio fictício: retenção, pagamento e agenda, sem gravar reservas ou criar encomendas reais.</small></article>
-    </div>
-    </details>
+    <section class="tm-appt-integrations" aria-labelledby="tm-appt-int-title">
+     <h3 id="tm-appt-int-title">Integrações</h3>
+     <div class="tm-appt-int-row"><div><strong>Shopify (pagamentos do site)</strong><small id="tm-appt-int-shopify-text">A verificar…</small></div><span class="tm-appt-status" id="tm-appt-int-shopify-pill">…</span></div>
+     <div class="tm-appt-int-row"><div><strong>Google Calendar</strong><small id="tm-appt-int-google-text">A verificar…</small></div><span class="tm-appt-status" id="tm-appt-int-google-pill">…</span></div>
+     <div hidden><article class="tm-appointments-config-card"><h3>Shopify e pagamentos</h3><small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small><small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite">A confirmar a ligação dos calendários Google aos horários disponíveis…</small><button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button><button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar e registar webhook Shopify</button><small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small><button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook (simulação segura)</button><small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Teste interno; não substitui uma entrega real da Shopify.</small><button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar confirmação de reserva paga (simulação segura)</button><small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite">Ensaio fictício: retenção, pagamento e agenda, sem gravar reservas ou criar encomendas reais.</small></article></div>
+    </section>
     <div class="tm-appointments-rules">
      <h3>Regras de agendamento</h3>
      <p>Altera os horários disponíveis e a retenção temporária de vagas. Depois de guardar, o calendário do site utiliza as novas regras automaticamente.</p>
@@ -346,9 +346,9 @@
   </main>
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
- <script src="/admin-appointments.js?v=10" defer></script>
+ <script src="/admin-appointments.js?v=11" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=27" defer></script>
+ <script src="/admin-appointments-bookings.js?v=28" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
