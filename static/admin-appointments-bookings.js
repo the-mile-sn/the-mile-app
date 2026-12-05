@@ -217,7 +217,7 @@
  const shortDate=iso=>{const t=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(iso+"T12:00:00Z"));return t.replace(/\./g,"").replace(/,/g,"");};
  function bookingLine(item){
   const row=make("article","tm-appt-mrow"+(item.status==="cancelled"?" is-cancelled":"")+(item.date===isoToday()?" is-today":""));
-  row.append(make("span","tm-appt-mrow-date",item.date===isoToday()?"Hoje":shortDate(item.date)));
+  row.append(make("span","tm-appt-mrow-date",item.date.split("-").reverse().join("/")));
   row.append(make("strong","tm-appt-mrow-time",item.start+"–"+item.end));
   const who=make("div","tm-appt-mrow-who");
   who.append(make("span","tm-appt-mrow-name",item.customer_name));
@@ -602,8 +602,8 @@
   $("tm-appt-booking-title").textContent=paid?"Reagendar marcação paga":(openItem?"Reagendar / editar marcação":"Nova marcação");
   const hint=$("tm-appt-booking-hint");
   if(hint){
-   hint.dataset.manual??=hint.textContent;
-   hint.textContent=paid?"Paga no site (encomenda "+openItem.shopify_order_id+"). Podes mudar o dia, a hora ou a nutricionista; o serviço e o formato ficam como foram pagos. Para cancelar, cancela ou reembolsa a encomenda na Shopify.":hint.dataset.manual;
+   hint.hidden=!paid;
+   hint.textContent=paid?"Paga no site (encomenda "+openItem.shopify_order_id+"). Podes mudar o dia, a hora ou a nutricionista; o serviço e o formato ficam como foram pagos.":"";
   }
   // Paga no site: serviço, formato e cliente ficam como na encomenda.
   for(const id of ["tm-appt-booking-service","tm-appt-booking-mode","tm-appt-booking-name",

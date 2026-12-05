@@ -841,3 +841,11 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appt-mrow.is-today .tm-a
 .tm-appt-int-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--tm-ui-divider)}
 .tm-appt-int-row strong{display:block;font-size:13px;font-weight:600}
 .tm-appt-int-row small{display:block;margin-top:3px;font-size:12px;color:var(--tm-ui-muted)}
+/* Marcações: filtros fora da tabela, por cima (como no canvas); sem total (05/12/2026) */
+.tm-appointments-body #tm-appointments-panel-reservas>.tm-appt-bookings-toolbar{margin:4px 0 14px}
+.tm-appointments-body #tm-appointments-panel-reservas :is(.tm-appt-search,.tm-appt-pill-select){background:var(--tm-ui-card)!important}
+.tm-appointments-body #tm-appointments-panel-reservas .tm-appt-quick{background:var(--tm-ui-card)}
+.tm-appointments-body #tm-appointments-panel-reservas .tm-appt-quick button[aria-pressed="true"]{background:var(--tm-ui-text)!important;color:var(--tm-ui-card)}
+.tm-appointments-body #tm-appointments-panel-reservas .tm-appt-quick button[aria-pressed="true"] span{color:inherit;opacity:.7}
+.tm-appointments-body .tm-appt-bookings-panel{margin-top:0}
+.tm-appointments-body .tm-appt-mrow-date{font-variant-numeric:tabular-nums;text-transform:none}
