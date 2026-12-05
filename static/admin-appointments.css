@@ -806,3 +806,19 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-week.is-wee
 .tm-appointments-body .tm-appt-mrow.is-today .tm-appt-mrow-date{color:#3f6fb0;font-weight:600}
 html[data-admin-theme="dark"] .tm-appointments-body .tm-appt-mrow.is-today .tm-appt-mrow-date{color:#8fb3e8}
 @media(max-width:900px){.tm-appointments-body .tm-appt-mrow{grid-template-columns:90px minmax(0,1fr) 38px}.tm-appointments-body .tm-appt-mrow-head{display:none}.tm-appointments-body .tm-appt-mrow-time{grid-column:1}.tm-appointments-body .tm-appt-mrow :is(.tm-appt-mrow-who,.tm-appt-mrow-what,.tm-appt-pay,.tm-appt-mrow-state){grid-column:2/3}}
+/* Marcações: pesquisa à esquerda (alinhada com a tabela), filtros a seguir, seletores à direita;
+   lupa pequena e só em traço (05/12/2026). */
+.tm-appointments-body .tm-appt-bookings-toolbar{justify-content:flex-start}
+.tm-appointments-body .tm-appt-bookings-toolbar>.tm-appt-search{order:0;flex:0 1 280px;max-width:280px}
+.tm-appointments-body .tm-appt-bookings-toolbar>.tm-appt-quick{order:1}
+.tm-appointments-body .tm-appt-bookings-toolbar>.tm-appt-bookings-selects{order:2;margin-left:auto}
+.tm-appointments-body .tm-appt-search svg{width:15px!important;height:15px!important;fill:none!important;stroke:var(--tm-ui-muted)!important;stroke-width:2!important;stroke-linecap:round}
+.tm-appointments-body .tm-appt-search svg *{fill:none!important}
+.tm-appointments-body .tm-appt-bookings-toolbar{flex-wrap:nowrap}
+.tm-appointments-body .tm-appt-bookings-toolbar>.tm-appt-search{flex:0 1 230px;min-width:150px;padding:0 16px}
+.tm-appointments-body .tm-appt-bookings-selects{flex-wrap:nowrap}
+.tm-appointments-body .tm-appt-pill-select :is(select,input){max-width:150px}
+@media(max-width:1200px){.tm-appointments-body .tm-appt-bookings-toolbar{flex-wrap:wrap}}
+.tm-appointments-body .tm-appt-search{position:relative;display:flex;align-items:center;gap:8px;padding:0 16px!important;background:var(--tm-ui-subcard)!important}
+.tm-appointments-body .tm-appt-search svg{width:14px!important;height:14px!important;flex:none}
+.tm-appointments-body .tm-appt-search input:focus{outline:0!important}.tm-appointments-body .tm-appt-search:focus-within{background:color-mix(in srgb,var(--tm-ui-text) 8%,var(--tm-ui-card))!important}
