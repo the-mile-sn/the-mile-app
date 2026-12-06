@@ -233,3 +233,41 @@ test("Planos programmatic selection stays synchronized with the shared dropdown"
   await context.close();
  }finally{await browser.close();}
 });
+
+test("adaptable recipe association preserves the prescribed foods and saves only explicitly selected base ingredients",async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const recipe="a".repeat(24),draft={id:"recipe-test-plan",athlete_id:"athlete-1",player_id:"user-1",plan_type:"Plano azul",publication:{state:"published"}};
+  const foods=[{id:"food-1",grams:60},{id:"food-1",grams:50},{id:"food-1",grams:150}];
+  const fixture={recipes:[
+   {id:recipe,name:"Panquecas de aveia",recipe_type:"adaptable",status:"published"},
+   {id:"b".repeat(24),name:"Receita não publicada",recipe_type:"adaptable",status:"draft"}
+  ],meals:[{name:"Pequeno almoço",options:[{title:"Panquecas + acompanhamento",foods,notes:[]}]}]};
+  const {page,context,errors}=await createPage(browser,{width:1440,height:900},[draft],fixture);
+  await page.locator("#tm-admin-nav-create-plan").click();
+  await page.locator("[data-library-more]:visible").first().click();
+  await page.locator('[data-edit-id="recipe-test-plan"]:visible').click();
+  const editor=page.locator("#tm-plan-page #plan-editor");
+  await editor.waitFor({state:"visible"});
+  const panel=editor.locator(".plan-recipe-associations");
+  await panel.locator("summary").click();
+  await panel.getByRole("button",{name:"+ Associar receita",exact:true}).click();
+  await panel.getByRole("searchbox",{name:"Pesquisar receita"}).fill("Panquecas");
+  await panel.getByLabel("Receita associada",{exact:true}).selectOption(recipe);
+  const ingredients=panel.locator(".plan-recipe-ingredient input");
+  assert.equal(await ingredients.count(),3);
+  await ingredients.nth(0).check();await ingredients.nth(1).check();
+  await panel.getByRole("button",{name:"Guardar associação"}).click();
+  await panel.getByText("Panquecas de aveia",{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelector(".plan-recipe-info small")?.textContent.includes("2 ingredientes"));
+  await page.screenshot({path:"plan-recipe-association-desktop.png",fullPage:true});
+  // Existing plan editor autosaves to the mocked endpoint, never a real athlete.
+  await page.waitForTimeout(5000);
+  assert.ok(fixture.saved,"Association should be persisted by existing draft autosave");
+  const saved=fixture.saved.meals[0].options[0];
+  assert.deepEqual(saved.foods,foods);
+  assert.deepEqual(saved.recipe_links,[{recipe_id:recipe,food_indices:[0,1]}]);
+  assert.deepEqual(errors,[]);
+  await context.close();
+ }finally{await browser.close();}
+});
