@@ -8,6 +8,7 @@ const recipes=fs.readFileSync("static/player-recipes.js","utf8");
 const optionRenderer=player.slice(player.indexOf("function appendMealItems("),player.indexOf("function optionEl("));
 const css=fs.readFileSync("static/jogador-v2.css","utf8");
 const recipeCss=fs.readFileSync("static/player-recipes.css","utf8");
+const contextualCss=fs.readFileSync("static/player-plan-recipes.css","utf8");
 for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}],["mobile",webkit,{width:390,height:844}]]){
  test("contextual recipe preserves foods and Menus on "+name,async()=>{
   const browser=await engine.launch({headless:true});
@@ -17,6 +18,7 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
    await page.setContent('<html lang="pt-PT"><body><main id="day"><details open class="meal daily-meal tone-blue"><summary>Pequeno-almoço</summary><div id="option" class="single-meal-option"></div><div id="ordinary" class="single-meal-option"></div></details></main><section id="menus" hidden><div id="menus-recipe-switch"><button data-menu-mode="menus">Menus</button><button data-menu-mode="recipes">Receitas</button></div><div id="menu-content">Menu original</div><div id="player-recipes-area" hidden></div><button id="recipe-header-back" hidden></button></section></body></html>');
    await page.addStyleTag({content:css});
    await page.addStyleTag({content:recipeCss});
+   await page.addStyleTag({content:contextualCss});
    await page.evaluate(()=>{
     window.playerSessionEpoch=1;window.playerText=(pt,en)=>document.documentElement.lang==="en-GB"?en:pt;
     window.periFoodText=f=>[f.quantity,f.name].filter(Boolean).join(" ");

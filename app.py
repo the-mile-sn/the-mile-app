@@ -678,7 +678,7 @@ def application(env, start_response):
                 raise Problem(404, 'not_found')
         elif SITE_ROLE == 'admin':
             if (path in ('/chef', '/chef.js', '/chef.css', '/chef-chat-demo.js', '/chef-chat-demo.css',
-                         '/jogador-v2', '/jogador-v2.js', '/jogador-v2.css')
+                         '/jogador-v2', '/jogador-v2.js', '/jogador-v2.css', '/player-plan-recipes.css')
                     or path.startswith('/api/v2/player/')
                     or path.startswith('/api/push/')):
                 raise Problem(404, 'not_found')
@@ -697,6 +697,7 @@ def application(env, start_response):
             '/player-consumption.css': 'player-consumption.css',
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
+            '/player-plan-recipes.css': 'player-plan-recipes.css',
             '/tm-nested-corners.js': 'tm-nested-corners.js',
             '/tm-symbols.js': 'tm-symbols.js', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2',
             '/player-motion.js': 'player-motion.js',

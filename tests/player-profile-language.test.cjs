@@ -56,7 +56,14 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
   // preserve the entire existing HTML/CSS byte for byte, not insert it again.
   if(priorHtml.includes(inserted)){
     assert.equal(css,priorCss,"Existing Player CSS changed after language card approval");
-    assert.equal(html,priorHtml,"Existing Player HTML changed after language card approval");
+    // This separate approved feature adds only one scoped stylesheet and
+    // refreshes the two script versions. All existing markup stays identical.
+    const link='<link rel="stylesheet" href="/player-plan-recipes.css?v=1">';
+    const expected=priorHtml.includes(link)?priorHtml:priorHtml
+      .replace('<link rel="stylesheet" href="/player-recipes.css?v=23">','<link rel="stylesheet" href="/player-recipes.css?v=23">'+link)
+      .replace("/player-recipes.js?v=15","/player-recipes.js?v=16")
+      .replace('-consulta-v2-pontos-corte-v1"','-consulta-v2-pontos-corte-v1-plan-recipe-links-v2"');
+    assert.equal(html,expected,"Existing Player HTML changed outside approved contextual recipe assets");
     return;
   }
   assert.ok(css.startsWith(priorCss),
