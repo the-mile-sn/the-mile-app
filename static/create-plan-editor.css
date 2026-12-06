@@ -457,3 +457,16 @@ html[data-admin-theme="light"] #plan-entry .plan-popup{background:#fff;color:#1d
 html[data-admin-theme="light"] #plan-entry .plan-finish-sheet select,html[data-admin-theme="light"] #plan-entry .plan-popup-actions button:not(.plan-popup-save){background:#eef0f4;color:#1d2330}
 #plan-entry .plan-type-change-note{margin:0;font-size:13px;line-height:1.45;color:var(--tm-shell-muted,#939397)}
 #plan-entry .plan-type-change-note:empty{display:none}
+
+/* Optional recipe links inside the existing option editor. */
+.plan-recipe-associations{margin-top:12px;padding:12px 14px;border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 14%,transparent);border-radius:13px;font:inherit}
+.plan-recipe-associations>summary{cursor:pointer;font-weight:550}
+.plan-recipe-body{display:grid;gap:8px;margin-top:12px}
+.plan-recipe-body>input,.plan-recipe-body>select{width:100%;min-width:0;font:inherit}
+.plan-recipe-row,.plan-recipe-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-recipe-info{display:grid;gap:3px;flex:1;min-width:140px}
+.plan-recipe-info small,.plan-recipe-feedback{opacity:.8}
+.plan-recipe-button{font:inherit;font-size:13px;border-radius:999px;padding:7px 12px;cursor:pointer}
+.plan-recipe-ingredients{display:grid;gap:7px}
+.plan-recipe-ingredient{display:flex;align-items:center;gap:9px;font-size:13px}
+.plan-recipe-actions{justify-content:flex-end}

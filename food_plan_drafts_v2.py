@@ -108,6 +108,10 @@ def validate(value):
             except (TypeError,KeyError): raise ValueError("invalid_order")
             if any(type(i) is not int for _,i in actual) or len(set(actual))!=len(actual) or set(actual)!=expected: raise ValueError("invalid_order")
             clean_option={"title":title,"foods":foods,"notes":notes,"order":order}
+            if "recipe_links" in option:
+                from plan_recipe_links_v2 import normalize_links
+                links=normalize_links(option["recipe_links"],foods)
+                if links: clean_option["recipe_links"]=links
             if plan_type=="Plano Peri-jogo" and groups:clean_option["timing_groups"]=groups
             options.append(clean_option)
         normalized=''.join(ch for ch in unicodedata.normalize('NFD', meal_title.lower()) if unicodedata.category(ch)!='Mn')
@@ -157,6 +161,8 @@ def get(c, ident):
 
 def save(c, value):
     value=validate(value)
+    from plan_recipe_links_v2 import validate_plan_links
+    validate_plan_links(c,value)
     ident=str(value.get("id") or secrets.token_hex(16))
     # Never trust client-provided identifiers for food composition.
     known={r["id"] for r in c.execute("SELECT id FROM v2_food_library WHERE active=1").fetchall()}

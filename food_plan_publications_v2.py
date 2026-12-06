@@ -150,6 +150,8 @@ def publish(c, draft_id, expected_updated_at=None):
     if expected_updated_at is not None and int(expected_updated_at) != int(row["updated_at"]):
         raise ValueError("stale_draft")
     data = food_plan_drafts_v2.validate(json.loads(row["content"]))
+    from plan_recipe_links_v2 import validate_plan_links
+    validate_plan_links(c,data)
     aid = str(data.get("athlete_id") or "")
     user_id = str(data.get("player_id") or "")
     if not aid and user_id:

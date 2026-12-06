@@ -252,6 +252,93 @@ window.addEventListener("resize",()=>requestAnimationFrame(alignPlanStatusBadge)
  if(t)new MutationObserver(go).observe(t,{childList:true,characterData:true,subtree:true});})();
 /* 01/12: o mesmo para as colunas de macros (ex.: editor aberto a partir da pré-visualização, ainda escondido). */
 (()=>{const m=document.getElementById("meals");if(m&&window.ResizeObserver){let r=0;new ResizeObserver(()=>{cancelAnimationFrame(r);r=requestAnimationFrame(alignPlanMacroColumns);}).observe(m);}})();
+
+/* Recipe navigation metadata; no changes to prescribed food quantities. */
+const planRecipeOpen=new WeakSet();
+function mountPlanRecipePanel(o){
+ if(!o)return;
+ const host=query(".option-content");if(!host)return;
+ const el=(tag,cls="",value="")=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n};
+ const btn=(label,fn)=>{const n=el("button","plan-recipe-button",label);n.type="button";n.onclick=fn;return n};
+ const panel=el("details","plan-recipe-associations");
+ const summary=el("summary","","Receitas associadas"+((o.recipe_links||[]).length?" · "+o.recipe_links.length:""));
+ const area=el("div","plan-recipe-body");
+ panel.append(summary,area);host.append(panel);
+ let catalog=null,loading=false;
+ const update=links=>{if(links.length)o.recipe_links=links;else delete o.recipe_links;planRecipeOpen.add(o);draw()};
+ const ingredientText=f=>(f.display_quantity||(f.grams==null?"Quantidade por definir":fmt(f.grams)+" g"))+" · "+(f.display_name||foodById.get(f.id)?.display_name||"Alimento");
+ function showList(){
+  area.replaceChildren();
+  if(!catalog){area.append(el("small","","A carregar receitas…"));return}
+  (o.recipe_links||[]).forEach((link,i)=>{
+   const recipe=catalog.find(r=>r.id===link.recipe_id);
+   const row=el("div","plan-recipe-row");
+   const info=el("div","plan-recipe-info");info.append(el("strong","",recipe?.name||"Receita indisponível"),el("small","",recipe?.recipe_type==="adaptable"?link.food_indices.length+" ingredientes · Adaptável ao plano":recipe?"Padrão":"Rever associação"));
+   row.append(info,btn("Editar",()=>showForm(i)),btn("Remover",()=>update((o.recipe_links||[]).filter((_,j)=>j!==i))));area.append(row);
+  });
+  area.append(btn("+ Associar receita",()=>showForm(-1)));
+ }
+ function showForm(index){
+  const links=o.recipe_links||[],existing=links[index];
+  const taken=new Set(links.filter((_,i)=>i!==index).flatMap(l=>l.food_indices));
+  const takenRecipes=new Set(links.filter((_,i)=>i!==index).map(l=>l.recipe_id));
+  let chosen=existing?.recipe_id||"",ingredients=new Set(existing?.food_indices||[]);
+  area.replaceChildren();
+  const search=el("input");search.type="search";search.placeholder="Pesquisar receita";search.setAttribute("aria-label","Pesquisar receita");
+  const select=el("select");select.setAttribute("aria-label","Receita associada");
+  const choices=el("div","plan-recipe-ingredients"),feedback=el("small","plan-recipe-feedback");
+  feedback.setAttribute("role","status");
+  function paintRecipes(){
+   const term=search.value.toLocaleLowerCase("pt").trim();
+   select.replaceChildren(new Option("Selecionar receita",""));
+   for(const r of catalog){
+    if(takenRecipes.has(r.id)||(!r.name.toLocaleLowerCase("pt").includes(term)&&r.id!==chosen))continue;
+    select.append(new Option(r.name+" · "+(r.recipe_type==="adaptable"?"Adaptável":"Padrão"),r.id));
+   }
+   select.value=chosen;
+  }
+  function paintIngredients(){
+   choices.replaceChildren();const r=catalog.find(r=>r.id===chosen);
+   if(r?.recipe_type!=="adaptable")return;
+   choices.append(el("strong","","Ingredientes da receita (sem toppings ou acompanhamentos)"));
+   o.foods.forEach((f,i)=>{
+    if(f.kind==="supplement"||f.alternative_to!=null)return;
+    const label=el("label","plan-recipe-ingredient");
+    const check=el("input");check.type="checkbox";check.checked=ingredients.has(i);check.disabled=taken.has(i);
+    check.onchange=()=>{if(check.checked)ingredients.add(i);else ingredients.delete(i)};
+    label.append(check,el("span","",ingredientText(f)));choices.append(label);
+   });
+  }
+  search.oninput=paintRecipes;
+  select.onchange=()=>{chosen=select.value;ingredients=new Set();feedback.textContent="";paintIngredients()};
+  const actions=el("div","plan-recipe-actions");
+  actions.append(btn("Cancelar",showList),btn("Guardar associação",()=>{
+   const r=catalog.find(r=>r.id===chosen);
+   if(!r||takenRecipes.has(chosen)){feedback.textContent="Seleciona uma receita publicada.";return}
+   const indices=r.recipe_type==="adaptable"?[...ingredients].filter(i=>!taken.has(i)).sort((a,b)=>a-b):[];
+   if(r.recipe_type==="adaptable"&&!indices.length){feedback.textContent="Seleciona os ingredientes que integram a receita.";return}
+   const next=links.slice(),link={recipe_id:chosen,food_indices:indices};
+   if(index<0)next.push(link);else next[index]=link;
+   update(next);
+  }));
+  area.append(search,select,choices,feedback,actions);paintRecipes();paintIngredients();search.focus();
+ }
+ async function load(){
+  if(loading||catalog)return;loading=true;area.textContent="A carregar receitas…";
+  try{
+   const data=await request("/api/v2/recipes");
+   catalog=(data.recipes||[]).filter(r=>r.status==="published");
+   if(panel.isConnected)showList();
+  }catch(e){if(panel.isConnected){area.replaceChildren(el("small","","Não foi possível carregar as receitas."),btn("Tentar novamente",load))}}finally{loading=false}
+ }
+ panel.ontoggle=()=>{if(panel.open){planRecipeOpen.add(o);load()}else planRecipeOpen.delete(o)};
+ if(planRecipeOpen.has(o)){panel.open=true;load()}
+}
+function adjustPlanRecipeLinksAfterFoodRemoval(o,index){
+ if(!o.recipe_links)return;
+ o.recipe_links=o.recipe_links.map(link=>({...link,food_indices:link.food_indices.filter(i=>i!==index).map(i=>i>index?i-1:i)})).filter((link,i)=>link.food_indices.length||!o.recipe_links[i].food_indices.length);
+ if(!o.recipe_links.length)delete o.recipe_links;
+}
 function draw(){
   const tmMobileOptionLayout=window.matchMedia("(max-width:700px)").matches;
   $("plan-player").value=players.find(p=>p.athlete_id===plan.athlete_id)?.id||plan.player_id||"";
@@ -299,6 +386,7 @@ function draw(){
 
     queryAll("[data-option]").forEach(b=>b.onclick=()=>{option=Number(b.dataset.option);editingFood=-1;planReorder=false;draw()});
   const periOption=plan.meals[active]?.options?.[option];
+  mountPlanRecipePanel(periOption);
   const mirrorPeriTiming=(o,index)=>{const main=o.foods[index];if(!main)return;o.foods.forEach(food=>{if(food.alternative_to!==index)return;if(main.timing)food.timing=main.timing;else delete food.timing;if(main.timing_splits?.length)food.timing_splits=main.timing_splits.map(part=>({...part}));else delete food.timing_splits;})};
   queryAll("[data-clear-timing]").forEach(button=>button.onclick=()=>{const o=periOption,index=Number(button.dataset.clearTiming),main=o.foods[index];if(!main)return;delete main.timing;delete main.timing_splits;mirrorPeriTiming(o,index);draw()});
   queryAll("[data-move-timing]").forEach(select=>select.onchange=()=>{
@@ -374,7 +462,7 @@ function draw(){
     status("Sugestão: "+display+". Confirma a equivalência e guarda.");
   });
   queryAll("[data-edit-grams]").forEach(el=>el.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();query('[data-save-grams="'+el.dataset.editGrams+'"]')?.click()}if(e.key==="Escape"){editingFood=-1;draw()}});
-  queryAll("[data-remove]").forEach(b=>b.onclick=()=>{const o=plan.meals[active].options[option],idx=Number(b.dataset.remove);ensureOrder(o);o.foods.splice(idx,1);o.foods.forEach(f=>{if(f.alternative_to===idx)delete f.alternative_to;else if(f.alternative_to>idx)f.alternative_to--});o.order=o.order.filter(x=>!(x.type==="food"&&x.index===idx)).map(x=>x.type==="food"&&x.index>idx?{...x,index:x.index-1}:x);draw()});
+  queryAll("[data-remove]").forEach(b=>b.onclick=()=>{const o=plan.meals[active].options[option],idx=Number(b.dataset.remove);ensureOrder(o);adjustPlanRecipeLinksAfterFoodRemoval(o,idx);o.foods.splice(idx,1);o.foods.forEach(f=>{if(f.alternative_to===idx)delete f.alternative_to;else if(f.alternative_to>idx)f.alternative_to--});o.order=o.order.filter(x=>!(x.type==="food"&&x.index===idx)).map(x=>x.type==="food"&&x.index>idx?{...x,index:x.index-1}:x);draw()});
   if(query("[data-option-title]"))query("[data-option-title]").oninput=e=>{plan.meals[active].options[option].title=e.target.value;renderPersistence()};
   queryAll("[data-note]").forEach(el=>el.oninput=()=>{plan.meals[active].options[option].notes[Number(el.dataset.note)]=el.value;renderPersistence()});
   queryAll("[data-remove-note]").forEach(b=>b.onclick=()=>{const o=plan.meals[active].options[option],idx=Number(b.dataset.removeNote);ensureOrder(o);o.notes.splice(idx,1);o.order=o.order.filter(x=>!(x.type==="note"&&x.index===idx)).map(x=>x.type==="note"&&x.index>idx?{...x,index:x.index-1}:x);draw()});
