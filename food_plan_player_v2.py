@@ -145,7 +145,7 @@ def _display_timing_parts(food, quantity, fallback_timing="", language="pt"):
             for part in splits]
 
 
-def _option_items(option,library,language="pt"):
+def _option_items(option,library,language="pt",item_positions=None):
     foods=option.get("foods") or []
     notes=option.get("notes") or []
     order=option.get("order") or (
@@ -174,6 +174,9 @@ def _option_items(option,library,language="pt"):
             "Food" if language=="en" else "Alimento")
         quantity=food.get("display_quantity") or _format_grams(food["grams"])
         for timing,portion in _display_timing_parts(food,quantity,fallback,language):
+            if item_positions is not None:
+                root=alternative if isinstance(alternative,int) else index
+                item_positions.setdefault(root,[]).append(len(items))
             if alternative is not None:
                 items.append({"kind":"note","text":(
                     "or " if language=="en" else "ou ")+portion+" · "+name,
@@ -188,17 +191,22 @@ def _options(meal,library,language="pt",recipes=None):
     for index,option in enumerate(meal.get("options") or [],1):
         canonical=(option.get("__tm_canonical_option_ref")
                    if language=="en" else None)
+        links=[]
+        if recipes and option.get("recipe_links"):
+            from plan_recipe_links_v2 import public_links
+            links=public_links(option,recipes)
+        item_positions={} if links else None
         result.append({"number":index,
                        "option_ref":canonical if isinstance(canonical,str) and
                             len(canonical)==64 else option_ref(option),
                        "title":option.get("title") or "",
                        "totals":_option_totals(option,library),
-                       "items":_option_items(option,library,language),
+                       "items":_option_items(option,library,language,item_positions),
                        "timing_groups":option.get("timing_groups") or []})
-        if recipes and option.get("recipe_links"):
-            from plan_recipe_links_v2 import public_links
-            links=public_links(option,recipes)
-            if links:result[-1]["recipe_links"]=links
+        if links:
+            for link in links:
+                link["item_indices"]=sorted(i for index in link["food_indices"] for i in item_positions.get(index,[]))
+            result[-1]["recipe_links"]=links
     return result
 
 
