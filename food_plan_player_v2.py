@@ -183,7 +183,7 @@ def _option_items(option,library,language="pt"):
     return items
 
 
-def _options(meal,library,language="pt"):
+def _options(meal,library,language="pt",recipes=None):
     result=[]
     for index,option in enumerate(meal.get("options") or [],1):
         canonical=(option.get("__tm_canonical_option_ref")
@@ -195,17 +195,21 @@ def _options(meal,library,language="pt"):
                        "totals":_option_totals(option,library),
                        "items":_option_items(option,library,language),
                        "timing_groups":option.get("timing_groups") or []})
+        if recipes and option.get("recipe_links"):
+            from plan_recipe_links_v2 import public_links
+            links=public_links(option,recipes)
+            if links:result[-1]["recipe_links"]=links
     return result
 
 
-def _validated_options(meal,library,language="pt"):
+def _validated_options(meal,library,language="pt",recipes=None):
     # Fail closed for an unexpected broken published prescription.
-    try:return _options(meal,library,language)
+    try:return _options(meal,library,language,recipes)
     except (TypeError,KeyError,ValueError,ZeroDivisionError,OverflowError):
         return []
 
 
-def _colors(plans,library,language="pt"):
+def _colors(plans,library,language="pt",recipes=None):
     from microcycles_v2 import COLORS as ALL_COLORS,MEALS
     result={c:{m:[] for m in MEALS} for c in ALL_COLORS}
     for color,kind in COLORS.items():
@@ -217,12 +221,12 @@ def _colors(plans,library,language="pt"):
                     # Never silently combine ambiguous prescriptions.
                     result[color][slot]=[]
                     continue
-                result[color][slot]=_validated_options(meal,library,language)
+                result[color][slot]=_validated_options(meal,library,language,recipes)
                 for opt in result[color][slot]:opt["source_draft_id"]=plan["draft_id"]
     return result
 
 
-def _peri_plans(plans,library,language="pt"):
+def _peri_plans(plans,library,language="pt",recipes=None):
     result={}
     for kind,plan_type in PERI_KINDS.items():
         entry=plans.get(plan_type)
@@ -233,13 +237,24 @@ def _peri_plans(plans,library,language="pt"):
             phase=peri_phase(meal.get("name"),kind)
             if not phase:continue
             legacy,label=PERI_NAMES[phase]
-            new=_validated_options(meal,library,language)
+            new=_validated_options(meal,library,language,recipes)
             for opt in new:opt["source_draft_id"]=entry["draft_id"]
             phases[legacy].extend(new)
             labels[legacy]=label
         result[kind]={"options":phases,"published_at":entry["published_at"],
                       "phase_labels":labels}
     return result
+
+
+
+def _plan_recipe_catalog(c,plans,language):
+    from plan_recipe_links_v2 import recipe_catalog
+    catalog=recipe_catalog(c,[entry["content"] for entry in plans.values()])
+    if language=="en" and catalog:
+        import app_content_i18n_v2
+        translated=app_content_i18n_v2.localise_recipe_summaries(c,list(catalog.values()),language=language)
+        catalog={row["id"]:row for row in translated}
+    return catalog
 
 
 def player_plans(c,athlete_id,language="pt"):
@@ -251,8 +266,9 @@ def player_plans(c,athlete_id,language="pt"):
         import app_content_i18n_v2
         plans,library=app_content_i18n_v2.localise_published_plans(
             c,plans,library,language=language)
-    return {"options_by_color":_colors(plans,library,language),
-            "peri_plans":_peri_plans(plans,library,language),
+    recipes=_plan_recipe_catalog(c,plans,language)
+    return {"options_by_color":_colors(plans,library,language,recipes),
+            "peri_plans":_peri_plans(plans,library,language,recipes),
             "source":"published_planos"}
 
 
@@ -302,6 +318,7 @@ def player_peri_days(c,athlete_id,first,last,events=None,matches=None,language="
         import app_content_i18n_v2
         plans,library=app_content_i18n_v2.localise_published_plans(
             c,plans,library,language=language)
+    recipes=_plan_recipe_catalog(c,plans,language)
     result=[]
     for event in _event_sources(events,matches,overrides,first,last):
         kind=event["kind"]
@@ -314,7 +331,7 @@ def player_peri_days(c,athlete_id,first,last,events=None,matches=None,language="
             control=("pre_override" if named in
                      ("pre_training","pre_match","intra_match") else "post_override")
             if event.get(control,"auto")=="off":continue
-            options=_validated_options(meal,library,language)
+            options=_validated_options(meal,library,language,recipes)
             for opt in options:opt["source_draft_id"]=entry["draft_id"]
             if not options:continue
             result.append({"event_id":event["id"],"event_date":event["event_date"],
