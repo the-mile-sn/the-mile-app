@@ -353,22 +353,37 @@
  }
 
  let planRecipeDialog=null;
- function closePlanRecipe(){
+ function closePlanRecipe(immediate=false){
   if(!planRecipeDialog)return;
   const old=planRecipeDialog;planRecipeDialog=null;
-  if(old.open)old.close();old.remove();
+  const finish=()=>{if(old.open)old.close();old.remove();};
+  old.getAnimations?.().forEach(a=>a.cancel());
+  old.style.transition="";old.style.transform="";
+  old.classList.remove("is-open");
+  if(immediate||!old.open||window.tmMotion?.reduced?.())finish();
+  else setTimeout(finish,260);
  }
- async function openPlanRecipe(option,link){
+ async function openPlanRecipe(option,link,host){
   if(!option?.source_draft_id||!option?.option_ref||!link?.link_ref||!link?.recipe_id)return;
-  closePlanRecipe();
-  const epoch=current(),dialog=node("dialog","plan-recipe-dialog");dialog.id="plan-recipe-dialog";planRecipeDialog=dialog;
+  closePlanRecipe(true);
+  const epoch=current(),dialog=node("dialog","consumption-sheet plan-recipe-dialog");dialog.id="plan-recipe-dialog";planRecipeDialog=dialog;
   dialog.setAttribute("aria-label",link.name||tr("Receita","Recipe"));
+  const grabber=node("div","consumption-sheet-grabber");grabber.setAttribute("aria-hidden","true");
   const head=node("div","plan-recipe-dialog-header");
-  const back=node("button","plan-recipe-dialog-close","‹");back.type="button";back.setAttribute("aria-label",tr("Voltar à opção","Back to option"));back.onclick=closePlanRecipe;
-  head.append(back,node("strong","",tr("Receita","Recipe")));dialog.append(head);
-  const content=node("div","plan-recipe-dialog-content");content.append(node("p","recipe-message",tr("A carregar receita…","Loading recipe…")));dialog.append(content);
-  dialog.addEventListener("close",()=>{if(planRecipeDialog===dialog)planRecipeDialog=null;dialog.remove()});
-  document.body.append(dialog);dialog.showModal();
+  const back=node("button","plan-recipe-dialog-close","‹");back.type="button";back.setAttribute("aria-label",tr("Voltar à opção","Back to option"));back.onclick=()=>closePlanRecipe();
+  head.append(back,node("strong","",tr("Receita","Recipe")));dialog.append(grabber,head);
+  const content=node("div","plan-recipe-dialog-content consumption-sheet-body");content.append(node("p","recipe-message",tr("A carregar receita…","Loading recipe…")));dialog.append(content);
+  dialog.addEventListener("cancel",e=>{e.preventDefault();if(planRecipeDialog===dialog)closePlanRecipe()});
+  dialog.addEventListener("close",()=>{if(planRecipeDialog===dialog)planRecipeDialog=null;dialog.remove();if(!document.querySelector("#plan-recipe-dialog[open]"))document.body.classList.remove("plan-recipe-sheet-open")});
+  dialog.addEventListener("click",e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top&&planRecipeDialog===dialog)closePlanRecipe()});
+  // Same drag thresholds and shared opening motion as Editar consumo.
+  let drag=null;
+  const startDrag=e=>{if(e.touches.length!==1||e.target.closest("button"))return;dialog.getAnimations?.().forEach(a=>a.cancel());drag={y:e.touches[0].clientY,at:performance.now(),dy:0};dialog.style.transition="none";};
+  const moveDrag=e=>{if(!drag)return;drag.dy=Math.max(0,e.touches[0].clientY-drag.y);dialog.style.transform="translate3d(0,"+drag.dy+"px,0)";if(e.cancelable)e.preventDefault();};
+  const endDrag=()=>{if(!drag)return;const {dy,at}=drag;drag=null;dialog.style.transition="";dialog.style.transform="";if(dy>120||(dy>40&&dy/Math.max(1,performance.now()-at)>.5))closePlanRecipe();};
+  for(const el of [grabber,head]){el.addEventListener("touchstart",startDrag,{passive:true});el.addEventListener("touchmove",moveDrag,{passive:false});el.addEventListener("touchend",endDrag,{passive:true});el.addEventListener("touchcancel",()=>{drag=null;dialog.style.transition="";dialog.style.transform=""},{passive:true});}
+  document.body.append(dialog);document.body.classList.add("plan-recipe-sheet-open");dialog.showModal();
+  requestAnimationFrame(()=>{if(planRecipeDialog===dialog&&dialog.open&&!window.tmMotion?.sheet(dialog,null,host))dialog.classList.add("is-open")});
   try{
    const query=new URLSearchParams({draft_id:option.source_draft_id,option_ref:option.option_ref,recipe_id:link.recipe_id,link_ref:link.link_ref});
    const response=await request("/api/v2/player/plan-recipe?"+query.toString());
@@ -380,7 +395,9 @@
   }
  }
  function reset(){
-  closePlanRecipe();
+  closePlanRecipe(true);
+  for(const sheet of document.querySelectorAll("#plan-recipe-dialog")){if(sheet.open)sheet.close();sheet.remove();}
+  document.body.classList.remove("plan-recipe-sheet-open");
   ++token;mode="menus";screen={kind:"categories"};library=null;
   returnScroll=0;categoryScroll=0;listScroll=0;dishListScroll=0;
   for(const pending of photos.values())pending.then(src=>{if(src)URL.revokeObjectURL(src);});
