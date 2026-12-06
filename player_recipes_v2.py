@@ -38,6 +38,13 @@ def initialize(c):
         created_at BIGINT NOT NULL,
         updated_at BIGINT NOT NULL
     )""")
+    # Shared additive migration; old recipes retain category visibility.
+    if hasattr(c, "conn"):
+        c.execute("""ALTER TABLE v2_recipe_library ADD COLUMN IF NOT EXISTS visibility
+            TEXT NOT NULL DEFAULT 'category' CHECK(visibility IN ('category','associated'))""")
+    elif "visibility" not in _table_columns(c, "v2_recipe_library"):
+        c.execute("""ALTER TABLE v2_recipe_library ADD COLUMN visibility
+            TEXT NOT NULL DEFAULT 'category' CHECK(visibility IN ('category','associated'))""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_athlete_recipe_category_access (
         athlete_id TEXT NOT NULL REFERENCES v2_athletes(id),
         category_id TEXT NOT NULL REFERENCES v2_recipe_categories(id),
@@ -56,12 +63,16 @@ def initialize(c):
 def library_for_athlete(c, athlete_id):
     """Independent library: only published recipes in allowed categories."""
     rows = c.execute("""SELECT r.id,r.name,r.category_id,cat.name AS category,
-                               r.servings,r.updated_at,r.photo_key,cat.cover_recipe_id
+                               r.servings,r.updated_at,r.photo_key,
+                               CASE WHEN EXISTS (SELECT 1 FROM v2_recipe_library cover
+                                   WHERE cover.id=cat.cover_recipe_id AND cover.category_id=cat.id
+                                   AND cover.status='published' AND cover.visibility='category')
+                                   THEN cat.cover_recipe_id ELSE NULL END AS cover_recipe_id
         FROM v2_recipe_library r
         JOIN v2_recipe_categories cat ON cat.id=r.category_id
         JOIN v2_athlete_recipe_category_access access
           ON access.category_id=r.category_id
-        WHERE access.athlete_id=? AND r.status='published'
+        WHERE access.athlete_id=? AND r.status='published' AND r.visibility='category'
         ORDER BY cat.name,r.name""", (athlete_id,)).fetchall()
     return [{**{key: row[key] for key in
                 ("id", "name", "category_id", "category", "servings", "updated_at")},
@@ -125,10 +136,10 @@ def recipe_for_athlete(c, athlete_id, recipe_id):
         FROM v2_recipe_library r
         JOIN v2_recipe_categories cat ON cat.id=r.category_id
         WHERE r.id=? AND r.status='published'
-        AND (EXISTS (
+        AND ((r.visibility='category' AND EXISTS (
           SELECT 1 FROM v2_athlete_recipe_category_access access
           WHERE access.athlete_id=? AND access.category_id=r.category_id
-        ) OR EXISTS (
+        )) OR EXISTS (
           SELECT 1 FROM v2_dish_recipe_links l
           JOIN v2_dish_library d ON d.id=l.dish_id AND d.active=1
           JOIN v2_weekly_menus m ON m.athlete_id=? AND """+_menu_dish_access_sql()+"""

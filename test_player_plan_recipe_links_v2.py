@@ -21,14 +21,14 @@ class PlayerPlanRecipesTest(unittest.TestCase):
         CREATE TABLE v2_player_links(user_id TEXT,athlete_id TEXT);
         CREATE TABLE v2_food_plan_editor_publications(draft_id TEXT,athlete_id TEXT,plan_type TEXT,snapshot_json TEXT,published_at INTEGER,state TEXT);
         CREATE TABLE v2_recipe_categories(id TEXT,name TEXT);
-        CREATE TABLE v2_recipe_library(id TEXT,name TEXT,category_id TEXT,recipe_type TEXT,status TEXT,servings INTEGER,sections_json TEXT,steps_json TEXT,notes TEXT,photo_key TEXT,updated_at INTEGER);
+        CREATE TABLE v2_recipe_library(id TEXT,name TEXT,category_id TEXT,recipe_type TEXT,status TEXT,servings INTEGER,sections_json TEXT,steps_json TEXT,notes TEXT,photo_key TEXT,updated_at INTEGER,visibility TEXT DEFAULT 'category');
         CREATE TABLE v2_food_library(id TEXT,display_name TEXT,variant TEXT,edible_fraction REAL,kcal REAL,protein_g REAL,carbs_g REAL,fat_g REAL,active INTEGER);
         """)
         self.c.executemany("INSERT INTO v2_athletes VALUES(?,NULL)",[("a",),("b",)])
         self.c.executemany("INSERT INTO v2_player_links VALUES(?,?)",[("u","a"),("v","b")])
         self.c.execute("INSERT INTO v2_food_plan_editor_publications VALUES(?,?,?,?,?,?)",("draft","a","Plano azul",json.dumps(PLAN),1,"published"))
         self.c.execute("INSERT INTO v2_recipe_categories VALUES('cat','Breakfast')")
-        self.c.execute("INSERT INTO v2_recipe_library VALUES(?,?,?,?,?,?,?,?,?,?,?)",(RID,"Pancakes","cat","adaptable","published",2,json.dumps([{"ingredients":[{"name":"Oats","quantity":"100","unit":"g"}]}]),json.dumps(["Mix."]),"Tip","photo",1))
+        self.c.execute("INSERT INTO v2_recipe_library(id,name,category_id,recipe_type,status,servings,sections_json,steps_json,notes,photo_key,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",(RID,"Pancakes","cat","adaptable","published",2,json.dumps([{"ingredients":[{"name":"Oats","quantity":"100","unit":"g"}]}]),json.dumps(["Mix."]),"Tip","photo",1))
         self.c.executemany("INSERT INTO v2_food_library VALUES(?,?,?,?,?,?,?,?,?)",[(f,n,"net",1,100,10,10,5,1) for f,n in [("oats","Oats"),("egg","Egg"),("yogurt","Yogurt")]])
 
     def tearDown(self):
@@ -38,6 +38,7 @@ class PlayerPlanRecipesTest(unittest.TestCase):
         return plan_recipe_for_athlete(self.c,athlete,draft,ref or option_ref(OPTION),rid,lref or link_ref(LINK))
 
     def test_only_explicit_ingredients_and_correct_athlete(self):
+        self.c.execute("UPDATE v2_recipe_library SET visibility='associated' WHERE id=?",(RID,))
         detail=self.detail()
         self.assertEqual([x["name"] for x in detail["sections"][0]["ingredients"]],["Oats","Egg"])
         self.assertEqual(detail["sections"][0]["ingredients"][0]["quantity"],"60 g")

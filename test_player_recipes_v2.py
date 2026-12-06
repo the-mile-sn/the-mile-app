@@ -59,6 +59,27 @@ class PlayerRecipeQueries(unittest.TestCase):
         self.assertIsNone(recipes.recipe_for_athlete(self.c,"athlete2",self.rid2))
         self.assertIsNone(recipes.recipe_for_athlete(self.c,"athlete1",self.rid_draft))
 
+    def test_associated_recipe_is_not_shared_by_category_or_cover(self):
+        self.c.execute("UPDATE v2_recipe_library SET visibility='associated' WHERE id=?",(self.rid1,))
+        self.c.execute("UPDATE v2_recipe_categories SET cover_recipe_id=? WHERE id=?",(self.rid1,self.cat1))
+        public="4"*24
+        self.c.execute("""INSERT INTO v2_recipe_library
+            (id,category_id,name,recipe_type,status,created_at,updated_at)
+            VALUES(?,?,?,'standard','published',1,1)""",(public,self.cat1,"Public"))
+        self.c.execute("INSERT INTO v2_athlete_recipe_category_access VALUES(?,?)",("athlete2",self.cat1))
+        for athlete in ("athlete1","athlete2"):
+            listing=recipes.library_for_athlete(self.c,athlete)
+            self.assertEqual([x["id"] for x in listing],[public])
+            self.assertIsNone(listing[0]["category_cover_recipe_id"])
+        # Athlete1's assigned dish independently authorises detail and photo.
+        self.assertIsNotNone(recipes.recipe_for_athlete(self.c,"athlete1",self.rid1)["photo_key"])
+        self.assertIsNone(recipes.recipe_for_athlete(self.c,"athlete2",self.rid1))
+        self.assertEqual(recipes.dish_recipe_counts(self.c,"athlete1")["dish01"],2)
+        self.c.execute("DELETE FROM v2_dish_recipe_links WHERE recipe_id=?",(self.rid1,))
+        self.assertIsNone(recipes.recipe_for_athlete(self.c,"athlete1",self.rid1))
+        self.c.execute("UPDATE v2_recipe_library SET visibility='category' WHERE id=?",(self.rid1,))
+        self.assertIsNotNone(recipes.recipe_for_athlete(self.c,"athlete2",self.rid1))
+
     def test_multiple_dishes_no_guessing_duplicate_names(self):
         self.c.execute("""INSERT INTO v2_weekly_menus
             (athlete_id,menu_date,meal,kind,value,dish_id)

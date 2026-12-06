@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m py_compile plan_recipe_links_v2.py food_plan_player_v2.py player_recipes_v2.py meal_option_selection_v2.py app.py
-      - run: python -m unittest -v test_player_plan_recipe_links_v2
+      - run: python -m unittest -v test_player_plan_recipe_links_v2 test_player_recipes_v2
       - run: node --check static/jogador-v2.js
       - run: node --check static/player-recipes.js
       - run: npm install --no-save --no-package-lock playwright@1.56.1
