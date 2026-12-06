@@ -2039,6 +2039,7 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
  const grid=document.createElement("div");grid.className="calendar-wide-options-grid";
  const selected=!overrideRecord&&editable?previewNutritionOption(day.date,meal,record,eventId):null;
  const reading=Boolean(selected&&!editing);
+ const readingPublished=Boolean(reading&&!pendingChoice&&publishedNutritionOption(day.date,meal,record,eventId)===selected);
  const singleOption=reading||(record.options||[]).length===1;
  for(const [index,option] of (record.options||[]).entries()){
   if(reading&&option!==selected)continue;
@@ -2048,6 +2049,11 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
   if(singleOption)section.classList.add("is-single-option");
   else{const label=document.createElement("strong");label.textContent="Opção "+(index+1)+(option.title?" · "+option.title:"");title.append(label);}
   if(singleOption&&(option.title||reading)){const label=document.createElement("strong");label.textContent=reading?"Opção "+(index+1)+(option.title?" · "+option.title:""):option.title;title.append(label);}
+  if(readingPublished){
+   const badge=document.createElement("span");badge.className="calendar-option-choice-button is-chosen";
+   badge.textContent="Publicada";badge.style.display="inline-block";badge.style.marginLeft="10px";badge.style.cursor="default";
+   title.append(badge);
+  }
   if(editable&&!reading){
    const chosenDraft=pendingChoice?.action==="select"&&pendingChoice.option_index===index+1;
    const chosenPub=!pendingChoice&&publishedNutritionOption(day.date,meal,record,eventId)===option;
@@ -2092,7 +2098,7 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
   grid.append(section);
  }
  box.append(grid);
- if(editable){
+ if(editable&&!readingPublished){
   const actions=document.createElement("div");actions.className="calendar-option-choice-actions";
   const summary=document.createElement("small");summary.className="calendar-option-choice-summary";
   if(pendingChoice)summary.textContent=pendingChoice.action==="clear"?"Remoção guardada · por publicar":"Opção "+pendingChoice.option_index+" guardada · por publicar";
