@@ -55,7 +55,11 @@ class PlayerPlanRecipesTest(unittest.TestCase):
         self.assertEqual(option_ref(original),option_ref(OPTION))
         data=player_plans(self.c,"a")["options_by_color"]["blue"]["breakfast"][0]
         self.assertEqual(data["recipe_links"][0]["name"],"Pancakes")
+        self.assertTrue(data["recipe_links"][0]["has_photo"])
+        self.assertNotIn("photo_key",data["recipe_links"][0])
         self.assertEqual(data["recipe_links"][0]["item_indices"],[0,1])
+        self.c.execute("UPDATE v2_recipe_library SET photo_key=NULL")
+        self.assertFalse(player_plans(self.c,"a")["options_by_color"]["blue"]["breakfast"][0]["recipe_links"][0]["has_photo"])
         self.assertEqual(len(data["items"]),3)
         self.assertEqual(data["items"][2]["name"],"Yogurt")
         self.assertEqual(data["option_ref"],option_ref(original))

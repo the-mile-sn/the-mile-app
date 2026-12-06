@@ -67,6 +67,13 @@
   });
   return frame;
  }
+ function planRecipeThumbnail(link){
+  if(!link?.has_photo||!link.recipe_id)return null;
+  const frame=thumb(link.recipe_id);
+  frame.classList.add("plan-recipe-thumbnail");
+  const img=frame.querySelector("img");if(img)img.loading="eager";
+  return frame;
+ }
  function showRecipePage(root){
   root.classList.add("recipe-page-enter");
   area.replaceChildren(root);
@@ -417,5 +424,5 @@
   if(back&&!back.hidden)back.click();
  },{passive:true,capture:true});
  document.addEventListener("touchcancel",()=>{touchStart=null;},{passive:true,capture:true});
- window.themileRecipes={mode:()=>mode,openDish,openPlanRecipe,reset,onShow:syncMode,syncHeaderBack};
+ window.themileRecipes={mode:()=>mode,openDish,openPlanRecipe,planRecipeThumbnail,reset,onShow:syncMode,syncHeaderBack};
 })();
