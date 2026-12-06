@@ -249,18 +249,27 @@ test("adaptable recipe association preserves the prescribed foods and saves only
   await page.locator('[data-edit-id="recipe-test-plan"]:visible').click();
   const editor=page.locator("#tm-plan-page #plan-editor");
   await editor.waitFor({state:"visible"});
-  const panel=editor.locator(".plan-recipe-associations");
-  await panel.locator("summary").click();
-  await panel.getByRole("button",{name:"+ Associar receita",exact:true}).click();
+  assert.equal(await editor.locator(".plan-recipe-associations").count(),0);
+  await editor.getByRole("button",{name:"Associar receita",exact:true}).click();
+  const panel=editor.getByRole("dialog",{name:"Associar receita"});
+  await panel.waitFor();
   await panel.getByRole("searchbox",{name:"Pesquisar receita"}).fill("Panquecas");
   await panel.getByLabel("Receita associada",{exact:true}).selectOption(recipe);
   const ingredients=panel.locator(".plan-recipe-ingredient input");
   assert.equal(await ingredients.count(),3);
+  const positions=await panel.locator(".plan-recipe-ingredient").evaluateAll(rows=>rows.map(row=>{
+   const r=row.getBoundingClientRect(),check=row.querySelector("input").getBoundingClientRect(),label=row.querySelector("span"),text=label.getBoundingClientRect();
+   return {checkWidth:check.width,textLeft:text.left,textRight:text.right,rowRight:r.right,textWidth:text.width,text:label.textContent};
+  }));
+  assert.ok(positions.every(r=>r.checkWidth<=20&&r.textWidth>80&&r.textRight<=r.rowRight+1&&r.text.includes("Aveia")),JSON.stringify(positions));
+  await page.screenshot({path:"plan-recipe-association-desktop.png",fullPage:true});
   await ingredients.nth(0).check();await ingredients.nth(1).check();
   await panel.getByRole("button",{name:"Guardar associação"}).click();
+  await panel.waitFor({state:"detached"});
+  await editor.getByRole("button",{name:"1 receita associada",exact:true}).click();
   await panel.getByText("Panquecas de aveia",{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector(".plan-recipe-info small")?.textContent.includes("2 ingredientes"));
-  await page.screenshot({path:"plan-recipe-association-desktop.png",fullPage:true});
+  await panel.getByRole("button",{name:"Fechar",exact:true}).click();
   // Existing plan editor autosaves to the mocked endpoint, never a real athlete.
   await page.waitForTimeout(5000);
   assert.ok(fixture.saved,"Association should be persisted by existing draft autosave");

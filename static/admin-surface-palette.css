@@ -13006,3 +13006,19 @@ html[data-admin-theme] #tm-dashboard .tm-db-none-dot{background:color-mix(in srg
 }
 /* 01/12: hora do eixo junto à hora atual fica escondida (dá lugar à etiqueta da hora atual). */
 html body .tm-db-tl-hours .tm-db-tl-hour.is-near-now{visibility:hidden!important}
+
+/* Recipe editor: equal selectors, then name with a compact dose field. */
+html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid{
+ grid-template-columns:repeat(4,minmax(0,1fr))!important;
+}
+html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>label:has(#recipe-category),
+html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>label:has(#recipe-type){grid-column:span 2!important}
+html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>label:has(#recipe-visibility){grid-column:1/-1!important}
+html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>.recipe-name-field{grid-column:span 3!important}
+html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>.recipe-servings-field{grid-column:span 1!important}
+@media(max-width:365px){
+ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid{grid-template-columns:minmax(0,1fr)!important}
+ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>label{grid-column:1/-1!important}
+ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>.recipe-name-field,
+ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>.recipe-servings-field{grid-column:1/-1!important}
+}

@@ -254,18 +254,37 @@ window.addEventListener("resize",()=>requestAnimationFrame(alignPlanStatusBadge)
 (()=>{const m=document.getElementById("meals");if(m&&window.ResizeObserver){let r=0;new ResizeObserver(()=>{cancelAnimationFrame(r);r=requestAnimationFrame(alignPlanMacroColumns);}).observe(m);}})();
 
 /* Recipe navigation metadata; no changes to prescribed food quantities. */
-const planRecipeOpen=new WeakSet();
 function mountPlanRecipePanel(o){
  if(!o)return;
  const host=query(".option-content");if(!host)return;
  const el=(tag,cls="",value="")=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value)n.textContent=value;return n};
  const btn=(label,fn)=>{const n=el("button","plan-recipe-button",label);n.type="button";n.onclick=fn;return n};
- const panel=el("details","plan-recipe-associations");
- const summary=el("summary","","Receitas associadas"+((o.recipe_links||[]).length?" · "+o.recipe_links.length:""));
- const area=el("div","plan-recipe-body");
- panel.append(summary,area);host.append(panel);
- let catalog=null,loading=false;
- const update=links=>{if(links.length)o.recipe_links=links;else delete o.recipe_links;planRecipeOpen.add(o);draw()};
+ const count=(o.recipe_links||[]).length;
+ const trigger=btn(count?(count===1?"1 receita associada":count+" receitas associadas"):"Associar receita",open);
+ trigger.className="plan-recipe-trigger";
+ trigger.setAttribute("aria-haspopup","dialog");
+ const glyph=document.createElementNS("http://www.w3.org/2000/svg","svg");
+ glyph.setAttribute("viewBox","0 0 24 24");glyph.setAttribute("width","16");glyph.setAttribute("height","16");glyph.setAttribute("fill","none");glyph.setAttribute("stroke","currentColor");glyph.setAttribute("stroke-width","1.7");glyph.setAttribute("stroke-linecap","round");glyph.setAttribute("stroke-linejoin","round");glyph.setAttribute("aria-hidden","true");
+ const path=document.createElementNS("http://www.w3.org/2000/svg","path");path.setAttribute("d","M10 13.5l4-4M8 16l-1 1a4 4 0 0 1-5.7-5.7l4-4a4 4 0 0 1 5.7 0M16 8l1-1a4 4 0 0 1 5.7 5.7l-4 4a4 4 0 0 1-5.7 0");glyph.append(path);trigger.prepend(glyph);
+ const strip=el("div","plan-recipe-trigger-row");strip.append(trigger);host.append(strip);
+ let catalog=null,loading=false,panel=null,area=null;
+ const close=()=>{if(panel){panel.remove();panel=null;}document.removeEventListener("keydown",onKey);if(trigger.isConnected)trigger.focus({preventScroll:true});};
+ const onKey=e=>{if(e.key==="Escape"&&panel){e.preventDefault();close();}};
+ const update=links=>{if(links.length)o.recipe_links=links;else delete o.recipe_links;close();draw()};
+ function open(){
+  if(panel?.isConnected)return;
+  const editor=$("plan-editor");
+  editor.querySelector(".plan-popup-layer")?.remove();
+  panel=el("div","plan-popup-layer plan-recipe-layer");
+  const modal=el("div","plan-popup plan-recipe-dialog");
+  modal.setAttribute("role","dialog");modal.setAttribute("aria-modal","true");modal.setAttribute("aria-label","Associar receita");
+  const head=el("div","plan-recipe-head");const title=el("strong","","Receitas associadas");
+  const x=btn("×",close);x.className="plan-recipe-close";x.setAttribute("aria-label","Fechar");
+  head.append(title,x);area=el("div","plan-recipe-body");modal.append(head,area);panel.append(modal);
+  panel.onclick=e=>{if(e.target===panel)close()};
+  editor.append(panel);document.addEventListener("keydown",onKey);
+  if(catalog){if(count)showList();else showForm(-1)}else load();
+ }
  const ingredientText=f=>(f.display_quantity||(f.grams==null?"Quantidade por definir":fmt(f.grams)+" g"))+" · "+(f.display_name||foodById.get(f.id)?.display_name||"Alimento");
  function showList(){
   area.replaceChildren();
@@ -300,19 +319,19 @@ function mountPlanRecipePanel(o){
   function paintIngredients(){
    choices.replaceChildren();const r=catalog.find(r=>r.id===chosen);
    if(r?.recipe_type!=="adaptable")return;
-   choices.append(el("strong","","Ingredientes da receita (sem toppings ou acompanhamentos)"));
+   choices.append(el("strong","plan-recipe-ingredients-title","Ingredientes da receita"));
    o.foods.forEach((f,i)=>{
     if(f.kind==="supplement"||f.alternative_to!=null)return;
     const label=el("label","plan-recipe-ingredient");
     const check=el("input");check.type="checkbox";check.checked=ingredients.has(i);check.disabled=taken.has(i);
     check.onchange=()=>{if(check.checked)ingredients.add(i);else ingredients.delete(i)};
-    label.append(check,el("span","",ingredientText(f)));choices.append(label);
+    label.append(check,el("span","plan-recipe-ingredient-text",ingredientText(f)));choices.append(label);
    });
   }
   search.oninput=paintRecipes;
   select.onchange=()=>{chosen=select.value;ingredients=new Set();feedback.textContent="";paintIngredients()};
   const actions=el("div","plan-recipe-actions");
-  actions.append(btn("Cancelar",showList),btn("Guardar associação",()=>{
+  actions.append(btn("Cancelar",()=>{if((o.recipe_links||[]).length)showList();else close()}),btn("Guardar associação",()=>{
    const r=catalog.find(r=>r.id===chosen);
    if(!r||takenRecipes.has(chosen)){feedback.textContent="Seleciona uma receita publicada.";return}
    const indices=r.recipe_type==="adaptable"?[...ingredients].filter(i=>!taken.has(i)).sort((a,b)=>a-b):[];
@@ -321,6 +340,7 @@ function mountPlanRecipePanel(o){
    if(index<0)next.push(link);else next[index]=link;
    update(next);
   }));
+  actions.lastElementChild.classList.add("plan-popup-save");
   area.append(search,select,choices,feedback,actions);paintRecipes();paintIngredients();search.focus();
  }
  async function load(){
@@ -328,11 +348,9 @@ function mountPlanRecipePanel(o){
   try{
    const data=await request("/api/v2/recipes");
    catalog=(data.recipes||[]).filter(r=>r.status==="published");
-   if(panel.isConnected)showList();
-  }catch(e){if(panel.isConnected){area.replaceChildren(el("small","","Não foi possível carregar as receitas."),btn("Tentar novamente",load))}}finally{loading=false}
+   if(panel?.isConnected){if((o.recipe_links||[]).length)showList();else showForm(-1)}
+  }catch(e){if(panel?.isConnected){area.replaceChildren(el("small","","Não foi possível carregar as receitas."),btn("Tentar novamente",load))}}finally{loading=false}
  }
- panel.ontoggle=()=>{if(panel.open){planRecipeOpen.add(o);load()}else planRecipeOpen.delete(o)};
- if(planRecipeOpen.has(o)){panel.open=true;load()}
 }
 function adjustPlanRecipeLinksAfterFoodRemoval(o,index){
  if(!o.recipe_links)return;
