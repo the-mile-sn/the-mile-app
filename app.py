@@ -678,7 +678,7 @@ def application(env, start_response):
                 raise Problem(404, 'not_found')
         elif SITE_ROLE == 'admin':
             if (path in ('/chef', '/chef.js', '/chef.css', '/chef-chat-demo.js', '/chef-chat-demo.css',
-                         '/jogador-v2', '/jogador-v2.js', '/jogador-v2.css')
+                         '/jogador-v2', '/jogador-v2.js', '/jogador-v2.css', '/player-plan-recipes.css')
                     or path.startswith('/api/v2/player/')
                     or path.startswith('/api/push/')):
                 raise Problem(404, 'not_found')
@@ -697,6 +697,7 @@ def application(env, start_response):
             '/player-consumption.css': 'player-consumption.css',
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
+            '/player-plan-recipes.css': 'player-plan-recipes.css',
             '/tm-nested-corners.js': 'tm-nested-corners.js',
             '/tm-symbols.js': 'tm-symbols.js', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2',
             '/player-motion.js': 'player-motion.js',
@@ -2203,6 +2204,19 @@ def application(env, start_response):
                     c,supplements_v2.days(c,link['athlete_id'],first,last,
                     microcycles_v2.list_matches(c,link['athlete_id']),event_data),
                     language=player_language_v2.presentation_language(c,user['id']))})
+            if path == '/api/v2/player/plan-recipe' and method == 'GET':
+                if not user: raise Problem(401,'unauthorized')
+                if user['role']!='player': raise Problem(403,'forbidden')
+                link=c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?",(user['id'],)).fetchone()
+                if not link: raise Problem(404,'player_not_linked')
+                query=parse_qs(env.get('QUERY_STRING',''))
+                recipe=player_recipes_v2.plan_recipe_for_athlete(c,link['athlete_id'],
+                    query.get('draft_id',[''])[0],query.get('option_ref',[''])[0],
+                    query.get('recipe_id',[''])[0],query.get('link_ref',[''])[0],
+                    language=player_language_v2.presentation_language(c,user['id']))
+                if not recipe: raise Problem(404,'not_found')
+                recipe['has_photo']=bool(recipe.pop('photo_key',None))
+                return respond(200,{'recipe':recipe})
             if path == '/api/v2/player/recipes' and method == 'GET':
                 if not user: raise Problem(401,'unauthorized')
                 if user['role']!='player': raise Problem(403,'forbidden')
@@ -2219,6 +2233,7 @@ def application(env, start_response):
                 if not link: raise Problem(404,'player_not_linked')
                 rid=path.rsplit('/',1)[-1]
                 recipe=player_recipes_v2.recipe_for_athlete(c,link['athlete_id'],rid)
+                if not recipe: recipe=player_recipes_v2.plan_recipe_photo_for_athlete(c,link['athlete_id'],rid)
                 if not recipe or not recipe['photo_key']: raise Problem(404,'not_found')
                 image_data=read_dish_image(c,recipe['photo_key'])
                 if image_data is None: raise Problem(404,'not_found')

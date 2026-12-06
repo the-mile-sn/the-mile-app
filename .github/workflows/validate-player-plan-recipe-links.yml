@@ -1,0 +1,43 @@
+name: Validate player plan recipe links
+on:
+  push:
+    branches: [feature/player-plan-recipe-associations-20261206]
+  pull_request:
+    branches: [main]
+jobs:
+  plan-recipe-links:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m py_compile plan_recipe_links_v2.py food_plan_player_v2.py player_recipes_v2.py meal_option_selection_v2.py app.py
+      - run: python -m unittest -v test_player_plan_recipe_links_v2 test_player_recipes_v2
+      - run: node --check static/jogador-v2.js
+      - run: node --check static/player-recipes.js
+      - run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install --with-deps chromium webkit
+      - run: node --test tests/player-plan-recipe-browser.test.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contextual-player-recipe-screenshots
+          path: plan-recipe-player-*.png
+          if-no-files-found: ignore
+
+  baseline-unrelated-contracts:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: e4ac4118cfed8a6404f90e0e962742f2a5ad01a4
+      - name: Record unchanged production failures separately
+        run: |
+          set +e
+          node --test --test-reporter=tap tests/player-session-isolation.test.cjs tests/chef-visual-parity.test.cjs > baseline.log 2>&1
+          rc=$?
+          grep -E '^(not ok|# tests |# pass |# fail )' baseline.log
+          echo "Baseline exit status: $rc"
+          exit 0

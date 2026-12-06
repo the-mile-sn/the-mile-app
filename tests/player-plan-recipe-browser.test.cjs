@@ -1,0 +1,69 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const {chromium,webkit}=require("playwright");
+const player=fs.readFileSync("static/jogador-v2.js","utf8");
+const recipes=fs.readFileSync("static/player-recipes.js","utf8");
+const optionRenderer=player.slice(player.indexOf("function appendMealItems("),player.indexOf("function optionEl("));
+const css=fs.readFileSync("static/jogador-v2.css","utf8");
+const recipeCss=fs.readFileSync("static/player-recipes.css","utf8");
+const contextualCss=fs.readFileSync("static/player-plan-recipes.css","utf8");
+for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}],["mobile",webkit,{width:390,height:844}]]){
+ test("contextual recipe preserves foods and Menus on "+name,async()=>{
+  const browser=await engine.launch({headless:true});
+  try{
+   const page=await browser.newPage({viewport});
+   const errors=[];page.on("pageerror",error=>errors.push(error.message));
+   await page.setContent('<html lang="pt-PT"><body><main id="day"><details open class="meal daily-meal tone-blue"><summary>Pequeno-almoço</summary><div id="option" class="single-meal-option"></div><div id="ordinary" class="single-meal-option"></div></details></main><section id="menus" hidden><div id="menus-recipe-switch"><button data-menu-mode="menus">Menus</button><button data-menu-mode="recipes">Receitas</button></div><div id="menu-content">Menu original</div><div id="player-recipes-area" hidden></div><button id="recipe-header-back" hidden></button></section></body></html>');
+   await page.addStyleTag({content:css});
+   await page.addStyleTag({content:recipeCss});
+   await page.addStyleTag({content:contextualCss});
+   await page.evaluate(()=>{
+    window.playerSessionEpoch=1;window.playerText=(pt,en)=>document.documentElement.lang==="en-GB"?en:pt;
+    window.periFoodText=f=>[f.quantity,f.name].filter(Boolean).join(" ");
+    window.mealNoteCard=()=>document.createElement("details");
+    window.mealIcon=()=>document.createElement("span");
+    window.recipeQueries=[];
+    window.api=async url=>{
+     window.recipeQueries.push(url);
+     if(!url.startsWith("/api/v2/player/plan-recipe?"))throw Error("Unexpected API");
+     return {recipe:{id:"a".repeat(24),name:"Panquecas de aveia",recipe_type:"adaptable",servings:2,has_photo:false,sections:[{ingredients:[{name:"Aveia",quantity:"60 g"},{name:"Ovo",quantity:"1 un"}]}],steps:["Misturar os ingredientes."],notes:"Cozinhar em lume médio."}};
+    };
+   });
+   await page.addScriptTag({content:recipes});
+   await page.addScriptTag({content:optionRenderer});
+   await page.evaluate(()=>{
+    const items=[{kind:"food",quantity:"60 g",name:"Aveia"},{kind:"food",quantity:"1 un",name:"Ovo"},{kind:"food",quantity:"150 g",name:"Iogurte"}];
+    const option={source_draft_id:"draft",option_ref:"b".repeat(64),items,recipe_links:[{recipe_id:"a".repeat(24),link_ref:"c".repeat(64),recipe_type:"adaptable",name:"Panquecas de aveia",item_indices:[0,1]}]};
+    window.appendPlanMealItems(document.getElementById("option"),option);
+    window.appendPlanMealItems(document.getElementById("ordinary"),{items});
+   });
+   const group=page.locator("#option .plan-recipe-ingredient-group");
+   assert.equal(await group.locator(".foods").count(),2);
+   assert.match(await group.textContent(),/60 g Aveia/);
+   assert.doesNotMatch(await group.textContent(),/Iogurte/);
+   assert.equal(await page.locator("#option > .foods").textContent(),"150 g Iogurte");
+   assert.equal(await page.locator("#ordinary .foods").count(),3);
+   assert.equal(await page.locator("#ordinary .plan-option-recipe-link").count(),0);
+   await page.locator("#option .plan-option-recipe-link").click();
+   const dialog=page.locator("#plan-recipe-dialog");
+   await dialog.locator(".recipe-ingredient").first().waitFor();
+   assert.equal(await dialog.locator(".recipe-ingredient").count(),2);
+   assert.equal(await dialog.locator(".recipe-servings").count(),0);
+   assert.match(await dialog.textContent(),/60 g/);
+   assert.doesNotMatch(await dialog.textContent(),/Iogurte/);
+   const request=await page.evaluate(()=>window.recipeQueries[0]);
+   assert.match(request,/draft_id=draft/);
+   assert.match(request,/link_ref=/);
+   const rect=await dialog.boundingBox();
+   assert.ok(rect.width<=viewport.width&&rect.height<=viewport.height);
+   await page.screenshot({path:"plan-recipe-player-"+name+".png",fullPage:true});
+   await dialog.getByRole("button",{name:"Voltar à opção"}).click();
+   assert.equal(await dialog.count(),0);
+   assert.equal(await page.locator("#menu-content").textContent(),"Menu original");
+   assert.equal(await page.locator("#menus").isVisible(),false);
+   assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+ });
+}

@@ -344,7 +344,40 @@
   area.replaceChildren();
   if(wasDish)restoreScroll(returnScroll);
  }
+
+ let planRecipeDialog=null;
+ function closePlanRecipe(){
+  if(!planRecipeDialog)return;
+  const old=planRecipeDialog;planRecipeDialog=null;
+  if(old.open)old.close();old.remove();
+ }
+ async function openPlanRecipe(option,link){
+  if(!option?.source_draft_id||!option?.option_ref||!link?.link_ref||!link?.recipe_id)return;
+  closePlanRecipe();
+  const epoch=current(),dialog=node("dialog","plan-recipe-dialog");dialog.id="plan-recipe-dialog";planRecipeDialog=dialog;
+  dialog.setAttribute("aria-label",link.name||tr("Receita","Recipe"));
+  const head=node("div","plan-recipe-dialog-header");
+  const back=node("button","plan-recipe-dialog-close","‹");back.type="button";back.setAttribute("aria-label",tr("Voltar à opção","Back to option"));back.onclick=closePlanRecipe;
+  head.append(back,node("strong","",tr("Receita","Recipe")));dialog.append(head);
+  const content=node("div","plan-recipe-dialog-content");content.append(node("p","recipe-message",tr("A carregar receita…","Loading recipe…")));dialog.append(content);
+  dialog.addEventListener("close",()=>{if(planRecipeDialog===dialog)planRecipeDialog=null;dialog.remove()});
+  document.body.append(dialog);dialog.showModal();
+  try{
+   const query=new URLSearchParams({draft_id:option.source_draft_id,option_ref:option.option_ref,recipe_id:link.recipe_id,link_ref:link.link_ref});
+   const response=await request("/api/v2/player/plan-recipe?"+query.toString());
+   if(epoch!==current()||planRecipeDialog!==dialog||!dialog.open)return;
+   const recipe=response.recipe;
+   content.replaceChildren(detail(recipe,{includeServings:recipe.recipe_type!=="adaptable"}));
+   if(recipe.recipe_type==="adaptable"){
+    const note=node("p","plan-recipe-quantity-note",tr("Usa as quantidades do teu plano, mesmo que a preparação mencione outras.","Use the quantities in your plan, even if the method mentions different amounts."));
+    content.querySelector(".recipe-content-section")?.append(note);
+   }
+  }catch(err){
+   if(epoch===current()&&planRecipeDialog===dialog)content.replaceChildren(node("p","recipe-message",tr("Receita indisponível.","Recipe unavailable.")));
+  }
+ }
  function reset(){
+  closePlanRecipe();
   ++token;mode="menus";screen={kind:"categories"};library=null;
   returnScroll=0;categoryScroll=0;listScroll=0;dishListScroll=0;
   for(const pending of photos.values())pending.then(src=>{if(src)URL.revokeObjectURL(src);});
@@ -388,5 +421,5 @@
   if(back&&!back.hidden)back.click();
  },{passive:true,capture:true});
  document.addEventListener("touchcancel",()=>{touchStart=null;},{passive:true,capture:true});
- window.themileRecipes={mode:()=>mode,openDish,reset,onShow:syncMode,syncHeaderBack};
+ window.themileRecipes={mode:()=>mode,openDish,openPlanRecipe,reset,onShow:syncMode,syncHeaderBack};
 })();
