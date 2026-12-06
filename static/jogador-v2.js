@@ -403,10 +403,8 @@ function appendPlanMealItems(host,option){
   const indices=link.item_indices.filter(i=>Number.isInteger(i)&&i>=0&&i<items.length&&!used.has(i));
   if(!indices.length)continue;
   const block=document.createElement("div");block.className="plan-recipe-ingredient-group";
-  const head=document.createElement("div");head.className="plan-recipe-group-head";
-  const title=document.createElement("strong");title.className="plan-recipe-group-title";title.textContent=link.name;head.append(title);
-  if(link.has_photo){const photo=window.themileRecipes?.planRecipeThumbnail(link);if(photo)head.append(photo);}
-  block.append(head);
+  if(link.has_photo){const photo=window.themileRecipes?.planRecipeThumbnail(link);if(photo)block.append(photo);}
+  const title=document.createElement("strong");title.className="plan-recipe-group-title";title.textContent=link.name;block.append(title);
   for(const i of indices)used.add(i);
   appendMealItems(block,indices.map(i=>items[i]));
   appendPlanRecipeLinks(block,{...option,recipe_links:[link]});host.append(block);

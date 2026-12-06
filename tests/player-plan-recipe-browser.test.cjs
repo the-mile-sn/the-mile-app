@@ -15,7 +15,7 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
   try{
    const page=await browser.newPage({viewport});
    const errors=[];page.on("pageerror",error=>errors.push(error.message));
-   await page.setContent('<html lang="pt-PT"><body><main id="day"><details open class="meal daily-meal tone-blue"><summary>Pequeno-almoço</summary><div id="option" class="single-meal-option"></div><div id="ordinary" class="single-meal-option"></div></details></main><section id="menus" hidden><div id="menus-recipe-switch"><button data-menu-mode="menus">Menus</button><button data-menu-mode="recipes">Receitas</button></div><div id="menu-content">Menu original</div><div id="player-recipes-area" hidden></div><button id="recipe-header-back" hidden></button></section></body></html>');
+   await page.setContent('<html lang="pt-PT"><body><main id="overview"><div id="day-details"><details open class="meal daily-meal tone-blue"><summary>Pequeno-almoço</summary><div id="option" class="single-meal-option"></div><div id="ordinary" class="single-meal-option"></div></details></div></main><section id="menus" hidden><div id="menus-recipe-switch"><button data-menu-mode="menus">Menus</button><button data-menu-mode="recipes">Receitas</button></div><div id="menu-content">Menu original</div><div id="player-recipes-area" hidden></div><button id="recipe-header-back" hidden></button></section></body></html>');
    await page.addStyleTag({content:css});
    await page.addStyleTag({content:recipeCss});
    await page.addStyleTag({content:contextualCss});
@@ -54,9 +54,11 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
    const geometry=await group.evaluate(el=>{
     const rect=el.getBoundingClientRect(),title=el.querySelector(".plan-recipe-group-title").getBoundingClientRect(),food=el.querySelector(".foods").getBoundingClientRect(),button=el.querySelector(".plan-option-recipe-link").getBoundingClientRect();
     const photo=el.querySelector(".plan-recipe-thumbnail"),p=photo.getBoundingClientRect();
-    return {padding:title.left-rect.left,title:title.left,food:food.left,button:button.left,buttonRight:rect.right-button.right,photoRight:rect.right-p.right,photoTop:p.top-rect.top,photoWidth:p.width,photoHeight:p.height,radius:getComputedStyle(photo).borderRadius,background:getComputedStyle(el.querySelector(".plan-option-recipe-link")).backgroundColor};
+    const range=document.createRange();range.selectNodeContents(el.querySelector(".foods"));const foodText=range.getBoundingClientRect();
+    const titleRange=document.createRange();titleRange.selectNodeContents(el.querySelector(".plan-recipe-group-title"));const titleText=titleRange.getBoundingClientRect();
+    return {padding:title.left-rect.left,title:title.left,food:food.left,button:button.left,buttonRight:rect.right-button.right,photoRight:rect.right-p.right,photoTop:p.top-rect.top,photoWidth:p.width,photoHeight:p.height,radius:getComputedStyle(photo).borderRadius,background:getComputedStyle(el.querySelector(".plan-option-recipe-link")).backgroundColor,firstFoodGap:foodText.top-titleText.bottom,firstFoodTop:foodText.top,firstFoodRight:foodText.right,photoLeft:p.left,photoBottom:p.bottom};
    });
-   assert.ok(geometry.padding>=12&&geometry.buttonRight>=12&&Math.abs(geometry.title-geometry.food)<=1&&geometry.button>=geometry.title&&Math.abs(geometry.photoRight-geometry.buttonRight)<=1&&geometry.photoTop>=12&&geometry.photoWidth===geometry.photoHeight&&geometry.radius==="50%"&&geometry.background==="rgba(0, 0, 0, 0)",JSON.stringify(geometry));
+   assert.ok(geometry.padding>=12&&geometry.buttonRight>=12&&Math.abs(geometry.title-geometry.food)<=1&&geometry.button>=geometry.title&&Math.abs(geometry.photoRight-geometry.buttonRight)<=1&&geometry.photoTop>=12&&geometry.photoWidth===76&&geometry.photoWidth===geometry.photoHeight&&geometry.firstFoodGap<=18&&geometry.firstFoodTop<geometry.photoBottom&&geometry.firstFoodRight<=geometry.photoLeft&&geometry.radius==="50%"&&geometry.background==="rgba(0, 0, 0, 0)",JSON.stringify(geometry));
    await page.screenshot({path:"plan-recipe-player-option-"+name+".png",fullPage:true});
    assert.equal(await page.locator("#option > .foods").textContent(),"150 g Iogurte");
    assert.equal(await page.locator("#ordinary .foods").count(),3);
