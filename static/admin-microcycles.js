@@ -1993,6 +1993,49 @@ function calendarCompactNutrition(n){
  return [formatNutrition(n.kcal,0)+" kcal",formatNutrition(n.protein_g)+" g",
   formatNutrition(n.carbs_g)+" g",formatNutrition(n.fat_g)+" g"].join(" · ");
 }
+
+function appendCalendarRecipeLinks(section,option){
+ for(const link of option.recipe_links||[]){
+  const details=document.createElement("details");details.className="calendar-linked-recipe";
+  const title=document.createElement("summary");title.textContent="Ver receita · "+link.name;
+  const body=document.createElement("div");body.className="calendar-linked-recipe-body";
+  details.append(title,body);section.append(details);
+  let loading=false,loaded=false;
+  const add=(tag,text,host=body)=>{const n=document.createElement(tag);n.textContent=text;host.append(n);return n};
+  details.addEventListener("toggle",async()=>{
+   if(!details.open||loading||loaded)return;
+   loading=true;body.replaceChildren();add("small","A carregar receita…");
+   try{
+    const response=await request("/api/v2/recipes/"+encodeURIComponent(link.recipe_id));
+    const recipe=response.recipe;
+    if(!recipe||recipe.status!=="published"||recipe.recipe_type!==link.recipe_type)throw Error("Receita indisponível");
+    body.replaceChildren();
+    add("strong","Ingredientes");
+    if(link.recipe_type==="adaptable"){
+     const base=new Set(link.food_indices);
+     for(const [index,food] of (option.foods||[]).entries()){
+      if(!base.has(index)&&!base.has(food.alternative_to))continue;
+      add("div",(food.alternative_to!=null?"ou ":"")+calendarFoodQuantity(food)+" "+(food.display_name||food.library_name||"Alimento"));
+     }
+     add("small","Utilizar as quantidades prescritas no plano, mesmo que a preparação mencione outras.");
+    }else{
+     for(const group of recipe.sections||[]){
+      if(group.title)add("strong",group.title);
+      for(const item of group.ingredients||[])add("div",[item.quantity,item.unit,item.name].filter(Boolean).join(" "));
+     }
+    }
+    if((recipe.steps||[]).length){
+     add("strong","Preparação");
+     const list=document.createElement("ol");body.append(list);
+     for(const step of recipe.steps)add("li",step,list);
+    }
+    if(recipe.notes){add("strong","Dicas úteis");add("p",recipe.notes)}
+    loaded=true;
+   }catch(e){body.replaceChildren();add("small","Receita indisponível. Fecha e volta a abrir para tentar novamente.")}
+   finally{loading=false}
+  });
+ }
+}
 function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
  const eventId=overrideRecord?.event_id||"";
  const choiceKey=row=>row.meal_date===day.date&&row.meal_key===meal&&(row.event_id||"")===eventId;
@@ -2095,6 +2138,7 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
    if(option.provisional){const provisional=document.createElement("small");provisional.className="calendar-option-provisional";provisional.textContent="Provisório";macros.append(provisional);}
    section.insertBefore(macros,section.children[title.childNodes.length?1:0]||null);
   }
+  appendCalendarRecipeLinks(section,option);
   grid.append(section);
  }
  box.append(grid);

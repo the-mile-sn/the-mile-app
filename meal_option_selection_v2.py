@@ -14,8 +14,9 @@ ALL = BASIC + PERI
 
 
 def option_ref(option):
-    """Stable identity of the complete raw option, not its display number."""
-    raw = json.dumps(option, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    """Stable clinical identity; optional recipe navigation does not change it."""
+    clinical = {k: v for k, v in option.items() if k != "recipe_links"}
+    raw = json.dumps(clinical, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 

@@ -73,4 +73,5 @@ jobs:
             plans-native-mobile.png
             plans-native-webkit-list.png
             plans-native-webkit-editor.png
+            plan-recipe-association-desktop.png
           if-no-files-found: ignore

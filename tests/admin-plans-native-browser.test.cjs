@@ -3,7 +3,7 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const {chromium,webkit}=require("playwright");
 const ORIGIN="http://127.0.0.1:8765/admin-microcycles.html";
 function respond(route,body,status=200){return route.fulfill({status,contentType:"application/json",body:JSON.stringify(body)});}
-async function createPage(browser,viewport,draftRows=[]){
+async function createPage(browser,viewport,draftRows=[],recipeFixture=null){
  const context=await browser.newContext({viewport,locale:"pt-PT"});
  const page=await context.newPage(),errors=[],queries=[];
  page.on("pageerror",err=>errors.push(err.message));
@@ -13,8 +13,10 @@ async function createPage(browser,viewport,draftRows=[]){
   if(path==="/api/me")return respond(route,{user:{id:"demo-admin",name:"Demo",email:"demo@example.invalid",role:"admin",has_photo:false},csrf:"demo-csrf"});
   if(path==="/api/v2/athletes")return respond(route,{athletes:[{id:"athlete-1",user_id:"user-1",name:"Atleta de teste",sex:"M",has_photo:false}]});
   if(path==="/api/v2/food-library")return respond(route,{foods:[{id:"food-1",display_name:"Aveia",base_name:"Aveia",category:"Cereais",variant:"plain",edible_fraction:1,reference_g:100,kcal:370,protein_g:13,carbs_g:61,fat_g:7,notes:""}]});
+  if(path==="/api/v2/recipes"&&recipeFixture)return respond(route,{recipes:recipeFixture.recipes});
+  if(path==="/api/v2/food-plan-drafts"&&request.method()==="POST"&&recipeFixture){recipeFixture.saved=request.postDataJSON();return respond(route,{id:"recipe-test-plan",updated_at:123,publication:{state:"draft"}});}
   if(path==="/api/v2/food-plan-drafts")return respond(route,{drafts:draftRows});
-  if(path.startsWith("/api/v2/food-plan-drafts/")){const draft=draftRows.find(d=>d.id===path.split("/").pop());if(draft)return respond(route,{draft:{...draft,meals:[{name:"Pequeno almoço",options:[{title:"Opção 1",foods:[],notes:[]}]}]}});}
+  if(path.startsWith("/api/v2/food-plan-drafts/")){const draft=draftRows.find(d=>d.id===path.split("/").pop());if(draft)return respond(route,{draft:{...draft,meals:recipeFixture?.meals||[{name:"Pequeno almoço",options:[{title:"Opção 1",foods:[],notes:[]}]}]}});}
   if(path==="/api/v2/admin/dashboard")return respond(route,{players:[],events:[],recent:[],today:"2026-11-09",days:["2026-11-09","2026-11-10","2026-11-11","2026-11-12","2026-11-13","2026-11-14","2026-11-15"]});
   return respond(route,{});
  });
@@ -227,6 +229,44 @@ test("Planos programmatic selection stays synchronized with the shared dropdown"
   await editor.locator("[data-option-title]").fill("Alteração por guardar");
   assert.equal(await editor.locator("#plan-type").inputValue(),"Plano amarelo");
   assert.equal(await editor.locator("#plan-player").inputValue(),"user-1");
+  assert.deepEqual(errors,[]);
+  await context.close();
+ }finally{await browser.close();}
+});
+
+test("adaptable recipe association preserves the prescribed foods and saves only explicitly selected base ingredients",async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const recipe="a".repeat(24),draft={id:"recipe-test-plan",athlete_id:"athlete-1",player_id:"user-1",plan_type:"Plano azul",publication:{state:"published"}};
+  const foods=[{id:"food-1",grams:60},{id:"food-1",grams:50},{id:"food-1",grams:150}];
+  const fixture={recipes:[
+   {id:recipe,name:"Panquecas de aveia",recipe_type:"adaptable",status:"published"},
+   {id:"b".repeat(24),name:"Receita não publicada",recipe_type:"adaptable",status:"draft"}
+  ],meals:[{name:"Pequeno almoço",options:[{title:"Panquecas + acompanhamento",foods,notes:[]}]}]};
+  const {page,context,errors}=await createPage(browser,{width:1440,height:900},[draft],fixture);
+  await page.locator("#tm-admin-nav-create-plan").click();
+  await page.locator("[data-library-more]:visible").first().click();
+  await page.locator('[data-edit-id="recipe-test-plan"]:visible').click();
+  const editor=page.locator("#tm-plan-page #plan-editor");
+  await editor.waitFor({state:"visible"});
+  const panel=editor.locator(".plan-recipe-associations");
+  await panel.locator("summary").click();
+  await panel.getByRole("button",{name:"+ Associar receita",exact:true}).click();
+  await panel.getByRole("searchbox",{name:"Pesquisar receita"}).fill("Panquecas");
+  await panel.getByLabel("Receita associada",{exact:true}).selectOption(recipe);
+  const ingredients=panel.locator(".plan-recipe-ingredient input");
+  assert.equal(await ingredients.count(),3);
+  await ingredients.nth(0).check();await ingredients.nth(1).check();
+  await panel.getByRole("button",{name:"Guardar associação"}).click();
+  await panel.getByText("Panquecas de aveia",{exact:true}).waitFor();
+  await page.waitForFunction(()=>document.querySelector(".plan-recipe-info small")?.textContent.includes("2 ingredientes"));
+  await page.screenshot({path:"plan-recipe-association-desktop.png",fullPage:true});
+  // Existing plan editor autosaves to the mocked endpoint, never a real athlete.
+  await page.waitForTimeout(5000);
+  assert.ok(fixture.saved,"Association should be persisted by existing draft autosave");
+  const saved=fixture.saved.meals[0].options[0];
+  assert.deepEqual(saved.foods,foods);
+  assert.deepEqual(saved.recipe_links,[{recipe_id:recipe,food_indices:[0,1]}]);
   assert.deepEqual(errors,[]);
   await context.close();
  }finally{await browser.close();}

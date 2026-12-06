@@ -4303,3 +4303,9 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 /* Dates occupy the horizontal axis; exact values are shown only on demand. */
 
 /* The multi-series tooltip uses explicit in-plot coordinates, not the legacy above-point transform. */
+
+#calendar-section .calendar-linked-recipe{margin:8px 14px 12px;border-radius:10px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit}
+#calendar-section .calendar-linked-recipe>summary{cursor:pointer;padding:9px 12px;font-size:13px;font-weight:550}
+#calendar-section .calendar-linked-recipe-body{display:grid;gap:6px;padding:8px 12px 12px;font-size:13px;line-height:1.5}
+#calendar-section .calendar-linked-recipe-body ol{margin:0;padding-left:22px}
+#calendar-section .calendar-linked-recipe-body small{opacity:.82}
