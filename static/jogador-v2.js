@@ -422,8 +422,9 @@ function optionEl(o,i,planView=false,groupPeriTiming=false){
  if(o.title){const name=document.createElement("strong");name.textContent=o.title;label.append(name);}
  line.append(label);summary.append(line);details.append(summary);
  if(o.totals){const value=document.createElement("div");value.className="option-expanded-macros";value.append(nutrition(o.totals));details.append(value);}
- if(groupPeriTiming){appendGroupedPeriItems(details,o.items,o.timing_groups);appendPlanRecipeLinks(details,o);}
+ if(groupPeriTiming)appendGroupedPeriItems(details,o.items,o.timing_groups);
  else appendPlanMealItems(details,o);
+ if(groupPeriTiming)appendPlanRecipeLinks(details,o);
  return details;
 }
 

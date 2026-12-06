@@ -275,8 +275,9 @@ def player_plans(c,athlete_id,language="pt"):
         plans,library=app_content_i18n_v2.localise_published_plans(
             c,plans,library,language=language)
     recipes=_plan_recipe_catalog(c,plans,language)
-    return {"options_by_color":_colors(plans,library,language,recipes),
-            "peri_plans":_peri_plans(plans,library,language,recipes),
+    recipe_args=(recipes,) if recipes else ()
+    return {"options_by_color":_colors(plans,library,language,*recipe_args),
+            "peri_plans":_peri_plans(plans,library,language,*recipe_args),
             "source":"published_planos"}
 
 
