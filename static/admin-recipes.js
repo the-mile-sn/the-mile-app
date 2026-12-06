@@ -16,7 +16,7 @@
   }
  }
 
- const blank=()=>({id:"",name:"",category_id:"",recipe_type:"standard",status:"draft",servings:1,sections:[{title:"",ingredients:[{name:"",quantity:"",unit:""}]}],steps:[""],notes:"",photo_key:null});
+ const blank=()=>({id:"",name:"",category_id:"",recipe_type:"standard",visibility:"category",status:"draft",servings:1,sections:[{title:"",ingredients:[{name:"",quantity:"",unit:""}]}],steps:[""],notes:"",photo_key:null});
  let recipeLastLoadedAt=0,categories=[],recipes=[],recipeRows=[],recipeTotal=0,recipePage=1,recipePages=1,recipeQueryRevision=0,recipeSearchTimer=null,fullRecipeIndexLoaded=false,current=null,openedId=null,busy=false,loaded=false;
  let recipeReaderHistory=[],recipeReaderCache=new Map(),recipeReaderToken=0,recipeReaderEditorVisible=false;
  const alertMessage=(message)=>{$("recipe-status-message").textContent=message;};
@@ -232,6 +232,7 @@
   const chips=node("div","recipe-reader-chips");
   chips.append(node("span","","Doses · "+recipe.servings));
   chips.append(node("span","",recipe.recipe_type==="adaptable"?"Adaptável ao plano":"Receita padrão"));
+  chips.append(node("span","",recipe.visibility==="associated"?"Apenas por associação":"Biblioteca e associações"));
   intro.append(chips);hero.append(intro);host.append(hero);
 
   const content=node("div","recipe-reader-body");
@@ -562,7 +563,7 @@
   try{
    const result=await request("/api/v2/recipes/"+encodeURIComponent(current.id));
    const recipe=result.recipe;
-   const data={name:recipe.name,category_id:recipe.category_id,recipe_type:recipe.recipe_type,status,servings:recipe.servings,sections:recipe.sections,steps:recipe.steps,notes:recipe.notes};
+   const data={name:recipe.name,category_id:recipe.category_id,recipe_type:recipe.recipe_type,visibility:recipe.visibility||"category",status,servings:recipe.servings,sections:recipe.sections,steps:recipe.steps,notes:recipe.notes};
    const saved=await request("/api/v2/recipes/"+encodeURIComponent(current.id),{method:"PUT",body:JSON.stringify(data)});
    current=saved.recipe;await loadLibrary();
    editorMessage(status==="published"?"Receita publicada no Backoffice.":"Receita devolvida a rascunho.");
@@ -577,6 +578,8 @@
   $("recipe-name").value=current.name;
   $("recipe-category").value=current.category_id;
   $("recipe-type").value=current.recipe_type;
+  $("recipe-visibility").value=current.visibility||"category";
+  $("recipe-visibility").dataset.manual=current.id?"true":"false";
   $("recipe-publication").value=current.status;
   syncPublicationActions();
   $("recipe-servings").value=current.servings;
@@ -599,7 +602,7 @@
  function payload(){
   return {
    name:$("recipe-name").value.trim(),category_id:$("recipe-category").value,
-   recipe_type:$("recipe-type").value,status:$("recipe-publication").value,
+   recipe_type:$("recipe-type").value,visibility:$("recipe-visibility").value,status:$("recipe-publication").value,
    servings:Number($("recipe-servings").value),
    sections:current.sections.map(s=>({id:s.id,title:s.title,ingredients:s.ingredients.map(i=>({id:i.id,name:i.name,quantity:i.quantity,unit:i.unit,recipe_ref_id:i.recipe_ref_id||null}))})),
    steps:current.steps.filter(step=>step.trim()),notes:$("recipe-notes").value.trim()
@@ -668,7 +671,7 @@
   try{
    const result=await request("/api/v2/recipes/"+encodeURIComponent(recipe.id));
    const full=result.recipe;
-   const data={name:full.name,category_id:full.category_id,recipe_type:full.recipe_type,status,servings:full.servings,sections:full.sections,steps:full.steps,notes:full.notes};
+   const data={name:full.name,category_id:full.category_id,recipe_type:full.recipe_type,visibility:full.visibility||"category",status,servings:full.servings,sections:full.sections,steps:full.steps,notes:full.notes};
    await request("/api/v2/recipes/"+encodeURIComponent(recipe.id),{method:"PUT",body:JSON.stringify(data)});
    if(current?.id===recipe.id){current=(await request("/api/v2/recipes/"+encodeURIComponent(recipe.id))).recipe;syncPublicationActions();}
    await loadLibrary();alertMessage(status==="published"?"Receita publicada no Backoffice.":"Receita devolvida a rascunho.");
@@ -1094,8 +1097,20 @@
     const opt=node("option","",label);opt.value=value;type.append(opt);
    }
    type.value=recipe.recipe_type||"standard";
-   type.addEventListener("change",()=>{recipe.recipe_type=type.value;});
+   const visibilityLabel=node("label","recipe-pdf-field");
+   visibilityLabel.append(node("span","","Visibilidade"));
+   const visibility=node("select");
+   for(const [value,label] of [["category","Biblioteca e associações"],["associated","Apenas por associação"]]){
+    const opt=node("option","",label);opt.value=value;visibility.append(opt);
+   }
+   visibility.value=recipe.visibility||(type.value==="adaptable"?"associated":"category");
+   visibility.addEventListener("change",()=>{recipe.visibility=visibility.value;recipe.visibilityManual=true;});
+   type.addEventListener("change",()=>{
+    recipe.recipe_type=type.value;
+    if(!recipe.visibilityManual){recipe.visibility=type.value==="adaptable"?"associated":"category";visibility.value=recipe.visibility;}
+   });
    typeLabel.append(type);fields.append(typeLabel);
+   visibilityLabel.append(visibility);fields.append(visibilityLabel);
    const servingsLabel=node("label","recipe-pdf-field");
    servingsLabel.append(node("span","","Doses"));
    const servings=node("input");servings.type="number";servings.min="1";servings.max="100";servings.step="1";
@@ -1205,6 +1220,7 @@
    const result=await request("/api/v2/recipes/pdf/import",{method:"POST",
     body:JSON.stringify({category_id,filename:pdfPreview.filename,
      recipes:selected.map(x=>({page:x.page,name:x.name,recipe_type:x.recipe_type,
+        visibility:x.visibility||(x.recipe_type==="adaptable"?"associated":"category"),
        servings:x.servings,sections:x.sections,steps:x.steps,
        notes:x.notes||"",photo_webp:x.photo_webp}))})});
    await loadLibrary();
@@ -1264,6 +1280,11 @@
  $("recipe-category-toggle").addEventListener("click",()=>setRecipeCategoriesOpen($("recipe-category-body").hidden));
  $("recipe-close").addEventListener("click",closeEditor);
  $("recipe-cancel").addEventListener("click",closeEditor);
+ $("recipe-visibility").addEventListener("change",()=>{$("recipe-visibility").dataset.manual="true";});
+ $("recipe-type").addEventListener("change",()=>{
+  if(current&&!current.id&&$("recipe-visibility").dataset.manual!=="true")
+   $("recipe-visibility").value=$("recipe-type").value==="adaptable"?"associated":"category";
+ });
  $("recipe-save").addEventListener("click",saveRecipe);
  $("recipe-publish").addEventListener("click",()=>changePublication("published"));
  $("recipe-unpublish").addEventListener("click",()=>changePublication("draft"));

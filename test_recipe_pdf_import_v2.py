@@ -105,6 +105,7 @@ class PdfRecipeImportTests(unittest.TestCase):
         created=recipes.get_recipe(self.db,out["created"][0]["id"])
         self.assertEqual(created["status"],"draft")
         self.assertEqual(created["recipe_type"],"adaptable")
+        self.assertEqual(created["visibility"],"associated")
         self.assertEqual(created["source_page"],2)
         self.assertEqual(created["source_document"],"bolo.pdf")
         repeated=pdf.commit_drafts(self.db,self.category["id"],"bolo.pdf",[entry],store)

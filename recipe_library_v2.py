@@ -41,6 +41,13 @@ def initialize(c):
         created_at BIGINT NOT NULL,
         updated_at BIGINT NOT NULL
     )""")
+    # Preserve category access for legacy recipes; creation sets new defaults.
+    if hasattr(c, "conn"):
+        c.execute("""ALTER TABLE v2_recipe_library ADD COLUMN IF NOT EXISTS visibility
+            TEXT NOT NULL DEFAULT 'category' CHECK(visibility IN ('category','associated'))""")
+    elif "visibility" not in _table_columns(c, "v2_recipe_library"):
+        c.execute("""ALTER TABLE v2_recipe_library ADD COLUMN visibility
+            TEXT NOT NULL DEFAULT 'category' CHECK(visibility IN ('category','associated'))""")
     c.execute("""CREATE INDEX IF NOT EXISTS v2_recipe_library_category_status
         ON v2_recipe_library(category_id,status)""")
 
@@ -282,6 +289,15 @@ def _validated(c, payload, recipe_id=None, allow_ref_ids=()):
     status = payload.get("status", "draft")
     if recipe_type not in RECIPE_TYPES or status not in RECIPE_STATUSES:
         raise ValueError("invalid_recipe")
+    if "visibility" in payload:
+        visibility = payload["visibility"]
+    else:
+        existing = c.execute("SELECT visibility FROM v2_recipe_library WHERE id=?",
+                             (recipe_id,)).fetchone() if recipe_id else None
+        visibility = existing["visibility"] if existing else (
+            "associated" if recipe_type == "adaptable" else "category")
+    if visibility not in ("category", "associated"):
+        raise ValueError("invalid_recipe_visibility")
     servings = payload.get("servings", 1)
     if isinstance(servings, bool) or not isinstance(servings, int) or not 1 <= servings <= 100:
         raise ValueError("invalid_recipe")
@@ -298,7 +314,7 @@ def _validated(c, payload, recipe_id=None, allow_ref_ids=()):
     if status == "published" and (not any(section["ingredients"] for section in sections) or not steps):
         raise ValueError("incomplete_recipe")
     return (category_id, name, recipe_type, status, servings,
-            json.dumps(sections, ensure_ascii=False), json.dumps(steps, ensure_ascii=False), notes)
+            json.dumps(sections, ensure_ascii=False), json.dumps(steps, ensure_ascii=False), notes, visibility)
 
 
 def page_recipes(c, query="", category="", recipe_type="", status="", page=1, page_size=25):
@@ -324,7 +340,7 @@ def page_recipes(c, query="", category="", recipe_type="", status="", page=1, pa
     page = max(1, min(page, pages))
     rows = c.execute(
         "SELECT r.id,r.name,r.category_id,c.name AS category,"
-        "r.recipe_type,r.status,r.servings,r.photo_key,r.updated_at"
+        "r.recipe_type,r.status,r.servings,r.photo_key,r.updated_at,r.visibility"
         + source + where + " ORDER BY c.name,r.name,r.id LIMIT ? OFFSET ?",
         tuple(params + [page_size, (page-1)*page_size])
     ).fetchall()
@@ -334,7 +350,7 @@ def page_recipes(c, query="", category="", recipe_type="", status="", page=1, pa
 
 def list_recipes(c):
     rows = c.execute("""SELECT r.id,r.name,r.category_id,c.name AS category,
-        r.recipe_type,r.status,r.servings,r.photo_key,r.updated_at
+        r.recipe_type,r.status,r.servings,r.photo_key,r.updated_at,r.visibility
         FROM v2_recipe_library r
         JOIN v2_recipe_categories c ON c.id=r.category_id
         ORDER BY c.name,r.name""").fetchall()
@@ -359,8 +375,8 @@ def create_recipe(c, payload):
     fields = _validated(c, payload, recipe_id=recipe_id)
     now = int(time.time())
     c.execute("""INSERT INTO v2_recipe_library
-        (id,category_id,name,recipe_type,status,servings,sections_json,steps_json,notes,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?,?,?,?)""", (recipe_id, *fields, now, now))
+        (id,category_id,name,recipe_type,status,servings,sections_json,steps_json,notes,visibility,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""", (recipe_id, *fields, now, now))
     c.commit()
     return get_recipe(c, recipe_id)
 
@@ -370,7 +386,7 @@ def update_recipe(c, recipe_id, payload):
         return None
     fields = _validated(c, payload, recipe_id=recipe_id)
     c.execute("""UPDATE v2_recipe_library SET
-        category_id=?,name=?,recipe_type=?,status=?,servings=?,sections_json=?,steps_json=?,notes=?,updated_at=?
+        category_id=?,name=?,recipe_type=?,status=?,servings=?,sections_json=?,steps_json=?,notes=?,visibility=?,updated_at=?
         WHERE id=?""", (*fields, int(time.time()), recipe_id))
     c.commit()
     return get_recipe(c, recipe_id)
@@ -584,11 +600,11 @@ def published_for_athlete(c, athlete_id):
         r.recipe_type,r.servings,r.photo_key,r.updated_at FROM v2_recipe_library r
         JOIN v2_recipe_categories cat ON cat.id=r.category_id
         JOIN v2_athlete_recipe_category_access a ON a.category_id=r.category_id
-        WHERE a.athlete_id=? AND r.status='published' ORDER BY cat.name,r.name""",(athlete_id,)).fetchall()]
+        WHERE a.athlete_id=? AND r.status='published' AND r.visibility='category' ORDER BY cat.name,r.name""",(athlete_id,)).fetchall()]
 
 
 def published_recipe_for_athlete(c, athlete_id, recipe_id):
     allowed=c.execute("""SELECT 1 FROM v2_recipe_library r
         JOIN v2_athlete_recipe_category_access a ON a.category_id=r.category_id
-        WHERE a.athlete_id=? AND r.id=? AND r.status='published'""",(athlete_id,recipe_id)).fetchone()
+        WHERE a.athlete_id=? AND r.id=? AND r.status='published' AND r.visibility='category'""",(athlete_id,recipe_id)).fetchone()
     return get_recipe(c,recipe_id) if allowed else None

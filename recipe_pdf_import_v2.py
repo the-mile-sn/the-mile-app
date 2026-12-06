@@ -280,6 +280,7 @@ def commit_drafts(c, category_id, filename, entries, store_image):
             "category_id": category_id,
             "name": entry["name"],
             "recipe_type": entry.get("recipe_type", "standard"),
+            **({"visibility": entry["visibility"]} if "visibility" in entry else {}),
             "status": "draft",
             "servings": entry.get("servings", 1),
             "sections": sections,
@@ -310,9 +311,9 @@ def commit_drafts(c, category_id, filename, entries, store_image):
             rid = item["id"]
             photo_key = recipe_library_v2.photo_key(rid) if data else None
             c.execute("""INSERT INTO v2_recipe_library
-                (id,category_id,name,recipe_type,status,servings,sections_json,steps_json,notes,
+                (id,category_id,name,recipe_type,status,servings,sections_json,steps_json,notes,visibility,
                  photo_key,source_document,source_page,created_at,updated_at)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (rid, *fields, photo_key, filename, item["page"], now, now))
             if data:
                 store_image(c, photo_key, data)

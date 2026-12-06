@@ -36,6 +36,22 @@ class RecipeLibraryTests(unittest.TestCase):
         payload.update(updates)
         return payload
 
+    def test_visibility_defaults_override_and_legacy_update(self):
+        adaptable=recipes.create_recipe(self.c,self.data())
+        standard=recipes.create_recipe(self.c,self.data(recipe_type="standard"))
+        self.assertEqual(adaptable["visibility"],"associated")
+        self.assertEqual(standard["visibility"],"category")
+        custom=recipes.create_recipe(self.c,self.data(visibility="category"))
+        self.assertEqual(custom["visibility"],"category")
+        updated=recipes.update_recipe(self.c,custom["id"],self.data())
+        self.assertEqual(updated["visibility"],"category")
+        self.assertEqual(recipes.update_recipe(self.c,standard["id"],self.data(visibility="associated"))["visibility"],"associated")
+        with self.assertRaisesRegex(ValueError,"invalid_recipe_visibility"):
+            recipes.create_recipe(self.c,self.data(visibility="all"))
+        self.c.execute("ALTER TABLE v2_recipe_library DROP COLUMN visibility")
+        recipes.initialize(self.c)
+        self.assertEqual(recipes.get_recipe(self.c,adaptable["id"])["visibility"],"category")
+
     def test_schema_is_additive_and_idempotent(self):
         recipes.initialize(self.c)
         self.assertEqual(
