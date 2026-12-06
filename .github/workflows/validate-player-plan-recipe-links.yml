@@ -1,0 +1,17 @@
+name: Validate player plan recipe links
+on:
+  push:
+    branches: [feature/player-plan-recipe-associations-20261206]
+  pull_request:
+    branches: [main]
+jobs:
+  plan-recipe-links:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m py_compile plan_recipe_links_v2.py food_plan_player_v2.py player_recipes_v2.py meal_option_selection_v2.py app.py
+      - run: python -m unittest -v test_player_plan_recipe_links_v2
+      - run: node --check static/jogador-v2.js
+      - run: node --check static/player-recipes.js

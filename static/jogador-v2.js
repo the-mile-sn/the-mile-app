@@ -381,6 +381,16 @@ function appendMealItems(host,items){
  for(const food of items||[]){if(food.kind==="collapsible_note")continue;const p=document.createElement("div");p.className="foods";p.textContent=periFoodText(food);host.append(p);}
  for(const food of items||[]){if(food.kind==="collapsible_note")host.append(mealNoteCard(food));}
 }
+
+function appendPlanRecipeLinks(host,option){
+ for(const link of option?.recipe_links||[]){
+  const button=document.createElement("button");button.type="button";button.className="plan-option-recipe-link";
+  const label=document.createElement("span");label.textContent=playerText("Ver receita","View recipe")+" · "+link.name;
+  const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");button.append(label,arrow);
+  button.onclick=event=>{event.preventDefault();event.stopPropagation();window.themileRecipes?.openPlanRecipe(option,link)};
+  host.append(button);
+ }
+}
 function optionEl(o,i,planView=false,groupPeriTiming=false){
  const details=document.createElement("details"),summary=document.createElement("summary"),line=document.createElement("div");
  line.className="option"+(planView?"":" day-option");
@@ -391,6 +401,7 @@ function optionEl(o,i,planView=false,groupPeriTiming=false){
  if(o.totals){const value=document.createElement("div");value.className="option-expanded-macros";value.append(nutrition(o.totals));details.append(value);}
  if(groupPeriTiming)appendGroupedPeriItems(details,o.items,o.timing_groups);
  else appendMealItems(details,o.items);
+ appendPlanRecipeLinks(details,o);
  return details;
 }
 
@@ -1259,7 +1270,7 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
   }
   if(!options.length){const note=document.createElement("p");note.className="hint";note.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(note);}
   else if(options.length===1){
-   appendMealItems(section,options[0].items);
+   appendMealItems(section,options[0].items);appendPlanRecipeLinks(section,options[0]);
   }else options.forEach((o,i)=>{const item=optionEl(o,i,true);item.classList.add("weekly-option-card");section.append(item);});
   attachSupplements(section,(supplementsByDay[date]||[]).filter(x=>x.moment===meal||(meal==="lunch"&&x.moment==="lunch_or_dinner")));
   detail.append(section);
@@ -1275,7 +1286,7 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
     const group=document.createElement("div");group.className="weekly-detail-titles";group.append(caption,title);top.append(group,close);section.append(top);
     const opts=item.options||[],avg=average(opts);
     if(avg){const line=document.createElement("div");line.className="weekly-meal-average";line.append(nutrition(avg));section.append(line);}
-    if(opts.length===1){for(const food of opts[0].items||[]){const line=document.createElement("div");line.className="foods";line.textContent=periFoodText(food);section.append(line);}}
+    if(opts.length===1){for(const food of opts[0].items||[]){const line=document.createElement("div");line.className="foods";line.textContent=periFoodText(food);section.append(line);}appendPlanRecipeLinks(section,opts[0]);}
     else opts.forEach((option,index)=>{const card=optionEl(option,index,true);card.classList.add("weekly-option-card");section.append(card);});
     detail.append(section);
    }
@@ -1577,7 +1588,7 @@ function makePeriCard(item,compact=false,consumptionEnabled=false,consumptionRec
  const title=document.createElement("strong");title.textContent=playerPhaseLabel(item.title);head.append(title);decorateLabel(head,item.title);
  if(avg){const nutritionSummary=document.createElement("span");nutritionSummary.className="meal-average meal-average-inline";nutritionSummary.append(nutrition(avg));head.append(nutritionSummary);}
  section.append(head);
- if(opts.length===1){for(const food of opts[0].items||[]){const p=document.createElement("div");p.className="foods";p.textContent=periFoodText(food);section.append(p);}}
+ if(opts.length===1){for(const food of opts[0].items||[]){const p=document.createElement("div");p.className="foods";p.textContent=periFoodText(food);section.append(p);}appendPlanRecipeLinks(section,opts[0]);}
  else opts.forEach((option,index)=>section.append(optionEl(option,index)));
  if(consumptionEnabled)appendPeriConsumption(section,item,consumptionRecords);
  return section;
@@ -1640,7 +1651,7 @@ function matchWithIntraCard(event,item,consumptionEnabled=false,consumptionRecor
   totals.append(nutrition(avg));head.append(totals);
  }
  section.append(head);
- if(opts.length===1)appendGroupedPeriItems(section,opts[0].items,opts[0].timing_groups);
+ if(opts.length===1){appendGroupedPeriItems(section,opts[0].items,opts[0].timing_groups);appendPlanRecipeLinks(section,opts[0]);}
  else opts.forEach((option,index)=>section.append(optionEl(option,index,false,true)));
  if(consumptionEnabled)appendPeriConsumption(section,item,consumptionRecords);
  return section;
@@ -3264,7 +3275,7 @@ async function overview(){
    };
    if(options.length===1){
     const single=options[0],body=document.createElement("div");body.className="single-meal-option";
-    appendMealItems(body,single.items);
+    appendMealItems(body,single.items);appendPlanRecipeLinks(body,single);
     addOptionPortions(body,single);
     section.append(body);
    }else options.forEach((o,i)=>{
@@ -3357,7 +3368,7 @@ function renderPlanContent(key,target){
    const avg=average(opts);if(avg)header.append(nutrition(avg));section.append(header);
    // A single published option is the meal itself, as in colour plans and Dia.
    // Multiple options keep their independent expandable cards.
-   if(opts.length===1)appendMealItems(section,opts[0].items);
+   if(opts.length===1){appendMealItems(section,opts[0].items);appendPlanRecipeLinks(section,opts[0]);}
    else opts.forEach((o,i)=>{const item=optionEl(o,i,true);item.classList.add("plan-option-card");section.append(item);});
    target.append(section);
   }
@@ -3373,7 +3384,7 @@ function renderPlanContent(key,target){
   section.append(header);
   if(opts.length===1){
    const body=document.createElement("div");body.className="single-meal-option";
-   appendMealItems(body,opts[0].items);
+   appendMealItems(body,opts[0].items);appendPlanRecipeLinks(body,opts[0]);
    section.append(body);
   }else opts.forEach((o,i)=>{const card=optionEl(o,i);card.classList.add("player-meal-option-subcard");section.append(card);});
   target.append(section);
