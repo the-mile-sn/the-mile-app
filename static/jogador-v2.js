@@ -389,7 +389,7 @@ function appendPlanRecipeLinks(host,option){
   if((option.recipe_links||[]).length>1)label.textContent+=" · "+link.name;
   button.setAttribute("aria-label",playerText("Ver receita","View recipe")+" · "+link.name);
   const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");button.append(menuBookIcon(),label,arrow);
-  button.onclick=event=>{event.preventDefault();event.stopPropagation();window.themileRecipes?.openPlanRecipe(option,link)};
+  button.onclick=event=>{event.preventDefault();event.stopPropagation();window.themileRecipes?.openPlanRecipe(option,link,host)};
   host.append(button);
  }
 }

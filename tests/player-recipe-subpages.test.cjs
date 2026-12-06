@@ -265,5 +265,5 @@ test("recipe images show a subtle skeleton until successful onload",()=>{
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{[^}]*recipe-photo-frame\.is-loading::after\{animation:none\}/s);
  assert.doesNotMatch(js,/recipe-thumb-placeholder","•"/);
  assert.match(html,/player-recipes\.css\?v=23/);
- assert.match(html,/player-recipes\.js\?v=18/);
+ assert.match(html,/player-recipes\.js\?v=19/);
 });
