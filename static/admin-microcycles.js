@@ -2349,7 +2349,7 @@ function renderDayPreview(day,host){
   close.innerHTML=planningChevronUpIcon();close.title="Fechar opções";close.setAttribute("aria-label","Fechar opções de "+names[meal]);close.addEventListener("click",()=>toggleOptions(meal));
   heading.append(title);
   if(selected){
-   const edit=document.createElement("button");edit.type="button";edit.className="calendar-wide-options-close";
+   const edit=document.createElement("button");edit.type="button";edit.className="calendar-wide-options-close";edit.style.marginLeft="auto";
    const pencil='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
    const refreshEdit=()=>{edit.innerHTML=editing?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>':pencil;edit.title=editing?"Cancelar edição":"Editar opção";edit.setAttribute("aria-label",edit.title);title.textContent=(editing?"Opções":"Opção selecionada")+" · "+names[meal];};
    refreshEdit();edit.addEventListener("click",()=>{editing=!editing;refreshEdit();optionsPanel.lastElementChild.replaceWith(renderLiveMealOptions(day,meal,null,editing));});heading.append(edit);
