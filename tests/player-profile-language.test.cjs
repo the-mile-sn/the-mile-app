@@ -63,7 +63,11 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
       .replace('<link rel="stylesheet" href="/player-recipes.css?v=23">','<link rel="stylesheet" href="/player-recipes.css?v=23">'+link)
       .replace("/player-recipes.js?v=15","/player-recipes.js?v=16")
       .replace('-consulta-v2-pontos-corte-v1"','-consulta-v2-pontos-corte-v1-plan-recipe-links-v2"');
-    assert.equal(html,expected,"Existing Player HTML changed outside approved contextual recipe assets");
+    const refreshed=expected
+      .replace("/player-plan-recipes.css?v=1","/player-plan-recipes.css?v=2")
+      .replace("/player-recipes.js?v=16","/player-recipes.js?v=17")
+      .replace('-plan-recipe-links-v2"','-plan-recipe-links-v3"');
+    assert.equal(html,refreshed,"Existing Player HTML changed outside approved contextual recipe assets");
     return;
   }
   assert.ok(css.startsWith(priorCss),

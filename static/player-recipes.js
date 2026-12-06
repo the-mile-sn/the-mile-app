@@ -368,10 +368,6 @@
    if(epoch!==current()||planRecipeDialog!==dialog||!dialog.open)return;
    const recipe=response.recipe;
    content.replaceChildren(detail(recipe,{includeServings:recipe.recipe_type!=="adaptable"}));
-   if(recipe.recipe_type==="adaptable"){
-    const note=node("p","plan-recipe-quantity-note",tr("Usa as quantidades do teu plano, mesmo que a preparação mencione outras.","Use the quantities in your plan, even if the method mentions different amounts."));
-    content.querySelector(".recipe-content-section")?.append(note);
-   }
   }catch(err){
    if(epoch===current()&&planRecipeDialog===dialog)content.replaceChildren(node("p","recipe-message",tr("Receita indisponível.","Recipe unavailable.")));
   }
