@@ -59,7 +59,7 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     // This separate approved feature adds only one scoped stylesheet and
     // refreshes the two script versions. All existing markup stays identical.
     const link='<link rel="stylesheet" href="/player-plan-recipes.css?v=1">';
-    const expected=/href="\/player-plan-recipes\.css\?v=[123]"/.test(priorHtml)?priorHtml:priorHtml
+    const expected=/href="\/player-plan-recipes\.css\?v=[1234]"/.test(priorHtml)?priorHtml:priorHtml
       .replace('<link rel="stylesheet" href="/player-recipes.css?v=23">','<link rel="stylesheet" href="/player-recipes.css?v=23">'+link)
       .replace("/player-recipes.js?v=15","/player-recipes.js?v=16")
       .replace('-consulta-v2-pontos-corte-v1"','-consulta-v2-pontos-corte-v1-plan-recipe-links-v2"');
@@ -71,7 +71,10 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
       .replace("/player-plan-recipes.css?v=2","/player-plan-recipes.css?v=3")
       .replace("/player-recipes.js?v=17","/player-recipes.js?v=18")
       .replace('-plan-recipe-links-v3"','-plan-recipe-links-v4"');
-    assert.equal(html,photoRefresh,"Existing Player HTML changed outside approved contextual recipe assets");
+    const compactPhoto=photoRefresh
+      .replace("/player-plan-recipes.css?v=3","/player-plan-recipes.css?v=4")
+      .replace('-plan-recipe-links-v4"','-plan-recipe-links-v5"');
+    assert.equal(html,compactPhoto,"Existing Player HTML changed outside approved contextual recipe assets");
     return;
   }
   assert.ok(css.startsWith(priorCss),
