@@ -61,6 +61,11 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
    assert.ok(geometry.padding>=12&&geometry.buttonRight>=12&&Math.abs(geometry.title-geometry.food)<=1&&geometry.button>=geometry.title&&Math.abs(geometry.photoRight-geometry.buttonRight)<=1&&geometry.photoTop>=12&&geometry.photoWidth===76&&geometry.photoWidth===geometry.photoHeight&&geometry.firstFoodGap<=18&&geometry.firstFoodTop<geometry.photoBottom&&geometry.firstFoodRight<=geometry.photoLeft&&geometry.radius==="50%"&&geometry.background==="rgba(0, 0, 0, 0)",JSON.stringify(geometry));
    await page.screenshot({path:"plan-recipe-player-option-"+name+".png",fullPage:true});
    assert.equal(await page.locator("#option > .foods").textContent(),"150 g Iogurte");
+   const alignment=await group.evaluate(el=>{
+    const rect=el.getBoundingClientRect(),parent=el.parentElement.getBoundingClientRect(),style=getComputedStyle(el.parentElement),own=getComputedStyle(el),food=el.parentElement.querySelector(":scope > .foods").getBoundingClientRect();
+    return {left:rect.left,foodLeft:food.left,expectedLeft:parent.left+parseFloat(style.borderLeftWidth)+parseFloat(style.paddingLeft),expectedRight:parent.right-parseFloat(style.borderRightWidth)-parseFloat(style.paddingRight),right:rect.right,paddingLeft:parseFloat(own.paddingLeft),marginLeft:parseFloat(own.marginLeft),marginRight:parseFloat(own.marginRight)};
+   });
+   assert.ok(Math.abs(alignment.left-alignment.expectedLeft)<=1&&Math.abs(alignment.right-alignment.expectedRight)<=1&&alignment.paddingLeft===14&&alignment.marginLeft===0&&alignment.marginRight===0,JSON.stringify(alignment));
    assert.equal(await page.locator("#ordinary .foods").count(),3);
    assert.equal(await page.locator("#ordinary .plan-option-recipe-link").count(),0);
    await page.locator("#option .plan-option-recipe-link").click();
