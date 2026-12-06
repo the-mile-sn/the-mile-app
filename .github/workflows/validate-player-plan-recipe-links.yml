@@ -27,7 +27,7 @@ jobs:
       - name: Record unchanged production failures separately
         run: |
           set +e
-          node --test tests/player-session-isolation.test.cjs tests/chef-visual-parity.test.cjs > baseline.log 2>&1
+          node --test --test-reporter=tap tests/player-session-isolation.test.cjs tests/chef-visual-parity.test.cjs > baseline.log 2>&1
           rc=$?
           grep -E '^(not ok|# tests |# pass |# fail )' baseline.log
           echo "Baseline exit status: $rc"
