@@ -1993,7 +1993,7 @@ function calendarCompactNutrition(n){
  return [formatNutrition(n.kcal,0)+" kcal",formatNutrition(n.protein_g)+" g",
   formatNutrition(n.carbs_g)+" g",formatNutrition(n.fat_g)+" g"].join(" · ");
 }
-function renderLiveMealOptions(day,meal,overrideRecord=null){
+function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
  const eventId=overrideRecord?.event_id||"";
  const choiceKey=row=>row.meal_date===day.date&&row.meal_key===meal&&(row.event_id||"")===eventId;
  const pendingChoice=(mealChoiceAssignments.drafts||[]).find(choiceKey);
@@ -2037,15 +2037,18 @@ function renderLiveMealOptions(day,meal,overrideRecord=null){
   box.append(notice);
  }
  const grid=document.createElement("div");grid.className="calendar-wide-options-grid";
- const singleOption=(record.options||[]).length===1;
+ const selected=!overrideRecord&&editable?previewNutritionOption(day.date,meal,record,eventId):null;
+ const reading=Boolean(selected&&!editing);
+ const singleOption=reading||(record.options||[]).length===1;
  for(const [index,option] of (record.options||[]).entries()){
+  if(reading&&option!==selected)continue;
   const section=document.createElement(singleOption?"div":"details");section.className="calendar-day-meal-option calendar-option-accordion";
   const title=document.createElement(singleOption?"div":"summary");
   title.className=singleOption?"calendar-single-option-heading":"calendar-option-accordion-heading";
   if(singleOption)section.classList.add("is-single-option");
   else{const label=document.createElement("strong");label.textContent="Opção "+(index+1)+(option.title?" · "+option.title:"");title.append(label);}
-  if(singleOption&&option.title){const label=document.createElement("strong");label.textContent=option.title;title.append(label);}
-  if(editable){
+  if(singleOption&&(option.title||reading)){const label=document.createElement("strong");label.textContent=reading?"Opção "+(index+1)+(option.title?" · "+option.title:""):option.title;title.append(label);}
+  if(editable&&!reading){
    const chosenDraft=pendingChoice?.action==="select"&&pendingChoice.option_index===index+1;
    const chosenPub=!pendingChoice&&publishedNutritionOption(day.date,meal,record,eventId)===option;
    const pick=document.createElement("button");pick.type="button";pick.className="calendar-option-choice-button";
@@ -2101,7 +2104,7 @@ function renderLiveMealOptions(day,meal,overrideRecord=null){
   if(pendingChoice){
    const publish=document.createElement("button");publish.type="button";publish.className="calendar-option-publish-button";publish.textContent="Publicar alteração";
    publish.onclick=()=>{publish.disabled=true;publishChoice();};actions.append(publish);
-  }else if(publishedChoice){
+  }else if(publishedChoice&&!reading){
    const clear=document.createElement("button");clear.type="button";clear.className="calendar-option-clear-button";clear.textContent="Remover seleção";
    clear.onclick=()=>{clear.disabled=true;updateChoice(null);};actions.append(clear);
   }
@@ -2339,10 +2342,19 @@ function renderDayPreview(day,host){
   const selectedColor=mealColorsForDay(day).find(entry=>entry.meal===meal)?.color||"";
   optionsPanel.dataset.palette=selectedColor;
   const heading=document.createElement("div");heading.className="calendar-wide-options-heading";
-  const title=document.createElement("strong");title.textContent="Opções · "+names[meal];
+  const selected=Boolean(previewNutritionOption(day.date,meal,liveCalendarPlans[day.date]?.meals?.[meal])&&mealChoiceAssignments.enabled&&model?.athlete?.meal_option_selection_enabled&&liveCalendarPlans[day.date]?.meals?.[meal]?.publication_state==="published");
+  let editing=false;
+  const title=document.createElement("strong");title.textContent=(selected?"Opção selecionada":"Opções")+" · "+names[meal];
   const close=document.createElement("button");close.type="button";close.className="calendar-wide-options-close";
   close.innerHTML=planningChevronUpIcon();close.title="Fechar opções";close.setAttribute("aria-label","Fechar opções de "+names[meal]);close.addEventListener("click",()=>toggleOptions(meal));
-  heading.append(title,close);optionsPanel.append(heading,renderLiveMealOptions(day,meal));
+  heading.append(title);
+  if(selected){
+   const edit=document.createElement("button");edit.type="button";edit.className="calendar-wide-options-close";
+   const pencil='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg>';
+   const refreshEdit=()=>{edit.innerHTML=editing?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>':pencil;edit.title=editing?"Cancelar edição":"Editar opção";edit.setAttribute("aria-label",edit.title);title.textContent=(editing?"Opções":"Opção selecionada")+" · "+names[meal];};
+   refreshEdit();edit.addEventListener("click",()=>{editing=!editing;refreshEdit();optionsPanel.lastElementChild.replaceWith(renderLiveMealOptions(day,meal,null,editing));});heading.append(edit);
+  }
+  heading.append(close);optionsPanel.append(heading,renderLiveMealOptions(day,meal));
   for(const [key,button] of optionButtons){
    const on=key===meal;button.setAttribute("aria-expanded",String(on));button.classList.toggle("is-active",on);
   }
