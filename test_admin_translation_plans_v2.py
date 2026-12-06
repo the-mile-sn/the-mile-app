@@ -1102,6 +1102,14 @@ class PlanTranslationsTests(unittest.TestCase):
                 c,self.draft_id,self.original,same_raw),2)
             same_ref=p._ref(self.draft_id,same_raw)
             self.assertEqual(len(p._existing(c,same_ref)),2)
+            # Adding only navigation metadata must not require reapproval.
+            linked=json.loads(self.original)
+            linked["meals"][0]["options"][0]["recipe_links"]=[
+                {"recipe_id":"a"*24,"food_indices":[0]}]
+            linked_raw=json.dumps(linked,ensure_ascii=False)
+            self.assertEqual(recovery.carry_forward_unchanged(
+                c,self.draft_id,self.original,linked_raw),2)
+            self.assertEqual(len(p._existing(c,p._ref(self.draft_id,linked_raw))),2)
             # Meal name reclassified: preserve title but not clinical note.
             changed=json.loads(self.original)
             changed["meals"][0]["name"]="Pequeno-almoço / Lanche"

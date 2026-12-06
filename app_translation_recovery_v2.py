@@ -223,7 +223,10 @@ def carry_forward_unchanged(c, draft_id, old_raw, new_raw):
             new_option = new_meal["options"][oi]
         except (KeyError, IndexError, TypeError):
             continue
-        if old_option != new_option:
+        # Recipe links are navigation metadata only; preserve existing approved
+        # clinical text if the actual prescription and its context are unchanged.
+        if ({k:v for k,v in old_option.items() if k != "recipe_links"} !=
+                {k:v for k,v in new_option.items() if k != "recipe_links"}):
             continue
         # Any changed meal metadata may affect clinical meaning, even if the
         # display name stays equal. Only the option title can cross that boundary.
