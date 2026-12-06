@@ -97,7 +97,7 @@ def _peri_phase(meal_title, kind):
     return (training if kind == "training" else match).get(name)
 
 
-def _meal_preview(meal, library):
+def _meal_preview(meal, library, recipes=None):
     options = meal.get("options") or []
     if not options:
         return {"status": "missing_options"}
@@ -118,6 +118,10 @@ def _meal_preview(meal, library):
             "notes": option.get("notes") or [], "order": option.get("order") or [],
             "nutrition": value, "provisional": option_pending,
         })
+        if recipes and option.get("recipe_links"):
+            from plan_recipe_links_v2 import public_links
+            links = public_links(option, recipes)
+            if links: previews[-1]["recipe_links"] = links
     return {"status": "provisional" if pending else "ok",
             "options": previews, "nutrition": averages, "provisional": pending}
 
@@ -156,7 +160,7 @@ def _event_sources(events, matches, match_overrides, dates):
         row["event_date"], row.get("session") != "morning", row["kind"], row["id"]))
 
 
-def _resolve_peri_for_day(drafts, library, events):
+def _resolve_peri_for_day(drafts, library, events, recipes=None):
     rows, total, issues = [], zero(), []
     for event in events:
         kind = event["kind"]
@@ -189,7 +193,7 @@ def _resolve_peri_for_day(drafts, library, events):
                 status = "ambiguous_peri_meal"
                 detail = {"status": status}
             else:
-                detail = _meal_preview(matching[0], library)
+                detail = _meal_preview(matching[0], library, recipes)
                 status = detail["status"]
             detail.update({
                 "event_id": event["id"], "event_date": event["event_date"],
@@ -213,6 +217,8 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
     """Admin-only dynamic preview; no edits or publication changes."""
     from microcycles_v2 import MEALS
     drafts = available_drafts(c, athlete_id)
+    from plan_recipe_links_v2 import recipe_catalog
+    recipes = recipe_catalog(c, [entry["draft"] for entries in drafts.values() for entry in entries])
     rows = c.execute("SELECT id,display_name,variant,edible_fraction,kcal,protein_g,carbs_g,fat_g FROM v2_food_library WHERE active=1").fetchall()
     library = {r["id"]:dict(r) for r in rows}
     events_by_date = {}
@@ -250,7 +256,7 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
                 issues.append({"meal":slot, "color":color, "status":status})
                 continue
             meal = matching[0]
-            preview = _meal_preview(meal, library)
+            preview = _meal_preview(meal, library, recipes)
             preview.update({
                 "color": color, "draft_id": entry["id"],
                 "source_meal_name": meal.get("name"),
@@ -265,7 +271,7 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
                 issues.append({"meal": slot, "color": color, "status": preview["status"]})
         color_nutrition = dict(total)
         peri_rows, peri_totals, peri_issues = _resolve_peri_for_day(
-            drafts, library, events_by_date.get(day, []))
+            drafts, library, events_by_date.get(day, []), recipes)
         issues.extend(peri_issues)
         for key in FIELDS:
             total[key] += peri_totals[key]

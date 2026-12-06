@@ -1,0 +1,17 @@
+name: Validate plan recipe associations
+on:
+  push:
+    branches: [feature/plan-recipe-associations-20261206]
+  pull_request:
+    branches: [production/the-mile-admin]
+jobs:
+  plan-recipe-associations:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m py_compile plan_recipe_links_v2.py food_plan_drafts_v2.py food_plan_publications_v2.py food_plan_calendar_bridge_v2.py meal_option_selection_v2.py
+      - run: python -m unittest -v test_plan_recipe_links_v2
+      - run: node --check static/create-plan.js
+      - run: node --check static/admin-microcycles.js

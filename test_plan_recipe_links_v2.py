@@ -1,6 +1,6 @@
 import sqlite3
 import unittest
-from plan_recipe_links_v2 import normalize_links, validate_plan_links
+from plan_recipe_links_v2 import normalize_links, validate_plan_links, public_links, link_ref
 from food_plan_drafts_v2 import validate
 from meal_option_selection_v2 import option_ref
 
@@ -25,6 +25,15 @@ class PlanRecipeLinksTest(unittest.TestCase):
         for raw in [[{"recipe_id":A,"food_indices":[3]}],[{"recipe_id":A,"food_indices":[4]}],[{"recipe_id":A,"food_indices":[0,0]}],[{"recipe_id":A,"food_indices":[0]},{"recipe_id":B,"food_indices":[0]}]]:
             with self.subTest(raw=raw),self.assertRaises(ValueError):
                 normalize_links(raw,FOODS)
+
+    def test_unavailable_link_does_not_change_prescription(self):
+        linked={**option(),"recipe_links":[{"recipe_id":A,"food_indices":[0,1]}]}
+        self.assertEqual(public_links(linked,{}),[])
+        public=public_links(linked,{A:{"name":"Pancakes","recipe_type":"adaptable"}})
+        self.assertEqual(public[0]["food_indices"],[0,1])
+        self.assertEqual(public[0]["link_ref"],link_ref(linked["recipe_links"][0]))
+        self.assertNotEqual(link_ref(linked["recipe_links"][0]),link_ref({"recipe_id":A,"food_indices":[2]}))
+        self.assertEqual(public_links(linked,{A:{"name":"Pancakes","recipe_type":"standard"}}),[])
 
     def test_published_recipe_type_validation(self):
         c=sqlite3.connect(":memory:")

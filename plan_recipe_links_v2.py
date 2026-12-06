@@ -46,3 +46,53 @@ def validate_plan_links(c, plan):
                     raise ValueError("plan_recipe_ingredients_required")
                 if row["recipe_type"] == "standard" and link["food_indices"]:
                     raise ValueError("plan_recipe_standard_no_ingredients")
+
+
+def link_ref(link):
+    """Distinguish different ingredient mappings without changing the clinical option ref."""
+    import hashlib, json
+    raw = json.dumps(link, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def recipe_catalog(c, plans):
+    """Fetch only IDs explicitly attached to the supplied authorised plan snapshots."""
+    ids = set()
+    for plan in plans:
+        for meal in plan.get("meals") or []:
+            for option in meal.get("options") or []:
+                try:
+                    links = normalize_links(option.get("recipe_links", []), option.get("foods") or [])
+                except (TypeError, ValueError):
+                    continue
+                ids.update(link["recipe_id"] for link in links)
+    catalog = {}
+    ids = sorted(ids)
+    for start in range(0, len(ids), 200):
+        batch = ids[start:start+200]
+        rows = c.execute(
+            "SELECT id,name,category_id,recipe_type FROM v2_recipe_library "
+            "WHERE status='published' AND id IN (" + ",".join("?" for _ in batch) + ")",
+            tuple(batch)).fetchall()
+        catalog.update({row["id"]: dict(row) for row in rows})
+    return catalog
+
+
+def public_links(option, catalog):
+    """An unavailable or changed recipe never invalidates the food prescription."""
+    try:
+        links = normalize_links(option.get("recipe_links", []), option.get("foods") or [])
+    except (TypeError, ValueError):
+        return []
+    result = []
+    for link in links:
+        recipe = catalog.get(link["recipe_id"])
+        if not recipe:
+            continue
+        kind = recipe["recipe_type"]
+        if kind == "adaptable" and not link["food_indices"]:
+            continue
+        if kind == "standard" and link["food_indices"]:
+            continue
+        result.append({**link, "link_ref": link_ref(link), "name": recipe["name"], "recipe_type": kind})
+    return result
