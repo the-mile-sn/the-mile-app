@@ -18,8 +18,10 @@
 #plan-recipe-dialog .recipe-step{display:flex;gap:10px;padding:8px 0;font-size:14px;line-height:1.5}
 #plan-recipe-dialog .recipe-step-number{flex:none;color:#aaaab4}
 #plan-recipe-dialog .recipe-notes{font-size:14px;line-height:1.5}
-#plan-recipe-dialog .plan-recipe-quantity-note{font-size:12px;line-height:1.5;color:#aaaab4;margin:12px 0 0}
 
-.plan-recipe-ingredient-group{margin:8px 10px 12px;padding:10px 2px 2px;border-radius:12px;background:rgba(255,255,255,.055)}
-.plan-recipe-group-title,.plan-recipe-complement-title{display:block;margin:4px 12px 8px;font-size:13px;font-weight:550;color:inherit}
-.plan-recipe-complement-title{opacity:.82;margin-top:12px}
+/* Keep all recipe content on the same interior alignment, in every plan view. */
+.plan-recipe-ingredient-group{box-sizing:border-box;min-width:0;margin:8px 10px 14px;padding:14px 14px 12px;border-radius:12px;background:rgba(255,255,255,.055)}
+.plan-recipe-group-title{display:block;margin:0 0 8px;font-size:13px;font-weight:550;color:inherit;overflow-wrap:anywhere}
+:is(#overview,#plans,#weekly-view,#day) .plan-recipe-ingredient-group>.foods{box-sizing:border-box;margin-inline:0!important;padding-inline:0!important;width:100%!important;min-width:0;overflow-wrap:anywhere}
+.plan-recipe-ingredient-group>.plan-option-recipe-link{box-sizing:border-box;width:100%;margin:12px 0 0;padding:12px}
+#plan-recipe-dialog .recipe-content-section .recipe-ingredient:last-child{border-bottom:0}
