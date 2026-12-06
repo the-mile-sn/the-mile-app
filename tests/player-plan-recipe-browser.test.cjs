@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const {chromium,webkit}=require("playwright");
 const player=fs.readFileSync("static/jogador-v2.js","utf8");
 const recipes=fs.readFileSync("static/player-recipes.js","utf8");
-const optionRenderer=player.slice(player.indexOf("function appendMealItems("),player.indexOf("function optionEl("));
+const optionRenderer=player.slice(player.indexOf("function appendMealItems("),player.indexOf("function optionEl("))+"\n"+player.slice(player.indexOf("function menuBookIcon("),player.indexOf("function loadMenuThumb("));
 const css=fs.readFileSync("static/jogador-v2.css","utf8");
 const recipeCss=fs.readFileSync("static/player-recipes.css","utf8");
 const contextualCss=fs.readFileSync("static/player-plan-recipes.css","utf8");
@@ -24,7 +24,11 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
     window.periFoodText=f=>[f.quantity,f.name].filter(Boolean).join(" ");
     window.mealNoteCard=()=>document.createElement("details");
     window.mealIcon=()=>document.createElement("span");
-    window.recipeQueries=[];
+    window.recipeQueries=[];window.recipePhotoQueries=[];
+    window.fetch=async (url,options)=>{
+     window.recipePhotoQueries.push({url,credentials:options?.credentials,cache:options?.cache});
+     return new Response(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56"><rect width="56" height="56" fill="goldenrod"/></svg>'],{type:"image/svg+xml"}));
+    };
     window.api=async url=>{
      window.recipeQueries.push(url);
      if(!url.startsWith("/api/v2/player/plan-recipe?"))throw Error("Unexpected API");
@@ -35,7 +39,7 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
    await page.addScriptTag({content:optionRenderer});
    await page.evaluate(()=>{
     const items=[{kind:"food",quantity:"60 g",name:"Aveia"},{kind:"food",quantity:"1 un",name:"Ovo"},{kind:"food",quantity:"150 g",name:"Iogurte"}];
-    const option={source_draft_id:"draft",option_ref:"b".repeat(64),items,recipe_links:[{recipe_id:"a".repeat(24),link_ref:"c".repeat(64),recipe_type:"adaptable",name:"Panquecas de aveia",item_indices:[0,1]}]};
+    const option={source_draft_id:"draft",option_ref:"b".repeat(64),items,recipe_links:[{recipe_id:"a".repeat(24),link_ref:"c".repeat(64),recipe_type:"adaptable",name:"Panquecas de aveia",has_photo:true,item_indices:[0,1]}]};
     window.appendPlanMealItems(document.getElementById("option"),option);
     window.appendPlanMealItems(document.getElementById("ordinary"),{items});
    });
@@ -43,13 +47,16 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
    assert.equal(await group.locator(".foods").count(),2);
    assert.match(await group.textContent(),/60 g Aveia/);
    assert.doesNotMatch(await group.textContent(),/Iogurte/);
-   assert.equal(await group.locator(".plan-option-recipe-link > span").first().textContent(),"Ver receita");
+   assert.equal(await group.locator(".plan-option-recipe-label").textContent(),"Ver receita");
+   await group.locator(".plan-recipe-thumbnail.is-loaded").waitFor({state:"visible"});
+   assert.deepEqual(await page.evaluate(()=>window.recipePhotoQueries),[{url:"/api/v2/player/recipe-photo/"+"a".repeat(24),credentials:"same-origin",cache:"no-store"}]);
    assert.equal(await page.locator("#option .plan-recipe-complement-title").count(),0);
    const geometry=await group.evaluate(el=>{
     const rect=el.getBoundingClientRect(),title=el.querySelector(".plan-recipe-group-title").getBoundingClientRect(),food=el.querySelector(".foods").getBoundingClientRect(),button=el.querySelector(".plan-option-recipe-link").getBoundingClientRect();
-    return {padding:title.left-rect.left,title: title.left,food:food.left,button:button.left,buttonRight:rect.right-button.right};
+    const photo=el.querySelector(".plan-recipe-thumbnail"),p=photo.getBoundingClientRect();
+    return {padding:title.left-rect.left,title:title.left,food:food.left,button:button.left,buttonRight:rect.right-button.right,photoRight:rect.right-p.right,photoTop:p.top-rect.top,photoWidth:p.width,photoHeight:p.height,radius:getComputedStyle(photo).borderRadius,background:getComputedStyle(el.querySelector(".plan-option-recipe-link")).backgroundColor};
    });
-   assert.ok(geometry.padding>=12&&geometry.buttonRight>=12&&Math.abs(geometry.title-geometry.food)<=1&&Math.abs(geometry.title-geometry.button)<=1,JSON.stringify(geometry));
+   assert.ok(geometry.padding>=12&&geometry.buttonRight>=12&&Math.abs(geometry.title-geometry.food)<=1&&geometry.button>=geometry.title&&Math.abs(geometry.photoRight-geometry.buttonRight)<=1&&geometry.photoTop>=12&&geometry.photoWidth===geometry.photoHeight&&geometry.radius==="50%"&&geometry.background==="rgba(0, 0, 0, 0)",JSON.stringify(geometry));
    await page.screenshot({path:"plan-recipe-player-option-"+name+".png",fullPage:true});
    assert.equal(await page.locator("#option > .foods").textContent(),"150 g Iogurte");
    assert.equal(await page.locator("#ordinary .foods").count(),3);

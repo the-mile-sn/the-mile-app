@@ -385,10 +385,10 @@ function appendMealItems(host,items){
 function appendPlanRecipeLinks(host,option){
  for(const link of option?.recipe_links||[]){
   const button=document.createElement("button");button.type="button";button.className="plan-option-recipe-link";
-  const label=document.createElement("span");label.textContent=playerText("Ver receita","View recipe");
+  const label=document.createElement("span");label.className="plan-option-recipe-label";label.textContent=playerText("Ver receita","View recipe");
   if((option.recipe_links||[]).length>1)label.textContent+=" · "+link.name;
   button.setAttribute("aria-label",playerText("Ver receita","View recipe")+" · "+link.name);
-  const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");button.append(label,arrow);
+  const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");button.append(menuBookIcon(),label,arrow);
   button.onclick=event=>{event.preventDefault();event.stopPropagation();window.themileRecipes?.openPlanRecipe(option,link)};
   host.append(button);
  }
@@ -403,7 +403,10 @@ function appendPlanMealItems(host,option){
   const indices=link.item_indices.filter(i=>Number.isInteger(i)&&i>=0&&i<items.length&&!used.has(i));
   if(!indices.length)continue;
   const block=document.createElement("div");block.className="plan-recipe-ingredient-group";
-  const title=document.createElement("strong");title.className="plan-recipe-group-title";title.textContent=link.name;block.append(title);
+  const head=document.createElement("div");head.className="plan-recipe-group-head";
+  const title=document.createElement("strong");title.className="plan-recipe-group-title";title.textContent=link.name;head.append(title);
+  if(link.has_photo){const photo=window.themileRecipes?.planRecipeThumbnail(link);if(photo)head.append(photo);}
+  block.append(head);
   for(const i of indices)used.add(i);
   appendMealItems(block,indices.map(i=>items[i]));
   appendPlanRecipeLinks(block,{...option,recipe_links:[link]});host.append(block);

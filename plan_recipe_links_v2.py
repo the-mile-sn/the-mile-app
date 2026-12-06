@@ -71,7 +71,7 @@ def recipe_catalog(c, plans):
     for start in range(0, len(ids), 200):
         batch = ids[start:start+200]
         rows = c.execute(
-            "SELECT id,name,category_id,recipe_type FROM v2_recipe_library "
+            "SELECT id,name,category_id,recipe_type,CASE WHEN photo_key IS NOT NULL AND photo_key<>'' THEN 1 ELSE 0 END AS has_photo FROM v2_recipe_library "
             "WHERE status='published' AND id IN (" + ",".join("?" for _ in batch) + ")",
             tuple(batch)).fetchall()
         catalog.update({row["id"]: dict(row) for row in rows})
@@ -94,5 +94,5 @@ def public_links(option, catalog):
             continue
         if kind == "standard" and link["food_indices"]:
             continue
-        result.append({**link, "link_ref": link_ref(link), "name": recipe["name"], "recipe_type": kind})
+        result.append({**link, "link_ref": link_ref(link), "name": recipe["name"], "recipe_type": kind, "has_photo": bool(recipe.get("has_photo"))})
     return result
