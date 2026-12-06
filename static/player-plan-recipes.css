@@ -23,7 +23,7 @@
 #plan-recipe-dialog .recipe-notes{font-size:14px;line-height:1.5}
 
 /* Keep all recipe content on the same interior alignment, in every plan view. */
-.plan-recipe-ingredient-group{display:flow-root;box-sizing:border-box;min-width:0;margin:8px 10px 14px;padding:14px 14px 12px;border-radius:12px;background:rgba(255,255,255,.055)}
+.plan-recipe-ingredient-group{display:flow-root;box-sizing:border-box;min-width:0;margin:8px 0 14px;padding:14px 14px 12px;border-radius:12px;background:rgba(255,255,255,.055)}
 .plan-recipe-group-title{display:block;min-width:0;margin:0 0 5px;font-size:13px;font-weight:550;color:inherit;overflow-wrap:anywhere}
 .plan-recipe-thumbnail{box-sizing:border-box;display:none;float:right;width:76px;height:76px;margin:0 0 5px 12px;border-radius:50%;overflow:hidden}
 .plan-recipe-thumbnail.is-loaded{display:block}
