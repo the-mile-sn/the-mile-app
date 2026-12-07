@@ -1258,13 +1258,16 @@ function renderMenuWeekGrid(menus,calendarData,start){
   const date=isoDay(day),weekday=["Dom.","Seg.","Ter.","Qua.","Qui.","Sex.","Sáb."][day.getDay()];
   const calendarDay=calendarData.days.find(x=>x.date===date);
   const classification=calendarDay?.classification||"Geral";
-  days.push({date,weekday,day:day.getDate(),classification});
+  const isUndefined=!calendarDay?.classification;
+  days.push({date,weekday,day:day.getDate(),classification,isUndefined});
   const th=document.createElement("th");th.scope="col";th.innerHTML="";
   if((calendarData.matches||[]).some(m=>m.match_date===date))th.classList.add("is-match");
   if(calendarDay?.is_off)th.classList.add("is-off");
+  if(isUndefined)th.classList.add("is-undefined");
   if(date===isoDay(new Date()))th.setAttribute("aria-current","date");
   const label=document.createElement("span");label.textContent=weekday+" "+day.getDate();
-  const md=document.createElement("small");md.textContent=classification;
+  const md=document.createElement("small");md.textContent=calendarDay?.needs_review?"Rever":isUndefined?"Por definir":classification;
+  if(isUndefined)md.title="Geral aplicado automaticamente";
   const header=document.createElement("div");header.className="tm-menu-week-date-header";header.append(label,md);th.append(header);headRow.append(th);
  }
  thead.append(headRow);table.append(thead);
@@ -1278,6 +1281,7 @@ function renderMenuWeekGrid(menus,calendarData,start){
    button.className="tm-menu-week-cell"+(item?" is-saved":" is-empty");
    button.setAttribute("aria-label",mealName+" · "+d.date+" · "+(item?.value||"Por definir"));
    button.dataset.color=color||"none";
+   if(d.isUndefined)button.classList.add("is-undefined");
    const mealHeader=document.createElement("span");mealHeader.className="tm-menu-week-meal-header";
    const mealHeading=document.createElement("span");mealHeading.className="tm-menu-week-meal-label";
    mealHeading.textContent=mealName;
@@ -2659,11 +2663,13 @@ function renderPlanningWeek(data){
   const th=node("th");th.scope="col";const b=node("button",null,"planning-week-day");b.type="button";b.dataset.date=day.date;
   if((data.matches||[]).some(m=>m.match_date===day.date))b.classList.add("is-match");
   if(day.is_off)b.classList.add("is-off");
+  if(!day.classification)b.classList.add("is-undefined");
   if(day.date===isoDay(new Date()))b.setAttribute("aria-current","date");
   if(day.date===selectedCalendarDay)b.classList.add("is-focused");
   const d=new Date(day.date+"T12:00:00"),weekday=["Dom.","Seg.","Ter.","Qua.","Qui.","Sex.","Sáb."][d.getDay()];
-  b.append(node("span",weekday+" "+d.getDate(),"planning-week-date-label"),node("small",day.needs_review?"Rever":day.classification||"Geral"));
-  b.setAttribute("aria-label","Ver dia "+day.date);b.onclick=()=>focus(day);th.append(b);tr.append(th);
+  b.append(node("span",weekday+" "+d.getDate(),"planning-week-date-label"),node("small",day.needs_review?"Rever":day.classification||"Por definir"));
+  if(!day.classification)b.title="Geral aplicado automaticamente · dia por definir";
+  b.setAttribute("aria-label","Ver dia "+day.date+(!day.classification?" · Geral aplicado automaticamente, dia por definir":""));b.onclick=()=>focus(day);th.append(b);tr.append(th);
  }
  head.append(tr);table.append(head);const body=node("tbody");
  for(const meal of model.meals){
@@ -2672,6 +2678,7 @@ function renderPlanningWeek(data){
    const td=node("td"),b=node("button",null,"planning-week-meal");b.type="button";
    const color=colorForDay(day,meal),record=liveCalendarPlans[day.date]?.meals?.[meal],state=planningDayState(day,meal,color);
    b.dataset.color=color||"none";
+   if(!day.classification)b.classList.add("is-undefined");
    const name=o=>o?(o.title||"Opção "+((record?.options||[]).indexOf(o)+1)):"";
    const menu=menuLookup[day.date+"|"+meal];
    const isMain=["lunch","dinner"].includes(meal);
