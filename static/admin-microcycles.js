@@ -2652,7 +2652,7 @@ function renderPlanningWeek(data){
  }
  head.append(tr);table.append(head);const body=node("tbody");
  for(const meal of model.meals){
-  const row=node("tr"),th=node("th",names[meal]);th.scope="row";row.append(th);
+  const row=node("tr");row.className="planning-week-meal-row";const th=node("th",names[meal]);th.scope="row";row.append(th);
   for(const day of data.days){
    const td=node("td"),b=node("button",null,"planning-week-meal");b.type="button";
    const color=colorForDay(day,meal),record=liveCalendarPlans[day.date]?.meals?.[meal],state=planningDayState(day,meal,color);
@@ -2660,13 +2660,15 @@ function renderPlanningWeek(data){
    const name=o=>o?(o.title||"Opção "+((record?.options||[]).indexOf(o)+1)):"";
    const menu=menuLookup[day.date+"|"+meal];
    const isMain=["lunch","dinner"].includes(meal);
-   b.append(node("span",!color?"—":state?.option?name(state.option):isMain?(menu?.value||"Menu por definir"):state?state.label:"Opções do plano","planning-week-meal-name"));
-   if(isMain&&color&&state?.option&&menu?.value&&menu.value!==name(state.option))b.append(node("small","Menu: "+menu.value,"planning-week-previous"));
+   const genericSingle=isMain&&state?.option&&(record?.options||[]).length===1&&(!state.option.title?.trim()||/^opção\s*1$/i.test(state.option.title.trim()));
+   const menuName=menu?.value||"Menu por definir";
+   b.append(node("span",!color?"—":genericSingle?menuName:state?.option?name(state.option):isMain?menuName:state?state.label:"Opções do plano","planning-week-meal-name"));
+   if(isMain&&color&&state?.option&&!genericSingle&&menu?.value&&menu.value!==name(state.option))b.append(node("small","Menu: "+menu.value,"planning-week-previous"));
    if(state){
-    const indicator=node("small",null,"planning-week-state");indicator.dataset.state=state.state;indicator.append(planningStateIcon(state.state),document.createTextNode(state.label));b.append(indicator);
     if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
+    const indicator=node("span",null,"planning-week-state");indicator.dataset.state=state.state;indicator.title=state.label;indicator.setAttribute("aria-hidden","true");indicator.append(planningStateIcon(state.state));b.append(indicator);
    }
-   b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+b.textContent);b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
+   b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+b.textContent+(state?" · "+state.label:""));b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
   }
   body.append(row);
  }
