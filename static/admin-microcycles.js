@@ -1256,10 +1256,12 @@ function renderMenuWeekGrid(menus,calendarData,start){
  for(let i=0;i<7;i++){
   const day=new Date(start);day.setDate(start.getDate()+i);
   const date=isoDay(day),weekday=["Dom.","Seg.","Ter.","Qua.","Qui.","Sex.","Sáb."][day.getDay()];
-  const classification=calendarData.days.find(x=>x.date===date)?.classification||"Geral";
+  const calendarDay=calendarData.days.find(x=>x.date===date);
+  const classification=calendarDay?.classification||"Geral";
   days.push({date,weekday,day:day.getDate(),classification});
   const th=document.createElement("th");th.scope="col";th.innerHTML="";
   if((calendarData.matches||[]).some(m=>m.match_date===date))th.classList.add("is-match");
+  if(calendarDay?.is_off)th.classList.add("is-off");
   if(date===isoDay(new Date()))th.setAttribute("aria-current","date");
   const label=document.createElement("span");label.textContent=weekday+" "+day.getDate();
   const md=document.createElement("small");md.textContent=classification;
@@ -2656,6 +2658,7 @@ function renderPlanningWeek(data){
  for(const day of data.days){
   const th=node("th");th.scope="col";const b=node("button",null,"planning-week-day");b.type="button";b.dataset.date=day.date;
   if((data.matches||[]).some(m=>m.match_date===day.date))b.classList.add("is-match");
+  if(day.is_off)b.classList.add("is-off");
   if(day.date===isoDay(new Date()))b.setAttribute("aria-current","date");
   if(day.date===selectedCalendarDay)b.classList.add("is-focused");
   const d=new Date(day.date+"T12:00:00"),weekday=["Dom.","Seg.","Ter.","Qua.","Qui.","Sex.","Sáb."][d.getDay()];
