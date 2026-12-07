@@ -4218,8 +4218,8 @@ html[data-admin-theme] #admin-workspace{
  --tm-nutrition-ink-yellow:#4D3C00;
  --tm-nutrition-ink-orange:#4D2909;
  --tm-nutrition-ink-blue:#02203E;
- --tm-nutrition-ink-green:#17411E;
- --tm-nutrition-ink-vp:#003C19;
+ --tm-nutrition-ink-green:#244825;
+ --tm-nutrition-ink-vp:#003B0D;
 }
 
 /* PLANEAMENTO > MODELO — microcycle rows as subcards, mobile native accordions.
@@ -4446,8 +4446,8 @@ html[data-admin-theme] #matrix .model-mobile-list{display:none!important}
  html[data-admin-theme] #matrix .model-mobile-swatch[data-color="yellow"]{background:#FFC800}
  html[data-admin-theme] #matrix .model-mobile-swatch[data-color="orange"]{background:#FF8A1F}
  html[data-admin-theme] #matrix .model-mobile-swatch[data-color="blue"]{background:#0A84FF}
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="green"]{background:#4CD964}
- html[data-admin-theme] #matrix .model-mobile-swatch[data-color="vp"]{background:#00C853}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="green"]{background:#80CB83}
+ html[data-admin-theme] #matrix .model-mobile-swatch[data-color="vp"]{background:#00D438}
  html[data-admin-theme] #matrix .model-mobile-fields{
   display:grid!important;grid-template-columns:minmax(0,1fr);gap:12px;
   padding:18px 14px 15px;min-width:0;
@@ -4656,10 +4656,10 @@ html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[
  background:#0A84FF!important;color:var(--tm-nutrition-ink-blue)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="green"]{
- background:#4CD964!important;color:var(--tm-nutrition-ink-green)!important;
+ background:#80CB83!important;color:var(--tm-nutrition-ink-green)!important;
 }
 html[data-admin-theme] #admin-workspace #scenario-editor .scenario-color-select[data-color="vp"]{
- background:#00C853!important;color:var(--tm-nutrition-ink-vp)!important;
+ background:#00D438!important;color:var(--tm-nutrition-ink-vp)!important;
 }
 html[data-admin-theme] #scenario-editor .scenario-color-select:focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px!important;
@@ -5284,13 +5284,13 @@ html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal{
 html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{--tm-meal-bg:#392F0D;--tm-meal-fg:#FFDB59;--tm-meal-inner:#4C3E0C}
 html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{--tm-meal-bg:#392413;--tm-meal-fg:#FFB36D;--tm-meal-inner:#4C2E14}
 html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{--tm-meal-bg:#0C2745;--tm-meal-fg:#78BBFF;--tm-meal-inner:#0C3158}
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#1C3E24;--tm-meal-fg:#8BE69A;--tm-meal-inner:#214E2B}
-html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#094D27;--tm-meal-fg:#59DB8F;--tm-meal-inner:#085C2C}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#293E2B;--tm-meal-fg:#B1DDB0;--tm-meal-inner:#344A35}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#064719;--tm-meal-fg:#74F287;--tm-meal-inner:#0A5720}
 html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{--tm-meal-bg:#FFF4CC;--tm-meal-fg:#735A00;--tm-meal-inner:#FFFAE8}
 html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="orange"]{--tm-meal-bg:#FFE8D2;--tm-meal-fg:#733E0E;--tm-meal-inner:#FFF5EB}
 html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="blue"]{--tm-meal-bg:#CEE6FF;--tm-meal-fg:#043B73;--tm-meal-inner:#E9F4FF}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#DBF7E0;--tm-meal-fg:#22622D;--tm-meal-inner:#EFFBF1}
-html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#B8F0CF;--tm-meal-fg:#005A25;--tm-meal-inner:#DFF8E9}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{--tm-meal-bg:#E4F2E2;--tm-meal-fg:#315D31;--tm-meal-inner:#F1F8EF}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{--tm-meal-bg:#B9F4C5;--tm-meal-fg:#07551B;--tm-meal-inner:#DEFBE3}
 /* Recover the original, more saturated microcycle meal accents from
    the approved calendar colour system, while keeping Planos inner surfaces. */
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="yellow"]{
@@ -5303,10 +5303,10 @@ html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-
  --tm-meal-accent:#0A84FF;--tm-meal-accent-ink:var(--tm-nutrition-ink-blue);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="green"]{
- --tm-meal-accent:#4CD964;--tm-meal-accent-ink:var(--tm-nutrition-ink-green);
+ --tm-meal-accent:#80CB83;--tm-meal-accent-ink:var(--tm-nutrition-ink-green);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="vp"]{
- --tm-meal-accent:#00C853;--tm-meal-accent-ink:var(--tm-nutrition-ink-vp);
+ --tm-meal-accent:#00D438;--tm-meal-accent-ink:var(--tm-nutrition-ink-vp);
 }
 html[data-admin-theme] #calendar-section .day-preview .day-meal .day-meal-header{
  background:var(--tm-meal-accent,transparent)!important;
@@ -5490,10 +5490,10 @@ html[data-admin-theme] #calendar-section .day-preview .calendar-wide-options{
  padding:14px!important;
 }
 html[data-admin-theme="dark"] #calendar-section .calendar-wide-options[data-palette="vp"]{
- --food-opt-bg:#094D27;--food-opt-fg:#59DB8F;--food-opt-inner:#085C2C;
+ --food-opt-bg:#064719;--food-opt-fg:#74F287;--food-opt-inner:#0A5720;
 }
 html[data-admin-theme="light"] #calendar-section .calendar-wide-options[data-palette="vp"]{
- --food-opt-bg:#B8F0CF;--food-opt-fg:#005A25;--food-opt-inner:#DFF8E9;
+ --food-opt-bg:#B9F4C5;--food-opt-fg:#07551B;--food-opt-inner:#DEFBE3;
 }
 html[data-admin-theme] #calendar-section .day-preview .calendar-wide-options[data-palette]:not([data-palette=""]){
  background:var(--food-opt-bg,var(--tm-ui-subcard))!important;
@@ -6845,8 +6845,8 @@ html[data-admin-theme] #menus-panel .tm-menu-week-dot{
 html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="yellow"]{background:#FFC800}
 html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="orange"]{background:#FF8A1F}
 html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="blue"]{background:#0A84FF}
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="green"]{background:#4CD964}
-html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="vp"]{background:#00C853}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="green"]{background:#80CB83}
+html[data-admin-theme] #menus-panel .tm-menu-week-dot[data-color="vp"]{background:#00D438}
 html[data-admin-theme] #menus-panel .tm-menu-week-cell.is-empty .tm-menu-week-name{
  color:var(--tm-ui-muted)!important;
 }
@@ -7063,8 +7063,8 @@ html[data-admin-theme] #menus-panel .tm-menu-week-color-badge{
 html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="yellow"]{--tm-menu-week-meal-color:#FFC800}
 html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="orange"]{--tm-menu-week-meal-color:#FF8A1F}
 html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="blue"]{--tm-menu-week-meal-color:#0A84FF}
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="green"]{--tm-menu-week-meal-color:#4CD964}
-html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="vp"]{--tm-menu-week-meal-color:#00C853}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="green"]{--tm-menu-week-meal-color:#80CB83}
+html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="vp"]{--tm-menu-week-meal-color:#00D438}
 html[data-admin-theme] #menus-panel .tm-menu-week-cell[data-color="none"] .tm-menu-week-color-badge{
  border-color:var(--tm-ui-divider)!important;
 }
@@ -13067,13 +13067,13 @@ html[data-admin-theme] #calendar-section .planning-week-meal{display:flex!import
 html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="yellow"]{background:#FFF4CC!important;color:#735A00!important}
 html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="orange"]{background:#FFE8D2!important;color:#733E0E!important}
 html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="blue"]{background:#CEE6FF!important;color:#043B73!important}
-html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="green"]{background:#DBF7E0!important;color:#22622D!important}
-html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="vp"]{background:#B8F0CF!important;color:#005A25!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="green"]{background:#E4F2E2!important;color:#315D31!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="vp"]{background:#B9F4C5!important;color:#07551B!important}
 html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="yellow"]{background:#392F0D!important;color:#FFDB59!important}
 html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="orange"]{background:#392413!important;color:#FFB36D!important}
 html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="blue"]{background:#0C2745!important;color:#78BBFF!important}
-html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="green"]{background:#1C3E24!important;color:#8BE69A!important}
-html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="vp"]{background:#094D27!important;color:#59DB8F!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="green"]{background:#293E2B!important;color:#B1DDB0!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="vp"]{background:#064719!important;color:#74F287!important}
 html[data-admin-theme] #calendar-section .planning-week-meal[data-color="none"]{min-height:38px;opacity:.72}
 html[data-admin-theme] #calendar-section .planning-week-meal:hover{filter:brightness(.96)}
 html[data-admin-theme] #calendar-section .planning-week-meal-name{display:block;width:100%;overflow-wrap:anywhere}
@@ -13134,3 +13134,23 @@ html[data-admin-theme] #calendar-section .planning-week-table .planning-week-mea
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td{height:100%;vertical-align:top}
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal{height:100%;justify-content:flex-start}
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row .planning-week-state{margin-top:auto;align-self:flex-end}
+
+/* Same compact date header in Microciclos and Menus e receitas. */
+html[data-admin-theme] #calendar-section .planning-week-day,
+html[data-admin-theme] #menus-panel .tm-menu-week-date-header{
+ display:flex!important;justify-content:space-between;align-items:center;gap:6px;min-width:0;
+ text-align:left!important;font:500 12px/1.3 Inter Tight,sans-serif!important;
+}
+html[data-admin-theme] #calendar-section .planning-week-day{padding:10px 9px!important}
+html[data-admin-theme] #calendar-section .planning-week-date-label,
+html[data-admin-theme] #menus-panel .tm-menu-week-date-header>span{white-space:nowrap;font:500 12px/1.3 Inter Tight,sans-serif!important}
+html[data-admin-theme] #calendar-section .planning-week-day>small,
+html[data-admin-theme] #menus-panel #menu-weekly .tm-menu-week-date-header>small{margin:0!important;color:var(--tm-ui-muted)!important;font:400 11px/1.3 Inter Tight,sans-serif!important;white-space:nowrap;text-align:right}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th{padding:10px 9px!important}
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal{min-height:44px!important}
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal[data-color="none"]{min-height:38px!important}
+html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}
+@media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}}
+
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-match{background:color-mix(in srgb,#36bd6a 15%,var(--tm-ui-card))!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th[aria-current="date"]{outline:1.5px solid currentColor;outline-offset:-2px}

@@ -81,7 +81,7 @@ Todas seguem **a mesma geometria e opacidades da secção 2**; não usar os fund
 
 ### 2.3. Cores dos planos nutricionais — escala de hidratos (29/11)
 
-**Fonte única partilhada com a app dos jogadores e a app de chefs** (Guia Visual da app, secção 4; aprovada no canvas «Paleta — atual vs proposta»). Vale para **qualquer sítio onde a cor de um plano apareça** no backoffice: etiquetas/pills, cards de refeição preenchidos, seletores, pontos e células da semana de Menus, calendário e pré-visualização de planos.
+**Paleta de referência do backoffice (07/12; atualização das tonalidades Verde e VP aprovada, apps a sincronizar separadamente)** (Guia Visual da app, secção 4; aprovada no canvas «Paleta — atual vs proposta»). Vale para **qualquer sítio onde a cor de um plano apareça** no backoffice: etiquetas/pills, cards de refeição preenchidos, seletores, pontos e células da semana de Menus, calendário e pré-visualização de planos.
 
 A cor identifica o plano pelo nome que a equipa usa e ordena os hidratos, do **Vermelho** (menos, ocasional) ao **Verde preparação** (mais). Cada cliente usa no máximo 5 cores. O Verde preparação é o verde **mais intenso**; no tema escuro, os fundos dos cards sobem de intensidade com os hidratos.
 
@@ -93,12 +93,12 @@ A cor identifica o plano pelo nome que a equipa usa e ordena os hidratos, do **V
 | Laranja | `#FF8A1F` | `#FFE8D2` / `#733E0E` | `#392413` / `#FFB36D` | `#4C2E14` |
 | Amarelo | `#FFC800` | `#FFF4CC` / `#735A00` | `#392F0D` / `#FFDB59` | `#4C3E0C` |
 | Azul | `#0A84FF` | `#CEE6FF` / `#043B73` | `#0C2745` / `#78BBFF` | `#0C3158` |
-| Verde | `#4CD964` | `#DBF7E0` / `#22622D` | `#1C3E24` / `#8BE69A` | `#214E2B` |
-| Verde preparação (VP) | `#00C853` | `#B8F0CF` / `#005A25` | `#094D27` / `#59DB8F` | `#085C2C` |
+| Verde | `#80CB83` | `#E4F2E2` / `#315D31` | `#293E2B` / `#B1DDB0` | `#344A35` |
+| Verde preparação (VP) | `#00D438` | `#B9F4C5` / `#07551B` | `#064719` / `#74F287` | `#0A5720` |
 
 Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-treino e Peri-jogo** conservam as suas regras próprias. Não criar outros HEX de planos.
 
-**Estado da implementação (29/11):** aplicada na app dos jogadores, na app de chefs e no backoffice (`admin-surface-palette.css`, `admin-microcycles.css`, `admin-plans-native.css`, `create-plan.css`, `nutrition-theme.css`, `tm-design-system.css`; tokens `--tm-plan-*` com o tom identificador e `--tm-nutrition-ink-*` com o texto escuro sobre cor sólida). Seletores e amostras de cor sólida usam o tom identificador com texto escuro em todos os planos, incluindo o VP. As cores das categorias da biblioteca de receitas/pratos e a escala das pregas não são cores de planos e não mudam.
+**Estado da implementação (07/12):** novos verdes aplicados no backoffice; app dos jogadores e chefs mantêm temporariamente a paleta anterior. Ficheiros do backoffice (`admin-surface-palette.css`, `admin-microcycles.css`, `admin-plans-native.css`, `create-plan.css`, `nutrition-theme.css`, `tm-design-system.css`; tokens `--tm-plan-*` com o tom identificador e `--tm-nutrition-ink-*` com o texto escuro sobre cor sólida). Seletores e amostras de cor sólida usam o tom identificador com texto escuro em todos os planos, incluindo o VP. As cores das categorias da biblioteca de receitas/pratos e a escala das pregas não são cores de planos e não mudam.
 
 ## 3. Botões, ações, ícones e formulários
 
@@ -248,7 +248,7 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 ### Porções Visuais
 
 - Filtros Categoria/Pesquisar no mesmo card e superfícies de subcard, com disposição responsiva. Carregamento inicial de 16 cartões; «Ver mais (16)» e carregamento lazy de imagens. Ativa/Inativa é **controlo interativo**, mesmo que visualmente se pareça com etiqueta; preservar `aria-pressed`.
-- Marcação VP com o tom identificador da paleta (secção 2.3, `#00C853`), mantendo o comportamento já aprovado, sem publicar porções por alterações cosméticas.
+- Marcação VP com o tom identificador da paleta (secção 2.3, `#00D438`), mantendo o comportamento já aprovado, sem publicar porções por alterações cosméticas.
 
 ### Pratos
 

@@ -137,3 +137,14 @@ test("planning indicators distinguish valid published selections, pending change
  assert.equal(state({},record,"supper",true,null),null);
  assert.deepEqual(run.planningChoiceSummary([state(),state({drafts:[pending]}),state({published:[]}),null]),{total:3,published:2,pending:1,review:0});
 });
+
+test("planning shows available option counts without implying publication",()=>{
+ const helper=file.slice(file.indexOf("function planningAvailableOptionLabel("),file.indexOf("function renderPlanningWeek("));
+ const label=new Function(helper+"return planningAvailableOptionLabel;")();
+ assert.equal(label({status:"ok",options:[{title:"Papas de aveia"}]}),"Papas de aveia");
+ assert.equal(label({status:"ok",options:[{title:"Opção 1"}]}),"1 opção");
+ assert.equal(label({status:"ok",options:[{},{}]}),"2 opções");
+ assert.equal(label({status:"provisional",options:[{},{}]}),"2 opções");
+ assert.equal(label({status:"missing",options:[]}),"Plano por confirmar");
+ assert.equal(label(null),"Plano por confirmar");
+});

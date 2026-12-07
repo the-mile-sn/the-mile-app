@@ -378,11 +378,14 @@ test("meal selectors fill both effective and post-match matrix cells",()=>{
  assert.match(css,/min-height:40px!important;/);
 });
 
-test("VP (most intense green, palette 29/11) and compact high-visibility meal controls apply to both matrices",()=>{
+test("VP (most intense green, palette 07/12) and compact high-visibility meal controls apply to both matrices",()=>{
  const css=fs.readFileSync("static/admin-microcycles.css","utf8");
  assert.match(css,/#matrix \.microcycle-color-select\[data-color="vp"\],/);
  assert.match(css,/#scenario-editor \.microcycle-color-select\[data-color="vp"\]/);
- assert.match(css,/background:#00C853!important/);
+ assert.match(css,/background:#00D438!important/);
+ assert.match(css,/\.meal-green\{background:#80CB83!important/);
+ const palette=fs.readFileSync("static/tm-design-system.css","utf8");
+ assert.match(palette,/--tm-plan-green:#80CB83;--tm-plan-vp:#00D438/);
  assert.match(css,/#matrix \.model-effective-matrix,\s*#scenario-editor \.scenario-day-matrix/);
  assert.match(css,/max-width:1380px!important/);
  assert.match(css,/min-height:46px!important/);
