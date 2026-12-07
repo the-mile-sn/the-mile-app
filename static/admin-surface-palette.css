@@ -13022,3 +13022,28 @@ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-edi
  html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>.recipe-name-field,
  html[data-admin-theme] body #admin-workspace #tm-recipe-library-page #recipe-editor-panel .recipe-editor-grid>.recipe-servings-field{grid-column:1/-1!important}
 }
+
+
+/* Planeamento only: nested recipe follows the option's 15px content inset.
+   Keep the approved Planos presentation untouched. */
+html[data-admin-theme] #calendar-section .calendar-option-accordion>.admin-plan-recipe-card{
+ margin:6px 15px 12px!important;
+ width:auto!important;max-width:none!important;
+ padding:14px 15px 10px!important;
+ border-radius:11px!important;
+}
+html[data-admin-theme] #calendar-section .calendar-option-accordion>.admin-plan-recipe-card>.admin-plan-recipe-title{
+ margin:0 0 4px!important;
+}
+html[data-admin-theme] #calendar-section .calendar-option-accordion>.admin-plan-recipe-card>.calendar-day-food-line{
+ margin:0!important;padding:5px 0!important;
+}
+html[data-admin-theme] #calendar-section .calendar-option-accordion>.admin-plan-recipe-card>.calendar-day-food-line.is-alternative{
+ padding-inline-start:12px!important;
+}
+html[data-admin-theme] #calendar-section .calendar-option-accordion>.admin-plan-recipe-card>.calendar-linked-recipe{
+ margin:4px 0 0!important;padding:0!important;
+}
+html[data-admin-theme] #calendar-section .calendar-option-accordion>.admin-plan-recipe-card>.calendar-linked-recipe>summary{
+ min-height:0!important;margin:0!important;padding:4px 0!important;
+}
