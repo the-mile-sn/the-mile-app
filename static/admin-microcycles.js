@@ -2079,8 +2079,10 @@ function adminPlanRecipeGroups(host,option,lines,links,{catalog=null,en=false}={
  }
  marker.remove();
 }
-window.tmAdminPlanRecipeCatalog=adminPlanRecipeCatalog;
-window.tmAdminPlanRecipeGroups=adminPlanRecipeGroups;
+if(typeof window!=="undefined"){
+ window.tmAdminPlanRecipeCatalog=adminPlanRecipeCatalog;
+ window.tmAdminPlanRecipeGroups=adminPlanRecipeGroups;
+}
 
 function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
  const eventId=overrideRecord?.event_id||"";
