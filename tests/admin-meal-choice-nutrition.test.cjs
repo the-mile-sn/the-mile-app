@@ -106,3 +106,27 @@ test("Seven-day average uses each selected daily total, not the mean of unselect
  approx(averages,nutrients(
   (1230+1200*6)/7,(85+82*6)/7,(155+160*6)/7,(27+26*6)/7));
 });
+
+test("planning indicators distinguish valid published selections, pending changes and stale references",()=>{
+ const helper=file.slice(file.indexOf("function planningChoiceState("),file.indexOf("let planningCalendarView="));
+ const run=new Function("mealChoiceAssignments",functions+helper+"return {planningChoiceState,planningChoiceSummary};")({});
+ const record={...breakfast,publication_state:"published"};
+ const published=choice(day,"breakfast",1,"breakfast-1","yellow");
+ const pending={...choice(day,"breakfast",2,"breakfast-2","yellow"),action:"select"};
+ const assignments={enabled:true,published:[published],drafts:[]};
+ const state=(overrides={},source=record,meal="breakfast",enabled=true,color="yellow")=>run.planningChoiceState(day,meal,source,{...assignments,...overrides},enabled,color);
+ assert.equal(state().state,"published");
+ assert.equal(state().option,record.options[0]);
+ assert.equal(state({drafts:[pending]}).state,"pending");
+ assert.equal(state({drafts:[pending]}).published,record.options[0]);
+ assert.equal(state({drafts:[pending]}).option,record.options[1]);
+ assert.equal(state({drafts:[{...pending,action:"clear"}]}).state,"pending");
+ assert.equal(state({drafts:[{...pending,option_ref:"stale"}]}).state,"review");
+ assert.equal(state({published:[{...published,option_ref:"stale"}]}).state,"review");
+ assert.equal(state({published:[]}).state,"none");
+ assert.equal(state({}, {...record,publication_state:"draft"}).state,"review");
+ assert.equal(state({},record,"lunch"),null);
+ assert.equal(state({},record,"breakfast",false),null);
+ assert.equal(state({},record,"supper",true,null),null);
+ assert.deepEqual(run.planningChoiceSummary([state(),state({drafts:[pending]}),state({published:[]}),null]),{total:3,published:2,pending:1,review:0});
+});
