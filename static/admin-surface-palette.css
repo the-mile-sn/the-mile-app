@@ -13151,3 +13151,6 @@ html[data-admin-theme] #calendar-section .planning-week-table .planning-week-mea
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal[data-color="none"]{min-height:38px!important}
 html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}
 @media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}}
+
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-match{background:color-mix(in srgb,#36bd6a 15%,var(--tm-ui-card))!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th[aria-current="date"]{outline:1.5px solid currentColor;outline-offset:-2px}
