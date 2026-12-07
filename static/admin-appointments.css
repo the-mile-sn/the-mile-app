@@ -955,3 +955,18 @@ html[data-admin-theme="dark"] .tm-appt-where.is-internal{background:rgba(120,150
 .tm-appt-int-buttons .tm-appt-checkout-refresh{height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:inherit;font-size:13px;cursor:pointer}
 .tm-appt-int-buttons .tm-appt-checkout-refresh:disabled{opacity:.55;cursor:default}
 .tm-appt-pro-card .tm-appt-edit{background:var(--tm-ui-card)!important;border-radius:999px}
+
+/* Notas das marcações (07/12/2026). */
+#tm-appt-booking-dialog .tm-appt-nb-optional{font-weight:400;text-transform:none;letter-spacing:0;color:var(--tm-appt-muted,#8a8f99)}
+.tm-appt-nb-note{width:100%;box-sizing:border-box;min-height:64px;padding:12px 16px;border:0;border-radius:20px;background:var(--tm-appt-soft,#f6f6f8);color:inherit;font:inherit;font-size:14px;line-height:1.45;resize:vertical;box-shadow:none}
+.tm-appt-note-dialog{max-width:520px}
+.tm-appt-note-who{margin:4px 0 0;font-size:13px;color:var(--tm-ui-muted)}
+.tm-appt-note-hint{margin:8px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-note-line{display:block;max-width:100%;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8a6a2c!important;font-style:italic}
+html[data-admin-theme="dark"] .tm-appt-note-line{color:#d9b36b!important}
+.tm-appt-day-item-note{display:block;margin-top:4px;font-size:12px;font-style:italic;color:var(--tm-ui-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-appt-detail-note{margin:14px 0 4px;padding:12px 14px;border-radius:14px;background:var(--tm-appt-soft,#f6f6f8)}
+.tm-appt-detail-note-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.tm-appt-detail-note-head h4{margin:0;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--tm-ui-muted)}
+.tm-appt-detail-note p{margin:0;font-size:13.5px;line-height:1.45}
+.tm-appt-detail-note-text{white-space:pre-wrap;overflow-wrap:anywhere}

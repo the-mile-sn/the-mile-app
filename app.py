@@ -1577,6 +1577,10 @@ def application(env, start_response):
                     # Marcação feita a partir de um cliente: fica logo ligada ao perfil
                     # de Consulta, sem depender do email (01/12/2026).
                     consult_id = body.get('consult_client_id') if isinstance(body, dict) else None
+                    note = body.get('note') if isinstance(body, dict) else None
+                    if isinstance(note, str) and note.strip():
+                        appointments_bookings_v2.set_note(
+                            c, identifier, {'source': 'manual', 'note': note}, user['id'])
                     if consult_id:
                         consult_clients_v2.link_booking(c, 'manual', identifier, consult_id, user['id'])
                 except LookupError as exc:
@@ -1626,6 +1630,20 @@ def application(env, start_response):
                 except ValueError as exc:
                     raise Problem(409 if str(exc) == 'stale_booking' else 400, str(exc))
                 return respond(200, {'ok': True})
+            if (path.startswith('/api/v2/admin/appointments/bookings/')
+                    and path.endswith('/note') and method == 'POST'):
+                # Nota interna da marcação (backoffice e pagas no site).
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                identifier = path.rsplit('/',2)[-2]
+                try:
+                    result = appointments_bookings_v2.set_note(
+                        c, identifier, read_json(env), user['id'])
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+                except ValueError as exc:
+                    raise Problem(400, str(exc))
+                return respond(200, result)
             if (path.startswith('/api/v2/admin/appointments/bookings/')
                     and path.endswith('/confirmation') and method == 'POST'):
                 # Presença confirmada pelo cliente/equipa; independente do pagamento.

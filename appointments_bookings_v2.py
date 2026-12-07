@@ -87,6 +87,18 @@ def initialize(c):
         confirmed_at BIGINT NOT NULL,
         PRIMARY KEY(org_id, booking_source, booking_id)
     );
+
+    -- Nota interna de cada marcação (07/12/2026), para as do backoffice e as
+    -- pagas no site. Só a equipa vê; nunca vai para o site nem para a Shopify.
+    CREATE TABLE IF NOT EXISTS appt_booking_notes (
+        org_id TEXT NOT NULL,
+        booking_source TEXT NOT NULL CHECK(booking_source IN ('manual','shopify')),
+        booking_id TEXT NOT NULL,
+        note TEXT NOT NULL,
+        updated_by TEXT,
+        updated_at BIGINT NOT NULL,
+        PRIMARY KEY(org_id, booking_source, booking_id)
+    );
     """)
 
 
@@ -130,6 +142,59 @@ def set_confirmation(c, identifier, payload, actor, org_id=ORG_ID, method="admin
     else:
         clear_confirmation(c, source, identifier, org_id)
     return {"id": identifier, "source": source, "confirmed": confirmed}
+
+
+NOTE_MAX = 2000
+
+
+def set_note(c, identifier, payload, actor, org_id=ORG_ID):
+    """Grava (ou apaga, se vazia) a nota interna de uma marcação."""
+    if not isinstance(payload, dict) or set(payload) - {"source", "note"}:
+        raise ValueError("invalid_request")
+    source, note = payload.get("source"), payload.get("note")
+    if source not in SOURCES or not isinstance(note, str):
+        raise ValueError("invalid_request")
+    note = note.replace("\r\n", "\n").strip()
+    if len(note) > NOTE_MAX:
+        raise ValueError("note_too_long")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise LookupError("booking_not_found")
+    table = "appt_bookings" if source == "manual" else "appt_checkout_holds"
+    row = c.execute("SELECT 1 FROM " + table + " WHERE org_id=? AND id=?",
+                    (org_id, identifier)).fetchone()
+    if row is None:
+        raise LookupError("booking_not_found")
+    if note:
+        c.execute("""INSERT INTO appt_booking_notes
+            (org_id,booking_source,booking_id,note,updated_by,updated_at)
+            VALUES(?,?,?,?,?,?)
+            ON CONFLICT(org_id,booking_source,booking_id)
+            DO UPDATE SET note=excluded.note, updated_by=excluded.updated_by,
+                updated_at=excluded.updated_at""",
+            (org_id, source, identifier, note, actor, int(time.time())))
+    else:
+        c.execute("""DELETE FROM appt_booking_notes
+            WHERE org_id=? AND booking_source=? AND booking_id=?""",
+            (org_id, source, identifier))
+    return {"id": identifier, "source": source, "note": note}
+
+
+def _attach_notes(c, org_id, items):
+    for item in items:
+        item["note"] = ""
+    ids = [item["id"] for item in items]
+    found = {}
+    for start in range(0, len(ids), 200):
+        chunk = ids[start:start + 200]
+        marks = ",".join("?" for _ in chunk)
+        for row in c.execute(f"""SELECT booking_source,booking_id,note
+                FROM appt_booking_notes
+                WHERE org_id=? AND booking_id IN ({marks})""",
+                (org_id, *chunk)).fetchall():
+            found[(row["booking_source"], row["booking_id"])] = row["note"]
+    for item in items:
+        item["note"] = found.get((item["source"], item["id"]), "")
+    return items
 
 
 def _attach_confirmations(c, org_id, items):
@@ -413,6 +478,8 @@ def delete(c, identifier, actor, org_id=ORG_ID):
         WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("""DELETE FROM consult_client_bookings
         WHERE org_id=? AND booking_kind='manual' AND booking_id=?""", (org_id, identifier))
+    c.execute("""DELETE FROM appt_booking_notes
+        WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("DELETE FROM appt_booking_history WHERE org_id=? AND booking_id=?",
               (org_id, identifier))
     c.execute("DELETE FROM appt_bookings WHERE org_id=? AND id=?", (org_id, identifier))
@@ -526,6 +593,7 @@ def list_bookings(c, from_day, to_day, professional_id="", service_id="", status
         paid = [_paid_shopify_booking(row) for row in
                 c.execute(sql_paid, tuple(paid_params)).fetchall()]
     _attach_confirmations(c, org_id, local + paid)
+    _attach_notes(c, org_id, local + paid)
     all_rows = sorted(local + paid, key=lambda x: (
         x["date"], x["start"], x["id"]))
     return {
