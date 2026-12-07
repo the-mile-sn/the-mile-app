@@ -84,6 +84,7 @@ test("Modelo legend and matrix stay scoped to their Planning tab, including athl
   document:{querySelectorAll:()=>tabs},
   model:{athlete:{id:"test"},classifications:[],meals:[],colors:[]},
   backofficeView:"calendar",
+  planningColorCanLeave:()=>true, // guard behaviour tested separately below
   loadCalendar:async()=>{},loadV2Access:async()=>{},loadSupplementEditor:async()=>{},
   loadPeriImports:async()=>{},loadMenus:async()=>{},loadScenarioEditor:()=>{},
   showPlayerView:async()=>{},playerView:"overview",status:()=>{}
@@ -396,7 +397,12 @@ test("Calendar day editing keeps the color endpoint, current nutrition and scope
  const end=admin.indexOf("let dayWeightReferences={};",start);
  assert.ok(start>=0&&end>start);
  const section=admin.slice(start,end);
- assert.match(section,/calendar\/meal-color/);
+ assert.doesNotMatch(section,/calendar\/meal-color/,"changing a select must not persist the colour");
+ assert.match(section,/planningColorStage\(day,entry\.meal,choose\.value\)/);
+ assert.match(section,/planningColorStage\(day,entry\.meal,""\)/);
+ const save=admin.slice(admin.indexOf("async function planningColorSave(){"),admin.indexOf('$("planning-color-save")?.addEventListener'));
+ assert.match(save,/calendar\/meal-color/);
+ assert.match(save,/color:change\.value\|\|null/);
  assert.match(section,/previewNutritionOption\(day\.date,entry\.meal,liveMeal\)/);
  assert.match(section,/const newAverage=\(liveMeal\?\.status==="ok"\|\|liveMeal\?\.status==="provisional"\)\?\(selectedOption\?\.nutrition\|\|liveMeal\.nutrition\):null/);
  assert.match(section,/const liveDay=liveCalendarPlans\[day\.date\]/);
@@ -530,4 +536,69 @@ test("Player picker photos share linked account metadata while retaining initial
  assert.match(css,/#tm-dashboard \.tm-db-avatar\{width:38px/);
  assert.match(css,/#tm-players-page \.tm-p-avatar\{width:46px/);
  assert.match(html,/admin-microcycles\.js\?v=\d+/);
+});
+
+
+// Exercise the real draft functions without touching real athletes or HTTP.
+function planningDraftHarness(){
+ const vm=require("node:vm");
+ const elements={athlete:{value:"athlete-a"}};
+ for(const id of ["planning-color-actions","planning-color-summary","planning-color-count","planning-color-save","planning-color-undo","planning-color-feedback","day-preview"])elements[id]={hidden:true};
+ const requests=[],statuses=[];
+ const ctx={
+  $:id=>elements[id],model:{athlete:{id:"athlete-a"},classifications:[{name:"Geral",meals:{breakfast:"yellow",lunch:"green"}}]},
+  dayColorOverrides:{"2026-12-07|breakfast":"blue"},
+  selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null},
+  document:{querySelectorAll:()=>[]},status:(...args)=>statuses.push(args),
+  request:async(path,opts)=>requests.push({path,body:JSON.parse(opts.body)}),
+  loadCalendar:async()=>{},renderDayPreview:()=>{}
+ };
+ const start=admin.indexOf("const planningColorDraft=new Map();");
+ const end=admin.indexOf('$("planning-color-save")?.addEventListener',start);
+ assert.ok(start>=0&&end>start,"draft implementation found");
+ vm.runInNewContext(admin.slice(start,end),ctx);
+ return {ctx,elements,requests,statuses,stage:ctx.planningColorStage,save:ctx.planningColorSave,
+  discard:ctx.planningColorDiscard,pending:ctx.planningColorPending,canLeave:ctx.planningColorCanLeave};
+}
+test("Meal colour draft spans dates, previews reset and persists only on Guardar",async()=>{
+ const h=planningDraftHarness(),monday={date:"2026-12-07",classification:"Geral"},tuesday={date:"2026-12-08",classification:"Geral"};
+ h.stage(monday,"breakfast",""); // restore the previously customised meal
+ h.stage(tuesday,"lunch","orange");
+ assert.equal(h.requests.length,0);
+ assert.equal(h.ctx.planningColorDisplay(monday,"breakfast","blue"),"yellow");
+ assert.equal(h.elements["planning-color-count"].textContent,"2 alterações · 2 dias");
+ assert.equal(h.elements["planning-color-actions"].hidden,false);
+ await h.save();
+ assert.deepEqual(h.requests.map(r=>r.body),[{date:monday.date,meal:"breakfast",color:null},{date:tuesday.date,meal:"lunch",color:"orange"}]);
+ assert.ok(h.requests.every(r=>r.path==="/api/v2/athletes/athlete-a/calendar/meal-color"));
+ assert.equal(h.elements["planning-color-actions"].hidden,true);
+});
+test("Meal colour undo, original selection and cancelled exit never write",()=>{
+ const h=planningDraftHarness(),day={date:"2026-12-07",classification:"Geral"};
+ h.stage(day,"breakfast","green");
+ h.stage(day,"breakfast","blue");
+ assert.equal(h.pending(day.date,"breakfast"),undefined);
+ h.stage(day,"breakfast","");
+ assert.equal(h.canLeave(),false);
+ assert.equal(h.pending(day.date,"breakfast").value,"");
+ h.discard();
+ assert.equal(h.pending(day.date,"breakfast"),undefined);
+ assert.equal(h.requests.length,0);
+ h.stage(day,"breakfast","green");
+ h.ctx.window.confirm=()=>true;
+ assert.equal(h.canLeave(),true);
+ assert.equal(h.pending(day.date,"breakfast"),undefined);
+});
+test("Partial meal colour save keeps unsuccessful entries and reports failure",async()=>{
+ const h=planningDraftHarness(),a={date:"2026-12-07"},b={date:"2026-12-08"};
+ h.stage(a,"breakfast","orange");h.stage(b,"lunch","blue");
+ let attempts=0;
+ h.ctx.request=async()=>{if(++attempts===2)throw Error("test network failure");};
+ await h.save();
+ assert.equal(h.pending(a.date,"breakfast"),undefined);
+ assert.equal(h.pending(b.date,"lunch").value,"blue");
+ assert.equal(h.elements["planning-color-actions"].hidden,false);
+ assert.equal(h.elements["planning-color-count"].textContent,"1 alteração · 1 dia");
+ assert.match(h.elements["planning-color-feedback"].textContent,/Guardadas: 1 de 2/);
+ assert.equal(h.statuses.at(-1)[1],"warn");
 });

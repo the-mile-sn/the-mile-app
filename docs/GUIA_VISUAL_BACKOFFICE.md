@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Alterações individuais de cor: rascunho por jogador e por data/refeição, mantido ao navegar entre dias/semanas. Barra comum com aviso, total de alterações e dias, Retroceder e Guardar; confirmação ao sair da área ou mudar de jogador. Repor modelo remove a exceção individual apenas após Guardar. A pré-visualização não altera opções, médias ou publicação: valores da refeição em rascunho são atualizados depois de guardar.
+
 - Mobile: data na primeira linha, switch Mensal/Semanal à esquerda e navegador Hoje à direita na segunda linha, sem alterar os restantes controlos. A vista semanal estica os cards por refeição à altura do maior conteúdo da linha, com estado no canto inferior direito. A vista mensal mantém sete colunas e contagem à esquerda na mesma linha do número do dia; classificação e pontos em linhas distintas. Aumentar a margem da legenda e de Adicionar evento nas duas vistas.
 
 - **Layout atual aprovado por fotografia em 17/11 (prevalece sobre esquemas antigos):** na linha superior **«Novembro de 2026» à esquerda** e controlos **‹ Hoje › à direita**; **calendário abaixo**; botão **«+ Adicionar evento» no fundo, à direita do card do calendário**. Não mover o botão para a linha do mês nem para o topo.
