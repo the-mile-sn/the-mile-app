@@ -74,7 +74,7 @@ def public_catalog(c, now=None):
         "services": services,
         "professionals": people,
         "today": today.isoformat(),
-        "last_bookable_date": (today + timedelta(days=60)).isoformat(),
+        "last_bookable_date": (today + timedelta(days=rules.get(c, ORG_ID)["max_days_ahead"])).isoformat(),
         "timezone": "Europe/Lisbon",
         "interval_minutes": rules.get(c, ORG_ID)["start_interval_minutes"],
         "checkout_hold_minutes": rules.get(c, ORG_ID)["checkout_hold_minutes"],
@@ -85,9 +85,10 @@ def public_catalog(c, now=None):
     }
 
 
-def _window(now):
+def _window(now, c=None):
     today = now.astimezone(LISBON).date()
-    return today, today + timedelta(days=60)
+    days = rules.get(c, ORG_ID)["max_days_ahead"] if c is not None else 60
+    return today, today + timedelta(days=days)
 
 
 def _preview_eligible(c, professional_id, service_id, mode):
@@ -106,7 +107,7 @@ def public_month(c, professional_id, service_id, mode, month, now=None):
         first = availability.clean_date(month + "-01")
     except ValueError:
         raise ValueError("invalid_month") from None
-    today, last = _window(now)
+    today, last = _window(now, c)
     if (first.year, first.month) < (today.year, today.month) or (
         first.year, first.month) > (last.year, last.month):
         raise ValueError("outside_booking_window")
@@ -140,7 +141,7 @@ def public_day(c, professional_id, service_id, mode, day, now=None):
         raise ValueError("invalid_now")
     people = _preview_eligible(c, professional_id, service_id, mode)
     date = availability.clean_date(day)
-    today, last = _window(now)
+    today, last = _window(now, c)
     if date < today or date > last:
         raise ValueError("outside_booking_window")
     combined = {}

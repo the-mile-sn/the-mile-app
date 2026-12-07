@@ -132,6 +132,71 @@ class BookingRulesTests(unittest.TestCase):
         with patch.object(app,"SITE_ROLE","player"):
             self.assertEqual(self.admin.request(path)["status"],404)
 
+    def test_buffer_notice_and_horizon_rules(self):
+        default=self.admin.request(self.base+"/rules")["body"]
+        self.assertEqual((default["buffer_minutes"],default["max_days_ahead"],
+                          default["min_notice_minutes"]),(0,60,0))
+        booked=self.admin.request(self.base+"/bookings","POST",{
+            "professional_id":self.pid,"service_id":self.service["id"],
+            "mode":"presencial","date":self.day,"start":"09:00",
+            "customer_name":"Buffer test"
+        })
+        self.assertEqual(booked["status"],201,booked)
+        starts=[s["start"] for s in self.day_slots()["body"]["slots"]]
+        self.assertIn("10:30",starts)
+        save=self.admin.request(self.base+"/rules","PUT",{
+            **self.payload(start=15,hold=15),"buffer_minutes":15,
+            "max_days_ahead":30,"min_notice_minutes":60})
+        self.assertEqual(save["status"],200,save)
+        self.assertEqual(save["body"]["buffer_minutes"],15)
+        result=self.day_slots()["body"]
+        starts=[s["start"] for s in result["slots"]]
+        self.assertNotIn("10:30",starts)
+        self.assertIn("10:45",starts)
+        self.assertEqual(result["buffer_minutes"],15)
+        tight=self.admin.request(self.base+"/bookings","POST",{
+            "professional_id":self.pid,"service_id":self.service["id"],
+            "mode":"presencial","date":self.day,"start":"10:30",
+            "customer_name":"Too close"
+        })
+        self.assertIn(tight["status"],(400,409),tight)
+        self.assertEqual(tight["body"]["error"],"booking_overlap")
+        # A equipa pode ignorar a folga com «fora do horário aberto».
+        forced=self.admin.request(self.base+"/bookings","POST",{
+            "professional_id":self.pid,"service_id":self.service["id"],
+            "mode":"presencial","date":self.day,"start":"10:30",
+            "customer_name":"Forced","outside_hours":True
+        })
+        self.assertEqual(forced["status"],201,forced)
+        public_catalog=self.guest.request(self.public+"/catalog")["body"]
+        today=datetime.now(ZoneInfo("Europe/Lisbon")).date()
+        self.assertEqual(public_catalog["last_bookable_date"],(today+timedelta(days=30)).isoformat())
+        far=self.admin.request(self.base+"/bookings","POST",{
+            "professional_id":self.pid,"service_id":self.service["id"],
+            "mode":"presencial","date":(today+timedelta(days=40)).isoformat(),"start":"10:00",
+            "customer_name":"Far","outside_hours":True
+        })
+        self.assertEqual(far["body"]["error"],"outside_booking_window")
+        for bad in ({"buffer_minutes":7},{"max_days_ahead":365},{"min_notice_minutes":True}):
+            response=self.admin.request(self.base+"/rules","PUT",{**self.payload(version=1),**bad})
+            self.assertEqual(response["status"],400,response)
+
+    def test_min_notice_hides_and_rejects_close_slots(self):
+        from appointments_availability_v2 import _slots_on_day
+        from datetime import date, timezone
+        day=date(2030,1,8)
+        now=datetime(2030,1,8,8,0,tzinfo=timezone.utc)  # 08:00 em Lisboa (inverno)
+        periods=[{"start_minute":9*60,"end_minute":12*60}]
+        all_slots=[s["start"] for s in _slots_on_day(day,60,periods,[],[],now)]
+        self.assertEqual(all_slots[0],"09:00")
+        later=[s["start"] for s in _slots_on_day(day,60,periods,[],[],now,(),15,0,120)]
+        self.assertEqual(later[0],"10:00")
+        wide=[{"start_minute":9*60,"end_minute":13*60}]
+        buffered=[s["start"] for s in _slots_on_day(day,60,wide,[],
+                  [{"start_minute":10*60,"end_minute":11*60}],now,(),15,15,0)]
+        self.assertNotIn("09:00",buffered)
+        self.assertNotIn("11:00",buffered)
+        self.assertEqual(buffered[0],"11:15")
 
 if __name__=="__main__":
     unittest.main()

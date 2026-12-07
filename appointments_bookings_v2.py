@@ -239,7 +239,8 @@ def _validate_candidate(c, org_id, payload, exclude=None, now=None,
         raise ValueError("service_not_available")
     day = availability.clean_date(payload.get("date"))
     start = availability.clean_time(payload.get("start"))
-    interval_minutes = 5 if outside_hours else rules.get(c, org_id)["start_interval_minutes"]
+    booking_rules = rules.get(c, org_id)
+    interval_minutes = 5 if outside_hours else booking_rules["start_interval_minutes"]
     if start % interval_minutes:
         raise ValueError("start_not_on_quarter" if interval_minutes == 15 else "start_not_on_interval")
     end = start + int(s["duration_minutes"])
@@ -252,12 +253,16 @@ def _validate_candidate(c, org_id, payload, exclude=None, now=None,
     if now.tzinfo is None:
         raise ValueError("invalid_now")
     local_today = now.astimezone(availability.LISBON).date()
-    if day < local_today or day > local_today + timedelta(days=60):
+    if day < local_today or day > local_today + timedelta(days=booking_rules["max_days_ahead"]):
         raise ValueError("outside_booking_window")
     start_utc = int(window[0].astimezone(timezone.utc).timestamp())
     end_utc = int(window[1].astimezone(timezone.utc).timestamp())
     if start_utc <= now.timestamp():
         raise ValueError("start_must_be_future")
+    # Fora do horário aberto (só backoffice) ignora a folga e a antecedência mínima.
+    buffer_seconds = 0 if outside_hours else booking_rules["buffer_minutes"] * 60
+    if not outside_hours and start_utc < now.timestamp() + booking_rules["min_notice_minutes"] * 60:
+        raise ValueError("min_notice")
     if not outside_hours:
         periods = c.execute("""
             SELECT start_minute,end_minute FROM appt_availability_periods
@@ -276,10 +281,10 @@ def _validate_candidate(c, org_id, payload, exclude=None, now=None,
         SELECT id FROM appt_bookings
         WHERE org_id=? AND professional_id=? AND status='scheduled'
           AND start_utc<? AND end_utc>? AND id<>? LIMIT 1
-    """, (org_id, pid, end_utc, start_utc, exclude or "")).fetchone()
+    """, (org_id, pid, end_utc + buffer_seconds, start_utc - buffer_seconds, exclude or "")).fetchone()
     if conflict:
         raise ValueError("booking_overlap")
-    if checkout.active_conflict(c,org_id,pid,start_utc,end_utc,now):
+    if checkout.active_conflict(c,org_id,pid,start_utc - buffer_seconds,end_utc + buffer_seconds,now):
         raise ValueError("checkout_hold_conflict")
     if outside_hours:
         # Fora do horário aberto: só não pode colidir com outra marcação (acima)
