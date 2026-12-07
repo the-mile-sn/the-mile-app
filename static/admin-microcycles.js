@@ -2575,17 +2575,130 @@ function renderDayPreview(day,host){
  }else nutritionCards(currentBlock,effectiveLiveDayNutrition(day.date,liveDay),dayWeightReferences?.[day.date]?.weight_kg);
  host.append(currentBlock);
 }
+// Presentation only; use the existing validated option reference.
+function planningChoiceState(date,meal,record,assignments,enabled,color){
+ if(!enabled||!assignments.enabled||!["breakfast","snack","supper"].includes(meal)||!color)return null;
+ const matches=row=>row.meal_date===date&&row.meal_key===meal&&!(row.event_id||"");
+ const pending=(assignments.drafts||[]).find(matches),saved=(assignments.published||[]).find(matches);
+ if(record?.status!=="ok"||record.publication_state!=="published")return {state:"review",label:"Plano por confirmar",published:null,option:null};
+ const published=publishedNutritionOption(date,meal,record,"",assignments);
+ if(pending){
+  if(pending.action==="clear")return {state:"pending",label:"Remoção por publicar",published,option:null};
+  const candidate=record.options?.[pending.option_index-1];
+  if(pending.action==="select"&&candidate&&pending.source_draft_id===record.draft_id&&(pending.source_color||null)===(record.color||null)&&pending.option_ref===candidate.option_ref)
+   return {state:"pending",label:"Por publicar",published,option:candidate};
+  return {state:"review",label:"Rever seleção",published,option:null};
+ }
+ if(published)return {state:"published",label:"Publicada",published,option:published};
+ if(saved)return {state:"review",label:"Rever seleção",published:null,option:null};
+ return {state:"none",label:"Por selecionar",published:null,option:null};
+}
+function planningChoiceSummary(states){
+ const applicable=states.filter(Boolean);
+ return {total:applicable.length,published:applicable.filter(x=>x.published).length,pending:applicable.filter(x=>x.state==="pending").length,review:applicable.filter(x=>x.state==="review").length};
+}
+let planningCalendarView="month",planningCalendarWeek=null,planningCalendarRevision=0;
+function planningDayState(day,meal,color){
+ return planningChoiceState(day.date,meal,liveCalendarPlans[day.date]?.meals?.[meal],mealChoiceAssignments,!!model?.athlete?.meal_option_selection_enabled,color);
+}
+function planningDaySummary(day){
+ return planningChoiceSummary(mealColorsForDay(day).map(e=>planningDayState(day,e.meal,e.color)));
+}
+function planningCount(day){
+ const a=planningDaySummary(day);if(!a.total)return null;
+ const n=document.createElement("span");n.className="planning-selection-count";
+ n.dataset.state=a.pending?"pending":a.review?"review":a.published===a.total?"published":"none";
+ n.textContent=(a.pending||a.review?"! ":a.published===a.total?"✓ ":"")+a.published+"/"+a.total;
+ n.title=a.published+" de "+a.total+" refeições intermédias publicadas"+(a.pending?" · "+a.pending+" por publicar":"")+(a.review?" · "+a.review+" por rever":"");
+ n.setAttribute("aria-label",n.title);return n;
+}
+function renderPlanningWeek(data){
+ const root=$("planning-week-grid");root.replaceChildren();
+ const table=document.createElement("table");table.className="planning-week-table";
+ const head=document.createElement("thead"),tr=document.createElement("tr");tr.append(document.createElement("th"));
+ const focus=(day,meal=null)=>{
+  selectedCalendarDay=day.date;expandedCalendarMealDate=meal?day.date:null;expandedCalendarMealKey=meal;
+  $("calendar-new-date").value=day.date;
+  if($("calendar-new-kind").value==="supplementation")renderCalendarSupplementChoices().catch(e=>status(e.message,"warn"));
+  const preview=$("day-preview");$("calendar-day-card").hidden=false;preview.hidden=false;renderDayPreview(day,preview);
+  root.querySelectorAll(".planning-week-day").forEach(n=>n.classList.toggle("is-focused",n.dataset.date===day.date));
+  requestAnimationFrame(()=>$("calendar-day-card").scrollIntoView({block:"start"}));
+ };
+ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n};
+ for(const day of data.days){
+  const th=node("th");th.scope="col";const b=node("button",null,"planning-week-day");b.type="button";b.dataset.date=day.date;
+  if((data.matches||[]).some(m=>m.match_date===day.date))b.classList.add("is-match");
+  if(day.date===isoDay(new Date()))b.setAttribute("aria-current","date");
+  if(day.date===selectedCalendarDay)b.classList.add("is-focused");
+  const d=new Date(day.date+"T12:00:00");b.append(node("span",d.toLocaleDateString("pt-PT",{weekday:"short"})),node("strong",d.getDate()),node("small",day.needs_review?"Rever":day.classification||"Geral"));
+  b.setAttribute("aria-label","Ver dia "+day.date);b.onclick=()=>focus(day);th.append(b);tr.append(th);
+ }
+ head.append(tr);table.append(head);const body=node("tbody");
+ for(const meal of model.meals){
+  const row=node("tr"),th=node("th",names[meal]);th.scope="row";row.append(th);
+  for(const day of data.days){
+   const td=node("td"),b=node("button",null,"planning-week-meal");b.type="button";
+   const color=colorForDay(day,meal),record=liveCalendarPlans[day.date]?.meals?.[meal],state=planningDayState(day,meal,color);
+   b.dataset.color=color||"none";
+   const name=o=>o?(o.title||"Opção "+((record?.options||[]).indexOf(o)+1)):"";
+   const menu=menuLookup[day.date+"|"+meal];
+   b.append(node("span",!color?"—":state?(name(state.option)||state.label):["lunch","dinner"].includes(meal)?(menu?.value||"Menu por definir"):"Opções do plano","planning-week-meal-name"));
+   if(state){
+    if(state.option||state.state==="pending"||state.state==="published"){
+     const indicator=node("small",({published:"✓ ",pending:"◷ ",review:"! ",none:"○ "}[state.state])+state.label,"planning-week-state");indicator.dataset.state=state.state;b.append(indicator);
+    }
+    if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
+   }
+   b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+b.textContent);b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
+  }
+  body.append(row);
+ }
+ if(data.days.some(d=>planningDaySummary(d).total)){
+  const row=node("tr"),th=node("th","Publicadas");th.scope="row";row.append(th);
+  for(const day of data.days){const td=node("td"),count=planningCount(day);if(count)td.append(count);row.append(td);}body.append(row);
+ }
+ table.append(body);root.append(table);
+}
+function navigatePlanningCalendar(delta,today=false){
+ const current=new Date();
+ if(planningCalendarView==="week"){
+  const anchor=today?weekStart(current):new Date(planningCalendarWeek+"T12:00:00");
+  if(!today)anchor.setDate(anchor.getDate()+delta*7);
+  planningCalendarWeek=isoDay(anchor);selectedNutritionWeek=planningCalendarWeek;
+  calendarMonth=new Date(anchor.getFullYear(),anchor.getMonth(),1);
+  selectedCalendarDay=null;expandedCalendarMealDate=null;expandedCalendarMealKey=null;
+ }else calendarMonth=today?new Date(current.getFullYear(),current.getMonth(),1):new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);
+ loadCalendar().catch(e=>status(e.message,"warn"));
+}
+function setPlanningCalendarView(view){
+ if(view===planningCalendarView)return;
+ if(view==="week"){
+  const today=new Date(),anchor=selectedCalendarDay?new Date(selectedCalendarDay+"T12:00:00"):today.getFullYear()===calendarMonth.getFullYear()&&today.getMonth()===calendarMonth.getMonth()?today:calendarMonth;
+  planningCalendarWeek=isoDay(weekStart(anchor));selectedNutritionWeek=planningCalendarWeek;
+ }else{
+  const anchor=new Date((selectedCalendarDay||planningCalendarWeek)+"T12:00:00");calendarMonth=new Date(anchor.getFullYear(),anchor.getMonth(),1);
+ }
+ planningCalendarView=view;loadCalendar().catch(e=>status(e.message,"warn"));
+}
 let dayWeightReferences={};
 async function loadCalendar(){
   if(!model)return;
-  const first=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
-  const last=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0);
+  const revision=++planningCalendarRevision,athleteId=model.athlete.id;
+  const stillCurrent=()=>revision===planningCalendarRevision&&model?.athlete?.id===athleteId&&$("athlete").value===athleteId;
+  const isWeek=planningCalendarView==="week";
+  if(isWeek&&!planningCalendarWeek)planningCalendarWeek=isoDay(weekStart(new Date()));
+  if(isWeek)selectedNutritionWeek=planningCalendarWeek;
+  const first=isWeek?new Date(planningCalendarWeek+"T12:00:00"):new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
+  const last=isWeek?new Date(first):new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,0);
+  if(isWeek)last.setDate(last.getDate()+6);
   await loadEditorFoodLibrary().catch(()=>null);
+  if(!stillCurrent())return;
   const from=isoDay(first),to=isoDay(last);
   const [data,choices]=await Promise.all([
    request(matchBase()+"/calendar?start="+from+"&end="+to+"&include_food_plans=1"),
    request(matchBase()+"/meal-options?start="+from+"&end="+to)
   ]);
+  if(!stillCurrent())return;
   calendarSupplementBase=data.supplements_base_by_day||{};
   calendarSupplementEffective=data.supplements_by_day||{};
   liveCalendarPlans=data.live_food_plans?.days||{};
@@ -2594,6 +2707,7 @@ async function loadCalendar(){
   effectiveAdminColorsByDay=data.effective_colors||{};
   periByDay=Object.fromEntries(data.days.map(d=>[d.date,(data.peri_meals||[]).filter(p=>p.event_date===d.date)]));
   const menuData=await request(matchBase()+"/menus?start="+isoDay(first)+"&end="+isoDay(last));
+  if(!stillCurrent())return;
   menuLookup=Object.fromEntries(menuData.menus.map(m=>[m.menu_date+"|"+m.meal,m]));
   if(!selectedNutritionWeek){
     const today=new Date();
@@ -2614,12 +2728,14 @@ async function loadCalendar(){
    selectedNutritionWeek=todayWeek;loadCalendar().catch(e=>status(e.message,"warn"));
   });
   const range=document.createElement("strong");navigation.append(range,previous,todayButton,next);weekly.appendChild(navigation);
+  if(isWeek){previous.hidden=true;todayButton.hidden=true;next.hidden=true;}
   const monday=new Date(selectedNutritionWeek+"T12:00:00");
   const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
   range.textContent=monday.toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" – "+sunday.toLocaleDateString("pt-PT",{day:"2-digit",month:"short",year:"numeric"});
   const step=delta=>{const date=new Date(monday);date.setDate(date.getDate()+delta);selectedNutritionWeek=isoDay(date);loadCalendar().catch(e=>status(e.message,"warn"));};
   previous.addEventListener("click",()=>step(-7));next.addEventListener("click",()=>step(7));
   const [weeklyData,weeklyRefs,weeklyChoices]=await Promise.all([request(matchBase()+"/calendar?start="+isoDay(monday)+"&end="+isoDay(sunday)+"&include_food_plans=1"),request(matchBase()+"/reference-weights?start="+isoDay(monday)+"&end="+isoDay(sunday)),request(matchBase()+"/meal-options?start="+isoDay(monday)+"&end="+isoDay(sunday))]);
+  if(!stillCurrent())return;
   dayWeightReferences={...(dayWeightReferences||{}),...(weeklyRefs.weights_by_date||{})};
   const liveByDay=weeklyData.live_food_plans?.days||{};
   const liveEntries=weeklyData.days.map(d=>liveByDay[d.date]).filter(Boolean);
@@ -2651,6 +2767,11 @@ async function loadCalendar(){
    weekly.append(warning);
   }
   const days=$("calendar-days");days.replaceChildren();
+  $("calendar-view-month").setAttribute("aria-pressed",String(!isWeek));$("calendar-view-week").setAttribute("aria-pressed",String(isWeek));
+  $("calendar-month-card").dataset.planningView=isWeek?"week":"month";$("planning-week-grid").hidden=!isWeek;
+  for(const [id,direction] of [["calendar-prev","anterior"],["calendar-next","seguinte"]]){$(id).title=(isWeek?"Semana ":"Mês ")+direction;$(id).setAttribute("aria-label",$(id).title);}
+  $("calendar-events-period").textContent=isWeek?"Eventos da semana":"Eventos do mês";
+  if(isWeek){$("calendar-title").textContent=formatMenuWeek(first,last);renderPlanningWeek(data);}else{
   const monthLabel=first.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});$("calendar-title").textContent=monthLabel.charAt(0).toLocaleUpperCase("pt-PT")+monthLabel.slice(1);
   for(let i=0;i<(first.getDay()+6)%7;i++){const empty=document.createElement("div");empty.className="calendar-empty";days.appendChild(empty);}
   const todayKey=isoDay(new Date());
@@ -2676,6 +2797,7 @@ async function loadCalendar(){
       strip.appendChild(dot);
     }
     el.appendChild(strip);
+    const count=planningCount(day);if(count)el.append(count);
     el.setAttribute("role","button");el.tabIndex=0;
     el.setAttribute("aria-label","Ver cores das refeições de "+day.date+(isToday?" · Hoje":"")+(day.classification?"":" · Geral aplicado automaticamente, dia por definir"));
     const selectDay=()=>{
@@ -2695,6 +2817,7 @@ async function loadCalendar(){
     if(selectedCalendarDay===day.date)el.classList.add("calendar-selected");
     days.appendChild(el);
   }
+  }
   const preview=$("day-preview");
   const focused=data.days.find(d=>d.date===selectedCalendarDay);
   $("calendar-day-card").hidden=!focused;
@@ -2712,13 +2835,15 @@ async function loadCalendar(){
   ].sort((a,b)=>a.event_date.localeCompare(b.event_date)||(a.session===b.session?0:a.session==="morning"?-1:1));
   let monthEventCount=combined.length;
   for(const ev of combined)list.append(renderUnifiedEvent(ev));
-  if(!monthEventCount){const empty=document.createElement("p");empty.className="hint";empty.textContent="Sem eventos neste mês.";list.append(empty);}
+  if(!monthEventCount){const empty=document.createElement("p");empty.className="hint";empty.textContent=isWeek?"Sem eventos nesta semana.":"Sem eventos neste mês.";list.append(empty);}
   $("calendar-month-count").textContent=monthEventCount+" evento"+(monthEventCount===1?"":"s");
   $("calendar-section").hidden=backofficeView!=="calendar";
 }
-$("calendar-go-today").addEventListener("click",()=>{const today=new Date();calendarMonth=new Date(today.getFullYear(),today.getMonth(),1);loadCalendar().catch(e=>status(e.message,"warn"));});
-$("calendar-prev").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1);loadCalendar().catch(e=>status(e.message,"warn"));});
-$("calendar-next").addEventListener("click",()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1);loadCalendar().catch(e=>status(e.message,"warn"));});
+$("calendar-go-today").addEventListener("click",()=>navigatePlanningCalendar(0,true));
+$("calendar-prev").addEventListener("click",()=>navigatePlanningCalendar(-1));
+$("calendar-next").addEventListener("click",()=>navigatePlanningCalendar(1));
+$("calendar-view-month").addEventListener("click",()=>setPlanningCalendarView("month"));
+$("calendar-view-week").addEventListener("click",()=>setPlanningCalendarView("week"));
 
 let selectedPlanId=null,selectedPlanMode="consult",planReviewAthleteId=null,planDraftReadRevision=0;
 function resetPlanReviewForAthlete(athleteId){
@@ -3701,6 +3826,7 @@ function renderUnifiedEvent(ev){
    }
    feedback.textContent="Evento atualizado.";
    const [year,month]=date.value.split("-").map(Number);calendarMonth=new Date(year,month-1,1);
+   if(planningCalendarView==="week")planningCalendarWeek=isoDay(weekStart(new Date(date.value+"T12:00:00")));
    await loadCalendar();
   }catch(err){feedback.textContent="Erro ao guardar: "+err.message;}finally{save.disabled=false;}
  };
@@ -3811,6 +3937,7 @@ $("calendar-event-form").addEventListener("submit",async e=>{
   }
   feedback.textContent=kind==="supplementation"?"Suplementação do dia atualizada.":"Evento adicionado ao calendário.";
   const [year,month]=date.split("-").map(Number);calendarMonth=new Date(year,month-1,1);
+  if(planningCalendarView==="week")planningCalendarWeek=isoDay(weekStart(new Date(date+"T12:00:00")));
   await loadCalendar();
  }catch(err){feedback.textContent="Não foi possível adicionar: "+err.message;}
  finally{button.disabled=false;}
