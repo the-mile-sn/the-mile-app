@@ -1261,7 +1261,7 @@ function renderMenuWeekGrid(menus,calendarData,start){
   const th=document.createElement("th");th.scope="col";th.innerHTML="";
   const label=document.createElement("span");label.textContent=weekday+" "+day.getDate();
   const md=document.createElement("small");md.textContent=classification;
-  th.append(label,md);headRow.append(th);
+  const header=document.createElement("div");header.className="tm-menu-week-date-header";header.append(label,md);th.append(header);headRow.append(th);
  }
  thead.append(headRow);table.append(thead);
  const tbody=document.createElement("tbody");
@@ -2629,6 +2629,15 @@ function planningCount(day){
  n.title=a.published+" de "+a.total+" refeições com opção individual publicada"+(a.pending?" · "+a.pending+" por publicar":"")+(a.review?" · "+a.review+" por rever":"");
  n.setAttribute("aria-label",n.title);return n;
 }
+function planningAvailableOptionLabel(record){
+ const options=Array.isArray(record?.options)?record.options:[];
+ if(!["ok","provisional"].includes(record?.status)||!options.length)return "Plano por confirmar";
+ if(options.length===1){
+  const title=String(options[0].title||"").trim();
+  return title&&!/^opção\s*1$/i.test(title)?title:"1 opção";
+ }
+ return options.length+" opções";
+}
 function renderPlanningWeek(data){
  const root=$("planning-week-grid");root.replaceChildren();
  const table=document.createElement("table");table.className="planning-week-table";
@@ -2647,7 +2656,8 @@ function renderPlanningWeek(data){
   if((data.matches||[]).some(m=>m.match_date===day.date))b.classList.add("is-match");
   if(day.date===isoDay(new Date()))b.setAttribute("aria-current","date");
   if(day.date===selectedCalendarDay)b.classList.add("is-focused");
-  const d=new Date(day.date+"T12:00:00");b.append(node("span",d.toLocaleDateString("pt-PT",{weekday:"short"})),node("strong",d.getDate()),node("small",day.needs_review?"Rever":day.classification||"Geral"));
+  const d=new Date(day.date+"T12:00:00"),weekday=["Dom.","Seg.","Ter.","Qua.","Qui.","Sex.","Sáb."][d.getDay()];
+  b.append(node("span",weekday+" "+d.getDate(),"planning-week-date-label"),node("small",day.needs_review?"Rever":day.classification||"Geral"));
   b.setAttribute("aria-label","Ver dia "+day.date);b.onclick=()=>focus(day);th.append(b);tr.append(th);
  }
  head.append(tr);table.append(head);const body=node("tbody");
@@ -2662,7 +2672,7 @@ function renderPlanningWeek(data){
    const isMain=["lunch","dinner"].includes(meal);
    const genericSingle=isMain&&state?.option&&(record?.options||[]).length===1&&(!state.option.title?.trim()||/^opção\s*1$/i.test(state.option.title.trim()));
    const menuName=menu?.value||"Menu por definir";
-   b.append(node("span",!color?"—":genericSingle?menuName:state?.option?name(state.option):isMain?menuName:state?state.label:"Opções do plano","planning-week-meal-name"));
+   b.append(node("span",!color?"—":genericSingle?menuName:state?.option?name(state.option):isMain?menuName:state&&["review","pending"].includes(state.state)?state.label:planningAvailableOptionLabel(record),"planning-week-meal-name"));
    if(isMain&&color&&state?.option&&!genericSingle&&menu?.value&&menu.value!==name(state.option))b.append(node("small","Menu: "+menu.value,"planning-week-previous"));
    if(state){
     if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
