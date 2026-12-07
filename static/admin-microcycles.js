@@ -2644,9 +2644,7 @@ function renderPlanningWeek(data){
    const menu=menuLookup[day.date+"|"+meal];
    b.append(node("span",!color?"—":state?(name(state.option)||state.label):["lunch","dinner"].includes(meal)?(menu?.value||"Menu por definir"):"Opções do plano","planning-week-meal-name"));
    if(state){
-    if(state.option||state.state==="pending"||state.state==="published"){
-     const indicator=node("small",({published:"✓ ",pending:"◷ ",review:"! ",none:"○ "}[state.state])+state.label,"planning-week-state");indicator.dataset.state=state.state;b.append(indicator);
-    }
+    const indicator=node("small",({published:"✓ ",pending:"◷ ",review:"! ",none:"○ "}[state.state])+(state.option?state.label:""),"planning-week-state");indicator.dataset.state=state.state;indicator.setAttribute("aria-label",state.label);b.append(indicator);
     if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
    }
    b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+b.textContent);b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
@@ -2684,7 +2682,7 @@ let dayWeightReferences={};
 async function loadCalendar(){
   if(!model)return;
   const revision=++planningCalendarRevision,athleteId=model.athlete.id;
-  const stillCurrent=()=>revision===planningCalendarRevision&&model?.athlete?.id===athleteId&&$("athlete").value===athleteId;
+  const stillCurrent=()=>revision===planningCalendarRevision&&model?.athlete?.id===athleteId&&$("athlete").value===String(athleteId);
   const isWeek=planningCalendarView==="week";
   if(isWeek&&!planningCalendarWeek)planningCalendarWeek=isoDay(weekStart(new Date()));
   if(isWeek)selectedNutritionWeek=planningCalendarWeek;
@@ -2699,16 +2697,8 @@ async function loadCalendar(){
    request(matchBase()+"/meal-options?start="+from+"&end="+to)
   ]);
   if(!stillCurrent())return;
-  calendarSupplementBase=data.supplements_base_by_day||{};
-  calendarSupplementEffective=data.supplements_by_day||{};
-  liveCalendarPlans=data.live_food_plans?.days||{};
-  mealChoiceAssignments=choices;
-  dayColorOverrides=colorOverrideLookup(data.meal_color_overrides);
-  effectiveAdminColorsByDay=data.effective_colors||{};
-  periByDay=Object.fromEntries(data.days.map(d=>[d.date,(data.peri_meals||[]).filter(p=>p.event_date===d.date)]));
   const menuData=await request(matchBase()+"/menus?start="+isoDay(first)+"&end="+isoDay(last));
   if(!stillCurrent())return;
-  menuLookup=Object.fromEntries(menuData.menus.map(m=>[m.menu_date+"|"+m.meal,m]));
   if(!selectedNutritionWeek){
     const today=new Date();
     const anchor=today.getFullYear()===first.getFullYear()&&today.getMonth()===first.getMonth()?today:first;
@@ -2734,8 +2724,16 @@ async function loadCalendar(){
   range.textContent=monday.toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" – "+sunday.toLocaleDateString("pt-PT",{day:"2-digit",month:"short",year:"numeric"});
   const step=delta=>{const date=new Date(monday);date.setDate(date.getDate()+delta);selectedNutritionWeek=isoDay(date);loadCalendar().catch(e=>status(e.message,"warn"));};
   previous.addEventListener("click",()=>step(-7));next.addEventListener("click",()=>step(7));
-  const [weeklyData,weeklyRefs,weeklyChoices]=await Promise.all([request(matchBase()+"/calendar?start="+isoDay(monday)+"&end="+isoDay(sunday)+"&include_food_plans=1"),request(matchBase()+"/reference-weights?start="+isoDay(monday)+"&end="+isoDay(sunday)),request(matchBase()+"/meal-options?start="+isoDay(monday)+"&end="+isoDay(sunday))]);
+  const [weeklyData,weeklyRefs,weeklyChoices]=await Promise.all([isWeek?data:request(matchBase()+"/calendar?start="+isoDay(monday)+"&end="+isoDay(sunday)+"&include_food_plans=1"),request(matchBase()+"/reference-weights?start="+isoDay(monday)+"&end="+isoDay(sunday)),isWeek?choices:request(matchBase()+"/meal-options?start="+isoDay(monday)+"&end="+isoDay(sunday))]);
   if(!stillCurrent())return;
+  calendarSupplementBase=data.supplements_base_by_day||{};
+  calendarSupplementEffective=data.supplements_by_day||{};
+  liveCalendarPlans=data.live_food_plans?.days||{};
+  mealChoiceAssignments=choices;
+  dayColorOverrides=colorOverrideLookup(data.meal_color_overrides);
+  effectiveAdminColorsByDay=data.effective_colors||{};
+  periByDay=Object.fromEntries(data.days.map(d=>[d.date,(data.peri_meals||[]).filter(p=>p.event_date===d.date)]));
+  menuLookup=Object.fromEntries(menuData.menus.map(m=>[m.menu_date+"|"+m.meal,m]));
   dayWeightReferences={...(dayWeightReferences||{}),...(weeklyRefs.weights_by_date||{})};
   const liveByDay=weeklyData.live_food_plans?.days||{};
   const liveEntries=weeklyData.days.map(d=>liveByDay[d.date]).filter(Boolean);
@@ -2771,6 +2769,7 @@ async function loadCalendar(){
   $("calendar-month-card").dataset.planningView=isWeek?"week":"month";$("planning-week-grid").hidden=!isWeek;
   for(const [id,direction] of [["calendar-prev","anterior"],["calendar-next","seguinte"]]){$(id).title=(isWeek?"Semana ":"Mês ")+direction;$(id).setAttribute("aria-label",$(id).title);}
   $("calendar-events-period").textContent=isWeek?"Eventos da semana":"Eventos do mês";
+  $("planning-choice-legend").hidden=!choices.enabled||!model?.athlete?.meal_option_selection_enabled||!data.days.some(d=>planningDaySummary(d).total);
   if(isWeek){$("calendar-title").textContent=formatMenuWeek(first,last);renderPlanningWeek(data);}else{
   const monthLabel=first.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});$("calendar-title").textContent=monthLabel.charAt(0).toLocaleUpperCase("pt-PT")+monthLabel.slice(1);
   for(let i=0;i<(first.getDay()+6)%7;i++){const empty=document.createElement("div");empty.className="calendar-empty";days.appendChild(empty);}
@@ -2799,7 +2798,7 @@ async function loadCalendar(){
     el.appendChild(strip);
     const count=planningCount(day);if(count)el.append(count);
     el.setAttribute("role","button");el.tabIndex=0;
-    el.setAttribute("aria-label","Ver cores das refeições de "+day.date+(isToday?" · Hoje":"")+(day.classification?"":" · Geral aplicado automaticamente, dia por definir"));
+    el.setAttribute("aria-label","Ver cores das refeições de "+day.date+(isToday?" · Hoje":"")+(day.classification?"":" · Geral aplicado automaticamente, dia por definir")+(count?" · "+count.title:""));
     const selectDay=()=>{
       const wasSelected=selectedCalendarDay===day.date;
       selectedCalendarDay=wasSelected?null:day.date;
