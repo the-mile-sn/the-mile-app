@@ -13235,3 +13235,64 @@ html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined
 html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined[data-color="vp"]{background:#1C3023!important;color:#8ED6A1!important}
 /* Menus keeps neutral cards: soften only the nutritional swatch on fallback days. */
 html[data-admin-theme] #menus-panel .tm-menu-week-cell.is-undefined:not([data-color="none"]) .tm-menu-week-color-badge{background:color-mix(in srgb,var(--tm-menu-week-meal-color) 48%,var(--tm-ui-subcard))!important}
+
+/* Mobile planning controls: same two-row arrangement as Menus e receitas. */
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-month-heading{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center!important;gap:12px 6px!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>#calendar-title{
+  grid-column:1/-1;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.planning-calendar-switch{justify-self:start}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.tm-calendar-month-navigation{justify-self:end}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button{padding-inline:8px!important;min-width:28px!important}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.tm-calendar-month-navigation>button:is(#calendar-prev,#calendar-next){width:28px!important;padding:0!important}
+}
+/* Grid rows stretch to their longest meal card rather than resolving
+   percentage heights against an auto-sized table cell (notably iOS). */
+html[data-admin-theme] #calendar-section .planning-week-table{display:block;box-sizing:border-box;padding:5px;border-spacing:0}
+html[data-admin-theme] #calendar-section .planning-week-table>:is(thead,tbody){display:block}
+html[data-admin-theme] #calendar-section .planning-week-table tr{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;align-items:stretch;margin-bottom:5px}
+html[data-admin-theme] #calendar-section .planning-week-table tbody>tr:last-child{margin-bottom:0}
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row{height:auto}
+html[data-admin-theme] #calendar-section .planning-week-table tr>:is(th,td){display:flex;flex-direction:column;min-width:0;height:auto}
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal{height:auto;flex:1 1 auto}
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row .planning-week-state{margin-top:auto;align-self:flex-end}
+/* Give the calendar footer more breathing room in either view. */
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card>.planning-choice-legend{margin-top:22px}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-event-subcard{margin-top:26px!important}
+/* Keep the day number and publication count in one real grid row.
+   Classification and nutrition dots retain full tile width. */
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day{
+ display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto 1fr auto;align-items:start;gap:5px 3px;min-width:0;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>strong{
+ grid-column:2;grid-row:1;align-self:center!important;justify-self:end;line-height:1.15;white-space:nowrap;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>.planning-selection-count{
+ grid-column:1;grid-row:1;position:static!important;align-self:center;max-width:none;min-width:0;gap:2px!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>span:not(.planning-selection-count):not(.calendar-event-mark){
+ grid-column:1/-1;grid-row:2;min-width:0;overflow-wrap:anywhere;line-height:1.2;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>.calendar-event-mark{
+ grid-column:1/-1;grid-row:3;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>.day-color-strip{
+ grid-column:1/-1;grid-row:4;align-self:end;width:100%;min-width:0;margin:0;
+}
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days{gap:4px}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day{
+  padding:5px 3px!important;min-height:60px;column-gap:1px;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>strong{font-size:clamp(10px,3vw,13px)!important}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>.planning-selection-count{font-size:clamp(7px,2.1vw,10px)!important;gap:1px!important}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>.planning-selection-count .planning-state-icon{width:9px!important;height:9px!important;flex-basis:9px}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>span:not(.planning-selection-count):not(.calendar-event-mark){font-size:clamp(8px,2.3vw,10px)!important}
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .day-color-strip{gap:2px}
+}
+@media(max-width:360px){
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-days .calendar-day>.planning-selection-count .planning-state-icon{display:none!important}
+}
