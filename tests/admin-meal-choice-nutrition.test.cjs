@@ -125,7 +125,14 @@ test("planning indicators distinguish valid published selections, pending change
  assert.equal(state({published:[{...published,option_ref:"stale"}]}).state,"review");
  assert.equal(state({published:[]}).state,"none");
  assert.equal(state({}, {...record,publication_state:"draft"}).state,"review");
- assert.equal(state({},record,"lunch"),null);
+ assert.equal(state({}, {...lunch,publication_state:"published"},"lunch",true,"orange").state,"none");
+ const mainRecord={...lunch,publication_state:"published"};
+ const mainChoice=choice(day,"lunch",1,"lunch-1","orange");
+ assert.equal(state({published:[mainChoice]},mainRecord,"lunch",true,"orange").state,"published");
+ const dinnerChoice=choice(day,"dinner",1,"lunch-1","orange");
+ assert.equal(state({published:[dinnerChoice]},mainRecord,"dinner",true,"orange").state,"published");
+ assert.equal(state({},record,"supper",true,"none"),null);
+ assert.equal(run.planningChoiceSummary([state(),state({},mainRecord,"lunch",true,"orange"),state({},record,"snack"),state({},mainRecord,"dinner",true,"orange"),state({},record,"supper",true,null)]).total,4);
  assert.equal(state({},record,"breakfast",false),null);
  assert.equal(state({},record,"supper",true,null),null);
  assert.deepEqual(run.planningChoiceSummary([state(),state({drafts:[pending]}),state({published:[]}),null]),{total:3,published:2,pending:1,review:0});
