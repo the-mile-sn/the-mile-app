@@ -13155,10 +13155,10 @@ html[data-admin-theme] #calendar-section .planning-week-table{min-width:840px}
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-match{background:color-mix(in srgb,#36bd6a 15%,var(--tm-ui-card))!important}
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th[aria-current="date"]{outline:1.5px solid currentColor;outline-offset:-2px}
 
-/* OFF is a calendar-day status, independent of orange nutritional plans.
-   Apply the same warm surface in the monthly and both weekly views. */
-html[data-admin-theme="light"] #admin-workspace{--tm-calendar-off-bg:#F9E8D8;--tm-calendar-off-fg:#85501E;--tm-calendar-off-border:#C28750}
-html[data-admin-theme="dark"] #admin-workspace{--tm-calendar-off-bg:#3E2C20;--tm-calendar-off-fg:#F0B981;--tm-calendar-off-border:#B67B44}
+/* OFF is a calendar-day status, independent of nutritional plans.
+   Restore the approved soft red in the monthly and both weekly views. */
+html[data-admin-theme="light"] #admin-workspace{--tm-calendar-off-bg:#FAECEE;--tm-calendar-off-fg:#98515C;--tm-calendar-off-border:#DCA6AD}
+html[data-admin-theme="dark"] #admin-workspace{--tm-calendar-off-bg:#392427;--tm-calendar-off-fg:#E7AAAA;--tm-calendar-off-border:#C77C7C}
 html[data-admin-theme] #admin-workspace #calendar-section .planning-week-day.is-off:not(.is-match),
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-off:not(.is-match),
 html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-off:not(.calendar-match){
@@ -13191,3 +13191,12 @@ html[data-admin-theme] #calendar-section .planning-week-table .planning-week-mea
 html[data-admin-theme] #calendar-section .planning-week-meal-label{display:block;width:100%;font:400 10px/1.3 Inter Tight,sans-serif!important;color:inherit;opacity:.78;overflow-wrap:anywhere}
 html[data-admin-theme] #calendar-section .planning-week-meal[data-color="none"] .planning-week-meal-label{opacity:.9}
 html[data-admin-theme] #calendar-section .planning-week-meal .planning-week-state{padding-top:2px}
+
+/* Today's monthly card: a visible but quiet neutral outline, not pure black
+   or white. Keep all existing day fills, meal strips and selection behavior. */
+html[data-admin-theme="light"] #admin-workspace #calendar-section{--tm-calendar-today-outline:#89898F}
+html[data-admin-theme="dark"] #admin-workspace #calendar-section{--tm-calendar-today-outline:#A2A2A9}
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-today,
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-today.calendar-selected{
+ outline:2px solid var(--tm-calendar-today-outline)!important;outline-offset:-2px!important;
+}
