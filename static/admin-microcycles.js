@@ -2020,7 +2020,6 @@ function appendCalendarRecipeLinks(section,option,{grouped=false,en=false}={}){
       if(!base.has(index)&&!base.has(food.alternative_to))continue;
       add("div",(food.alternative_to!=null?"ou ":"")+calendarFoodQuantity(food)+" "+(food.display_name||food.library_name||"Alimento"));
      }
-     add("small","Utilizar as quantidades prescritas no plano, mesmo que a preparação mencione outras.");
     }else{
      for(const group of recipe.sections||[]){
       if(group.title)add("strong",group.title);
