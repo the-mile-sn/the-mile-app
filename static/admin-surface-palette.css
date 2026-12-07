@@ -13093,3 +13093,37 @@ html[data-admin-theme] #calendar-section .planning-choice-legend{display:flex;fl
 html[data-admin-theme] #calendar-section .planning-choice-legend[hidden]{display:none!important}
 html[data-admin-theme] #calendar-section .planning-week-state[data-state="published"]{font-weight:600}
 html[data-admin-theme] #calendar-section .planning-week-previous{overflow-wrap:anywhere;white-space:normal}
+
+/* Microciclos controls use the approved Menus e receitas pill treatment. */
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation){
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;gap:5px!important;margin:0!important;padding:4px!important;
+ background:var(--tm-ui-subcard)!important;border-radius:999px!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button{
+ box-sizing:border-box;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ height:33px!important;min-height:33px!important;width:auto!important;min-width:33px!important;padding:5px 12px!important;
+ border:0!important;border-radius:999px!important;box-shadow:none!important;
+ font:400 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
+ color:var(--tm-ui-text)!important;background:transparent!important;cursor:pointer;-webkit-tap-highlight-color:transparent;
+}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.tm-calendar-month-navigation>button:is(#calendar-prev,#calendar-next){width:34px!important;padding:0!important}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.planning-calendar-switch>button[aria-pressed="true"]{background:var(--tm-ui-card)!important;font-weight:500!important}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button:hover:not([aria-pressed="true"]){background:var(--tm-ui-hover)!important}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button:focus-visible{outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px}
+/* Consistent outlined vector status indicators, independent of nutritional colour. */
+html[data-admin-theme] #calendar-section .planning-state-icon{display:inline-block!important;width:16px!important;height:16px!important;flex:0 0 16px;vertical-align:middle}
+html[data-admin-theme] #calendar-section .planning-week-meal-name{font-weight:400!important}
+html[data-admin-theme] #calendar-section .planning-week-state{gap:5px!important;align-items:center;align-self:flex-end;font-size:11px!important;font-weight:400!important;white-space:normal}
+html[data-admin-theme] #calendar-section .planning-week-state .planning-state-icon{width:18px!important;height:18px!important;flex-basis:18px}
+html[data-admin-theme] #calendar-section .planning-legend-item{display:inline-flex;align-items:center;gap:6px}
+html[data-admin-theme] #calendar-section .planning-selection-count{gap:4px!important}
+html[data-admin-theme] #calendar-section :is(.planning-legend-item,.planning-selection-count)[data-state="published"]{color:#26794c!important}
+html[data-admin-theme="dark"] #calendar-section :is(.planning-legend-item,.planning-selection-count)[data-state="published"]{color:#80d59d!important}
+html[data-admin-theme] #calendar-section :is(.planning-legend-item,.planning-selection-count)[data-state="pending"]{color:#92621b!important}
+html[data-admin-theme] #calendar-section :is(.planning-legend-item,.planning-selection-count)[data-state="review"]{color:#a46b2d!important}
+html[data-admin-theme="dark"] #calendar-section :is(.planning-legend-item,.planning-selection-count):is([data-state="pending"],[data-state="review"]){color:#e4b46b!important}
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation){gap:2px!important}
+ html[data-admin-theme] #calendar-section #calendar-days .calendar-day>.planning-selection-count .planning-state-icon{width:12px!important;height:12px!important;flex-basis:12px}
+ html[data-admin-theme] #calendar-section #calendar-days .calendar-day>.planning-selection-count{gap:2px!important}
+}
