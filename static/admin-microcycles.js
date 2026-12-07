@@ -2645,7 +2645,7 @@ function planningAvailableOptionLabel(record){
 function renderPlanningWeek(data){
  const root=$("planning-week-grid");root.replaceChildren();
  const table=document.createElement("table");table.className="planning-week-table";
- const head=document.createElement("thead"),tr=document.createElement("tr");tr.append(document.createElement("th"));
+ const head=document.createElement("thead"),tr=document.createElement("tr");
  const focus=(day,meal=null)=>{
   selectedCalendarDay=day.date;expandedCalendarMealDate=meal?day.date:null;expandedCalendarMealKey=meal;
   $("calendar-new-date").value=day.date;
@@ -2667,7 +2667,7 @@ function renderPlanningWeek(data){
  }
  head.append(tr);table.append(head);const body=node("tbody");
  for(const meal of model.meals){
-  const row=node("tr");row.className="planning-week-meal-row";const th=node("th",names[meal]);th.scope="row";row.append(th);
+  const row=node("tr");row.className="planning-week-meal-row";row.setAttribute("aria-label",names[meal]);
   for(const day of data.days){
    const td=node("td"),b=node("button",null,"planning-week-meal");b.type="button";
    const color=colorForDay(day,meal),record=liveCalendarPlans[day.date]?.meals?.[meal],state=planningDayState(day,meal,color);
@@ -2677,18 +2677,19 @@ function renderPlanningWeek(data){
    const isMain=["lunch","dinner"].includes(meal);
    const genericSingle=isMain&&state?.option&&(record?.options||[]).length===1&&(!state.option.title?.trim()||/^opção\s*1$/i.test(state.option.title.trim()));
    const menuName=menu?.value||"Menu por definir";
+   b.append(node("span",names[meal],"planning-week-meal-label"));
    b.append(node("span",!color?"—":genericSingle?menuName:state?.option?name(state.option):isMain?menuName:state&&["review","pending"].includes(state.state)?state.label:planningAvailableOptionLabel(record),"planning-week-meal-name"));
    if(isMain&&color&&state?.option&&!genericSingle&&menu?.value&&menu.value!==name(state.option))b.append(node("small","Menu: "+menu.value,"planning-week-previous"));
    if(state){
     if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
     const indicator=node("span",null,"planning-week-state");indicator.dataset.state=state.state;indicator.title=state.label;indicator.setAttribute("aria-hidden","true");indicator.append(planningStateIcon(state.state));b.append(indicator);
    }
-   b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+b.textContent+(state?" · "+state.label:""));b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
+   b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+Array.from(b.children).filter(n=>!n.classList.contains("planning-week-meal-label")&&!n.classList.contains("planning-week-state")).map(n=>n.textContent).join(" · ")+(state?" · "+state.label:""));b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
   }
   body.append(row);
  }
  if(data.days.some(d=>planningDaySummary(d).total)){
-  const row=node("tr"),th=node("th","Publicadas");th.scope="row";row.append(th);
+  const row=node("tr");row.className="planning-week-count-row";row.setAttribute("aria-label","Opções individuais publicadas");
   for(const day of data.days){const td=node("td"),count=planningCount(day);if(count)td.append(count);row.append(td);}body.append(row);
  }
  table.append(body);root.append(table);
