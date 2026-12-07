@@ -13170,3 +13170,18 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calend
  color:var(--tm-calendar-off-fg)!important;
 }
 html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-off:not(.calendar-match){--tm-today-border:var(--tm-calendar-off-border);border-color:var(--tm-calendar-off-border)}
+
+/* Light monthly calendar: quiet neutral surfaces, equivalent to dark mode.
+   Keep the outlines for today/selection, semantic match/off and undefined days. */
+html[data-admin-theme="light"] #admin-workspace #calendar-section .calendar-days .calendar-day:not(.calendar-match):not(.calendar-off):not(.calendar-review):not(.calendar-general-fallback){
+ background:#F3F3F4!important;color:var(--tm-ui-text)!important;box-shadow:none!important;
+}
+html[data-admin-theme="light"] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-selected:not(.calendar-match):not(.calendar-off):not(.calendar-review):not(.calendar-general-fallback){
+ background:#EFEFF1!important;
+}
+html[data-admin-theme="light"] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-match:not(.calendar-general-fallback){
+ background:#EAF5ED!important;
+}
+html[data-admin-theme="light"] #admin-workspace #calendar-section #calendar-month-card .calendar-days .calendar-day:not(.calendar-general-fallback):hover{
+ background-image:linear-gradient(rgba(0,0,0,.035),rgba(0,0,0,.035))!important;
+}
