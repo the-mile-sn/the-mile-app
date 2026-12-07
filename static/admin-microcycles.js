@@ -2577,7 +2577,7 @@ function renderDayPreview(day,host){
 }
 // Presentation only; use the existing validated option reference.
 function planningChoiceState(date,meal,record,assignments,enabled,color){
- if(!enabled||!assignments.enabled||!["breakfast","snack","supper"].includes(meal)||!color)return null;
+ if(!enabled||!assignments.enabled||!["breakfast","lunch","snack","dinner","supper"].includes(meal)||!color||color==="none")return null;
  const matches=row=>row.meal_date===date&&row.meal_key===meal&&!(row.event_id||"");
  const pending=(assignments.drafts||[]).find(matches),saved=(assignments.published||[]).find(matches);
  if(record?.status!=="ok"||record.publication_state!=="published")return {state:"review",label:"Plano por confirmar",published:null,option:null};
@@ -2604,12 +2604,29 @@ function planningDayState(day,meal,color){
 function planningDaySummary(day){
  return planningChoiceSummary(mealColorsForDay(day).map(e=>planningDayState(day,e.meal,e.color)));
 }
+function planningStateIcon(state){
+ const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
+ svg.setAttribute("class","planning-state-icon");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("fill","none");svg.setAttribute("stroke","currentColor");svg.setAttribute("stroke-width","1.8");svg.setAttribute("stroke-linecap","round");svg.setAttribute("stroke-linejoin","round");svg.setAttribute("aria-hidden","true");svg.setAttribute("focusable","false");
+ const add=(tag,attrs)=>{const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);};
+ add("circle",{cx:12,cy:12,r:9,...(state==="none"?{"stroke-dasharray":"3 3"}:{})});
+ if(state==="published")add("path",{d:"m8 12 3 3 5-6"});
+ else if(state==="pending")add("path",{d:"M12 7v5l3 2"});
+ else if(state==="review")add("path",{d:"M12 7.5v5M12 16.5h.01"});
+ return svg;
+}
+function planningRenderLegend(){
+ const root=$("planning-choice-legend");root.replaceChildren();
+ for(const [state,label] of [["published","Publicada"],["pending","Por publicar"],["none","Por selecionar"],["review","Rever"]]){
+  const item=document.createElement("span");item.className="planning-legend-item";item.dataset.state=state;
+  item.append(planningStateIcon(state),document.createTextNode(label));root.append(item);
+ }
+}
 function planningCount(day){
  const a=planningDaySummary(day);if(!a.total)return null;
  const n=document.createElement("span");n.className="planning-selection-count";
  n.dataset.state=a.pending?"pending":a.review?"review":a.published===a.total?"published":"none";
- n.textContent=(a.pending||a.review?"! ":a.published===a.total?"✓ ":"")+a.published+"/"+a.total;
- n.title=a.published+" de "+a.total+" refeições intermédias publicadas"+(a.pending?" · "+a.pending+" por publicar":"")+(a.review?" · "+a.review+" por rever":"");
+ n.append(planningStateIcon(n.dataset.state),document.createTextNode(a.published+"/"+a.total));
+ n.title=a.published+" de "+a.total+" refeições com opção individual publicada"+(a.pending?" · "+a.pending+" por publicar":"")+(a.review?" · "+a.review+" por rever":"");
  n.setAttribute("aria-label",n.title);return n;
 }
 function renderPlanningWeek(data){
@@ -2642,9 +2659,11 @@ function renderPlanningWeek(data){
    b.dataset.color=color||"none";
    const name=o=>o?(o.title||"Opção "+((record?.options||[]).indexOf(o)+1)):"";
    const menu=menuLookup[day.date+"|"+meal];
-   b.append(node("span",!color?"—":state?(name(state.option)||state.label):["lunch","dinner"].includes(meal)?(menu?.value||"Menu por definir"):"Opções do plano","planning-week-meal-name"));
+   const isMain=["lunch","dinner"].includes(meal);
+   b.append(node("span",!color?"—":state?.option?name(state.option):isMain?(menu?.value||"Menu por definir"):state?state.label:"Opções do plano","planning-week-meal-name"));
+   if(isMain&&color&&state?.option&&menu?.value&&menu.value!==name(state.option))b.append(node("small","Menu: "+menu.value,"planning-week-previous"));
    if(state){
-    const indicator=node("small",({published:"✓ ",pending:"◷ ",review:"! ",none:"○ "}[state.state])+(state.option?state.label:""),"planning-week-state");indicator.dataset.state=state.state;indicator.setAttribute("aria-label",state.label);b.append(indicator);
+    const indicator=node("small",null,"planning-week-state");indicator.dataset.state=state.state;indicator.append(planningStateIcon(state.state),document.createTextNode(state.label));b.append(indicator);
     if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
    }
    b.setAttribute("aria-label",names[meal]+" · "+day.date+" · "+b.textContent);b.onclick=()=>focus(day,meal);td.append(b);row.append(td);
@@ -2770,6 +2789,7 @@ async function loadCalendar(){
   for(const [id,direction] of [["calendar-prev","anterior"],["calendar-next","seguinte"]]){$(id).title=(isWeek?"Semana ":"Mês ")+direction;$(id).setAttribute("aria-label",$(id).title);}
   $("calendar-events-period").textContent=isWeek?"Eventos da semana":"Eventos do mês";
   $("planning-choice-legend").hidden=!choices.enabled||!model?.athlete?.meal_option_selection_enabled||!data.days.some(d=>planningDaySummary(d).total);
+  if(!$("planning-choice-legend").hidden)planningRenderLegend();
   if(isWeek){$("calendar-title").textContent=formatMenuWeek(first,last);renderPlanningWeek(data);}else{
   const monthLabel=first.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});$("calendar-title").textContent=monthLabel.charAt(0).toLocaleUpperCase("pt-PT")+monthLabel.slice(1);
   for(let i=0;i<(first.getDay()+6)%7;i++){const empty=document.createElement("div");empty.className="calendar-empty";days.appendChild(empty);}
