@@ -13057,7 +13057,7 @@ html[data-admin-theme] #calendar-section #planning-week-grid[hidden],html[data-a
 html[data-admin-theme] #calendar-section .planning-week-grid{overflow-x:auto;max-width:100%;min-width:0}
 html[data-admin-theme] #calendar-section .planning-week-table{width:100%;min-width:760px;table-layout:fixed;border-collapse:separate;border-spacing:5px;color:var(--tm-ui-text)}
 html[data-admin-theme] #calendar-section .planning-week-table th,html[data-admin-theme] #calendar-section .planning-week-table td{padding:0!important;border:0!important;vertical-align:middle;text-align:center;background:transparent!important}
-html[data-admin-theme] #calendar-section .planning-week-table th:first-child{width:92px;text-align:left;font:500 12px/1.3 Inter Tight,sans-serif;overflow-wrap:anywhere}
+html[data-admin-theme] #calendar-section .planning-week-table thead th{width:auto}
 html[data-admin-theme] #calendar-section .planning-week-day{display:grid!important;gap:3px;justify-items:center;width:100%;border:0!important;box-shadow:none!important;padding:9px 5px!important;border-radius:10px!important;background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;cursor:pointer;font:500 12px/1.25 Inter Tight,sans-serif}
 html[data-admin-theme] #calendar-section .planning-week-day strong{font-size:17px}
 html[data-admin-theme] #calendar-section .planning-week-day small{font-size:11px}
@@ -13149,8 +13149,8 @@ html[data-admin-theme] #menus-panel #menu-weekly .tm-menu-week-date-header>small
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th{padding:10px clamp(9px,.8vw,14px)!important}
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal{min-height:44px!important}
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal[data-color="none"]{min-height:38px!important}
-html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}
-@media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}}
+html[data-admin-theme] #calendar-section .planning-week-table{min-width:840px}
+@media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:840px}}
 
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-match{background:color-mix(in srgb,#36bd6a 15%,var(--tm-ui-card))!important}
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th[aria-current="date"]{outline:1.5px solid currentColor;outline-offset:-2px}
@@ -13185,3 +13185,9 @@ html[data-admin-theme="light"] #admin-workspace #calendar-section .calendar-days
 html[data-admin-theme="light"] #admin-workspace #calendar-section #calendar-month-card .calendar-days .calendar-day:not(.calendar-general-fallback):hover{
  background-image:linear-gradient(rgba(0,0,0,.035),rgba(0,0,0,.035))!important;
 }
+
+/* Seven equal day columns; meal labels live in each card. */
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal{gap:4px;min-height:44px!important}
+html[data-admin-theme] #calendar-section .planning-week-meal-label{display:block;width:100%;font:400 10px/1.3 Inter Tight,sans-serif!important;color:inherit;opacity:.78;overflow-wrap:anywhere}
+html[data-admin-theme] #calendar-section .planning-week-meal[data-color="none"] .planning-week-meal-label{opacity:.9}
+html[data-admin-theme] #calendar-section .planning-week-meal .planning-week-state{padding-top:2px}
