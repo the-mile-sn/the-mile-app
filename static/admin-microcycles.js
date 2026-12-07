@@ -1994,10 +1994,13 @@ function calendarCompactNutrition(n){
   formatNutrition(n.carbs_g)+" g",formatNutrition(n.fat_g)+" g"].join(" · ");
 }
 
-function appendCalendarRecipeLinks(section,option){
+function appendCalendarRecipeLinks(section,option,{grouped=false,en=false}={}){
  for(const link of option.recipe_links||[]){
   const details=document.createElement("details");details.className="calendar-linked-recipe";
-  const title=document.createElement("summary");title.textContent="Ver receita · "+link.name;
+  const title=document.createElement("summary");
+  title.textContent=(en?"Recipe":"Receita")+(grouped?"":" · "+link.name);
+  title.setAttribute("aria-label",(en?"View recipe":"Ver receita")+" · "+link.name);
+  const arrow=document.createElement("span");arrow.className="admin-plan-recipe-arrow";arrow.textContent="›";arrow.setAttribute("aria-hidden","true");title.append(arrow);
   const body=document.createElement("div");body.className="calendar-linked-recipe-body";
   details.append(title,body);section.append(details);
   let loading=false,loaded=false;
@@ -2010,10 +2013,10 @@ function appendCalendarRecipeLinks(section,option){
     const recipe=response.recipe;
     if(!recipe||recipe.status!=="published"||recipe.recipe_type!==link.recipe_type)throw Error("Receita indisponível");
     body.replaceChildren();
-    add("strong","Ingredientes");
+    if(!grouped)add("strong","Ingredientes");
     if(link.recipe_type==="adaptable"){
      const base=new Set(link.food_indices);
-     for(const [index,food] of (option.foods||[]).entries()){
+     if(!grouped)for(const [index,food] of (option.foods||[]).entries()){
       if(!base.has(index)&&!base.has(food.alternative_to))continue;
       add("div",(food.alternative_to!=null?"ou ":"")+calendarFoodQuantity(food)+" "+(food.display_name||food.library_name||"Alimento"));
      }
@@ -2036,6 +2039,49 @@ function appendCalendarRecipeLinks(section,option){
   });
  }
 }
+
+/* Read-only contextual recipe cards shared by Planos and Planeamento.
+   Existing line nodes are moved, never regenerated or removed from the prescription. */
+let adminPlanRecipeCatalogPending=null;
+function adminPlanRecipeCatalog(){
+ if(!adminPlanRecipeCatalogPending)adminPlanRecipeCatalogPending=request("/api/v2/recipes").then(data=>
+  new Map((data.recipes||[]).filter(r=>r.status==="published").map(r=>[r.id,r]))
+ ).finally(()=>{adminPlanRecipeCatalogPending=null});
+ return adminPlanRecipeCatalogPending;
+}
+function adminPlanRecipeGroups(host,option,lines,links,{catalog=null,en=false}={}){
+ const foods=option.foods||[],used=new Set();
+ const marker=document.createComment("recipe groups");
+ host.insertBefore(marker,lines[0]||null);
+ for(const link of links||[]){
+  const indices=new Set((Array.isArray(link.food_indices)?link.food_indices:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<foods.length));
+  const members=link.recipe_type==="adaptable"?lines.filter(line=>{
+   if(used.has(line)||line.dataset.recipeFoodIndex==null)return false;
+   const i=Number(line.dataset.recipeFoodIndex),food=foods[i];
+   return food&&(indices.has(i)||indices.has(food.alternative_to));
+  }):[];
+  if(!members.length){appendCalendarRecipeLinks(host,{...option,recipe_links:[link]},{en});continue;}
+  const card=document.createElement("div");card.className="admin-plan-recipe-card";
+  const title=document.createElement("strong");title.className="admin-plan-recipe-title";title.textContent=link.name;
+  card.append(title);
+  const addPhoto=recipe=>{
+   if(!card.isConnected||!recipe?.photo_key||recipe.recipe_type!==link.recipe_type)return;
+   const photo=document.createElement("img");photo.className="admin-plan-recipe-photo";photo.alt="";photo.loading="lazy";
+   photo.onerror=()=>photo.remove();
+   photo.src="/api/v2/recipes/image/"+encodeURIComponent(link.recipe_id)+"?thumb=1&v="+encodeURIComponent(recipe.updated_at||0);
+   card.prepend(photo);
+  };
+  members.forEach(line=>{used.add(line);card.append(line)});
+  appendCalendarRecipeLinks(card,{...option,recipe_links:[link]},{grouped:true,en});
+  host.insertBefore(card,marker);
+  if(catalog)addPhoto(catalog.get(link.recipe_id));
+  else adminPlanRecipeCatalog().then(c=>addPhoto(c.get(link.recipe_id))).catch(()=>{});
+ }
+ marker.remove();
+}
+window.tmAdminPlanRecipeCatalog=adminPlanRecipeCatalog;
+window.tmAdminPlanRecipeGroups=adminPlanRecipeGroups;
+
 function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
  const eventId=overrideRecord?.event_id||"";
  const choiceKey=row=>row.meal_date===day.date&&row.meal_key===meal&&(row.event_id||"")===eventId;
@@ -2122,6 +2168,7 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
     line.textContent=notes[item.index];line.classList.add("is-note");
    }else{
     const food=foods[item.index];if(!food)continue;
+    line.dataset.recipeFoodIndex=String(item.index);
     const alternative=food.alternative_to!=null;if(alternative)line.classList.add("is-alternative");
     const amount=calendarFoodQuantity(food);
     line.textContent=food.kind==="supplement"?(food.label||"Suplemento"):
@@ -2138,7 +2185,7 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
    if(option.provisional){const provisional=document.createElement("small");provisional.className="calendar-option-provisional";provisional.textContent="Provisório";macros.append(provisional);}
    section.insertBefore(macros,section.children[title.childNodes.length?1:0]||null);
   }
-  appendCalendarRecipeLinks(section,option);
+  if((option.recipe_links||[]).length)adminPlanRecipeGroups(section,option,[...section.querySelectorAll(":scope > .calendar-day-food-line")],option.recipe_links);
   grid.append(section);
  }
  box.append(grid);
