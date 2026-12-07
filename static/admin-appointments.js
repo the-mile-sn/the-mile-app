@@ -197,15 +197,18 @@
   }
   const table=element("div","tm-appt-svc-table");table.setAttribute("role","table");
   const head=element("div","tm-appt-svc-row is-head");head.setAttribute("role","row");
-  for(const label of ["Serviço","Duração","Presencial","Online","Profissionais","Estado",""]){const c=element("span","",label);c.setAttribute("role","columnheader");head.append(c);}
+  for(const label of ["Serviço","Duração","Presencial","Online","Profissionais","Onde",""]){const c=element("span","",label);c.setAttribute("role","columnheader");head.append(c);}
   table.append(head);
   const price=(f,m)=>f?.[m]?.enabled?euros.format((f[m].price_cents||0)/100):"—";
   for(const item of catalog.services){
    const row=element("div","tm-appt-svc-row"+(item.active?"":" is-off"));row.setAttribute("role","row");
    const names=item.professional_ids.map(id=>catalog.professionals.find(p=>p.id===id)?.name).filter(Boolean);
    const who=names.length===catalog.professionals.filter(p=>p.active).length&&names.length>1?"Toda a equipa":names.length?names.join(", "):"Ninguém";
-   const state=element("span","tm-appt-svc-state");state.append(statusPill(item.active));
-   if(item.internal_only)state.append(element("span","tm-appt-status tm-appt-internal","Só interno"));
+   // Onde (canvas 04/12): No site · Só interno · Inativo.
+   const state=element("span","tm-appt-svc-state");
+   state.append(!item.active?element("span","tm-appt-status tm-appt-where is-off","Inativo"):
+     item.internal_only?element("span","tm-appt-status tm-appt-where is-internal","Só interno"):
+     element("span","tm-appt-status tm-appt-where is-site","No site"));
    const button=element("button","tm-appt-edit","Editar");button.type="button";button.dataset.editService=item.id;
    const cells=[element("strong","",item.name),element("span","",item.duration_minutes+" min"),element("span","",price(item.formats,"presencial")),element("span","",price(item.formats,"online")),element("span","tm-appt-svc-who",who),state,button];
    for(const c of cells){c.setAttribute("role","cell");row.append(c);}
@@ -213,27 +216,38 @@
   }
   list.append(table);
  }
+ function professionalDot(name){
+  const n=String(name||"").toLowerCase();
+  return n.startsWith("raquel")?"is-raquel":n.startsWith("juliana")?"is-juliana":n.startsWith("beatriz")?"is-beatriz":"";
+ }
  function renderProfessionals(){
   const list=$("tm-appt-professionals-list");list.replaceChildren();
   if(!catalog.professionals.length){
    list.append(element("p","tm-appt-placeholder","Ainda não existem profissionais. Adiciona o primeiro profissional."));
    return;
   }
+  // Cartões como no canvas (04/12): ponto de cor, nome, email e formatos, resumo dos serviços.
+  const shortName=name=>name.replace(/^Consulta de /,"").replace(/\s*\((Primeira|Seguimento)\)$/,"");
+  const activeServices=catalog.services.filter(s=>s.active&&!s.internal_only);
   for(const item of catalog.professionals){
-   const card=element("article","tm-appt-record tm-appt-prof-record");
-   card.append(profileAvatar(item));
-   const body=element("div","tm-appt-record-body");
-   const heading=element("div","tm-appt-record-title");
-   heading.append(element("h4","",item.name),statusPill(item.active));
-   body.append(heading);
-   if(item.email)body.append(element("p","tm-appt-record-meta",item.email));
-   const modes=[item.presencial_enabled?"Presencial":null,item.online_enabled?"Online":null].filter(Boolean);
-   body.append(element("p","tm-appt-record-meta",modes.join(" e ")));
-   const names=item.service_ids.map(id=>catalog.services.find(s=>s.id===id)?.name).filter(Boolean);
-   body.append(element("p","tm-appt-record-assigned",names.length?names.join(" · "):"Sem serviços associados"));
+   const card=element("article","tm-appt-pro-card"+(item.active?"":" is-off"));
+   const top=element("div","tm-appt-pro-top");
+   const title=element("span","tm-appt-pro-name");
+   const dot=element("span","tm-appt-person-dot "+professionalDot(item.name));dot.setAttribute("aria-hidden","true");
+   title.append(dot,element("strong","",item.name));
+   if(!item.active)title.append(element("span","tm-appt-status tm-appt-where is-off","Inativo"));
    const button=element("button","tm-appt-edit","Editar");
    button.type="button";button.dataset.editProfessional=item.id;
-   card.append(body,button);list.append(card);
+   top.append(title,button);
+   const modes=item.presencial_enabled&&item.online_enabled?"Presencial e online":item.presencial_enabled?"Presencial":item.online_enabled?"Online":"Sem formatos";
+   const meta=element("span","tm-appt-pro-meta",[item.email,modes].filter(Boolean).join(" · "));
+   const names=item.service_ids.map(id=>catalog.services.find(s=>s.id===id)).filter(Boolean);
+   const groups=[...new Set(names.map(s=>shortName(s.name)))];
+   const all=activeServices.length&&activeServices.every(s=>item.service_ids.includes(s.id));
+   const summary=!names.length?"Sem serviços associados":
+     names.length+" serviço"+(names.length!==1?"s":"")+(all?" (todos)":" ("+groups.join(groups.length>2?", ":" e ").replace(/, ([^,]*)$/," e $1")+")");
+   card.append(top,meta,element("span","tm-appt-pro-svcs",summary));
+   list.append(card);
   }
  }
  async function loadCatalog(){

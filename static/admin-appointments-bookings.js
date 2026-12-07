@@ -743,7 +743,6 @@
      "Falta configurar a chave da aplicação The Mile Booking";
    const variantCount=paid.service_formats_mapped+"/"+paid.service_formats_enabled+
      " formatos de serviço com variante Shopify associada";
-   const calendarMode=paid.manual_calendar_mode_enabled?"Modo manual de agendamentos ativo (sem Google Calendar)":"Google Calendar ligado";
    // Integrações (resumo simples, 05/12/2026).
    const pill=(id,on,yes,no)=>{const el=$(id);if(!el)return;el.textContent=on?yes:no;el.className="tm-appt-status "+(on?"is-active":"is-inactive");};
    pill("tm-appt-int-shopify-pill",paid.checkout_enabled,"Ligada","Desligada");
@@ -751,7 +750,7 @@
    if(shop)shop.textContent=paid.confirmed_shopify_bookings+(paid.confirmed_shopify_bookings===1?" marcação paga":" marcações pagas")+
      (paid.payments_requiring_review?" · "+paid.payments_requiring_review+" pagamento(s) por rever":" · nenhum pagamento por rever");
    // O calendário é só o interno (sem Google Calendar), por decisão da equipa.
-   node.textContent=status+" · "+setup+" · "+variantCount+" · "+calendarMode+
+   node.textContent=status+" · "+setup+" · "+variantCount+
      " · "+result.active_holds+" retenção(ões) de "+result.hold_minutes+" min"+
      " · "+paid.confirmed_shopify_bookings+" marcação(ões) paga(s)"+
      " · "+paid.payments_requiring_review+" pagamento(s) para revisão";
@@ -809,6 +808,10 @@
   }finally{button.disabled=false;}
  });
  loadBookingRules().catch(()=>{});
+ $("tm-appt-int-toggle")?.addEventListener("click",event=>{
+  const button=event.currentTarget,open=button.getAttribute("aria-expanded")!=="true";
+  button.setAttribute("aria-expanded",String(open));$("tm-appt-int-details").hidden=!open;
+ });
  $("tm-appt-shopify-register-paid")?.addEventListener("click",async ()=>{
   const button=$("tm-appt-shopify-register-paid");
   const feedback=$("tm-appt-shopify-webhook-feedback");
