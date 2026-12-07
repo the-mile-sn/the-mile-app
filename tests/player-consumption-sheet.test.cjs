@@ -27,3 +27,11 @@ test('the sheet is not trapped by the day swipe containing block and other gestu
 test('the grams wheel also ticks with a haptic',()=>{
  assert.match(js,/if\(previous!==null&&previous!==selected\)playerHaptic\(\);/);
 });
+
+test('meal-wide edit is labelled Editar refeição and still opens the existing colour/skip menu',()=>{
+ assert.ok(js.includes("change.textContent=playerText('Editar refeição','Edit meal')"));
+ assert.ok(js.includes("change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options,mealRecord)"));
+ assert.ok(js.includes("other.textContent=playerText('Comi outra cor','I ate another colour')"));
+ assert.ok(js.includes("skip.textContent=playerText('Não comi esta refeição'"));
+ assert.ok(js.includes("edit.textContent=playerText('Editar consumo','Edit consumption')"));
+});

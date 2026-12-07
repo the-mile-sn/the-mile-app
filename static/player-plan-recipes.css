@@ -40,3 +40,7 @@ body.plan-recipe-sheet-open #tabs{visibility:hidden!important}
 :is(#overview,#plans,#weekly-view,#day) .plan-recipe-ingredient-group>.foods{display:block!important;box-sizing:border-box;margin-inline:0!important;padding-inline:0!important;width:auto!important;min-width:0;overflow:visible!important;white-space:normal!important;overflow-wrap:anywhere}
 .plan-recipe-ingredient-group>.plan-option-recipe-link{clear:both;margin:8px 0 0 auto}
 #plan-recipe-dialog .recipe-content-section .recipe-ingredient:last-child{border-bottom:0}
+
+/* Flat single-option intermediate meals: use the existing option typography. */
+.single-intermediate-option-title{margin:0 0 8px;min-width:0}
+.single-intermediate-option-title>strong{display:block;overflow-wrap:anywhere}
