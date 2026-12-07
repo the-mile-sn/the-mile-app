@@ -602,3 +602,28 @@ test("Partial meal colour save keeps unsuccessful entries and reports failure",a
  assert.match(h.elements["planning-color-feedback"].textContent,/Guardadas: 1 de 2/);
  assert.equal(h.statuses.at(-1)[1],"warn");
 });
+
+
+test("Colour actions remain a single inline row as days open and close",()=>{
+ const h=planningDraftHarness();
+ const bar=h.elements["planning-color-actions"];
+ const fallback={append(node){node.parent=this;}},day={append(node){node.parent=this;}};
+ h.elements["planning-color-fallback"]=fallback;
+ h.ctx.planningColorPlaceBar();
+ assert.equal(bar.parent,fallback);
+ h.stage({date:"2026-12-07"},"breakfast","green");
+ h.ctx.planningColorPlaceBar(day);
+ assert.equal(bar.parent,day);
+ assert.equal(bar.hidden,false);
+ h.ctx.planningColorPlaceBar();
+ assert.equal(bar.parent,fallback);
+ assert.equal(bar.hidden,false);
+ assert.equal(html.split('id="planning-color-actions"').length-1,1);
+ assert.match(admin,/host\.append\(grid,optionsPanel\);\s*planningColorPlaceBar\(host\);\s*host\.append\(renderDaySupplements/);
+ assert.match(admin,/function renderDayPreview\(day,host\)\{\s*planningColorPlaceBar\(\);\s*host\.replaceChildren/);
+ assert.match(admin,/if\(wasSelected\)\{planningColorPlaceBar\(\);/);
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ assert.match(css,/#planning-color-actions\{[^}]*position:static!important/);
+ assert.match(css,/#calendar-days\.has-planning-selection \.calendar-day>\.planning-selection-count\{[^}]*grid-row:5/);
+ assert.match(admin,/days\.classList\.toggle\("has-planning-selection",!!\(choices\.enabled&&model\?\.athlete\?\.meal_option_selection_enabled\)\)/);
+});
