@@ -1013,16 +1013,33 @@ window.tmTogglePlanPreviewLanguage=async()=>{
 };
 const renderPlanPreview=(preserveOpen=false)=>{
  const body=$("plan-preview-content"),total=totals(),palette=previewPalette(plan.plan_type),en=!!previewEnglish;
- const openStates=preserveOpen?Array.from(body.querySelectorAll("details"),el=>el.open):[];
+ const previewSections=".plan-preview-meal,.plan-preview-option";
+ const openStates=preserveOpen?Array.from(body.querySelectorAll(previewSections),el=>el.open):[];
  body.innerHTML='<div class="plan-preview-heading"><div id="plan-preview-weight" class="plan-preview-weight"></div><div class="plan-preview-eyebrow">'+esc(plan.player_name)+'</div><h2>'+esc(previewLabel(plan.plan_type))+'</h2><div class="plan-preview-macros">'+total.map((v,i)=>'<div><strong>'+esc(i===0?fmtKcal(v):fmt(v))+'</strong><small>'+(en?["kcal","Protein (g)","Carbohydrates (g)","Fat (g)"]:["kcal","Proteína (g)","Hidratos (g)","Gordura (g)"])[i]+'</small>'+'<small class="plan-preview-perkg" data-plan-preview-kg="'+i+'"></small>'+'</div>').join("")+'</div></div><div class="plan-preview-group" data-palette="'+palette+'"><h3 class="plan-preview-group-title">'+esc(en?previewLabel(plan.plan_type).replace(/ plan$/i,""):plan.plan_type.replace(/^Plano\s+/i,""))+'</h3>'+plan.meals.map((meal,mi)=>{
  const mealTotals=average(meal);
  return '<details class="plan-preview-meal"><summary class="plan-preview-meal-heading"><span class="plan-preview-meal-name">'+esc(previewLabel(mealDisplayName(meal)))+'</span><span class="plan-preview-meal-macros">'+previewNutrition(mealTotals)+'</span><span class="plan-preview-caret">⌄</span></summary><div class="plan-preview-options">'+meal.options.map((opt,oi)=>{
  const shown=previewEnglish?.meals[mi]?.options[oi]||opt;
- const entries=displayOrder(opt).map(item=>item.type==="food"?(()=>{const f=opt.foods[item.index];if(!f)return "";const ref=foodById.get(f.id);const shownFood=shown.foods[item.index]||f;return '<div class="plan-preview-food'+(f.alternative_to!=null?' plan-preview-alternative':'')+'">'+(f.alternative_to!=null?'<span class="alternative-or">'+(en?'or':'ou')+'</span> ':'')+esc(shownFood.display_quantity||(f.grams==null?(en?'⚠ Quantity not defined':'⚠ Quantidade por definir'):fmt(f.grams)+' g'))+' '+esc(shownFood.display_name||(f.kind==='supplement'?shownFood.label:(previewEnglish?.food_names[f.id]||ref?.display_name||(en?'Food unavailable':'Alimento indisponível'))))+'</div>'})():(()=>{const note=shown.notes?.[item.index];return note?'<div class="plan-preview-note">'+esc(note)+'</div>':""})()).join("");
+ const entries=displayOrder(opt).map(item=>item.type==="food"?(()=>{const f=opt.foods[item.index];if(!f)return "";const ref=foodById.get(f.id);const shownFood=shown.foods[item.index]||f;return '<div data-recipe-food-index="'+item.index+'" class="plan-preview-food'+(f.alternative_to!=null?' plan-preview-alternative':'')+'">'+(f.alternative_to!=null?'<span class="alternative-or">'+(en?'or':'ou')+'</span> ':'')+esc(shownFood.display_quantity||(f.grams==null?(en?'⚠ Quantity not defined':'⚠ Quantidade por definir'):fmt(f.grams)+' g'))+' '+esc(shownFood.display_name||(f.kind==='supplement'?shownFood.label:(previewEnglish?.food_names[f.id]||ref?.display_name||(en?'Food unavailable':'Alimento indisponível'))))+'</div>'})():(()=>{const note=shown.notes?.[item.index];return note?'<div class="plan-preview-note">'+esc(note)+'</div>':""})()).join("");
  return '<details class="plan-preview-option"><summary class="plan-preview-option-heading"><span><small>'+(en?'Option ':'Opção ')+(oi+1)+'</small><strong>'+esc(shown.title||(en?"Option ":"Opção ")+(oi+1))+'</strong></span><span class="plan-preview-caret">⌄</span></summary><div class="plan-preview-option-body"><div class="plan-preview-option-macros">'+previewNutrition(sum(opt.foods))+'</div>'+entries+'</div></details>'
  }).join("")+'</div></details>'
  }).join("")+'</div>';
-  if(preserveOpen)body.querySelectorAll("details").forEach((el,i)=>{el.open=!!openStates[i]});
+  if(preserveOpen)body.querySelectorAll(previewSections).forEach((el,i)=>{el.open=!!openStates[i]});
+  // Resolve only published recipe metadata. If the read fails, all foods remain visible.
+  const recipeOptions=plan.meals.flatMap(meal=>meal.options);
+  const optionHosts=[...body.querySelectorAll(".plan-preview-option-body")];
+  if(recipeOptions.some(opt=>opt.recipe_links?.length)&&window.tmAdminPlanRecipeCatalog&&window.tmAdminPlanRecipeGroups){
+   window.tmAdminPlanRecipeCatalog().then(catalog=>{
+    recipeOptions.forEach((opt,i)=>{
+     const host=optionHosts[i];if(!host?.isConnected||!opt.recipe_links?.length)return;
+     const links=opt.recipe_links.flatMap(link=>{
+      const recipe=catalog.get(link.recipe_id);
+      if(!recipe||(recipe.recipe_type==="adaptable"&&!link.food_indices?.length)||(recipe.recipe_type==="standard"&&link.food_indices?.length))return [];
+      return [{...link,name:recipe.name,recipe_type:recipe.recipe_type}];
+     });
+     if(links.length)window.tmAdminPlanRecipeGroups(host,opt,[...host.querySelectorAll(":scope > .plan-preview-food,:scope > .plan-preview-note")],links,{catalog,en});
+    });
+   }).catch(()=>{});
+  }
   ensurePlanReference();
 };
 $("preview-back").onclick=()=>{resetPreviewLanguage();returnToPlanLibrary();};

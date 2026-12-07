@@ -4309,3 +4309,22 @@ html[data-admin-theme] #tm-food-library-page #editor .fields > label:focus-withi
 #calendar-section .calendar-linked-recipe-body{display:grid;gap:6px;padding:8px 12px 12px;font-size:13px;line-height:1.5}
 #calendar-section .calendar-linked-recipe-body ol{margin:0;padding-left:22px}
 #calendar-section .calendar-linked-recipe-body small{opacity:.82}
+
+/* Contextual recipes: third surface within an option, never a new meal. */
+:is(#calendar-section,#tm-plan-page #plan-preview) .admin-plan-recipe-card{
+ box-sizing:border-box;min-width:0;margin:8px 0 14px;padding:14px 16px;
+ border-radius:14px;background:color-mix(in srgb,currentColor 7%,transparent);color:inherit;
+ display:flow-root;overflow-wrap:anywhere;
+}
+#calendar-section .calendar-option-accordion>.admin-plan-recipe-card{margin-inline:18px}
+:is(#calendar-section,#tm-plan-page #plan-preview) .admin-plan-recipe-title{display:block;font-size:14px;font-weight:600;margin:0 0 8px;line-height:1.4;color:inherit}
+:is(#calendar-section,#tm-plan-page #plan-preview) .admin-plan-recipe-photo{float:right;width:80px;height:80px;object-fit:cover;border-radius:50%;margin:0 0 10px 14px}
+#calendar-section .calendar-option-accordion .admin-plan-recipe-card>.calendar-day-food-line{margin-inline:0!important}
+:is(#calendar-section,#tm-plan-page #plan-preview) .admin-plan-recipe-card>.calendar-linked-recipe{clear:both;margin:8px 0 0;background:transparent;color:inherit}
+:is(#calendar-section,#tm-plan-page #plan-preview) .calendar-linked-recipe>summary{display:flex;align-items:center;justify-content:flex-end;gap:8px;list-style:none;padding:8px 0;cursor:pointer;font-size:13px;font-weight:500;color:inherit}
+:is(#calendar-section,#tm-plan-page #plan-preview) .calendar-linked-recipe>summary::-webkit-details-marker{display:none}
+:is(#calendar-section,#tm-plan-page #plan-preview) .calendar-linked-recipe>summary::before{content:"";width:16px;height:14px;box-sizing:border-box;background:linear-gradient(currentColor,currentColor) center/1px 100% no-repeat;border:1px solid currentColor;border-radius:2px}
+:is(#calendar-section,#tm-plan-page #plan-preview) .calendar-linked-recipe[open]>summary .admin-plan-recipe-arrow{transform:rotate(90deg)}
+:is(#calendar-section,#tm-plan-page #plan-preview) .calendar-linked-recipe-body{display:grid;gap:6px;padding:8px 0 4px;line-height:1.5;font-size:13px}
+:is(#calendar-section,#tm-plan-page #plan-preview) .calendar-linked-recipe-body ol{margin:0;padding-left:22px}
+#tm-plan-page #plan-preview .plan-preview-option-body>.calendar-linked-recipe{margin-top:8px}
