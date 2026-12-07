@@ -68,7 +68,7 @@ test("Planos list uses title-cased display labels and an accessible, visually em
 
 test("contextual recipe cards move only assigned foods and their alternatives, without mutating the option",()=>{
  const source=read("static/admin-microcycles.js");
- const code=source.slice(source.indexOf("function adminPlanRecipeGroups("),source.indexOf("window.tmAdminPlanRecipeCatalog="));
+ const code=source.slice(source.indexOf("function adminPlanRecipeGroups("),source.indexOf('if(typeof window!=="undefined"){',source.indexOf("function adminPlanRecipeGroups(")));
  const node=(tag,index)=>({tag,dataset:index==null?{}:{recipeFoodIndex:String(index)},children:[],parent:null,append(...nodes){for(const n of nodes){n.remove();this.children.push(n);n.parent=this}},insertBefore(n,ref){n.remove();const i=ref==null?this.children.length:this.children.indexOf(ref);this.children.splice(i,0,n);n.parent=this},remove(){if(this.parent){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null}}});
  const document={createElement:tag=>node(tag),createComment:()=>node("comment")};
  const appendCalendarRecipeLinks=(host)=>host.append(node("recipe-link"));
