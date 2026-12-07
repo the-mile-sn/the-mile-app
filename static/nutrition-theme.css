@@ -107,7 +107,7 @@ html[data-admin-theme="light"] .food-library-top #new:hover{background:#f0f2f6}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="yellow"]{--preview-bg:#FFF4CC;--preview-fg:#735A00;--preview-option:#FFFAE8}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="orange"]{--preview-bg:#FFE8D2;--preview-fg:#733E0E;--preview-option:#FFF5EB}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="blue"]{--preview-bg:#CEE6FF;--preview-fg:#043B73;--preview-option:#E9F4FF}
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="green"]{--preview-bg:#DBF7E0;--preview-fg:#22622D;--preview-option:#EFFBF1}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="green"]{--preview-bg:#E4F2E2;--preview-fg:#315D31;--preview-option:#F1F8EF}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette] .plan-preview-meal{background:var(--preview-bg)!important;color:var(--preview-fg)!important}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette] .plan-preview-option{background:var(--preview-option)!important;color:var(--preview-fg)!important;border:1px solid color-mix(in srgb,var(--preview-fg) 22%,transparent)!important}
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette] .plan-preview-option-heading{color:var(--preview-fg)!important}
@@ -116,7 +116,7 @@ html[data-admin-theme="light"] #plan-preview .plan-preview-macros>div:nth-child(
 html[data-admin-theme="light"] #plan-preview .plan-preview-macros>div:nth-child(3)>strong,html[data-admin-theme="light"] #plan-preview .preview-carbs{color:#ad672e!important}
 html[data-admin-theme="light"] #plan-preview .plan-preview-macros>div:nth-child(4)>strong,html[data-admin-theme="light"] #plan-preview .preview-fat{color:#9c811d!important}
 
-html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="vp"]{--preview-bg:#B8F0CF;--preview-fg:#005A25;--preview-option:#DFF8E9}
+html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="vp"]{--preview-bg:#B9F4C5;--preview-fg:#07551B;--preview-option:#DEFBE3}
 
 /* Independent nutrition pages: selected mobile tab uses only the shared underline. */
 @media(max-width:830px){
