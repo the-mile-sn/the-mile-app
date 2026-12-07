@@ -1259,6 +1259,8 @@ function renderMenuWeekGrid(menus,calendarData,start){
   const classification=calendarData.days.find(x=>x.date===date)?.classification||"Geral";
   days.push({date,weekday,day:day.getDate(),classification});
   const th=document.createElement("th");th.scope="col";th.innerHTML="";
+  if((calendarData.matches||[]).some(m=>m.match_date===date))th.classList.add("is-match");
+  if(date===isoDay(new Date()))th.setAttribute("aria-current","date");
   const label=document.createElement("span");label.textContent=weekday+" "+day.getDate();
   const md=document.createElement("small");md.textContent=classification;
   const header=document.createElement("div");header.className="tm-menu-week-date-header";header.append(label,md);th.append(header);headRow.append(th);
