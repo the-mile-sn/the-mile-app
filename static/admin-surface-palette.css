@@ -13088,3 +13088,8 @@ html[data-admin-theme] #calendar-section #calendar-days .calendar-day{position:r
 html[data-admin-theme] #calendar-section #calendar-days .calendar-day>.planning-selection-count{position:absolute!important;top:7px;left:8px;max-width:60%;padding:0!important;margin:0!important}
 html[data-admin-theme] #calendar-section .planning-week-table td>.planning-selection-count{padding:8px 10px!important;background:var(--tm-ui-subcard);border-radius:8px}
 @media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:780px}html[data-admin-theme] #calendar-section .planning-calendar-switch>button{padding:6px 9px!important;font-size:12px}html[data-admin-theme] #calendar-section #calendar-days .calendar-day>.planning-selection-count{top:5px;left:4px;font-size:9px}}
+
+html[data-admin-theme] #calendar-section .planning-choice-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;color:var(--tm-ui-muted);font:500 11px/1.35 Inter Tight,sans-serif}
+html[data-admin-theme] #calendar-section .planning-choice-legend[hidden]{display:none!important}
+html[data-admin-theme] #calendar-section .planning-week-state[data-state="published"]{font-weight:600}
+html[data-admin-theme] #calendar-section .planning-week-previous{overflow-wrap:anywhere;white-space:normal}
