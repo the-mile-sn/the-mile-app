@@ -64,3 +64,23 @@ test("Planos list uses title-cased display labels and an accessible, visually em
  assert.match(editor,/root\.addEventListener\("keydown",event=>\{[\s\S]*?if\(event\.key!=="Enter"&&event\.key!==" "\)return;[\s\S]*?event\.preventDefault\(\);openPlanPreview\(item\.dataset\.planOpenId,item\)/);
  assert.match(editor,/data-edit-id/);
 });
+
+
+test("contextual recipe cards move only assigned foods and their alternatives, without mutating the option",()=>{
+ const source=read("static/admin-microcycles.js");
+ const code=source.slice(source.indexOf("function adminPlanRecipeGroups("),source.indexOf("window.tmAdminPlanRecipeCatalog="));
+ const node=(tag,index)=>({tag,dataset:index==null?{}:{recipeFoodIndex:String(index)},children:[],parent:null,append(...nodes){for(const n of nodes){n.remove();this.children.push(n);n.parent=this}},insertBefore(n,ref){n.remove();const i=ref==null?this.children.length:this.children.indexOf(ref);this.children.splice(i,0,n);n.parent=this},remove(){if(this.parent){this.parent.children.splice(this.parent.children.indexOf(this),1);this.parent=null}}});
+ const document={createElement:tag=>node(tag),createComment:()=>node("comment")};
+ const appendCalendarRecipeLinks=(host)=>host.append(node("recipe-link"));
+ const group=new Function("document","appendCalendarRecipeLinks",code+"return adminPlanRecipeGroups")(document,appendCalendarRecipeLinks);
+ const foods=[{}, {alternative_to:0}, {}, {}, {}],option={foods},before=JSON.stringify(option);
+ const host=node("host"),a=node("food",0),alt=node("food",1),note=node("note"),topping=node("food",2),b=node("food",3),rest=node("food",4);
+ const lines=[a,alt,note,topping,b,rest];host.append(...lines);
+ const links=[{recipe_id:"a",name:"Bolo",recipe_type:"adaptable",food_indices:[0]},{recipe_id:"b",name:"Bebida",recipe_type:"adaptable",food_indices:[3]}];
+ group(host,option,lines,links,{catalog:new Map()});
+ assert.equal(host.children[0].className,"admin-plan-recipe-card");
+ assert.deepEqual(host.children[0].children.slice(1,-1),[a,alt]);
+ assert.deepEqual(host.children[1].children.slice(1,-1),[b]);
+ assert.deepEqual(host.children.slice(2),[note,topping,rest]);
+ assert.equal(JSON.stringify(option),before);
+});
