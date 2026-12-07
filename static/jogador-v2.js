@@ -394,6 +394,17 @@ function appendPlanRecipeLinks(host,option){
  }
 }
 
+// Flat intermediate meals keep the authored option name, without another card.
+function appendSingleIntermediateOptionTitle(host,meal,option){
+ if(!["breakfast","snack","supper"].includes(meal))return;
+ const title=String(option?.title||"").trim();
+ if(!title)return;
+ const key=value=>String(value||"").trim().replace(/\s+/g," ").toLocaleLowerCase();
+ const links=option.recipe_links||[];
+ if(links.some(link=>link.recipe_type==="adaptable"&&link.item_indices?.some(i=>Number.isInteger(i)&&i>=0&&i<(option.items||[]).length)&&key(link.name)===key(title)))return;
+ const label=document.createElement("div");label.className="plan-option-label single-intermediate-option-title";
+ const name=document.createElement("strong");name.textContent=title;label.append(name);host.append(label);
+}
 function appendPlanMealItems(host,option){
  const items=option.items||[],links=option.recipe_links||[];
  const grouped=links.filter(link=>link.recipe_type==="adaptable"&&link.item_indices?.length);
@@ -1292,6 +1303,7 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
   }
   if(!options.length){const note=document.createElement("p");note.className="hint";note.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(note);}
   else if(options.length===1){
+   appendSingleIntermediateOptionTitle(section,meal,options[0]);
    appendPlanMealItems(section,options[0]);
   }else options.forEach((o,i)=>{const item=optionEl(o,i,true);item.classList.add("weekly-option-card");section.append(item);});
   attachSupplements(section,(supplementsByDay[date]||[]).filter(x=>x.moment===meal||(meal==="lunch"&&x.moment==="lunch_or_dinner")));
@@ -2519,7 +2531,7 @@ function consumptionNativeHeader(panel,{title,subtitle='',onBack=null,align='cen
  panel.append(header);return header;
 }
 function consumptionPickerMealTitle(host){return consumptionSheet?.title||consumptionMealTitle(host);}
-/* «Editar consumo» at the bottom of the meal (29/11): only what no option covers —
+/* «Editar refeição» at the bottom of the meal: only what no option covers —
    «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
    Each option keeps its own «Editar consumo» and «Cumpri». Short neutral sheet, two capsules. */
 function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=null){
@@ -3297,6 +3309,7 @@ async function overview(){
    };
    if(options.length===1){
     const single=options[0],body=document.createElement("div");body.className="single-meal-option";
+    appendSingleIntermediateOptionTitle(body,meal,single);
     appendPlanMealItems(body,single);
     addOptionPortions(body,single);
     section.append(body);
@@ -3354,7 +3367,7 @@ async function overview(){
   }
   if(consumptionEnabled&&color&&options.length){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
-   change.textContent=playerText('Editar consumo','Edit consumption');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M9.5 6.5 15 12l-5.5 5.5');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar consumo de ','Edit consumption of ')+names[meal]);
+   change.textContent=playerText('Editar refeição','Edit meal');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M9.5 6.5 15 12l-5.5 5.5');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar refeição: ','Edit meal: ')+names[meal]);
    
    change.onclick=()=>openMealConsumptionMenu(section,d,meal,color,options,mealRecord);
    section.append(change);
@@ -3406,6 +3419,7 @@ function renderPlanContent(key,target){
   section.append(header);
   if(opts.length===1){
    const body=document.createElement("div");body.className="single-meal-option";
+   appendSingleIntermediateOptionTitle(body,meal,opts[0]);
    appendPlanMealItems(body,opts[0]);
    section.append(body);
   }else opts.forEach((o,i)=>{const card=optionEl(o,i);card.classList.add("player-meal-option-subcard");section.append(card);});
