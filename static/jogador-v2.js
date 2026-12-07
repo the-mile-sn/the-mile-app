@@ -385,7 +385,7 @@ function appendMealItems(host,items){
 function appendPlanRecipeLinks(host,option){
  for(const link of option?.recipe_links||[]){
   const button=document.createElement("button");button.type="button";button.className="plan-option-recipe-link";
-  const label=document.createElement("span");label.className="plan-option-recipe-label";label.textContent=playerText("Ver receita","View recipe");
+  const label=document.createElement("span");label.className="plan-option-recipe-label";label.textContent=playerText("Receita","Recipe");
   if((option.recipe_links||[]).length>1)label.textContent+=" · "+link.name;
   button.setAttribute("aria-label",playerText("Ver receita","View recipe")+" · "+link.name);
   const arrow=document.createElement("span");arrow.textContent="›";arrow.setAttribute("aria-hidden","true");button.append(menuBookIcon(),label,arrow);

@@ -49,7 +49,7 @@ for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}
    assert.equal(await group.locator(".foods").count(),2);
    assert.match(await group.textContent(),/60 g Aveia/);
    assert.doesNotMatch(await group.textContent(),/Iogurte/);
-   assert.equal(await group.locator(".plan-option-recipe-label").textContent(),"Ver receita");
+   assert.equal(await group.locator(".plan-option-recipe-label").textContent(),"Receita");
    await group.locator(".plan-recipe-thumbnail.is-loaded").waitFor({state:"visible"});
    assert.deepEqual(await page.evaluate(()=>window.recipePhotoQueries),[{url:"/api/v2/player/recipe-photo/"+"a".repeat(24),credentials:"same-origin",cache:"no-store"}]);
    assert.equal(await page.locator("#option .plan-recipe-complement-title").count(),0);
