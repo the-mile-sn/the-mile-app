@@ -13141,12 +13141,12 @@ html[data-admin-theme] #menus-panel .tm-menu-week-date-header{
  display:flex!important;justify-content:space-between;align-items:center;gap:6px;min-width:0;
  text-align:left!important;font:500 12px/1.3 Inter Tight,sans-serif!important;
 }
-html[data-admin-theme] #calendar-section .planning-week-day{padding:10px 9px!important}
+html[data-admin-theme] #calendar-section .planning-week-day{padding:10px clamp(9px,.8vw,14px)!important}
 html[data-admin-theme] #calendar-section .planning-week-date-label,
 html[data-admin-theme] #menus-panel .tm-menu-week-date-header>span{white-space:nowrap;font:500 12px/1.3 Inter Tight,sans-serif!important}
 html[data-admin-theme] #calendar-section .planning-week-day>small,
 html[data-admin-theme] #menus-panel #menu-weekly .tm-menu-week-date-header>small{margin:0!important;color:var(--tm-ui-muted)!important;font:400 11px/1.3 Inter Tight,sans-serif!important;white-space:nowrap;text-align:right}
-html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th{padding:10px 9px!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th{padding:10px clamp(9px,.8vw,14px)!important}
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal{min-height:44px!important}
 html[data-admin-theme] #calendar-section .planning-week-table .planning-week-meal-row>td>.planning-week-meal[data-color="none"]{min-height:38px!important}
 html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}
@@ -13154,3 +13154,19 @@ html[data-admin-theme] #calendar-section .planning-week-table{min-width:930px}
 
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-match{background:color-mix(in srgb,#36bd6a 15%,var(--tm-ui-card))!important}
 html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th[aria-current="date"]{outline:1.5px solid currentColor;outline-offset:-2px}
+
+/* OFF is a calendar-day status, independent of orange nutritional plans.
+   Apply the same warm surface in the monthly and both weekly views. */
+html[data-admin-theme="light"] #admin-workspace{--tm-calendar-off-bg:#F9E8D8;--tm-calendar-off-fg:#85501E;--tm-calendar-off-border:#C28750}
+html[data-admin-theme="dark"] #admin-workspace{--tm-calendar-off-bg:#3E2C20;--tm-calendar-off-fg:#F0B981;--tm-calendar-off-border:#B67B44}
+html[data-admin-theme] #admin-workspace #calendar-section .planning-week-day.is-off:not(.is-match),
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-off:not(.is-match),
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-off:not(.calendar-match){
+ background:var(--tm-calendar-off-bg)!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .planning-week-day.is-off:not(.is-match)>small,
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-off:not(.is-match) .tm-menu-week-date-header>small,
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-off:not(.calendar-match)>span:not(.calendar-event-mark):not(.planning-selection-count){
+ color:var(--tm-calendar-off-fg)!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-off:not(.calendar-match){--tm-today-border:var(--tm-calendar-off-border);border-color:var(--tm-calendar-off-border)}
