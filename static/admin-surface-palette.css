@@ -13086,7 +13086,8 @@ html[data-admin-theme] #calendar-section .planning-selection-count:is([data-stat
 html[data-admin-theme="dark"] #calendar-section .planning-selection-count:is([data-state="pending"],[data-state="review"]){color:#e4b46b!important}
 html[data-admin-theme] #calendar-section #calendar-days .calendar-day{position:relative}
 html[data-admin-theme] #calendar-section #calendar-days .calendar-day>.planning-selection-count{position:absolute!important;top:7px;left:8px;max-width:60%;padding:0!important;margin:0!important}
-html[data-admin-theme] #calendar-section .planning-week-table td>.planning-selection-count{padding:8px 10px!important;background:var(--tm-ui-subcard);border-radius:8px}
+html[data-admin-theme] #calendar-section .planning-week-table .planning-week-count-row>td{text-align:left;padding:5px 10px 3px!important}
+html[data-admin-theme] #calendar-section .planning-week-table td>.planning-selection-count{padding:3px 0!important;background:transparent;border-radius:0}
 @media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:780px}html[data-admin-theme] #calendar-section .planning-calendar-switch>button{padding:6px 9px!important;font-size:12px}html[data-admin-theme] #calendar-section #calendar-days .calendar-day>.planning-selection-count{top:5px;left:4px;font-size:9px}}
 
 html[data-admin-theme] #calendar-section .planning-choice-legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0 0;color:var(--tm-ui-muted);font:500 11px/1.35 Inter Tight,sans-serif}
@@ -13200,3 +13201,37 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calend
 html[data-admin-theme] #admin-workspace #calendar-section .calendar-days .calendar-day.calendar-today.calendar-selected{
  outline:2px solid var(--tm-calendar-today-outline)!important;outline-offset:-2px!important;
 }
+
+/* Undefined dates use the monthly calendar's actual classification fallback,
+   not individual option publication status. Preserve all clinical data. */
+html[data-admin-theme="light"] #admin-workspace{--tm-week-undefined-border:#a28a55;--tm-week-undefined-ink:#856a35}
+html[data-admin-theme="dark"] #admin-workspace{--tm-week-undefined-border:#b29865;--tm-week-undefined-ink:#c5a76e}
+html[data-admin-theme] #admin-workspace #calendar-section .planning-week-day.is-undefined,
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-undefined{
+ background:transparent!important;
+ outline:1px dashed var(--tm-week-undefined-border)!important;outline-offset:-1px!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .planning-week-day.is-undefined:is(.is-focused,[aria-current="date"]),
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-undefined[aria-current="date"]{
+ outline-width:2px!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .planning-week-day.is-undefined>small,
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table thead th.is-undefined .tm-menu-week-date-header>small{
+ color:var(--tm-week-undefined-ink)!important;
+}
+html[data-admin-theme] #calendar-section .planning-week-day.is-undefined>small,
+html[data-admin-theme] #menus-panel #menu-weekly .tm-menu-week-date-header>small{flex-shrink:0}
+html[data-admin-theme] #calendar-section .planning-week-table{min-width:910px}
+@media(max-width:680px){html[data-admin-theme] #calendar-section .planning-week-table{min-width:910px}}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal.is-undefined[data-color="yellow"]{background:#FFFAEB!important;color:#79672E!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal.is-undefined[data-color="orange"]{background:#FFF5EC!important;color:#824D25!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal.is-undefined[data-color="blue"]{background:#EAF4FD!important;color:#325B83!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal.is-undefined[data-color="green"]{background:#F2F8F1!important;color:#476B45!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal.is-undefined[data-color="vp"]{background:#E3F8E8!important;color:#326E3C!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined[data-color="yellow"]{background:#2B281C!important;color:#C5B578!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined[data-color="orange"]{background:#2C251F!important;color:#D5A27A!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined[data-color="blue"]{background:#202A35!important;color:#9ABADB!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined[data-color="green"]{background:#242D25!important;color:#A5C3A4!important}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal.is-undefined[data-color="vp"]{background:#1C3023!important;color:#8ED6A1!important}
+/* Menus keeps neutral cards: soften only the nutritional swatch on fallback days. */
+html[data-admin-theme] #menus-panel .tm-menu-week-cell.is-undefined:not([data-color="none"]) .tm-menu-week-color-badge{background:color-mix(in srgb,var(--tm-menu-week-meal-color) 48%,var(--tm-ui-subcard))!important}
