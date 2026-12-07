@@ -2065,7 +2065,7 @@ function adminPlanRecipeGroups(host,option,lines,links,{catalog=null,en=false}={
   const title=document.createElement("strong");title.className="admin-plan-recipe-title";title.textContent=link.name;
   card.append(title);
   const addPhoto=recipe=>{
-   if(!card.isConnected||!recipe?.photo_key||recipe.recipe_type!==link.recipe_type)return;
+   if(!recipe?.photo_key||recipe.recipe_type!==link.recipe_type)return;
    const photo=document.createElement("img");photo.className="admin-plan-recipe-photo";photo.alt="";photo.loading="lazy";
    photo.onerror=()=>photo.remove();
    photo.src="/api/v2/recipes/image/"+encodeURIComponent(link.recipe_id)+"?thumb=1&v="+encodeURIComponent(recipe.updated_at||0);
