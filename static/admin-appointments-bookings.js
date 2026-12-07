@@ -14,7 +14,7 @@
  let linkedClient=null;
  function showLinkedClient(){
   let line=$("tm-appt-booking-client");
-  const nameField=$("tm-appt-booking-name")?.closest("label");
+  const nameField=$("tm-appt-booking-name")?.closest(".tm-appt-nb-client")||$("tm-appt-booking-name")?.closest("label");
   if(!line&&nameField){
    line=make("p","tm-appt-form-hint tm-appt-booking-client");line.id="tm-appt-booking-client";
    nameField.before(line);
@@ -84,7 +84,8 @@
   invalid_booking_rules:"Seleciona valores válidos para as regras de agendamento.",
   stale_booking_rules:"Estas regras foram alteradas noutra sessão. Atualiza os valores e volta a guardar.",
   start_must_be_future:"A consulta tem de começar depois da hora atual.",
-  outside_booking_window:"Seleciona uma data até 60 dias no futuro.",
+  outside_booking_window:"Esta data está fora do período aberto para marcações (regra «Marcar até»).",
+  min_notice:"Fica abaixo da antecedência mínima. Para marcar na mesma, ativa «Fora do horário aberto».",
   outside_availability:"A consulta não cabe num período disponível publicado.",
   service_not_available:"O serviço ou formato não está ativo para este profissional.",
   blocked_period:"O horário coincide com um bloqueio manual.",
@@ -217,7 +218,7 @@
  const shortDate=iso=>{const t=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",weekday:"short",day:"numeric",month:"short"}).format(new Date(iso+"T12:00:00Z"));return t.replace(/\./g,"").replace(/,/g,"");};
  function bookingLine(item){
   const row=make("article","tm-appt-mrow"+(item.status==="cancelled"?" is-cancelled":"")+(item.date===isoToday()?" is-today":""));
-  row.append(make("span","tm-appt-mrow-date",item.date===isoToday()?"Hoje":shortDate(item.date)));
+  row.append(make("span","tm-appt-mrow-date",item.date.split("-").reverse().join("/")));
   row.append(make("strong","tm-appt-mrow-time",item.start+"–"+item.end));
   const who=make("div","tm-appt-mrow-who");
   who.append(make("span","tm-appt-mrow-name",item.customer_name));
@@ -237,9 +238,9 @@
  const listState={quick:"next",items:[]};
  function quickRange(){
   const today=isoToday();
-  if(listState.quick==="cancelled")return {from:shift(today,-30),to:shift(today,60),status:"cancelled"};
+  if(listState.quick==="cancelled")return {from:shift(today,-30),to:shift(today,listAhead()),status:"cancelled"};
   if(listState.quick==="all")return {from:$("tm-appt-bookings-from").value,to:$("tm-appt-bookings-to").value,status:"all"};
-  return {from:today,to:shift(today,60),status:"scheduled"};
+  return {from:today,to:shift(today,listAhead()),status:"scheduled"};
  }
  function renderList(){
   const list=$("tm-appt-bookings-list");list.replaceChildren();
@@ -274,8 +275,8 @@
   if($("tm-appt-bookings-professional").value)base.professional_id=$("tm-appt-bookings-professional").value;
   if($("tm-appt-bookings-service").value)base.service_id=$("tm-appt-bookings-service").value;
   const [next,cancelled]=await Promise.all([
-   api("/bookings?"+new URLSearchParams({...base,from:today,to:shift(today,60),status:"scheduled"})),
-   api("/bookings?"+new URLSearchParams({...base,from:shift(today,-30),to:shift(today,60),status:"cancelled"}))]);
+   api("/bookings?"+new URLSearchParams({...base,from:today,to:shift(today,listAhead()),status:"scheduled"})),
+   api("/bookings?"+new URLSearchParams({...base,from:shift(today,-30),to:shift(today,listAhead()),status:"cancelled"}))]);
   const counts={next:next.bookings.length,pending:next.bookings.filter(x=>!x.confirmed).length,cancelled:cancelled.bookings.length,all:""};
   for(const btn of document.querySelectorAll("#tm-appt-bookings-quick [data-quick]"))btn.querySelector("span").textContent=counts[btn.dataset.quick]===""?"":String(counts[btn.dataset.quick]);
  }
@@ -418,16 +419,60 @@
   const sid=$("tm-appt-booking-service").value;
   const paid=state.editing?.source==="shopify";
   const active=state.catalog.professionals.filter(p=>p.active||state.editing?.professional_id===p.id);
-  const assigned=active.filter(p=>!sid||p.service_ids?.includes(sid)||state.editing?.professional_id===p.id);
+  const assigned=active.filter(p=>!sid||p.service_ids?.includes(sid)||(paid&&state.editing?.professional_id===p.id));
   const others=sid&&!paid?active.filter(p=>!assigned.includes(p)):[];
   const select=$("tm-appt-booking-professional");
   const current=preferred||select.value;
   populate(select,[...assigned.map(p=>[p.id,p.name]),...others.map(p=>[p.id,p.name+" — sem este serviço atribuído"])],"Selecionar profissional",current);
   for(const option of select.options)if(others.some(p=>p.id===option.value))option.dataset.any="1";
+  renderProChips();
  }
+ // Nova marcação (proposta 2, 07/12/2026): formato em Presencial | Online e profissionais em pills.
+ function syncModeButtons(){
+  const select=$("tm-appt-booking-mode");
+  for(const b of document.querySelectorAll("[data-booking-mode]")){b.setAttribute("aria-pressed",String(b.dataset.bookingMode===select.value));b.disabled=select.disabled;}
+ }
+ function renderProChips(){
+  const host=$("tm-appt-booking-pros");if(!host)return;
+  const select=$("tm-appt-booking-professional"),sid=$("tm-appt-booking-service").value;
+  host.replaceChildren();
+  if(!sid){host.append(make("p","tm-appt-nb-hint","Escolhe primeiro o serviço."));return;}
+  for(const option of select.options){
+   if(!option.value)continue;
+   const person=state.catalog.professionals.find(p=>p.id===option.value);if(!person)continue;
+   const other=!person.service_ids?.includes(sid)&&state.editing?.source!=="shopify";
+   const on=select.value===option.value;
+   const chip=make("button","tm-appt-nb-pro"+(on?" is-on":"")+(other?" is-other":""));chip.type="button";chip.setAttribute("aria-pressed",String(on));
+   const dot=make("span","tm-appt-person-dot "+professionalColorClass(person.name));dot.setAttribute("aria-hidden","true");
+   const text=make("span","tm-appt-nb-pro-text");text.append(make("span","tm-appt-nb-pro-name",person.name));
+   if(other)text.append(make("small","","Sem este serviço atribuído"));
+   chip.append(dot,text);
+   chip.addEventListener("click",()=>{if(select.value===option.value)return;select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));renderProChips();});
+   host.append(chip);
+  }
+  if(host.children.length===0)host.append(make("p","tm-appt-nb-hint","Não há profissionais ativas."));
+ }
+ function updateSummary(){
+  const node=$("tm-appt-booking-summary");if(!node)return;
+  const svc=state.catalog.services.find(x=>x.id===$("tm-appt-booking-service").value);
+  const date=$("tm-appt-booking-date").value;
+  const start=state.outside?$("tm-appt-booking-free-start").value:$("tm-appt-booking-start").value;
+  node.textContent=svc&&date?[svc.name.replace(/^Consulta de /,""),$("tm-appt-booking-mode").value==="online"?"Online":"Presencial",agendaDateLabel(date)+(start?" às "+start:"")+(state.outside?" (fora do horário)":"")].join(" · "):"";
+ }
+ for(const b of document.querySelectorAll("[data-booking-mode]")){
+  b.addEventListener("click",()=>{const select=$("tm-appt-booking-mode");if(select.disabled||select.value===b.dataset.bookingMode)return;select.value=b.dataset.bookingMode;select.dispatchEvent(new Event("change",{bubbles:true}));syncModeButtons();});
+ }
+ $("tm-appt-booking-dialog").addEventListener("click",()=>setTimeout(updateSummary,0));
+ $("tm-appt-booking-dialog").addEventListener("input",()=>setTimeout(updateSummary,0));
+ // A profissional escolhida não tem este serviço atribuído (só backoffice; o site não muda).
+ // Vale também ao reagendar/editar uma marcação dela para outro serviço (07/12/2026).
+ function maxAhead(){return state.maxDaysAhead||60;}
+ function listAhead(){return Math.min(maxAhead(),90);}
  function anyProfessional(){
-  const option=$("tm-appt-booking-professional").selectedOptions[0];
-  return !!option&&option.dataset.any==="1";
+  if(state.editing?.source==="shopify")return false;
+  const pid=$("tm-appt-booking-professional").value,sid=$("tm-appt-booking-service").value;
+  const person=state.catalog.professionals.find(p=>p.id===pid);
+  return !!(pid&&sid&&person&&!person.service_ids?.includes(sid));
  }
  const monthFormat=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",month:"long",year:"numeric"});
  const monthYear=month=>new Date(month+"-01T12:00:00Z");
@@ -459,11 +504,11 @@
  function updateMonthControls(){
   $("tm-appt-cal-month-title").textContent=monthFormat.format(monthYear(state.month));
   $("tm-appt-cal-prev").disabled=state.month<=isoToday().slice(0,7);
-  $("tm-appt-cal-next").disabled=state.month>=shift(isoToday(),60).slice(0,7);
+  $("tm-appt-cal-next").disabled=state.month>=shift(isoToday(),maxAhead()).slice(0,7);
  }
  function renderMonth(){
   const host=$("tm-appt-cal-days");host.replaceChildren();
-  const today=isoToday(),max=shift(today,60);
+  const today=isoToday(),max=shift(today,maxAhead());
   const first=monthYear(state.month);
   const offset=(first.getUTCDay()+6)%7;
   for(let i=0;i<offset;i++){
@@ -602,8 +647,8 @@
   $("tm-appt-booking-title").textContent=paid?"Reagendar marcação paga":(openItem?"Reagendar / editar marcação":"Nova marcação");
   const hint=$("tm-appt-booking-hint");
   if(hint){
-   hint.dataset.manual??=hint.textContent;
-   hint.textContent=paid?"Paga no site (encomenda "+openItem.shopify_order_id+"). Podes mudar o dia, a hora ou a nutricionista; o serviço e o formato ficam como foram pagos. Para cancelar, cancela ou reembolsa a encomenda na Shopify.":hint.dataset.manual;
+   hint.hidden=!paid;
+   hint.textContent=paid?"Paga no site (encomenda "+openItem.shopify_order_id+"). Podes mudar o dia, a hora ou a nutricionista; o serviço e o formato ficam como foram pagos.":"";
   }
   // Paga no site: serviço, formato e cliente ficam como na encomenda.
   for(const id of ["tm-appt-booking-service","tm-appt-booking-mode","tm-appt-booking-name",
@@ -623,7 +668,7 @@
   showLinkedClient();
   const date=openItem?.date||preferredDate;
   const today=isoToday();
-  const allowed=date&&date>=today&&date<=shift(today,60);
+  const allowed=date&&date>=today&&date<=shift(today,maxAhead());
   state.month=(allowed?date:today).slice(0,7);
   state.selectedDate="";
   state.selectedStart="";
@@ -632,6 +677,7 @@
   clearTime();
   setOutside(false);
   $("tm-appt-booking-outside").hidden=paid;
+  syncModeButtons();renderProChips();updateSummary();
   $("tm-appt-booking-dialog").showModal();
   loadMonth(allowed?date:null,allowed?openItem?.start:"")
    .catch(error=>{$("tm-appt-booking-error").textContent=error.message;});
@@ -639,7 +685,7 @@
  function setOutside(on){
   state.outside=!!on;
   const toggle=$("tm-appt-booking-outside");
-  toggle.setAttribute("aria-pressed",String(state.outside));toggle.classList.toggle("is-on",state.outside);
+  toggle.setAttribute("aria-pressed",String(state.outside));toggle.setAttribute("aria-checked",String(state.outside));toggle.classList.toggle("is-on",state.outside);
   $("tm-appt-booking-free").hidden=!state.outside;
   $("tm-appt-time-options").hidden=state.outside;
   $("tm-appt-booking-free-start").value="";
@@ -724,6 +770,10 @@
    rulesVersion=data.version;
    $("tm-appt-rule-start").value=String(data.start_interval_minutes);
    $("tm-appt-rule-hold").value=String(data.checkout_hold_minutes);
+   $("tm-appt-rule-buffer").value=String(data.buffer_minutes??0);
+   $("tm-appt-rule-max").value=String(data.max_days_ahead??60);
+   $("tm-appt-rule-notice").value=String(data.min_notice_minutes??0);
+   state.maxDaysAhead=data.max_days_ahead??60;
    if(feedback)feedback.textContent="";
   }catch(error){
    if(feedback){feedback.textContent=error.message;feedback.classList.add("is-error");}
@@ -744,10 +794,13 @@
    const saved=await api("/rules","PUT",{
     start_interval_minutes:start,
     checkout_hold_minutes:hold,
+    buffer_minutes:Number($("tm-appt-rule-buffer").value),
+    max_days_ahead:Number($("tm-appt-rule-max").value),
+    min_notice_minutes:Number($("tm-appt-rule-notice").value),
     version:rulesVersion
    });
-   rulesVersion=saved.version;
-   feedback.textContent="Guardado. O site usa já os novos intervalos; as retenções existentes mantêm a validade original.";
+   rulesVersion=saved.version;state.maxDaysAhead=saved.max_days_ahead;
+   feedback.textContent="Regras guardadas. O site já as usa; as vagas reservadas em pagamento mantêm a validade original.";
    document.dispatchEvent(new CustomEvent("tm:appointments-rules-updated",{detail:saved}));
    loadCheckoutStatus().catch(()=>{});
   }catch(error){
@@ -857,7 +910,7 @@
   loadMonth().catch(error=>{$("tm-appt-booking-error").textContent=error.message;});
  });
  $("tm-appt-cal-next").addEventListener("click",()=>{
-  if(state.month>=shift(isoToday(),60).slice(0,7))return;
+  if(state.month>=shift(isoToday(),maxAhead()).slice(0,7))return;
   state.month=nextMonth(state.month,1);state.selectedDate="";
   $("tm-appt-booking-date").value="";
   loadMonth().catch(error=>{$("tm-appt-booking-error").textContent=error.message;});

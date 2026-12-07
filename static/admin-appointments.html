@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=36">
+ <link rel="stylesheet" href="/admin-appointments.css?v=41">
  <link rel="stylesheet" href="/admin-work.css?v=10">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -53,8 +53,8 @@
       <h3 id="tm-appointments-range" aria-live="polite"></h3>
       <div id="tm-appt-agenda-people" class="tm-appt-people-filter" role="group" aria-label="Mostrar a agenda de"></div>
       <div class="tm-appointments-calendar-actions">
-       <button type="button" id="tm-appointments-today">Hoje</button>
        <button type="button" id="tm-appointments-previous" aria-label="Período anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
+       <button type="button" id="tm-appointments-today">Hoje</button>
        <button type="button" id="tm-appointments-next" aria-label="Período seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button>
       </div>
      </div>
@@ -74,7 +74,6 @@
     </div>
    </section>
    <section id="tm-appointments-panel-reservas" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-reservas" tabindex="0" hidden>
-<div class="tm-appt-bookings-panel">
      <div class="tm-appt-bookings-toolbar">
       <label class="tm-appt-search" data-tm-search-off><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="tm-appt-bookings-search" type="search" placeholder="Procurar cliente" aria-label="Procurar cliente" autocomplete="off"></label>
       <div class="tm-appt-quick" id="tm-appt-bookings-quick" role="group" aria-label="Mostrar">
@@ -92,7 +91,8 @@
        </span>
       </div>
      </div>
-     <span id="tm-appt-bookings-count" class="tm-appt-bookings-count" aria-live="polite"></span>
+<div class="tm-appt-bookings-panel">
+     <span id="tm-appt-bookings-count" class="tm-appt-bookings-count" hidden></span>
      <p class="tm-appt-catalog-feedback" id="tm-appt-bookings-feedback" role="status" aria-live="polite"></p>
      <div id="tm-appt-bookings-list" class="tm-appt-bookings-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar marcações…</p></div>
     </div>
@@ -106,7 +106,7 @@
        <h3 id="tm-appt-avail-heading" class="tm-appt-avail-heading">Equipa</h3>
        <select id="tm-appt-avail-professional" hidden aria-hidden="true" tabindex="-1"><option value="">Toda a equipa</option></select>
       </div>
-      <div class="tm-appt-avail-period"><h3 id="tm-appt-avail-week-title" aria-live="polite"></h3><div class="tm-appointments-calendar-actions"><button type="button" id="tm-appt-avail-today">Esta semana</button><button type="button" id="tm-appt-avail-prev" aria-label="Semana anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button type="button" id="tm-appt-avail-next" aria-label="Semana seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button></div></div>
+      <div class="tm-appt-avail-period"><h3 id="tm-appt-avail-week-title" aria-live="polite"></h3><div class="tm-appointments-calendar-actions"><button type="button" id="tm-appt-avail-prev" aria-label="Semana anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button><button type="button" id="tm-appt-avail-today">Esta semana</button><button type="button" id="tm-appt-avail-next" aria-label="Semana seguinte"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg></button></div></div>
      </div>
      <div class="tm-appt-avail-actionbar"><button type="button" class="tm-appt-create" id="tm-appt-add-availability">+ Horário</button><button type="button" class="tm-appt-outline-action" id="tm-appt-add-block">+ Bloqueio</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-day">Copiar dia</button><button type="button" class="tm-appt-outline-action" id="tm-appt-copy-week">Copiar semana</button></div>
      <div id="tm-appt-avail-week" class="tm-appt-avail-week" aria-live="polite"><p class="tm-appt-placeholder">Seleciona um profissional.</p></div>
@@ -177,24 +177,33 @@
     </section>
     <div class="tm-appointments-rules">
      <h3>Regras de agendamento</h3>
-     <p>Altera os horários disponíveis e a retenção temporária de vagas. Depois de guardar, o calendário do site utiliza as novas regras automaticamente.</p>
+     <p>Valem para o site e para as marcações internas. Com «Fora do horário aberto», a equipa pode ignorar o intervalo e a antecedência mínima.</p>
      <form id="tm-appt-rules-form" autocomplete="off">
       <dl>
-       <div><dt><label for="tm-appt-rule-start">Intervalos de início</label></dt><dd><select id="tm-appt-rule-start" required>
-        <option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15" selected>15 minutos</option>
-        <option value="20">20 minutos</option><option value="30">30 minutos</option><option value="60">60 minutos</option>
+       <div><dt><label for="tm-appt-rule-start">Inícios de</label><small>Horas a que uma consulta pode começar.</small></dt><dd><select id="tm-appt-rule-start" required>
+        <option value="5">5 em 5 min</option><option value="10">10 em 10 min</option><option value="15" selected>15 em 15 min</option>
+        <option value="20">20 em 20 min</option><option value="30">30 em 30 min</option><option value="60">Hora a hora</option>
        </select></dd></div>
-       <div><dt>Intervalo entre consultas</dt><dd>Sem intervalo obrigatório</dd></div>
-       <div><dt><label for="tm-appt-rule-hold">Bloqueio no checkout</label></dt><dd><select id="tm-appt-rule-hold" required>
-        <option value="5">5 minutos</option><option value="10">10 minutos</option><option value="15" selected>15 minutos</option>
-        <option value="20">20 minutos</option><option value="30">30 minutos</option>
+       <div><dt><label for="tm-appt-rule-buffer">Intervalo entre consultas</label><small>Folga livre antes e depois de cada marcação.</small></dt><dd><select id="tm-appt-rule-buffer" required>
+        <option value="0" selected>Sem intervalo</option><option value="5">5 min</option><option value="10">10 min</option>
+        <option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option>
        </select></dd></div>
-       <div><dt>Antecedência máxima</dt><dd>60 dias</dd></div>
-       <div><dt>Antecedência mínima</dt><dd>Sem limite fixo</dd></div>
+       <div><dt><label for="tm-appt-rule-hold">Vaga reservada no pagamento</label><small>Tempo que a vaga fica guardada enquanto o cliente paga.</small></dt><dd><select id="tm-appt-rule-hold" required>
+        <option value="5">5 min</option><option value="10">10 min</option><option value="15" selected>15 min</option>
+        <option value="20">20 min</option><option value="30">30 min</option>
+       </select></dd></div>
+       <div><dt><label for="tm-appt-rule-max">Marcar até</label><small>Até quantos dias à frente o calendário abre.</small></dt><dd><select id="tm-appt-rule-max" required>
+        <option value="14">2 semanas</option><option value="30">30 dias</option><option value="45">45 dias</option><option value="60" selected>60 dias</option>
+        <option value="90">90 dias</option><option value="120">120 dias</option><option value="180">6 meses</option>
+       </select></dd></div>
+       <div><dt><label for="tm-appt-rule-notice">Antecedência mínima</label><small>Quanto tempo antes da consulta ainda se pode marcar.</small></dt><dd><select id="tm-appt-rule-notice" required>
+        <option value="0" selected>Sem limite</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option>
+        <option value="720">12 horas</option><option value="1440">1 dia</option><option value="2880">2 dias</option>
+       </select></dd></div>
       </dl>
       <div class="tm-appt-rules-actions">
        <small id="tm-appt-rules-feedback" role="status" aria-live="polite"></small>
-       <button id="tm-appt-rules-save" type="submit" class="tm-appt-save">Guardar</button>
+       <button id="tm-appt-rules-save" type="submit" class="tm-appt-save">Guardar regras</button>
       </div>
      </form>
     </div>
@@ -272,20 +281,27 @@
     <dialog id="tm-appt-booking-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-booking-title">
      <form id="tm-appt-booking-form" novalidate>
       <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-booking-title">Nova marcação</h2></div><button type="button" class="tm-appt-dialog-close" data-close-booking-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
-      <p class="tm-appt-form-hint" id="tm-appt-booking-hint">Marcação feita no backoffice: não gera pagamento.</p>
-      <div class="tm-appt-dialog-grid tm-appt-booking-identity">
-       <label class="tm-appt-field"><span>Serviço</span><select id="tm-appt-booking-service" required></select></label>
-       <label class="tm-appt-field"><span>Formato</span><select id="tm-appt-booking-mode" required><option value="presencial">Presencial</option><option value="online">Online</option></select></label>
-       <label class="tm-appt-field"><span>Profissional</span><select id="tm-appt-booking-professional" required></select></label>
-      </div>
+      <p class="tm-appt-form-hint" id="tm-appt-booking-hint" hidden></p>
+      <section class="tm-appt-nb-block" aria-labelledby="tm-appt-nb-svc-title">
+       <h3 class="tm-appt-nb-label" id="tm-appt-nb-svc-title">Serviço</h3>
+       <div class="tm-appt-nb-row">
+        <label class="tm-appt-nb-select"><span class="tm-sr-only">Serviço</span><select id="tm-appt-booking-service" required></select></label>
+        <div class="tm-appt-nb-seg" role="group" aria-label="Formato">
+         <button type="button" data-booking-mode="presencial" aria-pressed="true">Presencial</button>
+         <button type="button" data-booking-mode="online" aria-pressed="false">Online</button>
+        </div>
+        <select id="tm-appt-booking-mode" required hidden aria-hidden="true" tabindex="-1"><option value="presencial">Presencial</option><option value="online">Online</option></select>
+       </div>
+      </section>
+      <section class="tm-appt-nb-block" aria-labelledby="tm-appt-nb-pro-title">
+       <h3 class="tm-appt-nb-label" id="tm-appt-nb-pro-title">Profissional</h3>
+       <div id="tm-appt-booking-pros" class="tm-appt-nb-pros" role="group" aria-labelledby="tm-appt-nb-pro-title"></div>
+       <select id="tm-appt-booking-professional" required hidden aria-hidden="true" tabindex="-1"></select>
+      </section>
       <section class="tm-appt-booking-date-section" aria-labelledby="tm-appt-cal-section-title">
        <div class="tm-appt-cal-intro">
-        <div><h3 id="tm-appt-cal-section-title">Disponibilidade</h3><p>Seleciona um dia e, em seguida, um horário.</p></div>
-        <button type="button" id="tm-appt-booking-outside" class="tm-appt-outside-toggle" aria-pressed="false">Marcar fora do horário aberto</button>
-        <div class="tm-appt-cal-legend" aria-label="Legenda do calendário">
-         <span><i class="is-open" aria-hidden="true"></i>Com vagas</span>
-         <span><i class="is-unavailable" aria-hidden="true"></i>Indisponível</span>
-        </div>
+        <h3 class="tm-appt-nb-label" id="tm-appt-cal-section-title">Dia e hora</h3>
+        <button type="button" id="tm-appt-booking-outside" class="tm-appt-outside-switch" role="switch" aria-checked="false" aria-pressed="false">Fora do horário aberto<span class="tm-appt-switch" aria-hidden="true"><span></span></span></button>
        </div>
        <div class="tm-appt-month-calendar">
         <div class="tm-appt-cal-toolbar">
@@ -304,22 +320,22 @@
         <div id="tm-appt-time-options" class="tm-appt-time-options" role="group" aria-label="Selecionar horário" aria-busy="false"></div>
         <div id="tm-appt-booking-free" class="tm-appt-booking-free" hidden>
          <label class="tm-appt-field"><span>Hora de início</span><input type="time" id="tm-appt-booking-free-start" step="300"></label>
-         <p class="tm-appt-form-hint">Qualquer dia e hora, mesmo sem disponibilidade aberta. Só não pode coincidir com outra marcação ou evento desta profissional. Não abre vagas no site.</p>
+         <p class="tm-appt-form-hint">Só não pode coincidir com outra marcação ou evento desta profissional.</p>
         </div>
        </div>
        <input type="hidden" id="tm-appt-booking-date" name="booking_date">
        <input type="hidden" id="tm-appt-booking-start" name="booking_start">
       </section>
       <div class="tm-appt-booking-customer-group">
-       <h3>Dados do cliente</h3>
-       <label class="tm-appt-field"><span>Nome completo</span><input id="tm-appt-booking-name" required maxlength="140" autocomplete="name" placeholder="Nome do cliente"></label>
-       <div class="tm-appt-dialog-grid">
-        <label class="tm-appt-field"><span>Email (opcional)</span><input id="tm-appt-booking-email" type="email" maxlength="254" autocomplete="email" placeholder="cliente@exemplo.pt"></label>
-        <label class="tm-appt-field"><span>Telefone (opcional)</span><input id="tm-appt-booking-phone" type="tel" maxlength="45" autocomplete="tel" placeholder="Contacto"></label>
+       <h3 class="tm-appt-nb-label">Cliente</h3>
+       <div class="tm-appt-nb-client">
+        <label class="tm-appt-nb-input is-name"><span class="tm-sr-only">Nome</span><input id="tm-appt-booking-name" required maxlength="140" autocomplete="name" placeholder="Nome"></label>
+        <label class="tm-appt-nb-input"><span class="tm-sr-only">Email</span><input id="tm-appt-booking-email" type="email" maxlength="254" autocomplete="email" placeholder="Email (opcional)"></label>
+        <label class="tm-appt-nb-input is-phone"><span class="tm-sr-only">Telefone</span><input id="tm-appt-booking-phone" type="tel" maxlength="45" autocomplete="tel" placeholder="Telefone (opcional)"></label>
        </div>
       </div>
       <p id="tm-appt-booking-error" class="tm-appt-form-error" role="alert"></p>
-      <div class="tm-appt-dialog-actions"><button class="tm-appt-cancel" type="button" data-close-booking-dialog>Cancelar</button><button class="tm-appt-save" type="submit" id="tm-appt-booking-save">Guardar marcação</button></div>
+      <div class="tm-appt-dialog-actions"><span id="tm-appt-booking-summary" class="tm-appt-nb-summary" aria-live="polite"></span><button class="tm-appt-cancel" type="button" data-close-booking-dialog>Cancelar</button><button class="tm-appt-save" type="submit" id="tm-appt-booking-save">Guardar marcação</button></div>
      </form>
     </dialog>
     <dialog id="tm-work-event-dialog" class="tm-work-dialog" aria-labelledby="tm-work-event-heading">
@@ -346,7 +362,7 @@
  <script src="/admin-nav-shell.js?v=18" defer></script>
  <script src="/admin-appointments.js?v=11" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=29" defer></script>
+ <script src="/admin-appointments-bookings.js?v=31" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
  <script src="/admin-work.js?v=8" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>

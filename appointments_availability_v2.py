@@ -251,7 +251,8 @@ def preview(c, org_id, professional, service, mode, day_value, now=None, exclude
     if now.tzinfo is None:
         raise ValueError("invalid_now")
     today = now.astimezone(LISBON).date()
-    if day < today or day > today + timedelta(days=60):
+    booking_rules = rules.get(c, org_id)
+    if day < today or day > today + timedelta(days=booking_rules["max_days_ahead"]):
         return {"date": day.isoformat(), "slots": [], "reason": "outside_booking_window",
                 "preview_only": True, "includes_google": False, "includes_bookings": True,
                 "includes_internal_bookings": True, "includes_sesami": False}
@@ -282,13 +283,15 @@ def preview(c, org_id, professional, service, mode, day_value, now=None, exclude
     local_start = datetime.combine(day, datetime.min.time(), LISBON)
     local_end = datetime.combine(day + timedelta(days=1), datetime.min.time(), LISBON)
     google_busy = google.busy_intervals(c, org_id, professional, local_start, local_end)
-    start_interval = rules.get(c, org_id)['start_interval_minutes']
-    slots = _slots_on_day(day, duration, available, blocked, [*bookings,*active_holds.get(day.isoformat(),())], now, google_busy, start_interval)
+    start_interval = booking_rules['start_interval_minutes']
+    slots = _slots_on_day(day, duration, available, blocked, [*bookings,*active_holds.get(day.isoformat(),())], now, google_busy, start_interval,
+                          booking_rules["buffer_minutes"], booking_rules["min_notice_minutes"])
     return {"date": day.isoformat(), "slots": slots,
             "preview_only": True, "includes_google": google.status(c, org_id, professional)["busy_check_active"],
             "includes_bookings": True, "includes_internal_bookings": True,
             "includes_checkout_holds": True, "includes_sesami": False, "timezone": "Europe/Lisbon",
-            "interval_minutes": start_interval, "buffer_minutes": 0}
+            "interval_minutes": start_interval, "buffer_minutes": booking_rules["buffer_minutes"],
+            "min_notice_minutes": booking_rules["min_notice_minutes"]}
 
 
 def _booking_exclusion(c, org_id, booking_id):
@@ -322,19 +325,27 @@ def _hold_exclusion(c, org_id, hold_id):
     return row["id"]
 
 
-def _slots_on_day(day, duration, available, blocked, bookings, now, google_busy=(), interval_minutes=15):
-    """Shared source of truth for one-day slots and month availability."""
+def _slots_on_day(day, duration, available, blocked, bookings, now, google_busy=(), interval_minutes=15,
+                  buffer_minutes=0, min_notice_minutes=0):
+    """Shared source of truth for one-day slots and month availability.
+
+    buffer_minutes: folga obrigatória antes e depois de cada marcação ou retenção.
+    min_notice_minutes: só oferece inícios a pelo menos esta distância de agora.
+    """
     result = []
+    earliest = now + timedelta(minutes=min_notice_minutes)
     for window in available:
         first = ((window["start_minute"] + interval_minutes - 1) // interval_minutes) * interval_minutes
         for start in range(first, window["end_minute"] - duration + 1, interval_minutes):
             end = start + duration
             if any(start < item["end_minute"] and item["start_minute"] < end for item in blocked):
                 continue
-            if any(start < item["end_minute"] and item["start_minute"] < end for item in bookings):
+            if any(start < item["end_minute"] + buffer_minutes and item["start_minute"] - buffer_minutes < end
+                   for item in bookings):
                 continue
             valid = _valid_lisbon_window(day, start, end)
-            if valid is None or valid[0].astimezone(timezone.utc) <= now:
+            if valid is None or valid[0].astimezone(timezone.utc) <= now or (
+                    min_notice_minutes and valid[0].astimezone(timezone.utc) < earliest):
                 continue
             begin_utc = valid[0].astimezone(timezone.utc)
             finish_utc = valid[1].astimezone(timezone.utc)
@@ -392,7 +403,8 @@ def month_preview(c, org_id, professional, service, mode, month, now=None,
     if now.tzinfo is None:
         raise ValueError("invalid_now")
     today = now.astimezone(LISBON).date()
-    end_limit = today + timedelta(days=60)
+    booking_rules = rules.get(c, org_id)
+    end_limit = today + timedelta(days=booking_rules["max_days_ahead"])
     excluded = _booking_exclusion(c, org_id, exclude_booking_id)
     held = _hold_exclusion(c, org_id, exclude_hold_id)
 
@@ -412,7 +424,7 @@ def month_preview(c, org_id, professional, service, mode, month, now=None,
     else:
         available, blocks, bookings, active_holds = {}, {}, {}, {}
         google_busy = []
-    start_interval = rules.get(c, org_id)["start_interval_minutes"]
+    start_interval = booking_rules["start_interval_minutes"]
     days = []
     for day_number in range(1, last.day+1):
         current = date(first.year, first.month, day_number)
@@ -420,7 +432,8 @@ def month_preview(c, org_id, professional, service, mode, month, now=None,
         if eligible and today <= current <= end_limit:
             count = len(_slots_on_day(current, s["duration_minutes"],
                         available.get(iso, ()), blocks.get(iso, ()),
-                        [*bookings.get(iso, ()),*active_holds.get(iso, ())], now, google_busy, start_interval))
+                        [*bookings.get(iso, ()),*active_holds.get(iso, ())], now, google_busy, start_interval,
+                        booking_rules["buffer_minutes"], booking_rules["min_notice_minutes"]))
         else:
             count = 0
         days.append({"date": iso, "slots_count": count, "available": count > 0})

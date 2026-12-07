@@ -841,3 +841,75 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appt-mrow.is-today .tm-a
 .tm-appt-int-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--tm-ui-divider)}
 .tm-appt-int-row strong{display:block;font-size:13px;font-weight:600}
 .tm-appt-int-row small{display:block;margin-top:3px;font-size:12px;color:var(--tm-ui-muted)}
+/* Marcações: filtros fora da tabela, por cima (como no canvas); sem total (05/12/2026) */
+.tm-appointments-body #tm-appointments-panel-reservas>.tm-appt-bookings-toolbar{margin:4px 0 14px}
+.tm-appointments-body #tm-appointments-panel-reservas :is(.tm-appt-search,.tm-appt-pill-select){background:var(--tm-ui-card)!important}
+.tm-appointments-body #tm-appointments-panel-reservas .tm-appt-quick{background:var(--tm-ui-card)}
+.tm-appointments-body #tm-appointments-panel-reservas .tm-appt-quick button[aria-pressed="true"]{background:var(--tm-ui-text)!important;color:var(--tm-ui-card)}
+.tm-appointments-body #tm-appointments-panel-reservas .tm-appt-quick button[aria-pressed="true"] span{color:inherit;opacity:.7}
+.tm-appointments-body .tm-appt-bookings-panel{margin-top:0}
+.tm-appointments-body .tm-appt-mrow-date{font-variant-numeric:tabular-nums;text-transform:none}
+
+/* Nova marcação — proposta 2 (07/12/2026): blocos sem contornos, segmentado e pills, calendário sem caixas. */
+.tm-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+#tm-appt-booking-dialog .tm-appt-nb-block,#tm-appt-booking-dialog .tm-appt-booking-customer-group{margin:0 0 18px}
+#tm-appt-booking-dialog .tm-appt-nb-label{margin:0 0 8px;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--tm-appt-muted,#8a8f99)}
+#tm-appt-booking-dialog .tm-appt-nb-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#tm-appt-booking-dialog .tm-appt-nb-select{flex:1 1 240px;min-width:0}
+#tm-appt-booking-dialog .tm-appt-nb-select select,#tm-appt-booking-dialog .tm-appt-nb-input input{width:100%;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f6f6f8);color:inherit;font:inherit;font-size:14px;box-shadow:none;outline-offset:2px}
+#tm-appt-booking-dialog .tm-appt-nb-select select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f99' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
+#tm-appt-booking-dialog .tm-appt-nb-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--tm-appt-soft,#f6f6f8)}
+#tm-appt-booking-dialog .tm-appt-nb-seg button{height:34px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--tm-appt-muted,#8a8f99);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
+#tm-appt-booking-dialog .tm-appt-nb-seg button[aria-pressed="true"]{background:var(--tm-appt-fill-strong,#e9e9ee);color:inherit}
+#tm-appt-booking-dialog .tm-appt-nb-seg button:disabled{cursor:default;opacity:.55}
+#tm-appt-booking-dialog .tm-appt-nb-pros{display:flex;gap:8px;flex-wrap:wrap}
+#tm-appt-booking-dialog .tm-appt-nb-pro{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px 6px 12px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f6f6f8);color:inherit;font:inherit;font-size:14px;cursor:pointer;text-align:left;box-shadow:none}
+#tm-appt-booking-dialog .tm-appt-nb-pro.is-on{background:#e3f4ea;color:#1f6b43}
+html[data-admin-theme="dark"] #tm-appt-booking-dialog .tm-appt-nb-pro.is-on{background:rgba(70,179,123,.18);color:#8fd8b0}
+#tm-appt-booking-dialog .tm-appt-nb-pro-text{display:flex;flex-direction:column;line-height:1.15}
+#tm-appt-booking-dialog .tm-appt-nb-pro small{font-size:11px;color:var(--tm-appt-muted,#8a8f99)}
+#tm-appt-booking-dialog .tm-appt-nb-pro.is-other:not(.is-on) .tm-appt-nb-pro-name{opacity:.75}
+#tm-appt-booking-dialog .tm-appt-nb-hint{margin:0;font-size:13px;color:var(--tm-appt-muted,#8a8f99)}
+#tm-appt-booking-dialog .tm-appt-cal-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 8px}
+#tm-appt-booking-dialog .tm-appt-cal-intro .tm-appt-nb-label{margin:0}
+#tm-appt-booking-dialog .tm-appt-outside-switch{display:inline-flex;align-items:center;gap:10px;height:auto;padding:4px 0;border:0;border-radius:999px;background:transparent;color:var(--tm-appt-muted,#8a8f99);font:inherit;font-size:13px;cursor:pointer;box-shadow:none}
+#tm-appt-booking-dialog .tm-appt-switch{position:relative;display:inline-block;width:34px;height:20px;border-radius:999px;background:var(--tm-appt-fill-strong,#e2e2e8);transition:background .15s}
+#tm-appt-booking-dialog .tm-appt-switch span{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+#tm-appt-booking-dialog .tm-appt-outside-switch.is-on{color:inherit}
+#tm-appt-booking-dialog .tm-appt-outside-switch.is-on .tm-appt-switch{background:#46B37B}
+#tm-appt-booking-dialog .tm-appt-outside-switch.is-on .tm-appt-switch span{transform:translateX(14px)}
+#tm-appt-booking-dialog .tm-appt-month-calendar,#tm-appt-booking-dialog .tm-appt-booking-times{border:0;box-shadow:none}
+#tm-appt-booking-dialog .tm-appt-cal-day{border:0;border-radius:999px;background:transparent;box-shadow:none;position:relative}
+#tm-appt-booking-dialog .tm-appt-cal-day.is-unavailable{color:var(--tm-appt-muted,#8a8f99);opacity:.45;background:transparent}
+#tm-appt-booking-dialog .tm-appt-cal-day.is-available{font-weight:700;color:inherit;background:transparent}
+#tm-appt-booking-dialog .tm-appt-cal-day.is-available::after{content:"";position:absolute;left:50%;bottom:4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:#46B37B}
+#tm-appt-booking-dialog .tm-appt-cal-day.is-available:hover{background:var(--tm-appt-soft,#f6f6f8)}
+#tm-appt-booking-dialog .tm-appt-cal-day.is-selected{background:#1d1d22;color:#fff}
+#tm-appt-booking-dialog .tm-appt-cal-day.is-selected::after{background:#fff}
+html[data-admin-theme="dark"] #tm-appt-booking-dialog .tm-appt-cal-day.is-selected{background:#f2f2f5;color:#16161a}
+html[data-admin-theme="dark"] #tm-appt-booking-dialog .tm-appt-cal-day.is-selected::after{background:#16161a}
+#tm-appt-booking-dialog .tm-appt-nb-client{display:grid;grid-template-columns:1.3fr 1.3fr 1fr;gap:8px}
+@media (max-width:640px){#tm-appt-booking-dialog .tm-appt-nb-client{grid-template-columns:1fr}}
+#tm-appt-booking-dialog .tm-appt-dialog-actions{align-items:center}
+#tm-appt-booking-dialog .tm-appt-nb-summary{flex:1 1 auto;min-width:0;margin-right:auto;font-size:13px;color:var(--tm-appt-muted,#8a8f99);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Regras de agendamento personalizáveis (07/12/2026): sem contornos, selects em pill. */
+.tm-appointments-rules{border:0}
+.tm-appointments-rules dl>div{border-bottom:0;padding:10px 0}
+.tm-appointments-rules dt{display:flex;flex-direction:column;gap:2px}
+.tm-appointments-rules dt label{font-size:13px;color:var(--tm-ui-text);font-weight:600}
+.tm-appointments-rules dt small{font-size:11.5px;color:var(--tm-ui-muted);line-height:1.35}
+.tm-appointments-rules select{width:170px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f6f6f8);padding:8px 14px}
+.tm-appointments-rules .tm-appt-save{border-radius:999px}
+@media (max-width:760px){.tm-appointments-rules dl{grid-template-columns:1fr}}
+/* Nova marcação — calendário sem caixas e títulos iguais em todas as secções. */
+#tm-appt-booking-dialog .tm-appt-booking-date-section{padding:0;background:transparent;border:0;box-shadow:none;margin:0 0 18px}
+#tm-appt-booking-dialog .tm-appt-month-calendar{padding:4px 0 0;background:transparent;border:0}
+#tm-appt-booking-dialog .tm-appt-booking-times{border-top:0;padding-top:6px}
+#tm-appt-booking-dialog .tm-appt-booking-customer-group{border-top:0;padding-top:0}
+#tm-appt-booking-dialog .tm-appt-booking-customer-group h3.tm-appt-nb-label{font-size:11px;font-weight:650;margin:0 0 8px}
+#tm-appt-booking-dialog .tm-appt-cal-day{width:40px;height:40px;justify-self:center;padding:0}
+#tm-appt-booking-dialog .tm-appt-cal-toolbar h4{text-transform:none}
+#tm-appt-booking-dialog .tm-appt-month-calendar{background:transparent!important}
+#tm-appt-booking-dialog .tm-appt-time-button:not(.is-selected){background:var(--tm-appt-soft,#f6f6f8)}
+#tm-appt-booking-dialog .tm-appt-time-button:hover:not(.is-selected){background:var(--tm-appt-fill-strong,#ececf0)}
