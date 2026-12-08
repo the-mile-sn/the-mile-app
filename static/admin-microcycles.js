@@ -2677,18 +2677,18 @@ function renderDayPreview(day,host){
    const unavailable=document.createElement("small");unavailable.className="day-meal-nutrition-empty";
    unavailable.textContent=pending?(displayColor==="none"?"—":"Valores por confirmar"):(entry.color?"Novo plano: valores por confirmar":"—");cell.append(unavailable);
   }
+  const actions=document.createElement("div");actions.className="planning-color-meal-actions";
   if(choose.value){
-   const actions=document.createElement("div");actions.className="planning-color-meal-actions";
    const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
    reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);
-   cell.append(actions);
   }
-  if(pending){grid.appendChild(cell);continue;}
+  // Keep the reset on the right, even while the new options are not yet available.
+  if(pending){if(actions.childElementCount)cell.append(actions);grid.appendChild(cell);continue;}
   const button=document.createElement("button");button.type="button";button.className="calendar-options-trigger";
   button.textContent="Ver opções";button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","calendar-wide-options");
   button.addEventListener("click",()=>toggleOptions(entry.meal));
-  optionButtons.set(entry.meal,button);cell.append(button);
+  optionButtons.set(entry.meal,button);actions.prepend(button);cell.append(actions);
   grid.appendChild(cell);
  }
  host.append(grid,optionsPanel);
