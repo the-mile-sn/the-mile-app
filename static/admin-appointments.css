@@ -1169,3 +1169,38 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-ac
 html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background:rgba(255,255,255,.07)!important}
 .tm-appointments-body .tm-appointments-calendar-actions>button svg{width:18px!important;height:18px!important;stroke-width:2}
 .tm-appointments-body .tm-appointments-calendar-actions>button:disabled{opacity:.35}
+
+/* ——— Vistas da Agenda (08/12/2026) ——— */
+/* Mês: painel do dia recolhível. */
+.tm-appt-agenda-layout[data-view="month"][data-panel="closed"]{grid-template-columns:minmax(0,1fr)!important}
+.tm-appt-agenda-layout[data-view="month"][data-panel="closed"] .tm-appt-agenda-feed{display:none!important}
+.tm-appt-agenda-feed{position:relative}
+.tm-appt-panel-toggle{position:absolute;top:0;right:0;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-text);cursor:pointer;z-index:2}
+.tm-appt-panel-toggle:hover{background:var(--tm-appt-fill-strong,#e6e6ea)}
+.tm-appt-agenda-feed>h4,.tm-appt-agenda-feed .tm-appt-detail>h3{padding-right:44px}
+.tm-appt-agenda-layout:not([data-view="month"]) .tm-appt-panel-toggle{display:none}
+.tm-appt-panel-reopen{height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-text);font:inherit;font-size:13px;cursor:pointer}
+.tm-appt-panel-reopen[hidden]{display:none}
+.tm-appt-calendar-more{background:transparent!important;border:0!important;color:var(--tm-ui-muted)!important;padding-left:4px!important;font-size:11px!important}
+.tm-appt-calendar-more::before{display:none!important}
+/* Dia: uma coluna por profissional; sem a lista do lado. */
+.tm-appt-agenda-layout[data-view="day"]{grid-template-columns:minmax(0,1fr)!important}
+.tm-appt-agenda-layout[data-view="day"] .tm-appt-agenda-feed,.tm-appt-agenda-layout[data-view="day"] #tm-appointments-days{display:none!important}
+.tm-appt-daygrid .tm-appt-wk-head,.tm-appt-daygrid .tm-appt-wk-body{grid-template-columns:var(--wk-gutter) repeat(var(--wk-cols,3),minmax(0,1fr))}
+.tm-appt-dg-person{display:flex;align-items:center;gap:10px;padding:8px 12px 12px;border-left:1px solid var(--tm-ui-divider);min-width:0}
+.tm-appt-dg-person .tm-appt-person-dot{width:12px;height:12px;flex:none}
+.tm-appt-dg-person-text{display:flex;flex-direction:column;min-width:0}
+.tm-appt-dg-person-text strong{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-appt-dg-person-text small{font-size:11.5px;color:var(--tm-ui-muted)}
+.tm-appt-dg-closed{position:absolute;left:0;right:0;background:var(--tm-appt-soft,#f6f6f8);pointer-events:none}
+html[data-admin-theme="dark"] .tm-appt-dg-closed{background:rgba(255,255,255,.035)}
+.tm-appt-dg-block{position:absolute;left:0;right:0;display:flex;align-items:flex-start;padding:4px 8px;box-sizing:border-box;background:repeating-linear-gradient(135deg,rgba(0,0,0,.035) 0 6px,transparent 6px 12px),var(--tm-appt-soft,#f4f4f6);pointer-events:none}
+.tm-appt-dg-block small{font-size:11px;color:var(--tm-ui-muted)}
+html[data-admin-theme="dark"] .tm-appt-dg-block{background:repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 6px,transparent 6px 12px)}
+.tm-appt-dg-slot{position:absolute;left:3px;right:3px;display:flex;align-items:center;padding:0 8px;border:0;border-radius:6px;background:transparent;color:#3f6fb0;font:inherit;font-size:11.5px;cursor:pointer;z-index:0}
+.tm-appt-dg-slot span{opacity:0;transition:opacity .12s}
+.tm-appt-dg-slot:hover,.tm-appt-dg-slot:focus-visible{background:rgba(63,111,176,.08)}
+.tm-appt-dg-slot:hover span,.tm-appt-dg-slot:focus-visible span{opacity:1}
+html[data-admin-theme="dark"] .tm-appt-dg-slot{color:#8fb3e8}
+@media (max-width:900px){.tm-appt-daygrid .tm-appt-wk-head,.tm-appt-daygrid .tm-appt-wk-body{min-width:calc(var(--wk-gutter) + var(--wk-cols,3) * 150px)}}
+.tm-appt-agenda-layout[data-view="day"] .tm-appt-agenda-main{display:block!important}

@@ -282,11 +282,15 @@
    events=data.events||[];
    for(const card of document.querySelectorAll("#tm-appointments-days .tm-appointments-day")){
     card.querySelectorAll(".tm-work-calendar-event").forEach(node=>node.remove());
-    for(const item of events.filter(e=>e.event_date===card.dataset.date)){
+    const dayEvents=events.filter(e=>e.event_date===card.dataset.date);
+    // No Mês: um evento por dia e «+N mais» (08/12/2026).
+    const isMonth=document.getElementById("tm-appointments-days")?.classList.contains("is-month");
+    for(const item of isMonth?dayEvents.slice(0,1):dayEvents){
      const event=make("span","tm-work-calendar-event",item.starts_at+" "+item.title);
      event.title=item.starts_at+"–"+item.ends_at+" · "+item.title;
      card.append(event);
     }
+    if(isMonth&&dayEvents.length>1){const more=make("span","tm-work-calendar-event tm-appt-calendar-more","+"+(dayEvents.length-1)+(dayEvents.length===2?" evento":" eventos"));more.title=dayEvents.map(e=>e.starts_at+" "+e.title).join("\n");card.append(more);}
    }
    const date=dateInPage();
    const visible=events.filter(x=>x.event_date===date);
