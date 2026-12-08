@@ -629,17 +629,17 @@ test("Colour actions remain a single inline row as days open and close",()=>{
 });
 
 
-test("Clean meal cards use consistent selectors and responsive compact option pills",()=>{
+test("Clean meal cards use consistent selectors and understated option links",()=>{
  const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
  const clean=css.slice(css.indexOf("/* Clean day meal cards:"));
- assert.match(clean,/--tm-meal-select-size:150px;--tm-meal-select-height:35px/);
+ assert.match(clean,/--tm-meal-select-size:166px;--tm-meal-select-height:35px/);
  assert.match(clean,/grid-template-columns:minmax\(0,1fr\) var\(--tm-meal-select-size\)/);
  assert.match(clean,/\.day-meal-header\{[^}]*background:transparent!important/);
  assert.match(clean,/\.day-color-select-shell\{[^}]*background:var\(--tm-meal-accent,var\(--tm-meal-inner\)\)/);
- assert.match(clean,/\.day-color-select\{[^}]*white-space:nowrap/);
- assert.match(clean,/\.calendar-options-trigger\{[^}]*border-radius:999px!important/);
+ assert.match(clean,/\.day-color-select\{[^}]*padding:5px 29px 5px 14px!important;white-space:nowrap/);
+ assert.match(clean,/\.calendar-options-trigger\{[^}]*border-radius:0!important[^}]*justify-content:flex-start!important[^}]*background:transparent!important/);
  assert.match(clean,/\.calendar-options-trigger\[aria-expanded="true"\]::after/);
- assert.match(clean,/@container\(max-width:210px\)/);
+ assert.match(clean,/@container\(max-width:226px\)/);
  assert.match(clean,/@media\(max-width:680px\)\{\s*[^{}]*\.day-meals\{\s*grid-template-columns:minmax\(0,1fr\)!important/);
  assert.match(clean,/--tm-meal-select-height:40px/);
 });
@@ -665,7 +665,7 @@ test("Mobile meal options stay immediately after the active meal; desktop keeps 
  const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
  const clean=css.slice(css.indexOf("/* Clean day meal cards:"));
  assert.match(clean,/\.day-meal-label\{[^}]*font-size:14px!important/);
- assert.match(clean,/\.calendar-options-trigger\{[^}]*justify-content:flex-start!important;\s*background:transparent!important/);
+ assert.match(clean,/\.calendar-options-trigger\{[^}]*justify-content:flex-start!important;[^}]*background:transparent!important/);
  assert.match(clean,/\.day-color-select-shell\{\s*justify-self:end;/);
  assert.match(clean,/\.day-meals>\.calendar-wide-options\{\s*grid-column:1\/-1/);
 });
