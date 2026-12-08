@@ -700,3 +700,20 @@ test("Mobile polish hides the classification caption, adds meal padding and emph
  assert.match(mobile,/@media\(prefers-reduced-motion:reduce\)\{/);
  assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
 });
+
+
+test("Colour drafts preserve current meal nutrition without exposing new options before saving",()=>{
+ const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
+ const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ assert.ok(start>=0&&end>start);
+ const section=admin.slice(start,end);
+ assert.match(section,/note\.textContent="Por guardar"/);
+ assert.doesNotMatch(section,/Valores e opções atualizados após guardar/);
+ assert.match(section,/macros\.textContent=\(pending\?"Atuais · ":""\)\+calendarCompactNutrition\(newAverage\)/);
+ assert.match(section,/if\(pending\)\{macros\.title="Valores anteriores à alteração de cor/);
+ assert.ok(section.indexOf("cell.append(macros)")<section.indexOf("if(pending){grid.appendChild(cell);continue;}"));
+ assert.ok(section.indexOf("if(pending){grid.appendChild(cell);continue;}")<section.indexOf('button.textContent="Ver opções"'));
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ assert.match(css,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*justify-content:flex-start!important[^}]*background:transparent!important[^}]*font:600 13px/);
+ assert.match(css,/@media\(min-width:681px\)\{\s*[^{}]*\.day-meals>\.day-meal\{padding:17px!important\}/);
+});
