@@ -970,3 +970,52 @@ html[data-admin-theme="dark"] .tm-appt-note-line{color:#d9b36b!important}
 .tm-appt-detail-note-head h4{margin:0;font-size:12px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:var(--tm-ui-muted)}
 .tm-appt-detail-note p{margin:0;font-size:13.5px;line-height:1.45}
 .tm-appt-detail-note-text{white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* Profissionais resumidas (08/12/2026): foto, nome e cor; o cartão inteiro abre a edição. */
+#tm-appt-professionals-list{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.tm-appt-pro-card{flex-direction:row;align-items:center;gap:12px;padding:12px 14px;border:0;font:inherit;color:var(--tm-ui-text);text-align:left;cursor:pointer;transition:background .15s}
+.tm-appt-pro-card:hover{background:var(--tm-appt-fill-strong,#ececf0)}
+.tm-appt-pro-card .tm-appt-photo-avatar{width:44px;height:44px;flex:none;font-size:14px}
+.tm-appt-pro-card .tm-appt-pro-name{flex:1 1 auto;gap:8px}
+.tm-appt-pro-card .tm-appt-pro-name strong{font-size:14.5px}
+
+/* Popup da profissional na linha da Nova marcação. */
+#tm-appt-professional-dialog.tm-appt-pro-dialog{width:min(94vw,680px);padding:24px 28px;border-radius:24px}
+.tm-appt-pro-dialog .tm-appt-dialog-heading h2{font-size:24px;letter-spacing:-.01em;outline:0}
+.tm-appt-pro-dialog .tm-appt-dialog-close{display:grid;place-items:center;width:38px;height:38px;border:0;border-radius:50%;background:var(--tm-appt-soft,#f1f1f4)}
+.tm-appt-pro-dialog form>*{margin-bottom:18px}
+.tm-appt-pd-photo{display:flex;align-items:center;gap:16px}
+.tm-appt-pd-photo .tm-appt-photo-avatar{width:72px;height:72px;flex:none}
+.tm-appt-pd-photo p{margin:6px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-pd-photo-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tm-appt-pro-dialog .tm-appt-photo-upload{display:inline-flex;align-items:center;height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f1f1f4);font-size:13px;font-weight:600;cursor:pointer}
+.tm-appt-pro-dialog .tm-appt-photo-upload input{position:absolute;opacity:0;width:1px;height:1px}
+.tm-appt-pro-dialog .tm-appt-photo-remove{height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font:inherit;font-size:13px;cursor:pointer}
+.tm-appt-pd-block{display:flex;flex-direction:column;gap:8px;border:0;padding:0}
+.tm-appt-pd-block .tm-appt-nb-label{margin:0;font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--tm-ui-muted)}
+.tm-appt-pd-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (max-width:600px){.tm-appt-pd-row{grid-template-columns:1fr}}
+html[data-admin-theme] body dialog.tm-appt-pro-dialog .tm-appt-pd-input>input{
+ box-sizing:border-box!important;width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 16px!important;
+ border:0!important;border-radius:999px!important;background:var(--tm-appt-soft,#f1f1f4)!important;box-shadow:none!important;
+ color:var(--tm-ui-text)!important;font:500 14px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important
+}
+.tm-appt-pd-chips{display:flex!important;flex-wrap:wrap;gap:8px}
+.tm-appt-pd-chips .tm-appt-checkbox{position:relative;display:inline-flex;align-items:center;min-height:38px;margin:0;padding:6px 16px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-text);font-size:13.5px;cursor:pointer;box-shadow:none}
+.tm-appt-pd-chips .tm-appt-checkbox input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}
+.tm-appt-pd-chips .tm-appt-checkbox:has(input:checked){background:#e3f4ea;color:#1f6b43}
+.tm-appt-pd-chips .tm-appt-checkbox:has(input:focus-visible){outline:2px solid #8baac5;outline-offset:2px}
+html[data-admin-theme="dark"] .tm-appt-pd-chips .tm-appt-checkbox:has(input:checked){background:rgba(70,179,123,.18);color:#8fd8b0}
+.tm-appt-pd-hint{font-size:12px;color:var(--tm-ui-muted)}
+.tm-appt-pro-dialog .tm-appt-dialog-actions{display:flex;align-items:center;gap:8px;margin:4px 0 0;padding-top:16px;border-top:1px solid var(--tm-ui-divider)}
+.tm-appt-pd-active{display:inline-flex;align-items:center;gap:10px;margin-right:auto;font-size:13.5px;cursor:pointer}
+.tm-appt-pd-active input{position:absolute;opacity:0;width:1px;height:1px}
+.tm-appt-pd-active .tm-appt-switch{position:relative;display:inline-block;width:34px;height:20px;border-radius:999px;background:var(--tm-appt-fill-strong,#e2e2e8);transition:background .15s}
+.tm-appt-pd-active .tm-appt-switch span{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.tm-appt-pd-active:has(input:checked) .tm-appt-switch{background:#46B37B}
+.tm-appt-pd-active:has(input:checked) .tm-appt-switch span{transform:translateX(14px)}
+.tm-appt-pd-active:has(input:focus-visible) .tm-appt-switch{outline:2px solid #8baac5;outline-offset:2px}
+.tm-appt-pro-dialog :is(.tm-appt-cancel,.tm-appt-save){border-radius:999px}
+/* Títulos que recebem o foco ao abrir: sem anel. */
+#tm-appt-booking-title:focus,#tm-appt-professional-dialog-title:focus{outline:0}
+.tm-appt-pro-dialog .tm-appt-cancel{height:42px;padding:0 18px;border:0;background:var(--tm-appt-soft,#f1f1f4)!important;color:var(--tm-ui-text)}

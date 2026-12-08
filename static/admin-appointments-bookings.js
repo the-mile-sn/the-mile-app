@@ -692,6 +692,8 @@
   $("tm-appt-booking-outside").hidden=paid;
   syncModeButtons();renderProChips();updateSummary();
   $("tm-appt-booking-dialog").showModal();
+  // Foco no título (sem anel) em vez de no X.
+  $("tm-appt-booking-title").focus({preventScroll:true});
   loadMonth(allowed?date:null,allowed?openItem?.start:"")
    .catch(error=>{$("tm-appt-booking-error").textContent=error.message;});
  }

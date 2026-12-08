@@ -227,26 +227,14 @@
    return;
   }
   // Cartões como no canvas (04/12): ponto de cor, nome, email e formatos, resumo dos serviços.
-  const shortName=name=>name.replace(/^Consulta de /,"").replace(/\s*\((Primeira|Seguimento)\)$/,"");
-  const activeServices=catalog.services.filter(s=>s.active&&!s.internal_only);
+  // Resumido (08/12/2026): foto, nome e cor; carregar no cartão abre a edição.
   for(const item of catalog.professionals){
-   const card=element("article","tm-appt-pro-card"+(item.active?"":" is-off"));
-   const top=element("div","tm-appt-pro-top");
-   const title=element("span","tm-appt-pro-name");
+   const card=element("button","tm-appt-pro-card"+(item.active?"":" is-off"));
+   card.type="button";card.dataset.editProfessional=item.id;card.setAttribute("aria-label","Editar "+item.name);
    const dot=element("span","tm-appt-person-dot "+professionalDot(item.name));dot.setAttribute("aria-hidden","true");
-   title.append(dot,element("strong","",item.name));
-   if(!item.active)title.append(element("span","tm-appt-status tm-appt-where is-off","Inativo"));
-   const button=element("button","tm-appt-edit","Editar");
-   button.type="button";button.dataset.editProfessional=item.id;
-   top.append(title,button);
-   const modes=item.presencial_enabled&&item.online_enabled?"Presencial e online":item.presencial_enabled?"Presencial":item.online_enabled?"Online":"Sem formatos";
-   const meta=element("span","tm-appt-pro-meta",[item.email,modes].filter(Boolean).join(" · "));
-   const names=item.service_ids.map(id=>catalog.services.find(s=>s.id===id)).filter(Boolean);
-   const groups=[...new Set(names.map(s=>shortName(s.name)))];
-   const all=activeServices.length&&activeServices.every(s=>item.service_ids.includes(s.id));
-   const summary=!names.length?"Sem serviços associados":
-     names.length+" serviço"+(names.length!==1?"s":"")+(all?" (todos)":" ("+groups.join(groups.length>2?", ":" e ").replace(/, ([^,]*)$/," e $1")+")");
-   card.append(top,meta,element("span","tm-appt-pro-svcs",summary));
+   const name=element("span","tm-appt-pro-name");name.append(element("strong","",item.name),dot);
+   card.append(profileAvatar(item),name);
+   if(!item.active)card.append(element("span","tm-appt-status tm-appt-where is-off","Inativa"));
    list.append(card);
   }
  }
@@ -313,7 +301,7 @@
   $("tm-appt-professional-online").checked=item?.online_enabled??true;
   associationChoices("tm-appt-professional-services",catalog.services,item?.service_ids||[]);
   $("tm-appt-professional-dialog").showModal();
-  $("tm-appt-professional-name").focus();
+  if(item)$("tm-appt-professional-dialog-title").focus({preventScroll:true});else $("tm-appt-professional-name").focus();
  }
  $("tm-appt-photo-input").addEventListener("change",async event=>{
   const file=event.currentTarget.files?.[0];
