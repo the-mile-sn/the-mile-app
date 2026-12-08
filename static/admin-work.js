@@ -197,7 +197,8 @@
   bookingCache={};renderOwners();evRefresh();
   $("tm-work-event-delete").hidden=!item;
   $("tm-work-event-dialog").showModal();
-  $("tm-work-event-title").focus();
+  // No telemóvel não abre o teclado logo ao abrir o popup.
+  if(matchMedia("(pointer:coarse)").matches)$("tm-work-event-heading").focus({preventScroll:true});else $("tm-work-event-title").focus();
  }
  async function openTask(item=null,defaultDueDate=""){
   showError("tm-work-task-error","");

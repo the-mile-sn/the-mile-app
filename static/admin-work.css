@@ -336,3 +336,9 @@ html[data-admin-theme="dark"] .tm-ev-conflict{background:rgba(226,160,63,.14);co
 .tm-ev-summary{flex:1 1 200px;min-width:0;margin-right:auto;font-size:13px;color:var(--tm-ui-muted)}
 .tm-ev-actions :is(.tm-work-cancel,.tm-work-save,.tm-work-delete){border-radius:999px!important}
 @media (max-width:640px){dialog.tm-work-dialog.tm-ev-dialog{padding:20px}.tm-ev-pill{flex:1 1 100%;justify-content:space-between}}
+@media (max-width:640px){
+ .tm-ev-seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;box-sizing:border-box}
+ .tm-ev-seg button{padding:0 4px;font-size:12.5px}
+ .tm-ev-title{flex:1 1 100%}
+}
+#tm-work-event-heading:focus{outline:0}
