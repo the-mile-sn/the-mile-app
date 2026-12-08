@@ -621,7 +621,7 @@ test("Colour actions remain a single inline row as days open and close",()=>{
  assert.equal(html.split('id="planning-color-actions"').length-1,1);
  assert.match(admin,/host\.append\(grid,optionsPanel\);\s*planningColorPlaceBar\(host\);\s*host\.append\(renderDaySupplements/);
  assert.match(admin,/function renderDayPreview\(day,host\)\{\s*planningColorPlaceBar\(\);\s*host\.replaceChildren/);
- assert.match(admin,/if\(wasSelected\)\{planningColorPlaceBar\(\);/);
+ assert.match(admin,/if\(wasSelected\)\{[^}]*planningColorPlaceBar\(\);/);
  const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
  assert.match(css,/#planning-color-actions\{[^}]*position:static!important/);
  assert.match(css,/#calendar-days\.has-planning-selection \.calendar-day>\.planning-selection-count\{[^}]*grid-row:5/);
@@ -639,7 +639,33 @@ test("Clean meal cards use consistent selectors and responsive compact option pi
  assert.match(clean,/\.day-color-select\{[^}]*white-space:nowrap/);
  assert.match(clean,/\.calendar-options-trigger\{[^}]*border-radius:999px!important/);
  assert.match(clean,/\.calendar-options-trigger\[aria-expanded="true"\]::after/);
- assert.match(clean,/@container\(max-width:240px\)/);
+ assert.match(clean,/@container\(max-width:210px\)/);
  assert.match(clean,/@media\(max-width:680px\)\{\s*[^{}]*\.day-meals\{\s*grid-template-columns:minmax\(0,1fr\)!important/);
  assert.match(clean,/--tm-meal-select-height:40px/);
+});
+
+
+test("Mobile meal options stay immediately after the active meal; desktop keeps the full-width panel",()=>{
+ const vm=require("node:vm");
+ const a=admin.indexOf(" function placeOptionsPanel(){");
+ const b=admin.indexOf("\n const optionsLayout=",a);
+ assert.ok(a>=0&&b>a);
+ const panel={},moves=[];
+ const cell={after(node){moves.push(["meal",node]);}};
+ const grid={after(node){moves.push(["grid",node]);}};
+ let mobile=true;
+ const context={window:{matchMedia:()=>({matches:mobile})},optionButtons:new Map([["lunch",{closest:()=>cell}]]),expandedMeal:"lunch",optionsPanel:panel,grid};
+ const place=vm.runInNewContext(admin.slice(a,b)+"\nplaceOptionsPanel",context);
+ place();
+ assert.deepEqual(moves.pop(),["meal",panel]);
+ mobile=false;place();
+ assert.deepEqual(moves.pop(),["grid",panel]);
+ assert.match(admin,/optionsPanel\.replaceChildren\(\);placeOptionsPanel\(\)/);
+ assert.match(admin,/host\.contains\(grid\)&&!optionsPanel\.hidden/);
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ const clean=css.slice(css.indexOf("/* Clean day meal cards:"));
+ assert.match(clean,/\.day-meal-label\{[^}]*font-size:14px!important/);
+ assert.match(clean,/\.calendar-options-trigger\{[^}]*justify-content:flex-start!important;\s*background:transparent!important/);
+ assert.match(clean,/\.day-color-select-shell\{\s*justify-self:end;/);
+ assert.match(clean,/\.day-meals>\.calendar-wide-options\{\s*grid-column:1\/-1/);
 });
