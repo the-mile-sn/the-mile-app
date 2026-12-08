@@ -2629,7 +2629,14 @@ function renderDayPreview(day,host){
   if(pending)cell.classList.add("is-color-draft");
   const colorBar=document.createElement("div");colorBar.className="day-meal-color day-meal-header"+(displayColor!=="none"?" meal-"+displayColor:" day-meal-no-color");
   const label=document.createElement("span");label.className="day-meal-label";label.textContent=names[entry.meal];
-  colorBar.append(label);cell.append(colorBar);
+  const identity=document.createElement("div");identity.className="day-meal-identity";identity.append(label);
+  if(pending){
+   const note=document.createElement("small");note.className="planning-color-pending";note.setAttribute("role","status");
+   const clock=document.createElement("span");clock.className="planning-color-pending-icon";clock.setAttribute("aria-hidden","true");
+   clock.innerHTML='<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>';
+   const stateText=document.createElement("span");stateText.textContent="Por guardar";note.append(clock,stateText);identity.append(note);
+  }
+  colorBar.append(identity);cell.append(colorBar);
   const modelRow=model.classifications.find(r=>r.name===(day.classification||"Geral"));
   const baseline=modelRow?.meals?.[entry.meal]||null;
   const isOverride=Object.hasOwn(dayColorOverrides,day.date+"|"+entry.meal);
@@ -2670,14 +2677,10 @@ function renderDayPreview(day,host){
    const unavailable=document.createElement("small");unavailable.className="day-meal-nutrition-empty";
    unavailable.textContent=pending?(displayColor==="none"?"—":"Valores por confirmar"):(entry.color?"Novo plano: valores por confirmar":"—");cell.append(unavailable);
   }
-  if(choose.value||pending){
+  if(choose.value){
    const actions=document.createElement("div");actions.className="planning-color-meal-actions";
-   if(pending)actions.classList.add("is-pending");
-   if(choose.value){
    const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
    reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);
-   }
-   if(pending){const note=document.createElement("small");note.textContent="Por guardar";note.className="planning-color-pending";actions.append(note);}
    cell.append(actions);
   }
   if(pending){grid.appendChild(cell);continue;}
