@@ -700,3 +700,25 @@ test("Mobile polish hides the classification caption, adds meal padding and emph
  assert.match(mobile,/@media\(prefers-reduced-motion:reduce\)\{/);
  assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
 });
+
+
+test("Colour drafts preview the selected published meal, never the previous colour",()=>{
+ const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
+ const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ assert.ok(start>=0&&end>start);
+ const section=admin.slice(start,end);
+ assert.match(section,/note\.textContent="Por guardar"/);
+ assert.doesNotMatch(section,/Valores e opções atualizados após guardar|Atuais · /);
+ assert.match(section,/const liveMeal=pending\?\(displayColor==="none"\?null:liveColorPreviews\[displayColor\]\?\.\[entry\.meal\]\):savedMeal/);
+ assert.match(section,/macros\.textContent=calendarCompactNutrition\(newAverage\)/);
+ assert.match(section,/if\(pending\)\{macros\.title="Pré-visualização da cor selecionada/);
+ assert.match(section,/unavailable\.textContent=pending\?\(displayColor==="none"\?"—":"Valores por confirmar"\)/);
+ assert.ok(section.indexOf("cell.append(macros)")<section.indexOf('note.textContent="Por guardar"'));
+ assert.ok(section.indexOf("if(pending){grid.appendChild(cell);continue;}")<section.indexOf('button.textContent="Ver opções"'));
+ assert.match(admin,/include_food_plans=1&include_color_previews=1/);
+ assert.match(admin,/liveColorPreviews=data\.live_food_plans\?\.color_previews\|\|\{\}/);
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ assert.match(css,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*justify-content:flex-start!important[^}]*background:transparent!important[^}]*font:600 13px/);
+ assert.match(css,/\.planning-color-meal-actions\.is-pending>\.planning-color-pending\{\s*margin-left:auto/);
+ assert.match(css,/@media\(min-width:681px\)\{\s*[^{}]*\.day-meals>\.day-meal\{padding:17px!important\}/);
+});
