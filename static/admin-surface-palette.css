@@ -13328,11 +13328,18 @@ html[data-admin-theme] #calendar-section #planning-color-feedback{flex:1 1 100%;
 html[data-admin-theme] #calendar-section #planning-color-feedback:empty{display:none}
 html[data-admin-theme] #calendar-section .planning-color-meal-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions>.planning-color-reset{
- display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0;
- border:0!important;box-shadow:none!important;background:var(--tm-meal-inner)!important;color:var(--tm-meal-fg)!important;padding:7px 10px!important;
- border-radius:999px!important;min-height:31px;font:500 11px/1.3 Inter Tight,sans-serif;cursor:pointer;text-decoration:none!important;
+ display:flex;align-items:center;justify-content:flex-start!important;gap:7px;width:100%;margin:0;
+ border:0!important;box-shadow:none!important;background:transparent!important;color:var(--tm-meal-fg)!important;padding:4px 0!important;
+ border-radius:0!important;min-height:36px;font:600 13px/1.35 Inter Tight,sans-serif!important;cursor:pointer;text-decoration:none!important;
 }
 html[data-admin-theme] #calendar-section .planning-color-reset>svg{flex:none}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>span,
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>svg{color:inherit!important}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .calendar-live-meal-nutrients[data-pending-color="true"]{overflow-wrap:anywhere;white-space:normal!important}
+@media(min-width:681px){
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.day-meal{padding:17px!important}
+}
 html[data-admin-theme] #calendar-section .planning-color-pending{font-size:11px;color:var(--tm-meal-fg,var(--tm-ui-muted))}
 html[data-admin-theme] #calendar-section .planning-week-meal .planning-color-draft-label[hidden]{display:none!important}
 html[data-admin-theme] #calendar-section .planning-week-meal.is-color-draft>:is(.planning-week-meal-name,.planning-week-state,.planning-week-previous){display:none!important}
@@ -13558,7 +13565,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
   justify-content:flex-start!important;gap:7px;min-height:36px;
   padding:4px 0!important;background:transparent!important;
   border-radius:0!important;color:var(--tm-meal-fg)!important;
-  font:500 12px/1.35 Inter Tight,sans-serif!important;
+  font:600 14px/1.35 Inter Tight,sans-serif!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>span,
  html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>svg{
