@@ -13633,3 +13633,24 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
   max-height:72px;overflow:auto;overflow-wrap:anywhere;
  }
 }
+
+
+/* Day meal actions: options on the left, restore model on the right.
+   Retain the same positions while a colour draft is awaiting confirmation. */
+html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions{
+ display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;
+ gap:8px;min-width:0;margin-top:auto;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions>.calendar-options-trigger{
+ width:auto!important;flex:0 1 auto;min-width:0;margin:0!important;
+ align-self:center;white-space:nowrap;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions>.planning-color-reset{
+ width:auto!important;flex:0 1 auto;min-width:0;margin:0 0 0 auto!important;
+ justify-content:flex-end!important;white-space:nowrap;
+}
+@container(max-width:205px){
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions{
+  flex-wrap:wrap;gap:0 8px;
+ }
+}

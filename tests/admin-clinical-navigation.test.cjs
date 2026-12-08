@@ -719,7 +719,7 @@ test("Colour drafts preview the selected published meal, never the previous colo
  assert.match(section,/note\.setAttribute\("role","status"\)/);
  assert.match(section,/clock\.setAttribute\("aria-hidden","true"\)/);
  assert.doesNotMatch(section,/actions\.append\(note\)/);
- assert.ok(section.indexOf("if(pending){grid.appendChild(cell);continue;}")<section.indexOf('button.textContent="Ver opções"'));
+ assert.ok(section.indexOf("if(pending){if(actions.childElementCount)cell.append(actions);grid.appendChild(cell);continue;}")<section.indexOf('button.textContent="Ver opções"'));
  assert.match(admin,/include_food_plans=1&include_color_previews=1/);
  assert.match(admin,/liveColorPreviews=data\.live_food_plans\?\.color_previews\|\|\{\}/);
  const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
@@ -770,4 +770,21 @@ test("Changed, expired or repeatedly rejected admin sessions retain colour draft
   assert.equal(h.elements["planning-color-actions"].hidden,false);
   assert.match(h.elements["planning-color-feedback"].textContent,/Guardadas: 0 de 1/);
  }
+});
+
+
+test("Meal actions share one footer with options left and model reset right",()=>{
+ const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
+ const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ assert.ok(start>=0&&end>start);
+ const section=admin.slice(start,end);
+ assert.match(section,/actions\.append\(reset\)/);
+ assert.match(section,/optionButtons\.set\(entry\.meal,button\);actions\.prepend\(button\);cell\.append\(actions\)/);
+ assert.match(section,/if\(pending\)\{if\(actions\.childElementCount\)cell\.append\(actions\);grid\.appendChild\(cell\);continue;\}/);
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ const row=css.slice(css.indexOf("/* Day meal actions:"));
+ assert.match(row,/\.planning-color-meal-actions\{[^}]*flex-flow:row nowrap[^}]*justify-content:space-between/);
+ assert.match(row,/\.planning-color-meal-actions>\.calendar-options-trigger\{[^}]*width:auto!important/);
+ assert.match(row,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*margin:0 0 0 auto!important[^}]*justify-content:flex-end!important/);
+ assert.match(row,/@container\(max-width:205px\)/);
 });
