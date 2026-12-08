@@ -30,3 +30,8 @@ html body .tm-search-host.tm-search-host:focus-within,html body .tm-search-host.
  html body #tm-assessments-page .tm-clinical-picker>.tm-clinical-avatar,html body #tm-forms-page .tm-clinical-picker>.tm-clinical-avatar{order:2!important;width:40px!important;height:40px!important;min-width:40px!important}
  html body #tm-assessments-page .tm-clinical-picker>.tm-clinical-search-wrap,html body #tm-forms-page .tm-clinical-picker>.tm-clinical-search-wrap{order:1!important;flex:1 1 auto!important;min-width:0!important}
 }
+
+/* Backoffice: pesquisa em pílula, como «Procurar cliente» das Marcações (08/12/2026). */
+html body input.tm-search-input.tm-search-pill{--tm-search-pill-bg:var(--tm-ui-subcard,var(--tm-search-bg))}
+html body input.tm-search-input.tm-search-pill:focus{--tm-search-pill-bg:color-mix(in srgb,var(--tm-ui-text,#888) 9%,var(--tm-ui-subcard,#eee))}
+html body input.tm-search-input.tm-search-pill::placeholder{font-size:inherit}

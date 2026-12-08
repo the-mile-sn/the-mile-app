@@ -13641,7 +13641,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
 html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1):not(#tm-p2){
  display:block!important;position:relative!important;box-sizing:border-box!important;
  min-height:36px!important;height:36px!important;margin:0!important;padding:0!important;
- background:transparent!important;border:0!important;border-radius:18px!important;
+ background:transparent!important;border:0!important;border-radius:999px!important;
  outline:none!important;box-shadow:none!important;overflow:visible!important;
 }
 html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1)::before,
@@ -13653,7 +13653,7 @@ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) > .tm-sel
 html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill > .tm-select-trigger{
  position:relative!important;inset:auto!important;display:flex!important;align-items:center!important;gap:8px!important;
  width:100%!important;height:36px!important;min-height:36px!important;padding:0 12px 0 16px!important;
- background:var(--tm-ui-subcard)!important;border:0!important;border-radius:18px!important;
+ background:var(--tm-ui-subcard)!important;border:0!important;border-radius:999px!important;
  outline:none!important;box-shadow:none!important;
  font:400 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
  color:var(--tm-ui-text)!important;
@@ -13701,3 +13701,11 @@ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-selec
 html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger{position:relative!important;inset:auto!important;height:36px!important}
 html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger .tm-select-value,
 html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger .tm-select-chevron{display:flex!important}
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1):not(#tm-p2),
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) > .tm-select-shell.tm-pill,
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill > .tm-select-trigger,
+ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1),
+ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field,
+ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger{height:40px!important;min-height:40px!important}
+}

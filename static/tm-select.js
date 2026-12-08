@@ -24,7 +24,7 @@ function setup(select){
  if(['library-player-filter','library-type-filter'].includes(select.id)){shell.classList.add('tm-select-plan-filter');trigger.setAttribute('data-caption',select.id==='library-player-filter'?'Jogador':'Tipo de plano')}
  // Filtros das bibliotecas: pílula de uma linha, como nas Marcações (08/12/2026).
  let pillCaption='';
- if(PILL_IDS.includes(select.id)){
+ if(PILL_IDS.includes(select.id)||(select.id==='category'&&select.closest('.tm-food-filter-field'))){
   const host=legacy||shell.parentElement;
   const capEl=legacy?legacy.querySelector(':scope > .tm-select-caption'):[...host.children].find(c=>c!==shell&&c.tagName==='SPAN');
   pillCaption=(capEl?.textContent||'').trim();
