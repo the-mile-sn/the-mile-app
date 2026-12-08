@@ -13486,3 +13486,83 @@ html[data-admin-theme] body :is(
  .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
  #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
  #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):focus-visible{outline:2px solid #8baac5!important;outline-offset:2px!important}
+
+
+/* Planning detail refinements: consistent option shapes in both themes. */
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options .calendar-wide-options-grid>.calendar-option-accordion,
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options .calendar-wide-options-grid>.calendar-option-accordion:last-child{
+ border-radius:16px!important;overflow:hidden!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options .calendar-option-accordion:not([open])>.calendar-option-accordion-heading{
+ border-radius:16px!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options .calendar-option-accordion[open]>.calendar-option-accordion-heading{
+ border-radius:16px 16px 0 0!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options-heading>.calendar-wide-options-close{
+ width:34px!important;height:34px!important;min-height:34px!important;
+ flex:0 0 34px;border-radius:50%!important;
+}
+@media(max-width:680px){
+ /* Date and close on the first row; a compact classification on the second. */
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-preview-heading{
+  display:grid!important;grid-template-columns:minmax(0,1fr) 38px;
+  grid-template-areas:"date close" "classification classification";
+  gap:10px 8px!important;align-items:center!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-preview-heading>h3{
+  grid-area:date;min-width:0;margin:0!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-preview-heading>.calendar-day-header-actions{
+  display:contents!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-preview-heading .calendar-day-close{
+  grid-area:close;justify-self:end;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-preview-heading>.calendar-day-header-actions>.calendar-day-classification-field{
+  grid-area:classification;justify-self:start;display:flex!important;flex-direction:row;
+  align-items:center!important;justify-content:flex-start;gap:10px;
+  width:fit-content!important;max-width:100%;min-width:0!important;min-height:0!important;
+  height:auto!important;padding:0!important;margin:0!important;background:transparent!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-caption{
+  align-self:center;font-size:12px!important;white-space:nowrap;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-trigger{
+  width:auto!important;min-width:100px!important;max-width:min(210px,52vw);
+  height:34px!important;min-height:34px!important;
+  padding:0 28px 0 13px!important;border-radius:999px!important;
+  background:var(--tm-ui-subcard)!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-trigger::after{
+  right:13px;top:12px;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-list{
+  left:0;max-width:min(310px,calc(100vw - 56px));
+ }
+ /* The existing, unique draft action row is fixed only on mobile.
+    Reserve room for it while visible; hidden sections never reserve space. */
+ html[data-admin-theme] #admin-workspace #calendar-section:has(#planning-color-actions:not([hidden])):not([hidden]){
+  padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){
+  position:fixed!important;z-index:45;inset:auto 12px calc(10px + env(safe-area-inset-bottom,0px)) 12px;
+  display:flex!important;flex-direction:column;align-items:stretch;gap:9px;
+  width:auto!important;max-width:none!important;margin:0!important;padding:12px 14px!important;
+  box-sizing:border-box;background:var(--tm-ui-card)!important;
+  border:1px solid var(--tm-ui-border,rgba(128,128,128,.22))!important;
+  border-radius:18px!important;box-shadow:0 3px 20px rgba(0,0,0,.15)!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-buttons{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0!important;width:100%;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-buttons>button{
+  min-height:40px;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions #planning-color-feedback:not(:empty){
+  max-height:72px;overflow:auto;overflow-wrap:anywhere;
+ }
+}

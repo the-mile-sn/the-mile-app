@@ -669,3 +669,20 @@ test("Mobile meal options stay immediately after the active meal; desktop keeps 
  assert.match(clean,/\.day-color-select-shell\{\s*justify-self:end;/);
  assert.match(clean,/\.day-meals>\.calendar-wide-options\{\s*grid-column:1\/-1/);
 });
+
+
+test("Mobile day header and draft controls are compact without changing desktop placement",()=>{
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ const refinements=css.slice(css.indexOf("/* Planning detail refinements:"));
+ assert.match(refinements,/\.calendar-option-accordion:last-child\{\s*border-radius:16px!important/);
+ assert.match(refinements,/\.calendar-wide-options-close\{[^}]*border-radius:50%!important/);
+ assert.match(refinements,/@media\(max-width:680px\)\{/);
+ assert.match(refinements,/grid-template-areas:"date close" "classification classification"/);
+ assert.match(refinements,/\.calendar-day-header-actions\{\s*display:contents!important/);
+ assert.match(refinements,/\.calendar-day-classification-trigger\{[^}]*border-radius:999px!important/);
+ assert.match(refinements,/#planning-color-actions:not\(\[hidden\]\)\{\s*position:fixed!important/);
+ assert.match(refinements,/env\(safe-area-inset-bottom,0px\)/);
+ assert.match(refinements,/#calendar-section:has\(#planning-color-actions:not\(\[hidden\]\)\):not\(\[hidden\]\)\{\s*padding-bottom:/);
+ assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
+ assert.equal(html.split('id="planning-color-actions"').length-1,1);
+});
