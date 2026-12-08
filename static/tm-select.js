@@ -7,8 +7,8 @@ const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-sta
 function optText(state,opt){const t=(opt?.textContent||'').trim();const c=state.pillCaption;if(!c||!opt||opt.value!=='')return t;{const m=t.match(/^(tod[oa]s)\b/i);if(m)return m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();}if(t.toLocaleLowerCase('pt-PT')!==c.toLocaleLowerCase('pt-PT')&&t!=='')return t;return /a$/i.test(c)?'Todas':'Todos'}
 function setup(select){
  if(select.id==='dish-category-filter'&&select.closest('#dish-filter-parking'))return;
- // Os Planos já têm a sua própria lista em duas linhas (create-plan.js); não decorar duas vezes (08/12/2026).
- if(select.closest('#tm-plan-page'))return;
+ // Planos: os filtros da lista já têm a sua lista em duas linhas (create-plan.js); não decorar duas vezes (08/12/2026).
+ if(select.closest('#tm-plan-page')&&['library-player-filter','library-type-filter'].includes(select.id))return;
  if(instances.has(select)||select.classList.contains('tm-select-native')||select.hidden||select.getAttribute('aria-hidden')==='true'||select.tabIndex===-1||select.closest('.tm-select-shell'))return;
  const shell=document.createElement('span');shell.className='tm-select-shell';
  const trigger=document.createElement('button');trigger.type='button';trigger.className='tm-select-trigger';
