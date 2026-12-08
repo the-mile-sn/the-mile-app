@@ -72,6 +72,7 @@
  function setView(next){
   if(!["month","week","day"].includes(next))return;
   view=next;
+  try{localStorage.setItem("tm-appt-view",next);}catch(_){}
   for(const btn of document.querySelectorAll("[data-appointments-view]")){
    const active=btn.dataset.appointmentsView===next;
    btn.classList.toggle("is-active",active);
@@ -108,7 +109,9 @@
  byId("tm-appointments-next").addEventListener("click",()=>{selected=view==="month"?shiftMonth(selected,1):shift(selected,view==="week"?7:1);render();});
  window.addEventListener("hashchange",()=>switchTab(location.hash.slice(1)));
  switchTab(location.hash.slice(1));
- setView(["month","week","day"].includes(incoming.get("view"))?incoming.get("view"):"month");
+ // Vista por defeito: Semana; depois, a última usada neste computador (08/12/2026).
+ let storedView="";try{storedView=localStorage.getItem("tm-appt-view")||"";}catch(_){}
+ setView(["month","week","day"].includes(incoming.get("view"))?incoming.get("view"):["month","week","day"].includes(storedView)?storedView:"week");
 
  /* Service/professional catalogue (phase 2). Server is the authority. */
  let csrf="",catalog={services:[],professionals:[]};
