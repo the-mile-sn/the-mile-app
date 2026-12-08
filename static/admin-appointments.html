@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=46">
+ <link rel="stylesheet" href="/admin-appointments.css?v=48">
  <link rel="stylesheet" href="/admin-work.css?v=12">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -129,7 +129,7 @@
      </section>
      <section class="tm-appt-catalog-section" aria-labelledby="tm-appt-professionals-title">
       <header class="tm-appt-catalog-header">
-       <div><h3 id="tm-appt-professionals-title">Profissionais</h3><p>Quem realiza cada serviço e em que formatos.</p></div>
+       <div><h3 id="tm-appt-professionals-title">Profissionais</h3></div>
        <button type="button" class="tm-appt-create" id="tm-appt-create-professional"><span aria-hidden="true">+</span> Novo profissional</button>
       </header>
       <div id="tm-appt-professionals-list" class="tm-appt-catalog-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar profissionais…</p></div>
@@ -222,31 +222,40 @@
      </div>
     </section>
    </section>
-   <dialog id="tm-appt-service-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-service-dialog-title">
+   <dialog id="tm-appt-service-dialog" class="tm-appt-dialog tm-appt-pro-dialog tm-appt-svc-dialog" aria-labelledby="tm-appt-service-dialog-title">
     <form id="tm-appt-service-form" novalidate>
-     <div class="tm-appt-dialog-heading"><div><span>Agendamentos</span><h2 id="tm-appt-service-dialog-title">Novo serviço</h2></div><button type="button" class="tm-appt-dialog-close" data-close-appointment-dialog aria-label="Fechar">×</button></div>
-     <label class="tm-appt-field tm-appt-full"><span>Nome do serviço</span><input id="tm-appt-service-name" name="name" maxlength="130" required autocomplete="off" placeholder="Ex.: Avaliação nutricional"></label>
-     <div class="tm-appt-dialog-grid">
-      <label class="tm-appt-field"><span>Categoria</span><select id="tm-appt-service-category" name="category" required><option>Wellness</option><option>Performance</option><option>Futebol Profissional</option><option>Avaliações</option><option>Outro</option></select></label>
-      <label class="tm-appt-field"><span>Duração (min)</span><input id="tm-appt-service-duration" type="number" name="duration" min="15" max="480" step="1" value="45" required></label>
-     </div>
-     <label class="tm-appt-checkbox tm-appt-availability-check"><input id="tm-appt-service-active" type="checkbox" checked><span>Serviço ativo</span></label>
-     <label class="tm-appt-checkbox tm-appt-availability-check"><input id="tm-appt-service-internal" type="checkbox"><span>Só interno (marca-se no backoffice, não aparece no site)</span></label>
-     <fieldset class="tm-appt-modes"><legend>Formatos e preços</legend>
-      <div class="tm-appt-mode">
-       <label class="tm-appt-checkbox"><input id="tm-appt-service-presencial-enabled" type="checkbox" checked><span>Presencial</span></label>
-       <label class="tm-appt-field"><span>Preço (€)</span><input id="tm-appt-service-presencial-price" type="number" min="0" max="99999.99" step=".01" inputmode="decimal" value="0" required></label>
-       <details><summary>Referências Shopify</summary><label class="tm-appt-field"><span>ID do produto</span><input id="tm-appt-service-presencial-product" autocomplete="off" placeholder="gid://shopify/Product/…"></label><label class="tm-appt-field"><span>ID da variante</span><input id="tm-appt-service-presencial-variant" autocomplete="off" placeholder="gid://shopify/ProductVariant/…"></label></details>
+     <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-service-dialog-title" tabindex="-1">Novo serviço</h2></div><button type="button" class="tm-appt-dialog-close" data-close-appointment-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Serviço</h3>
+      <label class="tm-appt-pd-input"><span class="tm-sr-only">Nome do serviço</span><input id="tm-appt-service-name" name="name" maxlength="130" required autocomplete="off" placeholder="Nome — ex.: Avaliação nutricional"></label>
+      <div class="tm-appt-sd-row">
+       <label class="tm-appt-nb-select tm-appt-sd-category"><span class="tm-sr-only">Categoria</span><select id="tm-appt-service-category" name="category" required><option>Wellness</option><option>Performance</option><option>Futebol Profissional</option><option>Avaliações</option><option>Outro</option></select></label>
+       <label class="tm-appt-sd-price tm-appt-sd-duration"><span class="tm-sr-only">Duração em minutos</span><input id="tm-appt-service-duration" type="number" name="duration" min="15" max="480" step="1" value="45" required><span aria-hidden="true">min</span></label>
       </div>
-      <div class="tm-appt-mode">
-       <label class="tm-appt-checkbox"><input id="tm-appt-service-online-enabled" type="checkbox" checked><span>Online</span></label>
-       <label class="tm-appt-field"><span>Preço (€)</span><input id="tm-appt-service-online-price" type="number" min="0" max="99999.99" step=".01" inputmode="decimal" value="0" required></label>
-       <details><summary>Referências Shopify</summary><label class="tm-appt-field"><span>ID do produto</span><input id="tm-appt-service-online-product" autocomplete="off" placeholder="gid://shopify/Product/…"></label><label class="tm-appt-field"><span>ID da variante</span><input id="tm-appt-service-online-variant" autocomplete="off" placeholder="gid://shopify/ProductVariant/…"></label></details>
+     </section>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Onde se marca</h3>
+      <div class="tm-appt-nb-seg tm-appt-sd-where" role="group" aria-label="Onde se marca">
+       <button type="button" data-svc-where="site" aria-pressed="true" title="Aparece no site e marca-se também no backoffice">No site</button>
+       <button type="button" data-svc-where="internal" aria-pressed="false">Só interno</button>
       </div>
-     </fieldset>
-     <fieldset class="tm-appt-associations"><legend>Profissionais que realizam este serviço</legend><div id="tm-appt-service-professionals" class="tm-appt-checkbox-group"></div></fieldset>
+      <input id="tm-appt-service-internal" type="checkbox" hidden aria-hidden="true" tabindex="-1">
+     </section>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Formatos e preços</h3>
+      <div class="tm-appt-sd-modes">
+      <div class="tm-appt-sd-mode">
+       <label class="tm-appt-pd-active tm-appt-sd-toggle"><input id="tm-appt-service-presencial-enabled" type="checkbox" role="switch" checked><span class="tm-appt-switch" aria-hidden="true"><span></span></span><span>Presencial</span></label>
+       <label class="tm-appt-sd-price"><span class="tm-sr-only">Preço presencial (€)</span><input id="tm-appt-service-presencial-price" type="number" min="0" max="99999.99" step=".01" inputmode="decimal" value="0" required><span aria-hidden="true">€</span></label>
+       <details class="tm-appt-sd-shopify"><summary>Referências Shopify</summary><label class="tm-appt-pd-input"><span class="tm-sr-only">ID do produto</span><input id="tm-appt-service-presencial-product" autocomplete="off" placeholder="ID do produto (gid://shopify/Product/…)"></label><label class="tm-appt-pd-input"><span class="tm-sr-only">ID da variante</span><input id="tm-appt-service-presencial-variant" autocomplete="off" placeholder="ID da variante (gid://shopify/ProductVariant/…)"></label></details>
+      </div>
+      <div class="tm-appt-sd-mode">
+       <label class="tm-appt-pd-active tm-appt-sd-toggle"><input id="tm-appt-service-online-enabled" type="checkbox" role="switch" checked><span class="tm-appt-switch" aria-hidden="true"><span></span></span><span>Online</span></label>
+       <label class="tm-appt-sd-price"><span class="tm-sr-only">Preço online (€)</span><input id="tm-appt-service-online-price" type="number" min="0" max="99999.99" step=".01" inputmode="decimal" value="0" required><span aria-hidden="true">€</span></label>
+       <details class="tm-appt-sd-shopify"><summary>Referências Shopify</summary><label class="tm-appt-pd-input"><span class="tm-sr-only">ID do produto</span><input id="tm-appt-service-online-product" autocomplete="off" placeholder="ID do produto (gid://shopify/Product/…)"></label><label class="tm-appt-pd-input"><span class="tm-sr-only">ID da variante</span><input id="tm-appt-service-online-variant" autocomplete="off" placeholder="ID da variante (gid://shopify/ProductVariant/…)"></label></details>
+      </div>
+      </div>
+     </section>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Profissionais</h3><div id="tm-appt-service-professionals" class="tm-appt-checkbox-group tm-appt-pd-chips"></div></section>
      <p id="tm-appt-service-error" class="tm-appt-form-error" role="alert"></p>
-     <div class="tm-appt-dialog-actions"><button type="button" class="tm-appt-cancel" data-close-appointment-dialog>Cancelar</button><button type="submit" class="tm-appt-save">Guardar serviço</button></div>
+     <div class="tm-appt-dialog-actions"><label class="tm-appt-pd-active"><input id="tm-appt-service-active" type="checkbox" role="switch" checked><span class="tm-appt-switch" aria-hidden="true"><span></span></span><span>Ativo</span></label><button type="button" class="tm-appt-cancel" data-close-appointment-dialog>Cancelar</button><button type="submit" class="tm-appt-save">Guardar serviço</button></div>
     </form>
    </dialog>
    <dialog id="tm-appt-professional-dialog" class="tm-appt-dialog tm-appt-pro-dialog" aria-labelledby="tm-appt-professional-dialog-title">
@@ -422,11 +431,11 @@
   </main>
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
- <script src="/admin-appointments.js?v=13" defer></script>
+ <script src="/admin-appointments.js?v=14" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=35" defer></script>
+ <script src="/admin-appointments-bookings.js?v=36" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
- <script src="/admin-work.js?v=11" defer></script>
+ <script src="/admin-work.js?v=12" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
 <script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=6" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>

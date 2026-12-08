@@ -506,6 +506,7 @@
     editingEvent?"PUT":"POST",payload);
    eventDialog.close();
    await refreshEvents();
+   document.dispatchEvent(new CustomEvent("tm:work-events-changed"));
   }catch(error){showError("tm-work-event-error",error);}
   finally{submit.disabled=false;}
  });
@@ -513,10 +514,12 @@
   if(!editingEvent||!confirm("Eliminar este evento interno?"))return;
   try{
    await api("/events/"+encodeURIComponent(editingEvent.id),"DELETE",{version:editingEvent.version});
-   eventDialog.close();await refreshEvents();
+   eventDialog.close();await refreshEvents();document.dispatchEvent(new CustomEvent("tm:work-events-changed"));
   }catch(error){showError("tm-work-event-error",error);}
  });
  document.addEventListener("tm:appointments-range",refreshEvents);
+ // Vista semanal (08/12/2026): carregar num evento da grelha abre a edição.
+ document.addEventListener("tm:work-edit-event",e=>{const item=events.find(x=>x.id===e.detail?.id);if(item)openEvent(item);});
  let initialized=false;
  function initializePage(){
   if(initialized||page.hidden)return;

@@ -298,7 +298,7 @@
   const feed=$("tm-appt-agenda-list");
   if(feed)feed.replaceChildren(make("p","tm-appt-booking-empty",message));
  }
- const agendaState={person:"",items:[],selected:"",detail:null,people:[]};
+ const agendaState={person:"",items:[],selected:"",detail:null,people:[],view:"month",dates:[],events:[],eventsKey:"",pop:null};
  function renderPeople(){
   const host=$("tm-appt-agenda-people");if(!host)return;
   const people=state.catalog.professionals.filter(p=>p.active);
@@ -400,6 +400,141 @@
    }
   }
   paintFeed();
+  paintWeekGrid();
+ }
+ // ——— Vista semanal em grelha de horas, estilo Google Calendar (08/12/2026) ———
+ const WK_PX=52; // píxeis por hora
+ const wkMin=t=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
+ const wkLisbonNow=()=>{const p=Object.fromEntries(new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Lisbon",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date()).map(x=>[x.type,x.value]));return Number(p.hour)*60+Number(p.minute);};
+ let wkNowTimer=null;
+ async function loadWeekEvents(){
+  const dates=agendaState.dates;if(!dates.length)return;
+  const key=dates[0]+"_"+dates[dates.length-1];
+  if(agendaState.eventsKey===key)return;
+  agendaState.eventsKey=key;
+  try{
+   const r=await fetch("/api/v2/admin/work/events?"+new URLSearchParams({from:dates[0],to:dates[dates.length-1]}),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+   agendaState.events=r.ok?((await r.json()).events||[]):[];
+  }catch(error){agendaState.events=[];}
+  if(agendaState.eventsKey===key)paintWeekGrid();
+ }
+ function wkColumns(list){
+  const cols=[];
+  for(const x of list){let c=0;while(cols[c]!==undefined&&cols[c]>x.s)c++;cols[c]=x.e;x.col=c;}
+  for(const x of list)x.cols=Math.max(1,...list.filter(y=>y.s<x.e&&x.s<y.e).map(y=>y.col+1));
+ }
+ function closeWeekPop(){agendaState.pop=null;document.getElementById("tm-appt-wk-pop")?.remove();}
+ function openWeekPop(item,anchor){
+  closeWeekPop();
+  agendaState.pop=item.source+":"+item.id;
+  const host=document.querySelector(".tm-appt-agenda-main");if(!host)return;
+  const pop=make("div","tm-appt-wk-pop");pop.id="tm-appt-wk-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Marcação de "+item.customer_name);
+  const x=make("button","tm-appt-dialog-close");x.type="button";x.setAttribute("aria-label","Fechar");x.addEventListener("click",closeWeekPop);
+  x.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+  pop.append(x,agendaDetail(item));
+  host.append(pop);
+  const hb=host.getBoundingClientRect(),ab=anchor.getBoundingClientRect();
+  const w=Math.min(340,hb.width-16);
+  let left=ab.right-hb.left+8;if(left+w>hb.width)left=Math.max(8,ab.left-hb.left-w-8);
+  const top=Math.max(8,Math.min(ab.top-hb.top,hb.height-pop.offsetHeight-8));
+  pop.style.left=left+"px";pop.style.top=top+"px";pop.style.width=w+"px";
+  x.focus({preventScroll:true});
+ }
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&agendaState.pop)closeWeekPop();});
+ document.addEventListener("click",e=>{const pop=document.getElementById("tm-appt-wk-pop");if(pop&&!pop.contains(e.target)&&!e.target.closest(".tm-appt-wk-item"))closeWeekPop();});
+ function paintWeekGrid(){
+  const main=document.querySelector(".tm-appt-agenda-main");if(!main)return;
+  let grid=document.getElementById("tm-appt-weekgrid");
+  if(agendaState.view!=="week"){if(grid)grid.hidden=true;closeWeekPop();clearInterval(wkNowTimer);return;}
+  if(!grid){grid=make("div","tm-appt-weekgrid");grid.id="tm-appt-weekgrid";main.append(grid);}
+  grid.hidden=false;
+  loadWeekEvents();
+  const dates=agendaState.dates,today=isoToday();
+  const person=agendaState.person;
+  const bookings=visibleAgenda().filter(x=>x.status!=="cancelled").map(x=>({kind:"b",item:x,date:x.date,s:wkMin(x.start),e:wkMin(x.end)}));
+  const events=agendaState.events.filter(ev=>!person||!(ev.block_professional_ids||[]).length||(ev.block_professional_ids||[]).includes(person))
+   .map(ev=>({kind:"e",item:ev,date:ev.event_date,s:wkMin(ev.starts_at),e:wkMin(ev.ends_at)}));
+  const all=[...bookings,...events];
+  let first=8*60,last=20*60;
+  for(const x of all){first=Math.min(first,Math.floor(x.s/60)*60);last=Math.max(last,Math.ceil(x.e/60)*60);}
+  const keepTop=grid.querySelector(".tm-appt-wk-scroll")?.scrollTop;
+  grid.replaceChildren();
+  // Cabeçalho dos dias (carregar abre a vista Dia).
+  const head=make("div","tm-appt-wk-head");head.append(make("span","tm-appt-wk-corner"));
+  const wd=new Intl.DateTimeFormat("pt-PT",{timeZone:"UTC",weekday:"short"});
+  for(const iso of dates){
+   const d=new Date(iso+"T12:00:00Z");
+   const b=make("button","tm-appt-wk-day"+(iso===today?" is-today":""));b.type="button";
+   b.setAttribute("aria-label","Ver o dia "+agendaDateLabel(iso));
+   b.append(make("span","tm-appt-wk-wd",wd.format(d).replace(".","")),make("span","tm-appt-wk-num",String(d.getUTCDate())));
+   b.addEventListener("click",()=>{document.querySelector('#tm-appointments-days [data-date="'+iso+'"]')?.click();document.querySelector('[data-appointments-view="day"]')?.click();});
+   head.append(b);
+  }
+  const scroll=make("div","tm-appt-wk-scroll");
+  const body=make("div","tm-appt-wk-body");body.style.height=((last-first)/60*WK_PX)+"px";
+  const gutter=make("div","tm-appt-wk-gutter");
+  const nowMin=wkLisbonNow();
+  for(let m=first;m<=last;m+=60){
+   const h=make("span","tm-appt-wk-hour"+(dates.includes(today)&&Math.abs(m-nowMin)<18?" is-near-now":""),String(m/60).padStart(2,"0")+":00");
+   h.style.top=((m-first)/60*WK_PX)+"px";gutter.append(h);
+  }
+  body.append(gutter);
+  for(const iso of dates){
+   const col=make("div","tm-appt-wk-col"+(iso===today?" is-today":"")+([0,6].includes(new Date(iso+"T12:00:00Z").getUTCDay())?" is-weekend":""));
+   for(let m=first;m<last;m+=60){const l=make("span","tm-appt-wk-line");l.style.top=((m-first)/60*WK_PX)+"px";col.append(l);}
+   const list=all.filter(x=>x.date===iso).sort((a,b)=>a.s-b.s||b.e-a.e);
+   wkColumns(list);
+   for(const x of list){
+    const top=(x.s-first)/60*WK_PX,height=Math.max(20,(x.e-x.s)/60*WK_PX-2);
+    const node=make("button","tm-appt-wk-item");node.type="button";
+    node.style.top=top+"px";node.style.height=height+"px";
+    node.style.left="calc("+(x.col*100/x.cols)+"% + 2px)";node.style.width="calc("+(100/x.cols)+"% - 4px)";
+    if(height<40)node.classList.add("is-short");
+    if(x.kind==="b"){
+     const it=x.item;
+     node.classList.add(professionalColorClass(it.professional_name));
+     if(!it.confirmed)node.classList.add("is-pending");
+     if(agendaState.pop===it.source+":"+it.id)node.classList.add("is-open");
+     node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",appointmentDisplayName(it.customer_name)),
+      make("span","tm-appt-wk-sub",shortService(it.service_name)+" · "+String(it.professional_name||"").split(" ")[0]));
+     node.title=it.start+"–"+it.end+" · "+it.customer_name+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
+     node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop===it.source+":"+it.id){closeWeekPop();paintWeekGrid();return;}openWeekPop(it,node);grid.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
+    }else{
+     const ev=x.item;node.classList.add("is-event");
+     const blocked=(ev.block_professional_names||[]);
+     node.append(make("span","tm-appt-wk-time",ev.starts_at+"–"+ev.ends_at),make("strong","tm-appt-wk-title",ev.title),
+      make("span","tm-appt-wk-sub",blocked.length?"Bloqueia "+blocked.map(n=>n.split(" ")[0]).join(", "):"Evento interno"));
+     node.title=ev.starts_at+"–"+ev.ends_at+" · "+ev.title;
+     node.addEventListener("click",e=>{e.stopPropagation();closeWeekPop();document.dispatchEvent(new CustomEvent("tm:work-edit-event",{detail:{id:ev.id}}));});
+    }
+    col.append(node);
+   }
+   if(iso===today){
+    const line=make("div","tm-appt-wk-now");line.setAttribute("aria-hidden","true");col.append(line);
+   }
+   body.append(col);
+  }
+  const label=make("span","tm-appt-wk-now-label");label.setAttribute("aria-hidden","true");gutter.append(label);
+  scroll.append(body);grid.append(head,scroll);
+  const paintNow=()=>{
+   const t=wkLisbonNow(),on=dates.includes(isoToday())&&t>=first&&t<=last;
+   const line=grid.querySelector(".tm-appt-wk-now");
+   label.hidden=!on;if(line)line.hidden=!on;
+   if(!on)return;
+   const y=(t-first)/60*WK_PX;
+   if(line)line.style.top=y+"px";
+   label.style.top=(y-8)+"px";label.textContent=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
+  };
+  paintNow();clearInterval(wkNowTimer);wkNowTimer=setInterval(()=>{if(!grid.isConnected||grid.hidden){clearInterval(wkNowTimer);return;}paintNow();},60000);
+  // Abre perto da hora atual (hoje) ou das 08:00.
+  if(keepTop!=null)scroll.scrollTop=keepTop;
+  else{const anchorMin=dates.includes(today)?Math.max(first,nowMin-90):Math.max(first,8*60);scroll.scrollTop=(anchorMin-first)/60*WK_PX;}
+  // Depois de uma alteração, o cartão aberto continua aberto.
+  if(agendaState.pop){
+   const it=agendaState.items.find(i=>i.source+":"+i.id===agendaState.pop);
+   const node=[...grid.querySelectorAll(".tm-appt-wk-item.is-open")][0];
+   if(it&&node&&it.status!=="cancelled")openWeekPop(it,node);else closeWeekPop();
+  }
  }
  async function loadAgenda(){
   const cards=[...document.querySelectorAll("#tm-appointments-days .tm-appointments-day")];
@@ -418,6 +553,11 @@
  async function refreshBookings(){
   await Promise.all([loadList().catch(error=>feedback(error.message,true)),loadAgenda().catch(error=>feedback(error.message,true))]);
  }
+ document.addEventListener("tm:appointments-range",e=>{
+  agendaState.view=e.detail?.view||"month";agendaState.dates=e.detail?.dates||[];
+  if(agendaState.view!=="week")closeWeekPop();
+ });
+ document.addEventListener("tm:work-events-changed",()=>{agendaState.eventsKey="";paintWeekGrid();});
  document.addEventListener("tm:appointments-range",()=>loadAgenda().catch(error=>showAgendaError(error.message)));
  // Serviço primeiro, depois profissional; nada vem pré-escolhido (04/12/2026).
  function refreshServiceChoices(preferred){
