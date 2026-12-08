@@ -13459,8 +13459,8 @@ html[data-admin-theme] body :is(
  #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
  #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)::before{
  content:"";display:block;width:17px;height:17px;background:currentColor;
- -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") center/contain no-repeat;
- mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") center/contain no-repeat
+ -webkit-mask:url("/tm-x.svg") center/contain no-repeat;
+ mask:url("/tm-x.svg") center/contain no-repeat
 }
 html[data-admin-theme] body :is(
  .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
