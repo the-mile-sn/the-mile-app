@@ -2629,33 +2629,33 @@ function renderDayPreview(day,host){
   colorCaret.setAttribute("aria-hidden","true");
   colorCaret.innerHTML='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 6 3-3 3 3M5 10l3 3 3-3"/></svg>';
   colorShell.append(choose,colorCaret);colorBar.append(colorShell);
-  if(choose.value||pending){
-   const actions=document.createElement("div");actions.className="planning-color-meal-actions";
-   if(pending){const note=document.createElement("small");note.textContent="Por guardar";note.className="planning-color-pending";actions.append(note);}
-   if(choose.value){
-    const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
-    reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);
-   }
-   cell.append(actions);
-  }
   if(pending){
-   const note=document.createElement("small");note.className="day-meal-nutrition-empty";
-   note.textContent="Valores e opções atualizados após guardar.";cell.append(note);grid.appendChild(cell);continue;
+   const note=document.createElement("small");note.textContent="Por guardar";note.className="planning-color-pending";cell.append(note);
   }
+  // Retain the currently resolved nutrition while previewing a colour edit.
+  // Never present it as the new prescription or use it to recalculate totals.
   const liveMeal=liveCalendarPlans[day.date]?.meals?.[entry.meal];
   const selectedOption=previewNutritionOption(day.date,entry.meal,liveMeal);
   const newAverage=(liveMeal?.status==="ok"||liveMeal?.status==="provisional")?(selectedOption?.nutrition||liveMeal.nutrition):null;
   if(newAverage){
    const macros=document.createElement("div");macros.className="day-meal-nutrients calendar-live-meal-nutrients";
-   macros.textContent=calendarCompactNutrition(newAverage);
+   macros.textContent=(pending?"Atuais · ":"")+calendarCompactNutrition(newAverage);
    macros.title=selectedOption?
     ((mealChoiceAssignments.drafts||[]).some(row=>row.meal_date===day.date&&row.meal_key===entry.meal)
       ?"Pré-visualização da opção guardada · por publicar":"Opção publicada pelo nutricionista"):
-    "Média das opções"+(liveMeal.status==="provisional"?" · provisória":"");cell.append(macros);
+    "Média das opções"+(liveMeal.status==="provisional"?" · provisória":"");
+   if(pending){macros.title="Valores anteriores à alteração de cor · "+macros.title;macros.dataset.pendingColor="true";}
+   cell.append(macros);
   }else{
    const unavailable=document.createElement("small");unavailable.className="day-meal-nutrition-empty";
    unavailable.textContent=entry.color?"Novo plano: valores por confirmar":"—";cell.append(unavailable);
   }
+  if(choose.value){
+   const actions=document.createElement("div");actions.className="planning-color-meal-actions";
+   const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
+   reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);cell.append(actions);
+  }
+  if(pending){grid.appendChild(cell);continue;}
   const button=document.createElement("button");button.type="button";button.className="calendar-options-trigger";
   button.textContent="Ver opções";button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","calendar-wide-options");
