@@ -13380,7 +13380,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal
 html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .calendar-options-trigger[aria-expanded="true"]::after{
  transform:translateY(2px) rotate(225deg);
 }
-@container(max-width:260px){
+@container(max-width:240px){
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .day-meal-header{
   grid-template-columns:minmax(0,1fr);
  }
