@@ -135,6 +135,50 @@
     return wrap;
   }
 
+  // Data de nascimento em três campos (Dia · Mês · Ano), 08/12/2026: no iPhone o
+  // calendário nativo abre uma roldana que começa no dia de hoje e obriga a rodar décadas.
+  var MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  function birthDateField(f, v, id, box) {
+    var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "") || [];
+    var row = el("div", "tmf-dob");
+    var day = el("input", "tmf-input tmf-dob-day");
+    day.id = id; day.type = "text"; day.inputMode = "numeric"; day.autocomplete = "bday-day";
+    day.maxLength = 2; day.placeholder = "Dia"; day.setAttribute("aria-label", "Dia");
+    day.value = parts[3] ? String(Number(parts[3])) : "";
+    var month = el("select", "tmf-input tmf-dob-month");
+    month.autocomplete = "bday-month"; month.setAttribute("aria-label", "Mês");
+    var first = el("option", "", "Mês"); first.value = ""; month.append(first);
+    MONTHS.forEach(function (name, i) { var o = el("option", "", name); o.value = String(i + 1); month.append(o); });
+    month.value = parts[2] ? String(Number(parts[2])) : "";
+    var year = el("input", "tmf-input tmf-dob-year");
+    year.type = "text"; year.inputMode = "numeric"; year.autocomplete = "bday-year";
+    year.maxLength = 4; year.placeholder = "Ano"; year.setAttribute("aria-label", "Ano");
+    year.value = parts[1] || "";
+    var err = el("div", "tmf-error");
+    function update() {
+      day.value = day.value.replace(/\D/g, ""); year.value = year.value.replace(/\D/g, "");
+      var d = Number(day.value), m = Number(month.value), y = Number(year.value);
+      var complete = day.value && month.value && year.value.length === 4;
+      var msg = "";
+      if (complete) {
+        var dt = new Date(Date.UTC(y, m - 1, d));
+        var today = new Date();
+        if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) msg = "Esta data não existe. Confirma o dia e o mês.";
+        else if (y < 1900 || dt > today) msg = "Indica uma data de nascimento válida.";
+      }
+      err.textContent = msg;
+      box.classList.toggle("is-invalid", !!msg);
+      if (complete && !msg) setAnswer(f.id, y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0"));
+      else setAnswer(f.id, "");
+    }
+    day.addEventListener("input", update);
+    month.addEventListener("change", update);
+    year.addEventListener("input", update);
+    row.append(day, month, year);
+    var wrap = el("div"); wrap.append(row, err);
+    return wrap;
+  }
+
   function fieldNode(f) {
     var box = el("div", "tmf-field");
     box.dataset.field = f.id;
@@ -160,6 +204,8 @@
         setAnswer(f.id, x, true, f.type === "choice" && x ? f.id : null);
       }, f.label, {multi: f.type === "multi", compact: f.compact, swatches: f.swatches, ends: f.ends}));
       if (f.unit) box.append(el("div", "tmf-hint", f.unit));
+    } else if (f.type === "date" && f.id === "birth_date") {
+      box.append(birthDateField(f, v, id, box));
     } else if (f.type === "text" || f.type === "date") {
       var i = el("input", "tmf-input");
       i.id = id; i.type = f.type === "date" ? "date" : "text";
