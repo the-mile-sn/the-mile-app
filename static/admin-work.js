@@ -100,8 +100,73 @@
    const input=document.createElement("input");input.type="checkbox";input.value=person.id;
    input.checked=chosen.includes(person.id);
    input.addEventListener("change",()=>{blocksTouched=true;});
-   label.append(input,make("span","",person.name));box.append(label);
+   label.classList.add("tm-ev-chip");
+   label.append(input,personDot(person.name),make("span","tm-ev-chip-text",person.name));box.append(label);
   }
+ }
+ // Novo evento no estilo da Nova marcação (07/12/2026): mesmos campos, outro aspeto,
+ // e aviso antes de guardar quando alguém bloqueado já tem marcação nesse horário.
+ function personDot(name){
+  const n=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+  const cls=n.startsWith("raquel")?"is-raquel":n.startsWith("juliana")?"is-juliana":n.startsWith("beatriz")?"is-beatriz":"is-neutral";
+  const dot=make("span","tm-appt-person-dot "+cls);dot.setAttribute("aria-hidden","true");return dot;
+ }
+ const toMin=t=>/^\d{2}:\d{2}$/.test(t||"")?Number(t.slice(0,2))*60+Number(t.slice(3)):null;
+ const fromMin=m=>String(Math.floor(m/60)%24).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+ const evWeek=["domingo","segunda","terça","quarta","quinta","sexta","sábado"],evMonth=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+ const evDate=iso=>{const d=new Date(iso+"T12:00:00Z");return evWeek[d.getUTCDay()]+", "+d.getUTCDate()+" "+evMonth[d.getUTCMonth()];};
+ let bookingCache={},conflictRequest=0;
+ function renderOwners(){
+  const host=$("tm-work-event-owners"),select=$("tm-work-event-responsible");if(!host)return;
+  host.replaceChildren();
+  for(const option of select.options){
+   const on=select.value===option.value;
+   const chip=make("button","tm-ev-chip"+(on?" is-on":""));chip.type="button";chip.setAttribute("aria-pressed",String(on));
+   chip.append(personDot(option.textContent),make("span","tm-ev-chip-text",option.textContent));
+   chip.addEventListener("click",()=>{select.value=option.value;renderOwners();evRefresh();});
+   host.append(chip);
+  }
+ }
+ function checkedBlocks(){return [...document.querySelectorAll("#tm-work-event-blocks input")];}
+ function evRefresh(){
+  const kind=$("tm-work-event-kind").value;
+  for(const b of document.querySelectorAll("[data-ev-kind]"))b.setAttribute("aria-pressed",String(b.dataset.evKind===kind));
+  const start=toMin($("tm-work-event-start").value),end=toMin($("tm-work-event-end").value);
+  const len=start!=null&&end!=null?end-start:null;
+  for(const b of document.querySelectorAll("[data-ev-minutes]"))b.setAttribute("aria-pressed",String(Number(b.dataset.evMinutes)===len));
+  const boxes=checkedBlocks(),on=boxes.filter(x=>x.checked);
+  for(const x of boxes)x.closest("label")?.classList.toggle("is-on",x.checked);
+  const all=$("tm-work-event-all");
+  if(all){all.hidden=!boxes.length;all.textContent=boxes.length&&on.length===boxes.length?"Ninguém":"Toda a equipa";}
+  $("tm-work-event-block-hint").textContent=on.length?"As vagas de consulta destas pessoas ficam ocupadas neste horário, também no site.":
+   "Ninguém bloqueado: o evento fica só na agenda, sem tirar vagas.";
+  const names=on.map(x=>(agendaPeople.find(p=>p.id===x.value)?.name||"").split(" ")[0]).filter(Boolean);
+  const date=$("tm-work-event-date").value;
+  const title=$("tm-work-event-title").value.trim()||labels[kind]||"Evento";
+  $("tm-work-event-summary").textContent=[title,date?evDate(date):"",
+   (start!=null&&end!=null)?$("tm-work-event-start").value+"–"+$("tm-work-event-end").value:"",
+   on.length?"bloqueia "+(on.length===boxes.length&&boxes.length>1?"toda a equipa":names.join(" e ")):""].filter(Boolean).join(" · ");
+  checkConflicts();
+ }
+ async function checkConflicts(){
+  const box=$("tm-work-event-conflict");if(!box)return;
+  const date=$("tm-work-event-date").value,start=toMin($("tm-work-event-start").value),end=toMin($("tm-work-event-end").value);
+  const chosen=checkedBlocks().filter(x=>x.checked).map(x=>x.value);
+  const sequence=++conflictRequest;
+  if(!date||start==null||end==null||end<=start||!chosen.length){box.hidden=true;return;}
+  try{
+   if(!bookingCache[date]){
+    const response=await fetch("/api/v2/admin/appointments/bookings?"+new URLSearchParams({from:date,to:date,status:"scheduled"}),
+     {credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
+    bookingCache[date]=response.ok?((await response.json()).bookings||[]):[];
+   }
+   if(sequence!==conflictRequest)return;
+   const hits=bookingCache[date].filter(b=>b.status!=="cancelled"&&chosen.includes(b.professional_id)&&
+     toMin(b.start)<end&&start<toMin(b.end));
+   box.hidden=!hits.length;
+   box.textContent=hits.map(b=>(b.professional_name||"").split(" ")[0]+" tem uma marcação às "+b.start+" ("+b.customer_name+")").join(" · ")+
+     (hits.length?". O evento não desmarca ninguém: se for preciso, reagenda em Marcações.":"");
+  }catch(error){box.hidden=true;}
  }
  function formPayloadTask(){
   return {
@@ -128,6 +193,7 @@
   // Reuniões bloqueiam a agenda de todos por defeito; pode desmarcar-se quem não vai.
   blocksTouched=false;
   fillBlocks(item?(item.block_professional_ids||[]):agendaPeople.map(x=>x.id));
+  bookingCache={};renderOwners();evRefresh();
   $("tm-work-event-delete").hidden=!item;
   $("tm-work-event-dialog").showModal();
   $("tm-work-event-title").focus();
@@ -162,7 +228,7 @@
   if((item.block_professional_names||[]).length)
    copy.append(make("span","tm-work-line-details tm-work-line-blocked","Agenda bloqueada: "+item.block_professional_names.join(", ")));
   for(const c of item.agenda_conflicts||[])
-   copy.append(make("span","tm-work-line-details tm-work-line-conflict","Já marcada: "+c.customer+" às "+c.start+" ("+c.professional+") — reagenda em Reservas."));
+   copy.append(make("span","tm-work-line-details tm-work-line-conflict","Já marcada: "+c.customer+" às "+c.start+" ("+c.professional+") — reagenda em Marcações."));
   const actions=make("div","tm-work-line-actions");
   const edit=make("button","tm-work-line-action","Editar");edit.type="button";
   edit.setAttribute("aria-label","Editar evento "+item.title);
@@ -405,6 +471,28 @@
   const all=e.target.value==="meeting";
   document.querySelectorAll("#tm-work-event-blocks input").forEach(x=>{x.checked=all;});
  });
+ for(const b of document.querySelectorAll("[data-ev-kind]"))b.addEventListener("click",()=>{
+  const select=$("tm-work-event-kind");if(select.value===b.dataset.evKind)return;
+  select.value=b.dataset.evKind;select.dispatchEvent(new Event("change",{bubbles:true}));evRefresh();
+ });
+ for(const b of document.querySelectorAll("[data-ev-minutes]"))b.addEventListener("click",()=>{
+  const start=toMin($("tm-work-event-start").value);if(start==null)return;
+  $("tm-work-event-end").value=fromMin(Math.min(start+Number(b.dataset.evMinutes),23*60+59));evRefresh();
+ });
+ let lastStart=null;
+ $("tm-work-event-start").addEventListener("focus",e=>{lastStart=toMin(e.target.value);});
+ $("tm-work-event-start").addEventListener("change",e=>{
+  // Mudar o início mantém a duração.
+  const start=toMin(e.target.value),end=toMin($("tm-work-event-end").value);
+  if(start!=null&&lastStart!=null&&end!=null&&end>lastStart)$("tm-work-event-end").value=fromMin(Math.min(start+(end-lastStart),23*60+59));
+  lastStart=start;evRefresh();
+ });
+ $("tm-work-event-all")?.addEventListener("click",()=>{
+  const boxes=checkedBlocks(),all=boxes.every(x=>x.checked);
+  for(const x of boxes)x.checked=!all;blocksTouched=true;evRefresh();
+ });
+ for(const id of ["tm-work-event-title","tm-work-event-date","tm-work-event-end"])$(id).addEventListener("input",evRefresh);
+ $("tm-work-event-blocks").addEventListener("change",evRefresh);
  const eventDialog=$("tm-work-event-dialog");
  eventDialog.querySelectorAll("[data-tm-work-close]").forEach(btn=>btn.addEventListener("click",()=>eventDialog.close()));
  eventDialog.addEventListener("click",e=>{if(e.target===eventDialog)eventDialog.close();});

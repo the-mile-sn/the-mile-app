@@ -13,8 +13,8 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=41">
- <link rel="stylesheet" href="/admin-work.css?v=10">
+ <link rel="stylesheet" href="/admin-appointments.css?v=43">
+ <link rel="stylesheet" href="/admin-work.css?v=11">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
 <link rel="stylesheet" href="/tm-nav.css?v=3">
@@ -170,43 +170,57 @@
      </section>
      <p id="tm-appt-catalog-feedback" class="tm-appt-catalog-feedback" role="status" aria-live="polite"></p>
     </div>
+    <section class="tm-appointments-rules" aria-labelledby="tm-appt-rules-title">
+     <h3 id="tm-appt-rules-title">Regras de agendamento</h3>
+     <form id="tm-appt-rules-form" autocomplete="off">
+      <div class="tm-appt-rules-grid">
+       <label title="Horas a que uma consulta pode começar."><span>Inícios de</span><select id="tm-appt-rule-start" required>
+        <option value="5">5 em 5 min</option><option value="10">10 em 10 min</option><option value="15" selected>15 em 15 min</option>
+        <option value="20">20 em 20 min</option><option value="30">30 em 30 min</option><option value="60">Hora a hora</option>
+       </select></label>
+       <label title="Folga livre antes e depois de cada marcação."><span>Intervalo entre consultas</span><select id="tm-appt-rule-buffer" required>
+        <option value="0" selected>Nenhum</option><option value="5">5 min</option><option value="10">10 min</option>
+        <option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option>
+       </select></label>
+       <label title="Tempo que a vaga fica guardada enquanto o cliente paga."><span>Vaga reservada no pagamento</span><select id="tm-appt-rule-hold" required>
+        <option value="5">5 min</option><option value="10">10 min</option><option value="15" selected>15 min</option>
+        <option value="20">20 min</option><option value="30">30 min</option>
+       </select></label>
+       <label title="Até quantos dias à frente o calendário abre."><span>Marcar até</span><select id="tm-appt-rule-max" required>
+        <option value="14">14 dias antes</option><option value="30">30 dias antes</option><option value="45">45 dias antes</option><option value="60" selected>60 dias antes</option>
+        <option value="90">90 dias antes</option><option value="120">120 dias antes</option><option value="180">180 dias antes</option>
+       </select></label>
+       <label title="Quanto tempo antes da consulta ainda se pode marcar. «Fora do horário aberto» ignora esta regra e o intervalo."><span>Antecedência mínima</span><select id="tm-appt-rule-notice" required>
+        <option value="0" selected>Sem limite</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option>
+        <option value="720">12 horas</option><option value="1440">24 horas</option><option value="2880">48 horas</option>
+       </select></label>
+      </div>
+      <div class="tm-appt-rules-actions">
+       <button id="tm-appt-rules-save" type="submit" class="tm-appt-rules-save">Guardar regras</button>
+       <small id="tm-appt-rules-feedback" role="status" aria-live="polite"></small>
+      </div>
+     </form>
+    </section>
     <section class="tm-appt-integrations" aria-labelledby="tm-appt-int-title">
      <h3 id="tm-appt-int-title">Integrações</h3>
      <div class="tm-appt-int-row"><div><strong>Shopify (pagamentos do site)</strong><small id="tm-appt-int-shopify-text">A verificar…</small></div><span class="tm-appt-status" id="tm-appt-int-shopify-pill">…</span></div>
-     <div hidden><article class="tm-appointments-config-card"><h3>Shopify e pagamentos</h3><small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small><small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite">A confirmar a ligação dos calendários Google aos horários disponíveis…</small><button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button><button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar e registar webhook Shopify</button><small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small><button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook (simulação segura)</button><small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Teste interno; não substitui uma entrega real da Shopify.</small><button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar confirmação de reserva paga (simulação segura)</button><small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite">Ensaio fictício: retenção, pagamento e agenda, sem gravar reservas ou criar encomendas reais.</small></article></div>
-    </section>
-    <div class="tm-appointments-rules">
-     <h3>Regras de agendamento</h3>
-     <p>Valem para o site e para as marcações internas. Com «Fora do horário aberto», a equipa pode ignorar o intervalo e a antecedência mínima.</p>
-     <form id="tm-appt-rules-form" autocomplete="off">
-      <dl>
-       <div><dt><label for="tm-appt-rule-start">Inícios de</label><small>Horas a que uma consulta pode começar.</small></dt><dd><select id="tm-appt-rule-start" required>
-        <option value="5">5 em 5 min</option><option value="10">10 em 10 min</option><option value="15" selected>15 em 15 min</option>
-        <option value="20">20 em 20 min</option><option value="30">30 em 30 min</option><option value="60">Hora a hora</option>
-       </select></dd></div>
-       <div><dt><label for="tm-appt-rule-buffer">Intervalo entre consultas</label><small>Folga livre antes e depois de cada marcação.</small></dt><dd><select id="tm-appt-rule-buffer" required>
-        <option value="0" selected>Sem intervalo</option><option value="5">5 min</option><option value="10">10 min</option>
-        <option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option>
-       </select></dd></div>
-       <div><dt><label for="tm-appt-rule-hold">Vaga reservada no pagamento</label><small>Tempo que a vaga fica guardada enquanto o cliente paga.</small></dt><dd><select id="tm-appt-rule-hold" required>
-        <option value="5">5 min</option><option value="10">10 min</option><option value="15" selected>15 min</option>
-        <option value="20">20 min</option><option value="30">30 min</option>
-       </select></dd></div>
-       <div><dt><label for="tm-appt-rule-max">Marcar até</label><small>Até quantos dias à frente o calendário abre.</small></dt><dd><select id="tm-appt-rule-max" required>
-        <option value="14">2 semanas</option><option value="30">30 dias</option><option value="45">45 dias</option><option value="60" selected>60 dias</option>
-        <option value="90">90 dias</option><option value="120">120 dias</option><option value="180">6 meses</option>
-       </select></dd></div>
-       <div><dt><label for="tm-appt-rule-notice">Antecedência mínima</label><small>Quanto tempo antes da consulta ainda se pode marcar.</small></dt><dd><select id="tm-appt-rule-notice" required>
-        <option value="0" selected>Sem limite</option><option value="60">1 hora</option><option value="120">2 horas</option><option value="240">4 horas</option>
-        <option value="720">12 horas</option><option value="1440">1 dia</option><option value="2880">2 dias</option>
-       </select></dd></div>
-      </dl>
-      <div class="tm-appt-rules-actions">
-       <small id="tm-appt-rules-feedback" role="status" aria-live="polite"></small>
-       <button id="tm-appt-rules-save" type="submit" class="tm-appt-save">Guardar regras</button>
+     <div class="tm-appt-int-tech">
+      <button type="button" class="tm-appt-int-toggle" id="tm-appt-int-toggle" aria-expanded="false" aria-controls="tm-appt-int-details">Detalhes técnicos <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+      <div id="tm-appt-int-details" class="tm-appt-int-details" hidden>
+       <small id="tm-appt-checkout-status" aria-live="polite">A verificar o estado interno…</small>
+       <small id="tm-appt-checkout-google-readiness" role="status" aria-live="polite" hidden></small>
+       <div class="tm-appt-int-buttons">
+        <button id="tm-appt-checkout-refresh" type="button" class="tm-appt-checkout-refresh">Atualizar estado</button>
+        <button id="tm-appt-shopify-register-paid" type="button" class="tm-appt-checkout-refresh" disabled>Verificar webhook</button>
+        <button id="tm-appt-shopify-smoke" type="button" class="tm-appt-checkout-refresh" disabled>Testar webhook</button>
+        <button id="tm-appt-shopify-paid-smoke" type="button" class="tm-appt-checkout-refresh">Testar reserva paga</button>
+       </div>
+       <small id="tm-appt-shopify-webhook-feedback" role="status" aria-live="polite"></small>
+       <small id="tm-appt-shopify-smoke-feedback" role="status" aria-live="polite">Os testes são simulações: não gravam reservas nem criam encomendas reais.</small>
+       <small id="tm-appt-shopify-paid-smoke-feedback" role="status" aria-live="polite"></small>
       </div>
-     </form>
-    </div>
+     </div>
+    </section>
    </section>
    <dialog id="tm-appt-service-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-service-dialog-title">
     <form id="tm-appt-service-form" novalidate>
@@ -334,37 +348,81 @@
         <label class="tm-appt-nb-input is-phone"><span class="tm-sr-only">Telefone</span><input id="tm-appt-booking-phone" type="tel" maxlength="45" autocomplete="tel" placeholder="Telefone (opcional)"></label>
        </div>
       </div>
+      <div class="tm-appt-booking-customer-group tm-appt-nb-note-group">
+       <h3 class="tm-appt-nb-label"><label for="tm-appt-booking-note">Nota <span class="tm-appt-nb-optional">(opcional, só a equipa vê)</span></label></h3>
+       <textarea id="tm-appt-booking-note" class="tm-appt-nb-note" rows="2" maxlength="2000" placeholder="Ex.: trazer análises recentes, pediu fatura com NIF…"></textarea>
+      </div>
       <p id="tm-appt-booking-error" class="tm-appt-form-error" role="alert"></p>
       <div class="tm-appt-dialog-actions"><span id="tm-appt-booking-summary" class="tm-appt-nb-summary" aria-live="polite"></span><button class="tm-appt-cancel" type="button" data-close-booking-dialog>Cancelar</button><button class="tm-appt-save" type="submit" id="tm-appt-booking-save">Guardar marcação</button></div>
      </form>
     </dialog>
-    <dialog id="tm-work-event-dialog" class="tm-work-dialog" aria-labelledby="tm-work-event-heading">
-     <form id="tm-work-event-form">
+    <dialog id="tm-appt-note-dialog" class="tm-appt-dialog tm-appt-note-dialog" aria-labelledby="tm-appt-note-title">
+     <form id="tm-appt-note-form" method="dialog" novalidate>
+      <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-note-title">Nota da marcação</h2><p id="tm-appt-note-who" class="tm-appt-note-who"></p></div><button type="button" class="tm-appt-dialog-close" data-close-note-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+      <label class="tm-sr-only" for="tm-appt-note-text">Nota</label>
+      <textarea id="tm-appt-note-text" class="tm-appt-nb-note" rows="5" maxlength="2000" placeholder="Escreve uma nota para a equipa…"></textarea>
+      <p class="tm-appt-note-hint">Só a equipa vê esta nota. Para apagar, deixa em branco e guarda.</p>
+      <p id="tm-appt-note-error" class="tm-appt-form-error" role="alert"></p>
+      <div class="tm-appt-dialog-actions"><button class="tm-appt-cancel" type="button" data-close-note-dialog>Cancelar</button><button class="tm-appt-save" type="submit" id="tm-appt-note-save">Guardar nota</button></div>
+     </form>
+    </dialog>
+    <dialog id="tm-work-event-dialog" class="tm-work-dialog tm-ev-dialog" aria-labelledby="tm-work-event-heading">
+     <form id="tm-work-event-form" novalidate>
       <div class="tm-work-dialog-title"><h2 id="tm-work-event-heading">Novo evento</h2><button type="button" data-tm-work-close aria-label="Fechar"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
-      <div class="tm-work-dialog-fields">
-       <label class="tm-work-field tm-work-wide"><span>Título</span><input id="tm-work-event-title" maxlength="120" required placeholder="Ex.: Reunião de equipa"></label>
-       <label class="tm-work-field"><span>Tipo</span><select id="tm-work-event-kind"><option value="meeting">Reunião</option><option value="training">Formação</option><option value="travel">Deslocação</option><option value="other">Outro evento</option></select></label>
-       <label class="tm-work-field"><span>Data</span><input type="date" id="tm-work-event-date" required></label>
-       <label class="tm-work-field"><span>Início</span><input type="time" id="tm-work-event-start" required value="09:00"></label>
-       <label class="tm-work-field"><span>Fim</span><input type="time" id="tm-work-event-end" required value="10:00"></label>
-       <label class="tm-work-field tm-work-wide"><span>Responsável</span><select id="tm-work-event-responsible" required></select></label>
-       <div class="tm-work-field tm-work-wide tm-work-blocks" role="group" aria-labelledby="tm-work-event-blocks-label"><span id="tm-work-event-blocks-label">Bloquear a agenda de</span><div id="tm-work-event-blocks" class="tm-work-block-options"></div><small class="tm-work-block-hint">As vagas de consulta destas pessoas ficam ocupadas neste horário, também no site.</small></div>
-       <label class="tm-work-field tm-work-wide"><span>Participantes (opcional)</span><input id="tm-work-event-participants" maxlength="240" placeholder="Nomes da equipa ou convidados"></label>
-       <label class="tm-work-field tm-work-wide"><span>Notas (opcional)</span><textarea id="tm-work-event-description" maxlength="1000" rows="3"></textarea></label>
+      <div class="tm-ev-body">
+       <section class="tm-ev-block" aria-labelledby="tm-ev-what">
+        <h3 class="tm-ev-label" id="tm-ev-what">Evento</h3>
+        <div class="tm-ev-row">
+         <label class="tm-ev-title"><span class="tm-sr-only">Título</span><input id="tm-work-event-title" maxlength="120" required placeholder="Título — ex.: Reunião de equipa"></label>
+         <div class="tm-ev-seg" id="tm-work-event-kinds" role="group" aria-label="Tipo">
+          <button type="button" data-ev-kind="meeting" aria-pressed="true">Reunião</button>
+          <button type="button" data-ev-kind="training" aria-pressed="false">Formação</button>
+          <button type="button" data-ev-kind="travel" aria-pressed="false">Deslocação</button>
+          <button type="button" data-ev-kind="other" aria-pressed="false">Outro</button>
+         </div>
+         <select id="tm-work-event-kind" hidden aria-hidden="true" tabindex="-1"><option value="meeting">Reunião</option><option value="training">Formação</option><option value="travel">Deslocação</option><option value="other">Outro evento</option></select>
+        </div>
+       </section>
+       <section class="tm-ev-block" aria-labelledby="tm-ev-when">
+        <h3 class="tm-ev-label" id="tm-ev-when">Quando</h3>
+        <div class="tm-ev-row">
+         <label class="tm-ev-pill">Dia<input type="date" id="tm-work-event-date" required></label>
+         <label class="tm-ev-pill">Das<input type="time" id="tm-work-event-start" required value="09:00"></label>
+         <label class="tm-ev-pill">às<input type="time" id="tm-work-event-end" required value="10:00"></label>
+        </div>
+        <div class="tm-ev-durations" id="tm-work-event-durations" role="group" aria-label="Duração">
+         <button type="button" data-ev-minutes="30">30 min</button><button type="button" data-ev-minutes="60">1 h</button><button type="button" data-ev-minutes="90">1 h 30</button><button type="button" data-ev-minutes="120">2 h</button>
+        </div>
+       </section>
+       <section class="tm-ev-block" aria-labelledby="tm-ev-owner">
+        <h3 class="tm-ev-label" id="tm-ev-owner">Responsável</h3>
+        <div class="tm-ev-chips" id="tm-work-event-owners" role="group" aria-labelledby="tm-ev-owner"></div>
+        <select id="tm-work-event-responsible" required hidden aria-hidden="true" tabindex="-1"></select>
+       </section>
+       <section class="tm-ev-block" aria-labelledby="tm-work-event-blocks-label">
+        <div class="tm-ev-label-row"><h3 class="tm-ev-label" id="tm-work-event-blocks-label">Bloquear a agenda de</h3><button type="button" class="tm-ev-link" id="tm-work-event-all">Toda a equipa</button></div>
+        <div id="tm-work-event-blocks" class="tm-ev-chips tm-work-block-options" role="group" aria-labelledby="tm-work-event-blocks-label"></div>
+        <small class="tm-ev-hint" id="tm-work-event-block-hint">As vagas de consulta destas pessoas ficam ocupadas neste horário, também no site.</small>
+        <div class="tm-ev-conflict" id="tm-work-event-conflict" role="status" hidden></div>
+       </section>
+       <section class="tm-ev-block" aria-labelledby="tm-ev-more">
+        <h3 class="tm-ev-label" id="tm-ev-more">Participantes e notas <span class="tm-ev-optional">(opcional)</span></h3>
+        <label class="tm-ev-input"><span class="tm-sr-only">Participantes</span><input id="tm-work-event-participants" maxlength="240" placeholder="Nomes da equipa ou convidados"></label>
+        <label class="tm-ev-input"><span class="tm-sr-only">Notas</span><textarea id="tm-work-event-description" maxlength="1000" rows="2" placeholder="Notas"></textarea></label>
+       </section>
+       <p id="tm-work-event-error" class="tm-work-error" role="alert"></p>
       </div>
-      <p class="tm-work-small-note">Compromisso interno; não cria marcações nem pagamentos. Bloqueia apenas a agenda das pessoas escolhidas acima.</p>
-      <p id="tm-work-event-error" class="tm-work-error" role="alert"></p>
-      <div class="tm-work-dialog-actions"><button type="button" id="tm-work-event-delete" class="tm-work-delete" hidden>Eliminar</button><button type="button" data-tm-work-close class="tm-work-cancel">Cancelar</button><button type="submit" class="tm-work-save">Guardar evento</button></div>
+      <div class="tm-work-dialog-actions tm-ev-actions"><span class="tm-ev-summary" id="tm-work-event-summary" aria-live="polite"></span><button type="button" id="tm-work-event-delete" class="tm-work-delete" hidden>Eliminar</button><button type="button" data-tm-work-close class="tm-work-cancel">Cancelar</button><button type="submit" class="tm-work-save">Guardar evento</button></div>
      </form>
     </dialog>
   </main>
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
- <script src="/admin-appointments.js?v=11" defer></script>
+ <script src="/admin-appointments.js?v=12" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=31" defer></script>
+ <script src="/admin-appointments-bookings.js?v=34" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
- <script src="/admin-work.js?v=8" defer></script>
+ <script src="/admin-work.js?v=9" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
 <script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=6" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>

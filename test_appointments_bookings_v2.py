@@ -65,6 +65,29 @@ class ManualBookingsTests(unittest.TestCase):
         refused=self.req("/bookings/"+b,"DELETE",{})
         self.assertEqual((refused["status"],refused["body"]["error"]),(409,"booking_has_session"))
 
+    def test_booking_notes_create_edit_clear_and_delete(self):
+        a=self.book(note="  Trazer análises recentes. ")
+        self.assertEqual(a["status"],201,a)
+        bid=a["body"]["id"]
+        item=self.query()["body"]["bookings"][0]
+        self.assertEqual(item["note"],"Trazer análises recentes.")
+        saved=self.req("/bookings/"+bid+"/note","POST",{"source":"manual","note":"Linha 1\nLinha 2"})
+        self.assertEqual(saved["status"],200,saved)
+        self.assertEqual(self.query()["body"]["bookings"][0]["note"],"Linha 1\nLinha 2")
+        for bad in ({"source":"manual","note":"x"*2001},{"source":"outra","note":"x"},
+                    {"source":"manual","note":5},{"source":"manual","note":"x","extra":1}):
+            self.assertEqual(self.req("/bookings/"+bid+"/note","POST",bad)["status"],400)
+        self.assertEqual(self.req("/bookings/"+"0"*32+"/note","POST",{"source":"manual","note":"x"})["status"],404)
+        self.assertEqual(fixtures.Client().request(self.base+"/bookings/"+bid+"/note","POST",
+                         {"source":"manual","note":"x"})["status"],401)
+        self.req("/bookings/"+bid+"/note","POST",{"source":"manual","note":"   "})
+        self.assertEqual(self.query()["body"]["bookings"][0]["note"],"")
+        self.req("/bookings/"+bid+"/note","POST",{"source":"manual","note":"Para apagar"})
+        self.assertEqual(self.req("/bookings/"+bid,"DELETE",{})["status"],200)
+        import app as appmod
+        with appmod.connect() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_notes WHERE booking_id=?",(bid,)).fetchone())
+
     def test_backoffice_any_professional_and_outside_hours(self):
         other=self.req("/professionals","POST",{"name":"Sem Este Serviço","email":"",
             "active":True,"presencial_enabled":True,"online_enabled":True,
