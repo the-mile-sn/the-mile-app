@@ -2547,6 +2547,7 @@ function renderDayPreview(day,host){
  closeDay.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  closeDay.addEventListener("click",()=>{
   close();selectedCalendarDay=null;expandedCalendarMealDate=null;expandedCalendarMealKey=null;
+  renderDayPreview.optionsLayoutCleanup?.();renderDayPreview.optionsLayoutCleanup=null;
   planningColorPlaceBar();host.replaceChildren();host.hidden=true;$("calendar-day-card").hidden=true;
   document.querySelectorAll("#calendar-days .calendar-selected").forEach(el=>el.classList.remove("calendar-selected"));
  });
@@ -2554,6 +2555,24 @@ function renderDayPreview(day,host){
  const grid=document.createElement("div");grid.className="day-meals";
  const optionsPanel=document.createElement("section");optionsPanel.className="calendar-wide-options";optionsPanel.id="calendar-wide-options";optionsPanel.hidden=true;
  const optionButtons=new Map();let expandedMeal=null;
+ // One shared options panel in both layouts. The single-column layout
+ // inserts it directly after the active meal; desktop keeps it below all cards.
+ function placeOptionsPanel(){
+  const cell=optionButtons.get(expandedMeal)?.closest(".day-meal");
+  if(cell&&window.matchMedia("(max-width:680px)").matches)cell.after(optionsPanel);
+  else grid.after(optionsPanel);
+ }
+ const optionsLayout=window.matchMedia("(max-width:680px)");
+ // On viewport changes the same panel and any open edit are retained.
+ if(renderDayPreview.optionsLayoutCleanup)renderDayPreview.optionsLayoutCleanup();
+ const onOptionsLayout=()=>{if(host.contains(grid)&&!optionsPanel.hidden)placeOptionsPanel();};
+ if(optionsLayout.addEventListener){
+  optionsLayout.addEventListener("change",onOptionsLayout);
+  renderDayPreview.optionsLayoutCleanup=()=>optionsLayout.removeEventListener("change",onOptionsLayout);
+ }else{
+  optionsLayout.addListener(onOptionsLayout);
+  renderDayPreview.optionsLayoutCleanup=()=>optionsLayout.removeListener(onOptionsLayout);
+ }
  function toggleOptions(meal){
   if(planningColorPending(day.date,meal))return;
   if(expandedMeal===meal&&!optionsPanel.hidden){
@@ -2561,7 +2580,7 @@ function renderDayPreview(day,host){
    for(const button of optionButtons.values()){button.setAttribute("aria-expanded","false");button.classList.remove("is-active");}
    return;
   }
-  expandedMeal=meal;expandedCalendarMealDate=day.date;expandedCalendarMealKey=meal;optionsPanel.hidden=false;optionsPanel.replaceChildren();
+  expandedMeal=meal;expandedCalendarMealDate=day.date;expandedCalendarMealKey=meal;optionsPanel.hidden=false;optionsPanel.replaceChildren();placeOptionsPanel();
   const selectedColor=mealColorsForDay(day).find(entry=>entry.meal===meal)?.color||"";
   optionsPanel.dataset.palette=selectedColor;
   const heading=document.createElement("div");heading.className="calendar-wide-options-heading";
@@ -2983,7 +3002,7 @@ async function loadCalendar(){
       if(!wasSelected&&selectedNutritionWeek!==chosenWeek){selectedNutritionWeek=chosenWeek;loadCalendar().catch(e=>status(e.message,"warn"));return;}
       for(const item of days.querySelectorAll(".calendar-day"))item.classList.remove("calendar-selected");
       const dayCard=$("calendar-day-card");
-      if(wasSelected){planningColorPlaceBar();preview.hidden=true;preview.replaceChildren();dayCard.hidden=true;}
+      if(wasSelected){renderDayPreview.optionsLayoutCleanup?.();renderDayPreview.optionsLayoutCleanup=null;planningColorPlaceBar();preview.hidden=true;preview.replaceChildren();dayCard.hidden=true;}
       else{el.classList.add("calendar-selected");dayCard.hidden=false;preview.hidden=false;renderDayPreview(day,preview);}
     };
     el.addEventListener("click",selectDay);
@@ -2996,7 +3015,7 @@ async function loadCalendar(){
   const focused=data.days.find(d=>d.date===selectedCalendarDay);
   $("calendar-day-card").hidden=!focused;
   preview.hidden=!focused;
-  if(focused){renderDayPreview(focused,preview);}else{planningColorPlaceBar();preview.replaceChildren();}
+  if(focused){renderDayPreview(focused,preview);}else{renderDayPreview.optionsLayoutCleanup?.();renderDayPreview.optionsLayoutCleanup=null;planningColorPlaceBar();preview.replaceChildren();}
   const list=$("calendar-matches");list.replaceChildren();
   const combined=[
     ...(data.matches||[]).map(m=>({
