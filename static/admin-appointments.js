@@ -219,10 +219,8 @@
   }
   list.append(table);
  }
- function professionalDot(name){
-  const n=String(name||"").toLowerCase();
-  return n.startsWith("raquel")?"is-raquel":n.startsWith("juliana")?"is-juliana":n.startsWith("beatriz")?"is-beatriz":"";
- }
+ function professionalDot(name){return window.TMProColors?window.TMProColors.cls(name):"";}
+
  function renderProfessionals(){
   const list=$("tm-appt-professionals-list");list.replaceChildren();
   if(!catalog.professionals.length){
@@ -244,7 +242,7 @@
  async function loadCatalog(){
   const data=await api(endpoint+"/catalog");
   if(!Array.isArray(data.services)||!Array.isArray(data.professionals))throw Error("Resposta inesperada do servidor.");
-  catalog=data;renderServices();renderProfessionals();
+  catalog=data;window.TMProColors?.set(data.professionals);renderServices();renderProfessionals();
   window.tmAppointmentsCatalog=catalog;
   document.dispatchEvent(new CustomEvent("tm:appointments-catalog",{detail:catalog}));
   return data;
@@ -293,6 +291,21 @@
   for(const b of document.querySelectorAll("[data-svc-where]"))b.setAttribute("aria-pressed",String((b.dataset.svcWhere==="internal")===internal));
  }
  for(const b of document.querySelectorAll("[data-svc-where]"))b.addEventListener("click",()=>{$("tm-appt-service-internal").checked=b.dataset.svcWhere==="internal";syncServiceWhere();});
+ let selectedColor="";
+ function renderColorChoices(current){
+  selectedColor=current;
+  const host=$("tm-appt-professional-colors");host.replaceChildren();
+  const used=new Map(catalog.professionals.filter(p=>p.id!==editingProfessional&&p.active).map(p=>[window.TMProColors?.key(p.name),p.name.split(" ")[0]]));
+  for(const [key,label] of (window.TMProColors?.palette||[])){
+   const b=element("button","tm-appt-color-swatch is-c-"+key+(key===current?" is-on":""));
+   b.type="button";b.setAttribute("role","radio");b.setAttribute("aria-checked",String(key===current));
+   b.setAttribute("aria-label",label+(used.has(key)?" (já usada por "+used.get(key)+")":""));
+   b.title=label+(used.has(key)?" · já usada por "+used.get(key):"");
+   if(used.has(key))b.classList.add("is-used");
+   b.addEventListener("click",()=>renderColorChoices(key));
+   host.append(b);
+  }
+ }
  function openProfessional(item){
   editingProfessional=item?.id||null;pendingPhoto=null;
   const avatar=$("tm-appt-form-avatar");
@@ -310,6 +323,10 @@
   $("tm-appt-professional-presencial").checked=item?.presencial_enabled??true;
   $("tm-appt-professional-online").checked=item?.online_enabled??true;
   associationChoices("tm-appt-professional-services",catalog.services,item?.service_ids||[]);
+  // Cor na agenda: a guardada, a de sempre (Raquel/Juliana/Beatriz) ou, numa nova, a primeira livre.
+  const used=new Set(catalog.professionals.filter(p=>p.id!==item?.id).map(p=>window.TMProColors?.key(p.name)));
+  const free=(window.TMProColors?.palette||[]).map(x=>x[0]).find(k=>!used.has(k))||"violet";
+  renderColorChoices(item?(window.TMProColors?.key(item.name)||free):free);
   $("tm-appt-professional-dialog").showModal();
   if(item)$("tm-appt-professional-dialog-title").focus({preventScroll:true});else $("tm-appt-professional-name").focus();
  }
@@ -399,6 +416,7 @@
      email:$("tm-appt-professional-email").value.trim(),
      active:$("tm-appt-professional-active").checked,
      presencial_enabled:$("tm-appt-professional-presencial").checked,
+     color:selectedColor,
      online_enabled:$("tm-appt-professional-online").checked,
      service_ids:checkedIds("tm-appt-professional-services")
     };
