@@ -13428,6 +13428,8 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal
 }
 
 /* 08/12/2026 — Botão de fechar único em todo o backoffice (proposta A).
+   O X são duas linhas desenhadas em CSS (::before e ::after), sem imagem: funciona em
+   qualquer browser, incluindo o Safari, que não mostrava o X feito com máscara.
    Os :not(#tm-x…) só aumentam a prioridade, para ganhar às regras antigas com vários ids:
    círculo de 38 px com fundo suave, sempre o mesmo X (desenhado aqui, seja «×», ícone ou «Fechar»),
    sem anel ao abrir; anel só com o teclado. */
@@ -13463,11 +13465,22 @@ html[data-admin-theme] body :is(
  .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
  .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
  #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
- #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)::before{
- content:"";display:block;width:17px;height:17px;background:currentColor;
- -webkit-mask:url("/tm-x.svg") center/contain no-repeat;
- mask:url("/tm-x.svg") center/contain no-repeat
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)::before,html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)::after{
+ content:""!important;display:block!important;grid-area:1/1!important;position:static!important;
+ width:16px!important;height:1.8px!important;margin:0!important;border-radius:2px!important;
+ background:currentColor!important;-webkit-mask:none!important;mask:none!important;transform:rotate(45deg)!important
 }
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)::after{transform:rotate(-45deg)!important}
 html[data-admin-theme] body :is(
  .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
  .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
