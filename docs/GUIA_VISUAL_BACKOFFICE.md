@@ -271,7 +271,7 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
-- Afinação de 08/12: seletores uniformes alinhados à direita, mesmo quando o nome e o seletor têm de ficar em linhas distintas. No mobile, nome da refeição a 14 px, Ver opções sem fundo, alinhado à esquerda e com chevron; mantém área de toque e foco visível. O painel único de opções abre imediatamente depois do card selecionado no mobile; no desktop mantém a largura total abaixo da grelha. A edição e publicação das opções não mudam.
+- Afinação de 08/12: seletores uniformes alinhados à direita, mesmo quando o nome e o seletor têm de ficar em linhas distintas. Seletores de 166 px com margem interna de 14 px à esquerda e 29 px à direita; mantêm a altura de 35 px (40 px no mobile). Ver opções sem fundo, alinhado à esquerda e com chevron em ambos os formatos; mantém área de toque e foco visível. No mobile, nome da refeição a 14 px. O painel único de opções abre imediatamente depois do card selecionado no mobile; no desktop mantém a largura total abaixo da grelha. A edição e publicação das opções não mudam.
 
 - Revisão de 08/12: nos cards das refeições, eliminar o cabeçalho saturado interior; manter fundo nutricional suave e concentrar a cor exata do calendário no seletor pill. Seletores uniformes de 150 × 35 px (40 px de altura no mobile), à direita quando existe espaço suficiente; nos cards estreitos ficam abaixo do nome, sem comprimir o texto. «Sem refeição · Modelo» permanece numa linha. Ver opções em pill subtil na cor da refeição, com chevron que acompanha a expansão. No mobile até 680 px, uma refeição por linha. Não alterar a barra Guardar/Retroceder, calendário mensal, lógica de cor, opções e nutrição.
 
