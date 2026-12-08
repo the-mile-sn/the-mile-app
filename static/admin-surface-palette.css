@@ -13380,12 +13380,12 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal
 html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .calendar-options-trigger[aria-expanded="true"]::after{
  transform:translateY(2px) rotate(225deg);
 }
-@container(max-width:240px){
+@container(max-width:210px){
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .day-meal-header{
   grid-template-columns:minmax(0,1fr);
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .day-meal-header .day-color-select-shell{
-  justify-self:start;
+  justify-self:end;
  }
 }
 @media(max-width:680px){
@@ -13395,8 +13395,20 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.day-meal{
   --tm-meal-select-height:40px;padding:13px!important;
  }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .day-meal-header .day-meal-label{
+  font-size:14px!important;font-weight:550!important;line-height:1.3;
+ }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .calendar-options-trigger{
-  min-height:40px!important;
+  min-height:36px!important;justify-content:flex-start!important;
+  background:transparent!important;border-radius:0!important;
+  padding:4px 0!important;text-align:left!important;align-self:stretch;
+  filter:none;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .calendar-options-trigger:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:2px;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.calendar-wide-options{
+  grid-column:1/-1;margin:0!important;min-width:0;
  }
 }
 @media(max-width:680px){
