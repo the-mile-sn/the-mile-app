@@ -546,17 +546,19 @@ function planningDraftHarness(){
  for(const id of ["planning-color-actions","planning-color-summary","planning-color-count","planning-color-save","planning-color-undo","planning-color-feedback","day-preview"])elements[id]={hidden:true};
  const requests=[],statuses=[];
  const ctx={
+  csrf:"stale-token",
   $:id=>elements[id],model:{athlete:{id:"athlete-a"},classifications:[{name:"Geral",meals:{breakfast:"yellow",lunch:"green"}}]},
   dayColorOverrides:{"2026-12-07|breakfast":"blue"},
   selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null},
   document:{querySelectorAll:()=>[]},status:(...args)=>statuses.push(args),
-  request:async(path,opts)=>requests.push({path,body:JSON.parse(opts.body)}),
+  request:async(path,opts)=>path==="/api/me"?{user:{id:"admin-a",role:"admin"},csrf:"fresh-token"}:requests.push({path,body:JSON.parse(opts.body)}),
   loadCalendar:async()=>{},renderDayPreview:()=>{}
  };
  const start=admin.indexOf("const planningColorDraft=new Map();");
  const end=admin.indexOf('$("planning-color-save")?.addEventListener',start);
  assert.ok(start>=0&&end>start,"draft implementation found");
  vm.runInNewContext(admin.slice(start,end),ctx);
+ vm.runInNewContext('planningAdminSessionId="admin-a"',ctx);
  return {ctx,elements,requests,statuses,stage:ctx.planningColorStage,save:ctx.planningColorSave,
   discard:ctx.planningColorDiscard,pending:ctx.planningColorPending,canLeave:ctx.planningColorCanLeave};
 }
@@ -593,7 +595,7 @@ test("Partial meal colour save keeps unsuccessful entries and reports failure",a
  const h=planningDraftHarness(),a={date:"2026-12-07"},b={date:"2026-12-08"};
  h.stage(a,"breakfast","orange");h.stage(b,"lunch","blue");
  let attempts=0;
- h.ctx.request=async()=>{if(++attempts===2)throw Error("test network failure");};
+ h.ctx.request=async(path)=>{if(path==="/api/me")return {user:{id:"admin-a",role:"admin"},csrf:"fresh-token"};if(++attempts===2)throw Error("test network failure");};
  await h.save();
  assert.equal(h.pending(a.date,"breakfast"),undefined);
  assert.equal(h.pending(b.date,"lunch").value,"blue");
@@ -721,4 +723,46 @@ test("Colour drafts preview the selected published meal, never the previous colo
  assert.match(css,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*justify-content:flex-start!important[^}]*background:transparent!important[^}]*font:600 13px/);
  assert.match(css,/\.planning-color-meal-actions\.is-pending>\.planning-color-pending\{\s*margin-left:auto/);
  assert.match(css,/@media\(min-width:681px\)\{\s*[^{}]*\.day-meals>\.day-meal\{padding:17px!important\}/);
+});
+
+
+test("Colour save refreshes the same admin session and retries a pre-write CSRF rejection only once",async()=>{
+ const h=planningDraftHarness(),day={date:"2026-12-07"};
+ h.stage(day,"breakfast","orange");
+ let reads=0,writes=0;
+ h.ctx.request=async(path,opts)=>{
+  if(path==="/api/me"){
+   assert.equal(opts.cache,"no-store");
+   return {user:{id:"admin-a",role:"admin"},csrf:"token-"+(++reads)};
+  }
+  ++writes;assert.equal(h.ctx.csrf,"token-"+reads);
+  if(writes===1)throw Error("csrf");
+  assert.equal(JSON.parse(opts.body).color,"orange");
+ };
+ await h.save();
+ assert.equal(reads,2);assert.equal(writes,2);
+ assert.equal(h.pending(day.date,"breakfast"),undefined);
+ assert.equal(h.elements["planning-color-actions"].hidden,true);
+});
+
+test("Changed, expired or repeatedly rejected admin sessions retain colour drafts",async()=>{
+ for(const mode of ["changed","expired","csrf"]){
+  const h=planningDraftHarness(),day={date:"2026-12-07"};
+  h.stage(day,"breakfast","orange");
+  let reads=0,writes=0;
+  h.ctx.request=async(path)=>{
+   if(path==="/api/me"){
+    ++reads;
+    if(mode==="expired")return {user:null,csrf:null};
+    return {user:{id:mode==="changed"?"admin-b":"admin-a",role:"admin"},csrf:"fresh-token"};
+   }
+   ++writes;throw Error("csrf");
+  };
+  await h.save();
+  assert.equal(writes,mode==="csrf"?2:0);
+  assert.equal(reads,mode==="csrf"?2:1);
+  assert.equal(h.pending(day.date,"breakfast").value,"orange");
+  assert.equal(h.elements["planning-color-actions"].hidden,false);
+  assert.match(h.elements["planning-color-feedback"].textContent,/Guardadas: 0 de 1/);
+ }
 });
