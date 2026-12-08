@@ -4,6 +4,8 @@ const IDS=['tm-players-access','category','tm-portion-category','dish-category-f
 const instances=new Map();
 function setup(select){
  if(select.id==='dish-category-filter'&&select.closest('#dish-filter-parking'))return;
+ // Os Planos já têm a sua própria lista em duas linhas (create-plan.js); não decorar duas vezes (08/12/2026).
+ if(select.closest('#tm-plan-page'))return;
  if(instances.has(select)||select.classList.contains('tm-select-native')||select.hidden||select.getAttribute('aria-hidden')==='true'||select.tabIndex===-1||select.closest('.tm-select-shell'))return;
  const shell=document.createElement('span');shell.className='tm-select-shell';
  const trigger=document.createElement('button');trigger.type='button';trigger.className='tm-select-trigger';
