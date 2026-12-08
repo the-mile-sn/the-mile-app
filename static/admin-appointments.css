@@ -857,7 +857,7 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appt-mrow.is-today .tm-a
 #tm-appt-booking-dialog .tm-appt-nb-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #tm-appt-booking-dialog .tm-appt-nb-select{flex:1 1 240px;min-width:0}
 #tm-appt-booking-dialog .tm-appt-nb-select select,#tm-appt-booking-dialog .tm-appt-nb-input input{width:100%;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f6f6f8);color:inherit;font:inherit;font-size:14px;box-shadow:none;outline-offset:2px}
-#tm-appt-booking-dialog .tm-appt-nb-select select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f99' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
+#tm-appt-booking-dialog .tm-appt-nb-select select{appearance:none;-webkit-appearance:none;padding-right:38px;background-image:url("/tm-chevron-down.svg");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
 #tm-appt-booking-dialog .tm-appt-nb-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--tm-appt-soft,#f6f6f8)}
 #tm-appt-booking-dialog .tm-appt-nb-seg button{height:34px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--tm-appt-muted,#8a8f99);font:inherit;font-size:13px;font-weight:600;cursor:pointer;box-shadow:none}
 #tm-appt-booking-dialog .tm-appt-nb-seg button[aria-pressed="true"]{background:var(--tm-appt-fill-strong,#e9e9ee);color:inherit}
@@ -938,7 +938,7 @@ html[data-admin-theme="dark"] .tm-appt-where.is-internal{background:rgba(120,150
 @media (max-width:1100px){.tm-appt-rules-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:640px){.tm-appt-rules-grid{grid-template-columns:1fr}}
 .tm-appt-rules-grid label{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--tm-ui-muted)}
-.tm-appointments-rules .tm-appt-rules-grid select{width:100%;height:38px;min-height:38px;padding:0 34px 0 14px;border:0!important;border-radius:999px;background-color:var(--tm-appt-soft,#f6f6f8);color:var(--tm-ui-text);font-size:13px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f99' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:15px;box-shadow:none}
+.tm-appointments-rules .tm-appt-rules-grid select{width:100%;height:38px;min-height:38px;padding:0 34px 0 14px;border:0!important;border-radius:999px;background-color:var(--tm-appt-soft,#f6f6f8);color:var(--tm-ui-text);font-size:13px;appearance:none;-webkit-appearance:none;background-image:url("/tm-chevron-down.svg");background-repeat:no-repeat;background-position:right 12px center;background-size:15px;box-shadow:none}
 .tm-appointments-rules .tm-appt-rules-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;justify-content:flex-start}
 .tm-appt-rules-save{height:38px;padding:0 18px;border:0;border-radius:999px;background:var(--tm-appt-soft,#f0f0f3);color:var(--tm-ui-text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .tm-appt-rules-save:hover{background:var(--tm-appt-fill-strong,#e7e7ec)}
@@ -1062,7 +1062,7 @@ html[data-admin-theme="dark"] .tm-appt-pd-chips .tm-appt-checkbox:has(input:chec
 /* Popup do serviço na linha da Nova marcação. */
 #tm-appt-service-dialog.tm-appt-svc-dialog{width:min(94vw,720px);padding:24px 28px;border-radius:24px}
 .tm-appt-sd-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px}
-#tm-appt-service-dialog .tm-appt-nb-select select{width:100%;height:42px;padding:0 38px 0 16px;border:0;border-radius:999px;background-color:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-text);font:inherit;font-size:14px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f99' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;box-shadow:none}
+#tm-appt-service-dialog .tm-appt-nb-select select{width:100%;height:42px;padding:0 38px 0 16px;border:0;border-radius:999px;background-color:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-text);font:inherit;font-size:14px;appearance:none;-webkit-appearance:none;background-image:url("/tm-chevron-down.svg");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;box-shadow:none}
 .tm-appt-sd-price{display:flex;align-items:center;gap:6px;height:42px;padding:0 16px;border-radius:999px;background:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-muted);font-size:13px}
 html[data-admin-theme] body dialog.tm-appt-svc-dialog .tm-appt-sd-price>input{
  flex:1 1 auto;min-width:0!important;width:100%!important;height:40px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
@@ -1160,3 +1160,12 @@ html[data-admin-theme="dark"] .tm-appt-wk-pop{--tm-appt-soft-pop:#26262b}
 .tm-appt-wk-time{white-space:nowrap}
 .tm-appt-wk-pop>.tm-appt-dialog-close{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text)}
 .tm-appt-wk-gutter,.tm-appt-wk-corner{position:sticky;left:0;z-index:4;background:var(--tm-ui-card)}
+
+/* 08/12/2026: navegador ‹ Hoje › num só pill, como no Planeamento (Agenda e Disponibilidades). */
+.tm-appointments-body .tm-appointments-calendar-actions{display:inline-flex!important;align-items:center;gap:0!important;height:44px;padding:0 4px;border-radius:999px;background:var(--tm-appt-fill-strong,#ececf0)!important}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-actions{background:#2a2a2f!important}
+.tm-appointments-body .tm-appointments-calendar-actions>button{display:inline-grid!important;place-items:center;height:36px!important;min-height:36px!important;min-width:36px!important;width:auto!important;padding:0 10px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--tm-ui-text)!important;font-size:14px!important}
+.tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background:rgba(0,0,0,.05)!important}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background:rgba(255,255,255,.07)!important}
+.tm-appointments-body .tm-appointments-calendar-actions>button svg{width:18px!important;height:18px!important;stroke-width:2}
+.tm-appointments-body .tm-appointments-calendar-actions>button:disabled{opacity:.35}
