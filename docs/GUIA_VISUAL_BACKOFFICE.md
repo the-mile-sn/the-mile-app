@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Revisão de 07/12: a barra comum de alterações de cor é inline, depois dos cards das refeições/opções e antes da suplementação no detalhe do dia. Se nenhum dia estiver aberto, fica no rodapé do calendário; nunca flutua. Guardar usa pill verde suave, Retroceder pill âmbar suave, ambos com ícone. Repor modelo usa pill discreta na cor da refeição. No desktop o seletor de cor ocupa toda a largura do cabeçalho da refeição. Na vista mensal mobile com seleção individual ativa, os dias têm mais margem interna e altura; número no topo direito, classificação, pontos nutricionais e contagem no canto inferior esquerdo, abaixo dos pontos. Desktop mensal e restante navegação não mudam.
+
 - Alterações individuais de cor: rascunho por jogador e por data/refeição, mantido ao navegar entre dias/semanas. Barra comum com aviso, total de alterações e dias, Retroceder e Guardar; confirmação ao sair da área ou mudar de jogador. Repor modelo remove a exceção individual apenas após Guardar. A pré-visualização não altera opções, médias ou publicação: valores da refeição em rascunho são atualizados depois de guardar.
 
 - Mobile: data na primeira linha, switch Mensal/Semanal à esquerda e navegador Hoje à direita na segunda linha, sem alterar os restantes controlos. A vista semanal estica os cards por refeição à altura do maior conteúdo da linha, com estado no canto inferior direito. A vista mensal mantém sete colunas e contagem à esquerda na mesma linha do número do dia; classificação e pontos em linhas distintas. Aumentar a margem da legenda e de Adicionar evento nas duas vistas.

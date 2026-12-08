@@ -19,6 +19,13 @@ function planningColorDisplay(day,meal,saved){
  if(!change)return saved||"none";
  return change.value===""?(planningColorBase(day,meal)||"none"):change.value;
 }
+// Keep the single action row in the open day, or at the calendar footer
+// while no day is open. Move it before replacing the day DOM.
+function planningColorPlaceBar(host=null){
+ const bar=$("planning-color-actions");if(!bar)return;
+ const target=host||$("planning-color-fallback");
+ if(target)target.append(bar);
+}
 function planningColorRefreshBar(){
  const bar=$("planning-color-actions");if(!bar)return;
  const count=planningColorDraft.size,days=new Set([...planningColorDraft.values()].map(x=>x.date)).size;
@@ -2459,6 +2466,7 @@ async function editDaySupplement(date,name){
 }
 
 function renderDayPreview(day,host){
+ planningColorPlaceBar();
  host.replaceChildren();
  window.currentNutritionDay=day;
  const heading=document.createElement("header");heading.className="calendar-day-preview-heading";
@@ -2539,7 +2547,7 @@ function renderDayPreview(day,host){
  closeDay.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  closeDay.addEventListener("click",()=>{
   close();selectedCalendarDay=null;expandedCalendarMealDate=null;expandedCalendarMealKey=null;
-  host.replaceChildren();host.hidden=true;$("calendar-day-card").hidden=true;
+  planningColorPlaceBar();host.replaceChildren();host.hidden=true;$("calendar-day-card").hidden=true;
   document.querySelectorAll("#calendar-days .calendar-selected").forEach(el=>el.classList.remove("calendar-selected"));
  });
  headerActions.append(closeDay);heading.append(headerActions);host.append(heading);
@@ -2587,7 +2595,7 @@ function renderDayPreview(day,host){
   const choose=document.createElement("select");choose.className="day-color-select";
   choose.setAttribute("aria-label","Alterar cor de "+names[entry.meal]+" apenas em "+day.date);
   const inherit=document.createElement("option");inherit.value="";
-  inherit.textContent="Modelo · "+(baseline?(colors[baseline]||baseline):"Sem refeição");inherit.title="Repor a cor automática do modelo";choose.append(inherit);
+  inherit.textContent=(baseline?(colors[baseline]||baseline):"Sem refeição")+" · Modelo";inherit.title="Repor a cor automática do modelo";choose.append(inherit);
   const noMeal=document.createElement("option");noMeal.value="none";noMeal.textContent="Nenhuma · remover refeição";choose.append(noMeal);
   for(const [colorName,colorLabel] of Object.entries(colors)){
    const option=document.createElement("option");option.value=colorName;option.textContent=colorLabel;choose.append(option);
@@ -2606,7 +2614,7 @@ function renderDayPreview(day,host){
    const actions=document.createElement("div");actions.className="planning-color-meal-actions";
    if(pending){const note=document.createElement("small");note.textContent="Por guardar";note.className="planning-color-pending";actions.append(note);}
    if(choose.value){
-    const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.textContent="Repor modelo";reset.disabled=planningColorSaving;
+    const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
     reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);
    }
    cell.append(actions);
@@ -2637,6 +2645,7 @@ function renderDayPreview(day,host){
   grid.appendChild(cell);
  }
  host.append(grid,optionsPanel);
+ planningColorPlaceBar(host);
  host.append(renderDaySupplements(day.date));
  // Keep the same meal expanded across the save -> publish refresh.
  if(expandedCalendarMealDate===day.date&&optionButtons.has(expandedCalendarMealKey))
@@ -2928,6 +2937,7 @@ async function loadCalendar(){
    weekly.append(warning);
   }
   const days=$("calendar-days");days.replaceChildren();
+  days.classList.toggle("has-planning-selection",!!(choices.enabled&&model?.athlete?.meal_option_selection_enabled));
   $("calendar-view-month").setAttribute("aria-pressed",String(!isWeek));$("calendar-view-week").setAttribute("aria-pressed",String(isWeek));
   $("calendar-month-card").dataset.planningView=isWeek?"week":"month";$("planning-week-grid").hidden=!isWeek;
   for(const [id,direction] of [["calendar-prev","anterior"],["calendar-next","seguinte"]]){$(id).title=(isWeek?"Semana ":"Mês ")+direction;$(id).setAttribute("aria-label",$(id).title);}
@@ -2973,7 +2983,7 @@ async function loadCalendar(){
       if(!wasSelected&&selectedNutritionWeek!==chosenWeek){selectedNutritionWeek=chosenWeek;loadCalendar().catch(e=>status(e.message,"warn"));return;}
       for(const item of days.querySelectorAll(".calendar-day"))item.classList.remove("calendar-selected");
       const dayCard=$("calendar-day-card");
-      if(wasSelected){preview.hidden=true;preview.replaceChildren();dayCard.hidden=true;}
+      if(wasSelected){planningColorPlaceBar();preview.hidden=true;preview.replaceChildren();dayCard.hidden=true;}
       else{el.classList.add("calendar-selected");dayCard.hidden=false;preview.hidden=false;renderDayPreview(day,preview);}
     };
     el.addEventListener("click",selectDay);
@@ -2986,7 +2996,7 @@ async function loadCalendar(){
   const focused=data.days.find(d=>d.date===selectedCalendarDay);
   $("calendar-day-card").hidden=!focused;
   preview.hidden=!focused;
-  if(focused){renderDayPreview(focused,preview);}else{preview.replaceChildren();}
+  if(focused){renderDayPreview(focused,preview);}else{planningColorPlaceBar();preview.replaceChildren();}
   const list=$("calendar-matches");list.replaceChildren();
   const combined=[
     ...(data.matches||[]).map(m=>({
