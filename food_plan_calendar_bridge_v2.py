@@ -213,7 +213,50 @@ def _resolve_peri_for_day(drafts, library, events, recipes=None):
                                "status": status})
     return rows, total, issues
 
-def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overrides=None):
+def _resolve_color_meal(drafts, library, recipes, slot, color):
+    """Same published-plan resolver for saved and hypothetical meal colors."""
+    if not color or color == "none":
+        return {"status": "no_color", "color": color}
+    plan_type = COLOR_TYPES.get(color)
+    choices = drafts.get(plan_type, [])
+    if not plan_type:
+        status = "unsupported_color"
+    elif not choices:
+        status = "missing_plan"
+    elif len(choices) != 1:
+        status = "ambiguous_plan"
+    else:
+        status = None
+    if status:
+        return {"status": status, "color": color}
+    entry = choices[0]
+    matching = [m for m in entry["draft"].get("meals", []) if slot in slots(m)]
+    if len(matching) != 1:
+        return {"status": "missing_meal" if not matching else "ambiguous_meal", "color": color}
+    meal = matching[0]
+    preview = _meal_preview(meal, library, recipes)
+    preview.update({
+        "color": color, "draft_id": entry["id"],
+        "source_meal_name": meal.get("name"),
+        "publication_state": entry["publication_state"],
+        "updated_at": entry["updated_at"],
+    })
+    return preview
+
+
+def _compact_color_preview(record):
+    """Only nutrition and identity needed to check existing option selections."""
+    result = {k: record[k] for k in ("status", "color", "draft_id", "publication_state", "nutrition") if k in record}
+    if "options" in record:
+        result["options"] = [
+            {"option_ref": opt["option_ref"], "nutrition": opt["nutrition"]}
+            for opt in record["options"]
+        ]
+    return result
+
+
+def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overrides=None,
+            include_color_previews=False):
     """Admin-only dynamic preview; no edits or publication changes."""
     from microcycles_v2 import MEALS
     drafts = available_drafts(c, athlete_id)
@@ -232,42 +275,12 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
         for slot in MEALS:
             color_info = colors.get(slot) or {}
             color = color_info.get("color") if isinstance(color_info, dict) else color_info
-            if not color or color == "none":
-                meals[slot] = {"status":"no_color", "color":color}
-                continue
-            plan_type = COLOR_TYPES.get(color)
-            choices = drafts.get(plan_type, [])
-            status = None
-            if not plan_type:
-                status = "unsupported_color"
-            elif not choices:
-                status = "missing_plan"
-            elif len(choices) != 1:
-                status = "ambiguous_plan"
-            if status:
-                meals[slot] = {"status":status, "color":color}
-                issues.append({"meal":slot, "color":color, "status":status})
-                continue
-            entry = choices[0]
-            matching = [m for m in entry["draft"].get("meals", []) if slot in slots(m)]
-            if len(matching) != 1:
-                status = "missing_meal" if not matching else "ambiguous_meal"
-                meals[slot] = {"status":status, "color":color}
-                issues.append({"meal":slot, "color":color, "status":status})
-                continue
-            meal = matching[0]
-            preview = _meal_preview(meal, library, recipes)
-            preview.update({
-                "color": color, "draft_id": entry["id"],
-                "source_meal_name": meal.get("name"),
-                "publication_state": entry["publication_state"],
-                "updated_at": entry["updated_at"],
-            })
+            preview = _resolve_color_meal(drafts, library, recipes, slot, color)
             meals[slot] = preview
             if preview["status"] in ("ok", "provisional"):
                 for key in FIELDS:
                     total[key] += preview["nutrition"][key]
-            if preview["status"] != "ok":
+            if preview["status"] not in ("ok", "no_color"):
                 issues.append({"meal": slot, "color": color, "status": preview["status"]})
         color_nutrition = dict(total)
         peri_rows, peri_totals, peri_issues = _resolve_peri_for_day(
@@ -282,8 +295,15 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
                      "state":"partial" if issues else "complete",
                      "issues":issues,
                      "peri_included":bool(peri_rows)}
-    return {"source":"live_editor_drafts","days":days,
-            "available_plan_types":sorted(x for x in drafts if isinstance(x,str))}
+    result = {"source":"live_editor_drafts","days":days,
+              "available_plan_types":sorted(x for x in drafts if isinstance(x,str))}
+    if include_color_previews:
+        result["color_previews"] = {
+            color: {slot: _compact_color_preview(_resolve_color_meal(drafts, library, None, slot, color))
+                    for slot in MEALS}
+            for color in COLOR_TYPES
+        }
+    return result
 
 
 def audit_all_drafts(c):
