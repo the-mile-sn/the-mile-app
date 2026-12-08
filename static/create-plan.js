@@ -909,6 +909,8 @@ async function openPlanPreview(id,source){
 }
 for(const rootId of ["library-plan-rows","library-plan-cards"]){
  const root=$(rootId);
+ // Na página /create-plan aberta sozinha não há cartões; sem isto o resto da página não arrancava.
+ if(!root)continue;
  if(rootId==="library-plan-cards"){
   /* Safari touch feedback: press begins on pointerdown, and briefly holds after
      release so it remains perceptible while the preview request begins. */

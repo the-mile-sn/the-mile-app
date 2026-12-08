@@ -1,10 +1,10 @@
 /* The Mile — barras de pesquisa uniformes (proposta A, 30/11/2026). Estilos base em tm-search.js. */
 html{--tm-search-bg:rgba(118,118,128,.24);--tm-search-ink:#f5f5f7;--tm-search-muted:rgba(235,235,245,.6);--tm-search-x-ink:#1c1c1e;--tm-search-ring:#6e8db0;--tm-search-active:rgba(110,141,176,.22);
- --tm-search-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23939397' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");
- --tm-search-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c9cbd1' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E")}
+ --tm-search-icon:url("/tm-img/f7d2e5e0da.svg");
+ --tm-search-x:url("/tm-img/c195fff247.svg")}
 html[data-admin-theme="light"]{--tm-search-bg:rgba(118,118,128,.12);--tm-search-ink:#1d2330;--tm-search-muted:rgba(60,60,67,.6);--tm-search-x-ink:#fff;--tm-search-ring:#3f526f;--tm-search-active:rgba(63,82,111,.12);
- --tm-search-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4 4'/%3E%3C/svg%3E");
- --tm-search-x:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E")}
+ --tm-search-icon:url("/tm-img/c758406cb5.svg");
+ --tm-search-x:url("/tm-img/3dad6b6f40.svg")}
 html body input.tm-search-input::placeholder{color:rgba(235,235,245,.6)!important;opacity:1!important}
 html[data-admin-theme="light"] body input.tm-search-input::placeholder{color:rgba(60,60,67,.6)!important}
 html body input.tm-search-input{-webkit-appearance:none!important;appearance:none!important}
