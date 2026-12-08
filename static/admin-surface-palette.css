@@ -13373,3 +13373,63 @@ html[data-admin-theme] #calendar-section .day-color-dot.is-color-draft{outline:1
   display:inline-block!important;width:10px!important;height:10px!important;flex-basis:10px;
  }
 }
+
+/* 08/12/2026 — Botão de fechar único em todo o backoffice (proposta A).
+   Os :not(#tm-x…) só aumentam a prioridade, para ganhar às regras antigas com vários ids:
+   círculo de 38 px com fundo suave, sempre o mesmo X (desenhado aqui, seja «×», ícone ou «Fechar»),
+   sem anel ao abrir; anel só com o teclado. */
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6){
+ --tm-close-bg:#f1f1f4;--tm-close-bg-hover:#e6e6ea;
+ appearance:none!important;box-sizing:border-box!important;flex:none!important;
+ display:inline-grid!important;place-items:center!important;
+ width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;max-width:38px!important;
+ padding:0!important;border:0!important;border-radius:50%!important;
+ background:var(--tm-close-bg)!important;color:var(--tm-ui-text,#1e1e20)!important;box-shadow:none!important;
+ font-size:0!important;line-height:0!important;letter-spacing:0!important;text-indent:0!important;
+ cursor:pointer;transition:background .15s
+}
+html[data-admin-theme="dark"] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6){--tm-close-bg:#2a2a2f;--tm-close-bg-hover:#34343a}
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)>*{display:none!important}
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6)::before{
+ content:"";display:block;width:17px;height:17px;background:currentColor;
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M7 7l10 10M17 7 7 17'/%3E%3C/svg%3E") center/contain no-repeat
+}
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):hover{background:var(--tm-close-bg-hover)!important}
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):focus:not(:focus-visible){outline:0!important}
+html[data-admin-theme] body :is(
+ .tm-appt-dialog-close,.tm-work-dialog-title>button[data-tm-work-close],.tm-library-modal-x,
+ .tm-clients-choice-close,.tm-pdf-meals-close,.tm-supp-select-close,.tm-supp-modal-close,
+ .tm-as-close,.tm-chat-close,.plan-recipe-close,.calendar-day-close,
+ #calendar-event-close,#tm-db-chat-close,#tm-notify-preview-close,#cancel-meal,
+ #recipe-pdf-close,#i18n-close,#i18n-bulk-close):not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):focus-visible{outline:2px solid #8baac5!important;outline-offset:2px!important}
