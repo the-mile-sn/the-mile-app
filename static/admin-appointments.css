@@ -1052,3 +1052,47 @@ html[data-admin-theme="dark"] .tm-appt-pd-chips .tm-appt-checkbox:has(input:chec
  .tm-appointments-body .tm-appt-mrow .tm-appt-mrow-time{grid-area:time!important}
  .tm-appointments-body .tm-appt-mrow{grid-template-columns:auto minmax(0,1fr) 38px}
 }
+
+/* 08/12/2026: fotos redondas (a largura mínima antiga achatava-as) e margens dos popups. */
+.tm-appt-pro-card .tm-appt-photo-avatar{width:44px!important;height:44px!important;min-width:44px!important;aspect-ratio:1}
+.tm-appt-pd-photo .tm-appt-photo-avatar{width:72px!important;height:72px!important;min-width:72px!important;aspect-ratio:1}
+#tm-appt-professional-dialog form,#tm-appt-service-dialog form{padding:0!important}
+.tm-appt-pd-photo{padding:0!important}
+
+/* Popup do serviço na linha da Nova marcação. */
+#tm-appt-service-dialog.tm-appt-svc-dialog{width:min(94vw,720px);padding:24px 28px;border-radius:24px}
+.tm-appt-sd-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px}
+#tm-appt-service-dialog .tm-appt-nb-select select{width:100%;height:42px;padding:0 38px 0 16px;border:0;border-radius:999px;background-color:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-text);font:inherit;font-size:14px;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f99' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px;box-shadow:none}
+.tm-appt-sd-price{display:flex;align-items:center;gap:6px;height:42px;padding:0 16px;border-radius:999px;background:var(--tm-appt-soft,#f1f1f4);color:var(--tm-ui-muted);font-size:13px}
+html[data-admin-theme] body dialog.tm-appt-svc-dialog .tm-appt-sd-price>input{
+ flex:1 1 auto;min-width:0!important;width:100%!important;height:40px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;color:var(--tm-ui-text)!important;font:500 14px/1 Inter Tight,-apple-system,sans-serif!important;-moz-appearance:textfield
+}
+.tm-appt-sd-price input::-webkit-inner-spin-button,.tm-appt-sd-price input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tm-appt-sd-where{display:inline-flex;align-self:flex-start}
+#tm-appt-service-dialog .tm-appt-nb-seg{padding:3px;border-radius:999px;background:var(--tm-appt-soft,#f1f1f4)}
+#tm-appt-service-dialog .tm-appt-nb-seg button{height:36px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#tm-appt-service-dialog .tm-appt-nb-seg button[aria-pressed="true"]{background:var(--tm-ui-card);color:var(--tm-ui-text)}
+.tm-appt-sd-modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tm-appt-sd-mode{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--tm-appt-soft,#f6f6f8)}
+.tm-appt-sd-mode .tm-appt-sd-price{background:var(--tm-ui-card)}
+.tm-appt-sd-mode:has(.tm-appt-sd-toggle input:not(:checked)) :is(.tm-appt-sd-price,.tm-appt-sd-shopify){opacity:.45}
+.tm-appt-sd-toggle{margin:0;font-weight:600}
+.tm-appt-sd-shopify summary{cursor:pointer;font-size:12.5px;color:var(--tm-ui-muted);list-style:none}
+.tm-appt-sd-shopify summary::-webkit-details-marker{display:none}
+.tm-appt-sd-shopify summary::after{content:" ›"}
+.tm-appt-sd-shopify[open] summary::after{content:" ⌄"}
+.tm-appt-sd-shopify[open]{display:flex;flex-direction:column;gap:6px}
+.tm-appt-sd-shopify .tm-appt-pd-input{display:block;margin-top:6px}
+html[data-admin-theme] body dialog.tm-appt-svc-dialog .tm-appt-pd-input>input{
+ box-sizing:border-box!important;width:100%!important;height:42px!important;min-height:42px!important;margin:0!important;padding:0 16px!important;
+ border:0!important;border-radius:999px!important;background:var(--tm-appt-soft,#f1f1f4)!important;box-shadow:none!important;
+ color:var(--tm-ui-text)!important;font:500 14px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important
+}
+html[data-admin-theme] body dialog.tm-appt-svc-dialog .tm-appt-sd-shopify .tm-appt-pd-input>input{background:var(--tm-ui-card)!important;font-size:12.5px!important;font-weight:400!important}
+#tm-appt-service-dialog .tm-appt-dialog-heading h2{font-size:24px;letter-spacing:-.01em;outline:0}
+@media (max-width:640px){
+ .tm-appt-sd-row,.tm-appt-sd-modes{grid-template-columns:1fr}
+ #tm-appt-service-dialog.tm-appt-svc-dialog,#tm-appt-professional-dialog.tm-appt-pro-dialog{padding:20px}
+ .tm-appt-sd-where{display:grid;grid-template-columns:1fr 1fr;width:100%}
+}

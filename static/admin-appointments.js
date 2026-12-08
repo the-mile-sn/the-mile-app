@@ -280,9 +280,16 @@
    $("tm-appt-service-"+mode+"-variant").value=f?.shopify_variant_id||"";
   }
   associationChoices("tm-appt-service-professionals",catalog.professionals,item?.professional_ids||[]);
+  syncServiceWhere();
   $("tm-appt-service-dialog").showModal();
-  $("tm-appt-service-name").focus();
+  if(item)$("tm-appt-service-dialog-title").focus({preventScroll:true});else $("tm-appt-service-name").focus();
  }
+ // «Onde se marca» (08/12/2026): segmentado ligado à caixa «Só interno».
+ function syncServiceWhere(){
+  const internal=$("tm-appt-service-internal").checked;
+  for(const b of document.querySelectorAll("[data-svc-where]"))b.setAttribute("aria-pressed",String((b.dataset.svcWhere==="internal")===internal));
+ }
+ for(const b of document.querySelectorAll("[data-svc-where]"))b.addEventListener("click",()=>{$("tm-appt-service-internal").checked=b.dataset.svcWhere==="internal";syncServiceWhere();});
  function openProfessional(item){
   editingProfessional=item?.id||null;pendingPhoto=null;
   const avatar=$("tm-appt-form-avatar");
