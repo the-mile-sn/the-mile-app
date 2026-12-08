@@ -316,6 +316,6 @@ body.tmf{background:#F5F5F7;color:#141416;font-family:Inter Tight,-apple-system,
   .tmf .tmf-photo[aria-pressed="true"]{background:#F5F5F7;color:#141416}
 }
 /* Data de nascimento em três campos (08/12/2026). */
-.tmf-dob{display:grid;grid-template-columns:72px minmax(0,1fr) 92px;gap:8px;max-width:380px}
-.tmf-dob .tmf-input{min-width:0;text-align:center}
+.tmf-dob{display:grid;grid-template-columns:76px minmax(0,1fr) 96px;gap:8px;max-width:400px}
+.tmf-dob .tmf-input{min-width:0}
 .tmf-dob select.tmf-input{text-align:left;padding-right:10px}
