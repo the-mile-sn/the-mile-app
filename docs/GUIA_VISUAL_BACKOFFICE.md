@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Afinação mobile de 08/12: ocultar legenda Microciclo (mantendo seletor e acessibilidade); aumentar padding dos cards de refeição para 16 px. Repor modelo como ação textual à esquerda com ícone e cor nutricional, sem fundo. Barra fixa de alterações sem contorno, fundo sólido com maior contraste, sombra suave, afastamento inferior de 24 px além da safe area e entrada por deslocamento/fade de 280 ms, respeitando redução de movimento. Desktop inalterado.
+
 - Afinação mobile de 08/12: cabeçalho do dia com data e X na primeira linha, microciclo em pill compacto alinhado à esquerda na segunda. A barra Guardar/Retroceder é fixa no fundo exclusivamente no mobile enquanto existirem alterações pendentes, respeitando a safe area e reservando espaço para o conteúdo. Desktop mantém a barra inline. Todas as opções, incluindo a última, têm cantos de 16 px; botão de recolher circular. Ver opções mantém alinhamento à esquerda.
 
 - Afinação de 08/12: seletores uniformes alinhados à direita, mesmo quando o nome e o seletor têm de ficar em linhas distintas. Seletores de 166 px com margem interna de 14 px à esquerda e 29 px à direita; mantêm a altura de 35 px (40 px no mobile). Ver opções sem fundo, alinhado à esquerda e com chevron em ambos os formatos; mantém área de toque e foco visível. No mobile, nome da refeição a 14 px. O painel único de opções abre imediatamente depois do card selecionado no mobile; no desktop mantém a largura total abaixo da grelha. A edição e publicação das opções não mudam.

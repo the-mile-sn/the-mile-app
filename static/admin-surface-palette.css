@@ -13396,7 +13396,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal
   grid-template-columns:minmax(0,1fr)!important;gap:10px;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.day-meal{
-  --tm-meal-select-height:40px;padding:13px!important;
+  --tm-meal-select-height:40px;padding:16px 16px!important;gap:8px;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .day-meal-header .day-meal-label{
   font-size:14px!important;font-weight:550!important;line-height:1.3;
@@ -13539,7 +13539,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
   height:auto!important;padding:0!important;margin:0!important;background:transparent!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-caption{
-  align-self:center;font-size:12px!important;white-space:nowrap;
+  display:none!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-trigger{
   width:auto!important;min-width:100px!important;max-width:min(210px,52vw);
@@ -13553,18 +13553,44 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-list{
   left:0;max-width:min(310px,calc(100vw - 56px));
  }
+ /* Reset follows the same quiet text-action hierarchy as Ver opções. */
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions>.planning-color-reset{
+  justify-content:flex-start!important;gap:7px;min-height:36px;
+  padding:4px 0!important;background:transparent!important;
+  border-radius:0!important;color:var(--tm-meal-fg)!important;
+  font:500 12px/1.35 Inter Tight,sans-serif!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>span,
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>svg{
+  color:inherit!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:2px;
+ }
  /* The existing, unique draft action row is fixed only on mobile.
     Reserve room for it while visible; hidden sections never reserve space. */
  html[data-admin-theme] #admin-workspace #calendar-section:has(#planning-color-actions:not([hidden])):not([hidden]){
-  padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
+  padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){
-  position:fixed!important;z-index:45;inset:auto 12px calc(10px + env(safe-area-inset-bottom,0px)) 12px;
+  position:fixed!important;z-index:45;inset:auto 12px calc(24px + env(safe-area-inset-bottom,0px)) 12px;
   display:flex!important;flex-direction:column;align-items:stretch;gap:9px;
   width:auto!important;max-width:none!important;margin:0!important;padding:12px 14px!important;
-  box-sizing:border-box;background:var(--tm-ui-card)!important;
-  border:1px solid var(--tm-ui-border,rgba(128,128,128,.22))!important;
-  border-radius:18px!important;box-shadow:0 3px 20px rgba(0,0,0,.15)!important;
+  box-sizing:border-box;background:#fff!important;
+  border:0!important;border-radius:20px!important;
+  box-shadow:0 10px 32px rgba(0,0,0,.20),0 2px 8px rgba(0,0,0,.08)!important;
+  animation:tmPlanningDraftEnter .28s cubic-bezier(.2,.8,.2,1) both;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){
+  background:#303034!important;
+  box-shadow:0 10px 32px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.18)!important;
+ }
+ @keyframes tmPlanningDraftEnter{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+ }
+ @media(prefers-reduced-motion:reduce){
+  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){animation:none}
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy{
   display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;
@@ -13574,6 +13600,15 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-buttons>button{
   min-height:40px;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy strong{
+  font-weight:600;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions #planning-color-save{
+  background:#31513a!important;color:#c0edca!important;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions #planning-color-undo{
+  background:#4d3920!important;color:#f0c482!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions #planning-color-feedback:not(:empty){
   max-height:72px;overflow:auto;overflow-wrap:anywhere;

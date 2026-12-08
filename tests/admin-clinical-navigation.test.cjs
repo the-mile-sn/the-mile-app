@@ -686,3 +686,17 @@ test("Mobile day header and draft controls are compact without changing desktop 
  assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
  assert.equal(html.split('id="planning-color-actions"').length-1,1);
 });
+
+
+test("Mobile polish hides the classification caption, adds meal padding and emphasises draft actions",()=>{
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ const clean=css.slice(css.indexOf("/* Clean day meal cards:"));
+ const mobile=css.slice(css.indexOf("/* Planning detail refinements:"));
+ assert.match(clean,/--tm-meal-select-height:40px;padding:16px 16px!important/);
+ assert.match(mobile,/\.calendar-day-classification-caption\{\s*display:none!important/);
+ assert.match(mobile,/\.planning-color-reset\{[^}]*justify-content:flex-start!important[^}]*background:transparent!important[^}]*color:var\(--tm-meal-fg\)!important/);
+ assert.match(mobile,/#planning-color-actions:not\(\[hidden\]\)\{[^}]*calc\(24px \+ env\(safe-area-inset-bottom,0px\)\)[^}]*border:0!important[^}]*animation:tmPlanningDraftEnter/);
+ assert.match(mobile,/@keyframes tmPlanningDraftEnter\{/);
+ assert.match(mobile,/@media\(prefers-reduced-motion:reduce\)\{/);
+ assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
+});
