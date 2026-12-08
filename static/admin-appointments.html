@@ -13,8 +13,8 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=177">
- <link rel="stylesheet" href="/admin-appointments.css?v=43">
- <link rel="stylesheet" href="/admin-work.css?v=11">
+ <link rel="stylesheet" href="/admin-appointments.css?v=46">
+ <link rel="stylesheet" href="/admin-work.css?v=12">
 <link rel="stylesheet" href="/tm-search.css?v=7">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
 <link rel="stylesheet" href="/tm-nav.css?v=3">
@@ -249,20 +249,24 @@
      <div class="tm-appt-dialog-actions"><button type="button" class="tm-appt-cancel" data-close-appointment-dialog>Cancelar</button><button type="submit" class="tm-appt-save">Guardar serviço</button></div>
     </form>
    </dialog>
-   <dialog id="tm-appt-professional-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-professional-dialog-title">
+   <dialog id="tm-appt-professional-dialog" class="tm-appt-dialog tm-appt-pro-dialog" aria-labelledby="tm-appt-professional-dialog-title">
     <form id="tm-appt-professional-form" novalidate>
-     <div class="tm-appt-dialog-heading"><div><span>Agendamentos</span><h2 id="tm-appt-professional-dialog-title">Novo profissional</h2></div><button type="button" class="tm-appt-dialog-close" data-close-appointment-dialog aria-label="Fechar">×</button></div>
-           <div class="tm-appt-profile-photo-editor"><span class="tm-appt-photo-avatar" id="tm-appt-form-avatar" aria-hidden="true">+</span><div><label class="tm-appt-photo-upload"><input type="file" id="tm-appt-photo-input" accept="image/jpeg,image/png,image/webp"> Escolher fotografia</label><button type="button" id="tm-appt-photo-remove" class="tm-appt-photo-remove" hidden>Remover fotografia</button><p>Fotografia circular · JPG, PNG ou WebP · máximo 3 MB</p></div></div>
-      <label class="tm-appt-field tm-appt-full"><span>Nome do profissional</span><input id="tm-appt-professional-name" maxlength="120" required autocomplete="name" placeholder="Nome completo"></label>
-     <label class="tm-appt-field tm-appt-full"><span>Email <small>(opcional)</small></span><input id="tm-appt-professional-email" type="email" maxlength="254" autocomplete="email" placeholder="nome@exemplo.pt"></label>
-     <label class="tm-appt-checkbox tm-appt-availability-check"><input id="tm-appt-professional-active" type="checkbox" checked><span>Profissional ativo</span></label>
-     <fieldset class="tm-appt-associations"><legend>Formatos disponibilizados</legend><div class="tm-appt-checkbox-group">
+     <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-professional-dialog-title" tabindex="-1">Novo profissional</h2></div><button type="button" class="tm-appt-dialog-close" data-close-appointment-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+     <div class="tm-appt-pd-photo tm-appt-profile-photo-editor"><span class="tm-appt-photo-avatar" id="tm-appt-form-avatar" aria-hidden="true">+</span><div><div class="tm-appt-pd-photo-actions"><label class="tm-appt-photo-upload"><input type="file" id="tm-appt-photo-input" accept="image/jpeg,image/png,image/webp"> Escolher fotografia</label><button type="button" id="tm-appt-photo-remove" class="tm-appt-photo-remove" hidden>Remover</button></div><p>JPG, PNG ou WebP · máximo 3 MB</p></div></div>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Profissional</h3>
+      <div class="tm-appt-pd-row">
+       <label class="tm-appt-pd-input"><span class="tm-sr-only">Nome</span><input id="tm-appt-professional-name" maxlength="120" required autocomplete="off" placeholder="Nome completo"></label>
+       <label class="tm-appt-pd-input"><span class="tm-sr-only">Email (opcional)</span><input id="tm-appt-professional-email" type="email" maxlength="254" autocomplete="off" placeholder="Email (opcional)"></label>
+      </div>
+     </section>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Formatos</h3><div class="tm-appt-checkbox-group tm-appt-pd-chips">
       <label class="tm-appt-checkbox"><input id="tm-appt-professional-presencial" type="checkbox" checked><span>Presencial</span></label>
       <label class="tm-appt-checkbox"><input id="tm-appt-professional-online" type="checkbox" checked><span>Online</span></label>
-     </div></fieldset>
-     <fieldset class="tm-appt-associations"><legend>Serviços realizados</legend><div id="tm-appt-professional-services" class="tm-appt-checkbox-group"></div></fieldset>
+     </div></section>
+     <section class="tm-appt-pd-block"><h3 class="tm-appt-nb-label">Serviços que realiza</h3><div id="tm-appt-professional-services" class="tm-appt-checkbox-group tm-appt-pd-chips"></div>
+      <small class="tm-appt-pd-hint">Só estes aparecem no site com esta profissional. Nas marcações internas pode ter qualquer serviço.</small></section>
      <p id="tm-appt-professional-error" class="tm-appt-form-error" role="alert"></p>
-     <div class="tm-appt-dialog-actions"><button type="button" class="tm-appt-cancel" data-close-appointment-dialog>Cancelar</button><button type="submit" class="tm-appt-save">Guardar profissional</button></div>
+     <div class="tm-appt-dialog-actions"><label class="tm-appt-pd-active"><input id="tm-appt-professional-active" type="checkbox" role="switch" checked><span class="tm-appt-switch" aria-hidden="true"><span></span></span><span>Ativa</span></label><button type="button" class="tm-appt-cancel" data-close-appointment-dialog>Cancelar</button><button type="submit" class="tm-appt-save">Guardar profissional</button></div>
     </form>
    </dialog>
 
@@ -294,7 +298,7 @@
     </dialog>
     <dialog id="tm-appt-booking-dialog" class="tm-appt-dialog" aria-labelledby="tm-appt-booking-title">
      <form id="tm-appt-booking-form" novalidate>
-      <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-booking-title">Nova marcação</h2></div><button type="button" class="tm-appt-dialog-close" data-close-booking-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+      <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-booking-title" tabindex="-1">Nova marcação</h2></div><button type="button" class="tm-appt-dialog-close" data-close-booking-dialog aria-label="Fechar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <p class="tm-appt-form-hint" id="tm-appt-booking-hint" hidden></p>
       <section class="tm-appt-nb-block" aria-labelledby="tm-appt-nb-svc-title">
        <h3 class="tm-appt-nb-label" id="tm-appt-nb-svc-title">Serviço</h3>
@@ -368,7 +372,7 @@
     </dialog>
     <dialog id="tm-work-event-dialog" class="tm-work-dialog tm-ev-dialog" aria-labelledby="tm-work-event-heading">
      <form id="tm-work-event-form" novalidate>
-      <div class="tm-work-dialog-title"><h2 id="tm-work-event-heading">Novo evento</h2><button type="button" data-tm-work-close aria-label="Fechar"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
+      <div class="tm-work-dialog-title"><h2 id="tm-work-event-heading" tabindex="-1">Novo evento</h2><button type="button" data-tm-work-close aria-label="Fechar"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
       <div class="tm-ev-body">
        <section class="tm-ev-block" aria-labelledby="tm-ev-what">
         <h3 class="tm-ev-label" id="tm-ev-what">Evento</h3>
@@ -418,11 +422,11 @@
   </main>
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
- <script src="/admin-appointments.js?v=12" defer></script>
+ <script src="/admin-appointments.js?v=13" defer></script>
  <script src="/admin-appointments-schedule.js?v=4" defer></script>
- <script src="/admin-appointments-bookings.js?v=34" defer></script>
+ <script src="/admin-appointments-bookings.js?v=35" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
- <script src="/admin-work.js?v=9" defer></script>
+ <script src="/admin-work.js?v=11" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script>
 <script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=6" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>

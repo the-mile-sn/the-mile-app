@@ -192,11 +192,13 @@
   fillResponsible($("tm-work-event-responsible"),item?.responsible_id);
   // Reuniões bloqueiam a agenda de todos por defeito; pode desmarcar-se quem não vai.
   blocksTouched=false;
-  fillBlocks(item?(item.block_professional_ids||[]):agendaPeople.map(x=>x.id));
+  // Novo evento: ninguém bloqueado por defeito (08/12/2026); escolhe-se quem bloquear.
+  fillBlocks(item?(item.block_professional_ids||[]):[]);
   bookingCache={};renderOwners();evRefresh();
   $("tm-work-event-delete").hidden=!item;
   $("tm-work-event-dialog").showModal();
-  $("tm-work-event-title").focus();
+  // No telemóvel não abre o teclado logo ao abrir o popup.
+  if(matchMedia("(pointer:coarse)").matches)$("tm-work-event-heading").focus({preventScroll:true});else $("tm-work-event-title").focus();
  }
  async function openTask(item=null,defaultDueDate=""){
   showError("tm-work-task-error","");
@@ -467,9 +469,7 @@
  if(!page)return;
  $("tm-work-new-event").addEventListener("click",()=>openEvent());
  $("tm-work-event-kind").addEventListener("change",e=>{
-  if(editingEvent||blocksTouched)return;
-  const all=e.target.value==="meeting";
-  document.querySelectorAll("#tm-work-event-blocks input").forEach(x=>{x.checked=all;});
+  // O tipo já não muda os bloqueios: ficam como a equipa os escolher.
  });
  for(const b of document.querySelectorAll("[data-ev-kind]"))b.addEventListener("click",()=>{
   const select=$("tm-work-event-kind");if(select.value===b.dataset.evKind)return;
