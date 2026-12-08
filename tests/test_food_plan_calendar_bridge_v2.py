@@ -137,6 +137,33 @@ class BridgeNutritionTests(unittest.TestCase):
         self.assertEqual(result["days"]["2026-11-06"]["meals"]["breakfast"]["status"], "ok")
         self.assertEqual(result["days"]["2026-11-06"]["nutrition"]["kcal"], 200)
 
+    def test_colour_previews_match_saved_resolver_and_do_not_mutate_day(self):
+        self.add(draft(meals=[meal("Pequeno almoço", option(food("pao", 80)))]), "yellow")
+        self.add(draft(kind="Plano azul", meals=[meal("Pequeno almoço", option(food("pao", 120)),
+                                                       option(food("pao", 160)))]), "blue")
+        self.add(draft(kind="Plano azul", meals=[meal("Pequeno almoço", option(food("pao", 400)))]),
+                 "working-copy", active=False)
+        self.add(draft(athlete_id="a2", user_id="u2", kind="Plano verde",
+                       meals=[meal("Pequeno almoço", option(food("pao", 300)))]), "other")
+        day = "2026-11-06"
+        colors = {day: {"breakfast": {"color": "yellow"}}}
+        before = self.c.total_changes
+        result = resolve(self.c, "a1", colors, include_color_previews=True)
+        self.assertEqual(self.c.total_changes, before)
+        self.assertEqual(result["days"][day]["nutrition"]["kcal"], 200)
+        self.assertEqual(colors[day]["breakfast"]["color"], "yellow")
+        previews = result["color_previews"]
+        blue = previews["blue"]["breakfast"]
+        saved_blue = resolve(self.c, "a1", {day: {"breakfast": {"color": "blue"}}})["days"][day]["meals"]["breakfast"]
+        self.assertEqual(blue["nutrition"], saved_blue["nutrition"])
+        self.assertEqual(blue["nutrition"]["kcal"], 350)
+        self.assertEqual(blue["draft_id"], saved_blue["draft_id"])
+        self.assertEqual(blue["options"][0]["option_ref"], saved_blue["options"][0]["option_ref"])
+        self.assertNotIn("foods", blue["options"][0])
+        self.assertEqual(previews["green"]["breakfast"]["status"], "missing_plan")
+        self.assertEqual(previews["blue"]["dinner"]["status"], "missing_meal")
+        self.assertNotIn("color_previews", resolve(self.c, "a1", colors))
+
     def test_missing_meal_is_flagged(self):
         self.add(draft(meals=[meal("Ceia", option(food("pao", 80)))]))
         result = resolve(self.c, "a1", {"2026-11-06": {"breakfast": {"color": "yellow"}}})
