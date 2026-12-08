@@ -13340,17 +13340,19 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .calendar-li
 @media(min-width:681px){
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.day-meal{padding:17px!important}
 }
-html[data-admin-theme] #calendar-section .planning-color-pending{font-size:11px;color:var(--tm-meal-fg,var(--tm-ui-muted))}
-/* Draft state is secondary to the nutrition preview, in the action row. */
-html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions.is-pending{
- display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-top:auto;
+/* Non-interactive pending state: under the meal title, not beside the actions. */
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .day-meal-identity{
+ display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;
 }
-html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions.is-pending>.planning-color-reset{
- width:auto;flex:0 1 auto;min-width:0;
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-pending{
+ display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:default;
+ font:500 11px/1.3 Inter Tight,sans-serif!important;color:#86551b!important;
 }
-html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions.is-pending>.planning-color-pending{
- margin-left:auto;white-space:nowrap;align-self:center;font-weight:500;
+html[data-admin-theme="dark"] #admin-workspace #calendar-section .day-meal .planning-color-pending{color:#e4b46b!important}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-pending-icon{
+ display:inline-flex;flex:none;align-items:center;justify-content:center;color:inherit!important;
 }
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-pending>span{color:inherit!important}
 html[data-admin-theme] #calendar-section .planning-week-meal .planning-color-draft-label[hidden]{display:none!important}
 html[data-admin-theme] #calendar-section .planning-week-meal.is-color-draft>:is(.planning-week-meal-name,.planning-week-state,.planning-week-previous){display:none!important}
 html[data-admin-theme] #calendar-section .planning-week-meal.is-color-draft{outline:1px dashed currentColor;outline-offset:-3px}
