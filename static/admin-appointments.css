@@ -1310,3 +1310,51 @@ html[data-admin-theme="dark"] .tm-appt-pop-confirmed:not(.is-muted){color:#8fd8b
 .tm-appt-pop-text.is-danger:hover{background:rgba(180,68,60,.08);color:#9a332c}
 html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 .tm-appt-wk-pop .tm-appt-person-dot{width:9px;height:9px;flex:none}
+
+/* ── Listas do sistema nas Agendamentos (09/12/2026) ───────────────────────
+   As listas nativas passam a abrir o painel do sistema (como Receitas,
+   Clientes…): sem contornos nem sombras, opção escolhida destacada. */
+.tm-appointments-body .tm-select-shell{position:relative;display:block;width:100%;min-width:0}
+.tm-appointments-body .tm-select-shell > .tm-select-trigger{
+ display:flex;align-items:center;gap:8px;width:100%;min-width:0;box-sizing:border-box;
+ height:40px;padding:0 12px 0 16px;border:0;border-radius:999px;outline:none;box-shadow:none;
+ background:var(--tm-appt-soft,#f6f6f8);color:var(--tm-ui-text);font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer;
+}
+.tm-appointments-body .tm-select-shell > .tm-select-trigger:focus-visible{outline:2px solid #8baac5;outline-offset:2px}
+.tm-appointments-body .tm-select-shell > .tm-select-trigger:disabled{opacity:.55;cursor:default}
+.tm-appointments-body .tm-select-shell.tm-select-open > .tm-select-trigger{background:color-mix(in srgb,var(--tm-ui-text) 8%,var(--tm-appt-soft,#f6f6f8))}
+.tm-appointments-body .tm-select-shell .tm-select-value{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-appointments-body .tm-select-shell .tm-select-chevron{display:flex;flex:none;width:16px;height:16px;color:var(--tm-ui-muted)}
+.tm-appointments-body .tm-select-shell .tm-select-chevron svg{width:16px;height:16px}
+.tm-appointments-body .tm-select-shell.tm-select-open .tm-select-chevron{transform:rotate(180deg)}
+.tm-appointments-body .tm-select-shell > .tm-select-panel{
+ position:absolute;z-index:60;top:calc(100% + 6px);left:0;min-width:100%;width:max-content;max-width:min(320px,90vw);box-sizing:border-box;
+ max-height:300px;overflow:auto;padding:6px;border:0;border-radius:18px;box-shadow:none;outline:none;
+ background:var(--tm-ui-subcard);
+}
+.tm-appointments-body .tm-select-shell > .tm-select-panel[hidden]{display:none}
+.tm-appointments-body .tm-select-options{display:flex;flex-direction:column;gap:2px}
+.tm-appointments-body .tm-select-option{
+ display:block;width:100%;min-height:36px;padding:8px 12px;border:0;border-radius:12px;background:transparent;
+ color:var(--tm-ui-text);font:inherit;font-size:13px;font-weight:500;text-align:left;cursor:pointer;white-space:nowrap;
+}
+.tm-appointments-body .tm-select-option[aria-selected="true"]{background:var(--tm-ui-card)}
+.tm-appointments-body .tm-select-option:disabled{opacity:.45;cursor:default}
+@media(hover:hover) and (pointer:fine){.tm-appointments-body .tm-select-option:hover:not(:disabled){background:color-mix(in srgb,var(--tm-ui-card) 65%,transparent)}}
+.tm-appointments-body .tm-select-panel > input.tm-select-search{display:block;box-sizing:border-box;width:100%!important;height:36px!important;min-height:36px!important;margin:0 0 6px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-card)!important;font:inherit!important;font-size:13px!important;line-height:36px!important}
+.tm-appointments-body .tm-select-empty{display:block;padding:8px 12px;color:var(--tm-ui-muted);font-size:13px}
+/* Filtros das Marcações: a pílula já existe (título + valor); o botão fica transparente dentro dela. */
+.tm-appointments-body .tm-appt-pill-select{position:relative}
+.tm-appointments-body .tm-appt-pill-select > .tm-select-shell{position:static;display:flex;flex:1 1 auto;width:auto}
+.tm-appointments-body .tm-appt-pill-select > .tm-select-shell > .tm-select-trigger{height:30px;padding:0 6px;background:transparent!important;font-size:12px;max-width:200px}
+/* Pré-visualização da loja: mesmas caixas dos outros campos. */
+.tm-appointments-body .tm-appt-field > .tm-select-shell > .tm-select-trigger{border-radius:10px;background:var(--tm-ui-search)}
+/* Regras: altura das regras. */
+.tm-appointments-body .tm-appointments-rules .tm-select-shell > .tm-select-trigger{height:38px;font-size:13px}
+/* Popups: altura dos outros campos do popup. */
+#tm-appt-service-dialog .tm-appt-nb-select > .tm-select-shell > .tm-select-trigger{height:42px;font-size:14px;background:var(--tm-appt-soft,#f1f1f4)}
+#tm-appt-booking-dialog .tm-appt-nb-select > .tm-select-shell > .tm-select-trigger{height:40px;font-size:14px}
+/* O script de cantos aninhados ajustava o raio do painel (ficava oval): raio
+   desenhado com clip-path, que ele não toca. */
+.tm-appointments-body .tm-select-shell > .tm-select-panel{border-radius:0;clip-path:inset(0 round 18px)}
+.tm-appointments-body .tm-appt-pill-select > .tm-select-shell > .tm-select-panel{min-width:max(100%,200px)}

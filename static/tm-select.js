@@ -1,6 +1,8 @@
 /* The Mile Select — only dropdown implementation for the admin. */
 (()=>{'use strict';
-const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
+const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind',
+ // Agendamentos (09/12/2026)
+ 'tm-appt-bookings-professional','tm-appt-bookings-service','tm-appt-preview-service','tm-appt-preview-mode','tm-appt-rule-start','tm-appt-rule-buffer','tm-appt-rule-hold','tm-appt-rule-max','tm-appt-rule-notice','tm-appt-service-category','tm-appt-booking-service'];
 const instances=new Map();
 const SHORT_CAPTIONS={'Tipo de conta':'Tipo'}; // no telemóvel
 const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter'];
@@ -92,6 +94,8 @@ function setup(select){
  shell.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.notification&&!panel.hidden){e.preventDefault();e.stopPropagation()}close();trigger.focus()}});
  state.render=render;
  select.addEventListener('change',render);
+ // Valores definidos por código (ex.: abrir um popup já preenchido) também atualizam o botão.
+ for(const prop of ['value','selectedIndex']){const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,prop);if(d&&d.set)Object.defineProperty(select,prop,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);render()}})}
  select.addEventListener('tm-refresh-select',render);
  const observer=new MutationObserver(()=>{if(!select.isConnected){observer.disconnect();instances.delete(select);return}render()});
  state.observer=observer;
