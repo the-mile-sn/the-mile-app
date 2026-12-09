@@ -4388,3 +4388,251 @@ html[data-admin-theme="light"] #planning-color-toast:not(:empty)::before{color:#
 @media(prefers-reduced-motion:reduce){
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions>#planning-color-saved:not(:empty){animation:none}
 }
+
+/* Menus: read-only cards, shared selection dialog and explicit weekly publication. */
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-card{
+ display:flex!important;flex-direction:column;align-items:stretch;gap:12px;min-width:0;padding:16px!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-card .menu-meal-heading{display:flex;align-items:center;justify-content:space-between}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-content{
+ display:flex;align-items:center;gap:12px;min-width:0;flex:1;
+}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-content>img{
+ width:112px;height:112px;object-fit:contain;border-radius:0;flex:none;
+}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-content>div{display:grid;gap:4px;min-width:0}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-content strong{font:500 14px/1.35 Inter Tight,sans-serif;overflow-wrap:anywhere;white-space:pre-wrap}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-content small{font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-read-content small:empty{display:none}
+html[data-admin-theme] #admin-workspace #menus-panel .tm-menu-edit-action{
+ align-self:flex-end;margin-top:auto;min-height:36px;padding:4px 0!important;font:500 13px/1.3 Inter Tight,sans-serif;
+ background:transparent!important;color:inherit!important;box-shadow:none!important;border:0!important;
+}
+#menus-panel .tm-menu-pending{display:inline-flex;align-items:center;gap:4px;font:500 11px/1.3 Inter Tight,sans-serif;color:#86551b!important;white-space:nowrap}
+html[data-admin-theme="dark"] #menus-panel .tm-menu-pending{color:#e4b46b!important}
+#menus-panel .tm-menu-clock{position:relative;display:inline-block;width:12px;height:12px;box-sizing:border-box;border:1.3px solid currentColor;border-radius:50%;flex:none}
+#menus-panel .tm-menu-clock::after{content:"";position:absolute;left:4px;top:2px;width:3px;height:4px;border:solid currentColor;border-width:0 0 1px 1px}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-actions[hidden],
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker [hidden]{display:none!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-actions{
+ display:flex;align-items:center;justify-content:space-between;gap:8px 16px;padding:14px 0;margin:6px 0;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+}
+#menus-panel .tm-menu-action-copy{display:grid;gap:3px}
+#menus-panel .tm-menu-action-copy strong{font:500 13px/1.3 Inter Tight,sans-serif;color:#956522}
+#menus-panel .tm-menu-action-copy small{color:var(--tm-ui-muted);font:400 11px/1.3 Inter Tight,sans-serif}
+html[data-admin-theme="dark"] #menus-panel .tm-menu-action-copy strong{color:#e4b46b}
+#menus-panel .tm-menu-action-buttons{display:flex;align-items:center;gap:8px;margin-left:auto}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-actions button{
+ display:inline-flex!important;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:8px 15px!important;
+ border-radius:999px!important;border:0!important;box-shadow:none!important;font:500 13px/1.25 Inter Tight,sans-serif;white-space:nowrap;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #undo-menu-week{background:#FFF0D9!important;color:#80541B!important}
+html[data-admin-theme] #admin-workspace #menus-panel #save-menu-week{background:#DCEDDF!important;color:#28633D!important}
+html[data-admin-theme="dark"] #admin-workspace #menus-panel #undo-menu-week{background:#382C1C!important;color:#E4B46B!important}
+html[data-admin-theme="dark"] #admin-workspace #menus-panel #save-menu-week{background:#263C2E!important;color:#A9DCB6!important}
+#menus-panel #menu-actions button:disabled{opacity:.55}
+#menus-panel #menu-saved,#menus-panel #menu-toast{display:none}
+#menus-panel #menu-save-feedback:empty{display:none}
+@media(min-width:681px){
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-actions:has(>#menu-saved:not(:empty)){justify-content:flex-end}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-actions:has(>#menu-saved:not(:empty))>:is(.tm-menu-action-copy,.tm-menu-action-buttons){display:none!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-saved:not(:empty){
+  display:inline-flex;align-items:center;gap:7px;min-height:36px;margin-left:auto;color:#28633d;
+  font:500 13px/1.3 Inter Tight,sans-serif;animation:tmPlanningInlineSaved 3s ease both;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #menus-panel #menu-saved:not(:empty){color:#a9dcb6}
+}
+#menus-panel #menu-saved:not(:empty)::before,#menus-panel #menu-toast:not(:empty)::before{
+ content:"✓";display:grid;place-items:center;box-sizing:border-box;flex:0 0 18px;width:18px;height:18px;border:1.5px solid currentColor;border-radius:50%;font-size:12px;
+}
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #menus-panel:has(#menu-actions:not([hidden])){padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-actions:not([hidden]){
+  position:fixed;left:12px;right:12px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:1500;
+  background:#fff!important;padding:12px!important;border-radius:18px!important;box-shadow:0 8px 32px rgba(0,0,0,.2)!important;gap:6px;margin:0;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #menus-panel #menu-actions:not([hidden]){background:#29292c!important}
+ #menus-panel .tm-menu-action-copy strong{font-size:12px}
+ #menus-panel .tm-menu-action-copy small{font-size:10px}
+ #menus-panel .tm-menu-action-buttons{gap:5px}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-actions button{padding:8px 10px!important;font-size:12px!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-toast:not(:empty){
+  position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2000;transform:translateX(-50%);
+  display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);pointer-events:none;
+  padding:10px 18px;border-radius:999px;background:#fff;color:#202124;box-shadow:0 6px 24px rgba(0,0,0,.18);
+  font:500 14px/1.35 Inter Tight,sans-serif;animation:tmPlanningSavedToast 3s ease both;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #menus-panel #menu-toast:not(:empty){background:#29292c;color:#f4f4f5}
+ #menus-panel #menu-toast:not(:empty)::before{color:#287747}
+ html[data-admin-theme="dark"] #menus-panel #menu-toast:not(:empty)::before{color:#79d3a2}
+}
+/* One native modal serves both views. The mobile version opens as a bottom sheet. */
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker{
+ box-sizing:border-box;width:min(720px,calc(100vw - 32px));max-height:min(88dvh,820px);padding:26px;border:0;border-radius:22px;
+ background:#fff;color:#202124;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.22);
+}
+html[data-admin-theme="dark"] #admin-workspace #menus-panel #menu-picker{background:#202022;color:#f4f4f5}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker[open]{display:flex;flex-direction:column;gap:15px}
+#menu-picker::backdrop{background:rgba(0,0,0,.42)}
+#menu-picker .tm-menu-picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;margin:0!important;padding:0!important;min-height:0!important}
+#menu-picker .tm-menu-picker-title-line{display:flex;align-items:center;gap:8px}
+#menu-picker .tm-menu-picker-title-line h3{margin:0;font:600 19px/1.25 Inter Tight,sans-serif}
+#menu-picker-context{color:var(--tm-ui-muted);font-size:12px}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-close{
+ display:grid;place-items:center;width:34px;height:34px;min-height:34px;padding:0!important;border:0!important;border-radius:50%!important;
+ color:inherit!important;background:color-mix(in srgb,currentColor 8%,transparent)!important;box-shadow:none!important;
+}
+#menu-picker-types{display:flex;gap:3px;padding:4px;border-radius:999px;background:color-mix(in srgb,currentColor 6%,transparent);flex:none}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-types>button{
+ flex:1;min-width:0;padding:9px 5px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;
+ font:500 13px/1.25 Inter Tight,sans-serif;color:inherit!important;background:transparent!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-types>button[aria-pressed="true"]{background:color-mix(in srgb,currentColor 11%,transparent)!important}
+#menu-picker-filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:8px;flex:none}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker :is(input,select,textarea){
+ min-width:0;width:100%;box-sizing:border-box;padding:11px 13px!important;border:0!important;border-radius:13px!important;
+ color:inherit!important;background:color-mix(in srgb,currentColor 7%,transparent)!important;box-shadow:none!important;
+ font:500 14px/1.35 Inter Tight,sans-serif;
+}
+#menu-picker-text{resize:vertical;min-height:120px}
+#menu-picker-results{display:grid;grid-auto-rows:max-content;align-content:start;flex:0 1 auto;gap:9px;overflow:auto;min-height:0;max-height:54dvh;overscroll-behavior:contain}
+#menu-picker-results[data-kind="category"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option{
+ display:flex;align-items:center;gap:14px;min-width:0;height:auto!important;min-height:94px!important;max-height:none!important;width:100%;padding:12px!important;border:0!important;white-space:normal!important;box-sizing:border-box;
+ border-radius:13px!important;background:color-mix(in srgb,currentColor 5%,transparent)!important;
+ color:inherit!important;box-shadow:none!important;text-align:left!important;font:500 14px/1.35 Inter Tight,sans-serif;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option[aria-pressed="true"]{background:color-mix(in srgb,currentColor 10%,transparent)!important}
+#menu-picker .tm-menu-picker-option>img{width:76px;height:76px;object-fit:contain;border-radius:0;flex:none}
+#menu-picker .tm-menu-picker-option>span:not(.tm-menu-picker-radio){display:grid;flex:1;gap:4px;min-width:0}
+#menu-picker .tm-menu-picker-option strong{font-weight:500;overflow-wrap:anywhere;white-space:normal;line-height:1.4}
+#menu-picker .tm-menu-picker-option small{font-size:11px;font-weight:400;line-height:1.4;white-space:normal;color:var(--tm-ui-muted)}
+#menu-picker .tm-menu-picker-option .tm-menu-repeat-note{color:#956522}
+html[data-admin-theme="dark"] #menu-picker .tm-menu-repeat-note{color:#e4b46b}
+#menu-picker .tm-menu-picker-radio{display:block;width:17px;height:17px;border-radius:50%;border:1px solid currentColor;opacity:.5;flex:none;box-sizing:border-box}
+#menu-picker .tm-menu-picker-option[aria-pressed="true"] .tm-menu-picker-radio{background:currentColor;opacity:1}
+#menu-picker .tm-menu-picker-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding-top:5px}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-remove{background:transparent!important;color:var(--tm-ui-muted)!important;box-shadow:none!important;border:0!important;padding:9px 0!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-select{margin-left:auto;border:0!important;border-radius:999px!important;padding:11px 22px!important;background:#191b1f!important;color:#fff!important;box-shadow:none!important;font:500 14px/1.3 Inter Tight,sans-serif}
+html[data-admin-theme="dark"] #admin-workspace #menus-panel #menu-picker-select{background:#f4f4f5!important;color:#191b1f!important}
+#menu-picker-select:disabled{opacity:.5}
+#menu-picker .tm-menu-picker-more{justify-self:center}
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-picker{
+  position:fixed;inset:auto 0 0;margin:0;width:100%;max-width:none;max-height:88dvh;border-radius:22px 22px 0 0;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));animation:tmMenuSheetEnter .22s ease both;
+ }
+ #menu-picker-results{max-height:none}
+ #menu-picker-types>button{font-size:12px!important}
+ #menus-panel .tm-menu-read-content>img{width:88px;height:88px}
+}
+@keyframes tmMenuSheetEnter{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#menus-panel #menu-picker,#menus-panel #menu-saved,#menus-panel #menu-toast{animation:none!important}}
+
+/* Keep the meal surfaces consistent with the approved Planeamento palette. */
+html[data-admin-theme="light"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="yellow"]{--tm-menu-read-bg:#FFF4CC;--tm-menu-read-fg:#735A00}
+html[data-admin-theme="light"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="orange"]{--tm-menu-read-bg:#FFE8D2;--tm-menu-read-fg:#733E0E}
+html[data-admin-theme="light"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="blue"]{--tm-menu-read-bg:#CEE6FF;--tm-menu-read-fg:#043B73}
+html[data-admin-theme="light"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="green"]{--tm-menu-read-bg:#E4F2E2;--tm-menu-read-fg:#315D31}
+html[data-admin-theme="light"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="vp"]{--tm-menu-read-bg:#B9F4C5;--tm-menu-read-fg:#07551B}
+html[data-admin-theme="dark"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="yellow"]{--tm-menu-read-bg:#392F0D;--tm-menu-read-fg:#FFDB59}
+html[data-admin-theme="dark"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="orange"]{--tm-menu-read-bg:#392413;--tm-menu-read-fg:#FFB36D}
+html[data-admin-theme="dark"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="blue"]{--tm-menu-read-bg:#0C2745;--tm-menu-read-fg:#78BBFF}
+html[data-admin-theme="dark"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="green"]{--tm-menu-read-bg:#293E2B;--tm-menu-read-fg:#B1DDB0}
+html[data-admin-theme="dark"] #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="vp"]{--tm-menu-read-bg:#064719;--tm-menu-read-fg:#74F287}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-meal-card.tm-menu-read-card{
+ background:var(--tm-menu-read-bg,var(--tm-ui-search))!important;color:var(--tm-menu-read-fg,var(--tm-ui-text))!important;
+ padding:16px!important;gap:12px!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .tm-menu-read-card :is(.menu-meal-heading strong,.tm-menu-read-content strong){color:inherit!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .tm-menu-read-content small{color:inherit;opacity:.78}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .tm-menu-edit-action{display:inline-flex!important;align-items:center;gap:6px}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-actions{flex-wrap:wrap}
+#menus-panel #menu-save-error{flex:1 1 100%;font-size:12px;color:#86551b;overflow-wrap:anywhere}
+html[data-admin-theme="dark"] #menus-panel #menu-save-error{color:#e4b46b}
+#menus-panel #menu-save-error:empty{display:none}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker:not([open]){display:none!important}
+#menus-panel #menu-picker :focus-visible,#menus-panel #menu-actions :focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
+@media(min-width:681px){
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-actions:not([hidden]){position:sticky;bottom:0;z-index:10;background:var(--tm-ui-card,#fff)!important}
+}
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-meal-card.tm-menu-read-card{padding:14px!important}
+}
+
+/* Menus: flatten day groups, full-plate images, comfortable selector (09/12).
+   Only presentation changes: draft state, publication and history are untouched. */
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid>.menu-day-card{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+ padding:0!important;gap:10px 12px!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid{gap:20px!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-day-heading{
+ padding:0 2px!important;margin:0 0 2px!important;text-transform:none!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-meal-card.tm-menu-read-card{
+ border-radius:16px!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .tm-menu-read-card .menu-meal-heading{margin:0!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .tm-menu-read-content>img{
+ width:112px!important;height:112px!important;object-fit:contain!important;border-radius:0!important;background:transparent!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-cell{
+ background:var(--tm-menu-read-bg,var(--tm-ui-search))!important;color:var(--tm-menu-read-fg,var(--tm-ui-text))!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-cell:hover{
+ background:color-mix(in srgb,var(--tm-menu-read-bg,var(--tm-ui-search)) 92%,currentColor)!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-cell :is(.tm-menu-week-meal-label,.tm-menu-week-name){
+ color:inherit!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell).is-undefined{
+ --tm-menu-read-bg:color-mix(in srgb,var(--tm-ui-search) 52%,transparent); 
+ /* The nutritional color remains readable in the pale, provisional surface. */
+ background:color-mix(in srgb,var(--tm-menu-read-fg,var(--tm-ui-muted)) 10%,var(--tm-ui-subcard))!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-weekly .tm-menu-week-cell>img{
+ height:116px!important;max-width:100%!important;object-fit:contain!important;border-radius:0!important;background:transparent!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker[open]{gap:17px}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-head{
+ height:auto!important;min-height:0!important;max-height:none!important;align-items:flex-start!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-color{
+ flex:0 0 12px!important;width:12px!important;min-width:12px!important;height:12px!important;border-radius:50%!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-filters{
+ gap:10px;align-items:center;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-filters :is(input,select){
+ height:42px!important;min-height:42px!important;border-radius:999px!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-results[data-kind="dish"]>.tm-menu-picker-option{
+ display:flex!important;align-items:center!important;justify-content:flex-start!important;flex-shrink:0;
+ height:auto!important;min-height:100px!important;max-height:none!important;overflow:visible!important;
+ padding:12px!important;gap:14px;white-space:normal!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-results[data-kind="category"]>.tm-menu-picker-option{
+ height:auto!important;min-height:48px!important;max-height:none!important;white-space:normal!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option>img{
+ display:block;width:76px!important;height:76px!important;max-width:none!important;max-height:none!important;object-fit:contain!important;border-radius:0!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option>span:not(.tm-menu-picker-radio){
+ flex:1 1 0;min-width:0;align-self:center;gap:5px;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option :is(strong,small){
+ display:block;white-space:normal!important;overflow-wrap:anywhere;max-height:none!important;line-height:1.4!important;
+}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-close:not(:focus-visible){
+ outline:none!important;
+}
+@media(max-width:680px){
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-grid>.menu-day-card{padding:0!important;gap:8px!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-grid{gap:17px!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .tm-menu-read-content>img{width:88px!important;height:88px!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-picker[open]{gap:13px}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-results[data-kind="dish"]>.tm-menu-picker-option{padding:10px!important;gap:10px;min-height:86px!important}
+ html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option>img{width:64px!important;height:64px!important}
+}

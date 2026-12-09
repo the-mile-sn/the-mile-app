@@ -117,6 +117,19 @@ class MenuDishIdTests(unittest.TestCase):
         self.assertEqual(menus.list_menu_history(self.c,"a2")["days"],[])
         self.assertIsNone(menus.last_menu_dish_use(self.c,"a2","d1",future))
 
+    def test_bulk_dish_usage_is_independent_of_meal_and_isolated(self):
+        older=(date.today()-timedelta(days=4)).isoformat()
+        latest=(date.today()-timedelta(days=2)).isoformat()
+        tomorrow=(date.today()+timedelta(days=1)).isoformat()
+        later=(date.today()+timedelta(days=3)).isoformat()
+        menus.save_menu(self.c,"a1",older,"lunch","dish","Frango original","d1")
+        menus.save_menu(self.c,"a1",latest,"dinner","dish","Frango original","d1")
+        menus.save_menu(self.c,"a1",later,"dinner","dish","Outra receita","d2")
+        self.assertEqual(menus.last_menu_dish_uses(self.c,"a1",tomorrow),{"d1":latest})
+        self.assertEqual(menus.last_menu_dish_uses(self.c,"a1",latest),{"d1":older})
+        self.c.execute("INSERT INTO v2_athletes (id,name,created_at) VALUES ('a2','Outro jogador',2)")
+        self.assertEqual(menus.last_menu_dish_uses(self.c,"a2",tomorrow),{})
+
     def test_scheduled_future_changes_reuse_one_history_row(self):
         future=(date.today()+timedelta(days=7)).isoformat()
         menus.save_menu(self.c,"a1",future,"dinner","dish","Frango original","d1")
