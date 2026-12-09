@@ -109,7 +109,9 @@
   libBtn.hidden=!isLib;titleEl.hidden=isLib;titleEl.textContent=title||'';
   actions.replaceChildren();
   const add=ADD[key]?[...document.querySelectorAll(ADD[key])].find(e=>e.offsetParent!==null||e.classList.contains('tm-tabbar-proxied')):null;
-  const tr=[...document.querySelectorAll('#admin-workspace .tm-i18n-library-link[id^="tm-i18n-library-"]')].find(e=>e.offsetParent!==null&&e.getBoundingClientRect().top<420);
+  // Traduzir: o atalho da mesma página do «+» (aparece depois, quando as permissões carregam).
+  const page=add?.closest('[id$="-page"]')||null;
+  const tr=page?[...page.querySelectorAll('.tm-i18n-library-link[id^="tm-i18n-library-"]')].find(e=>!e.hidden&&!/-plan(-mobile)?$/.test(e.id)):null;
   if(tr){actions.append(proxy(tr,'tm-tabbar-act tm-tabbar-translate',tr.getAttribute('aria-label')||tr.title||'Traduções'));tr.classList.add('tm-tabbar-proxied')}
   if(add){actions.append(proxy(add,'tm-tabbar-act tm-tabbar-add',(add.getAttribute('aria-label')||add.textContent||'Novo').trim()));add.classList.add('tm-tabbar-proxied')}
   // A linha onde estavam estes botões fica vazia: esconde-se também (sem espaço em branco).
@@ -123,6 +125,9 @@
   const side=document.querySelector('.tm-admin-sidebar');
   let t=0;const schedule=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;refresh()})};
   if(side)new MutationObserver(schedule).observe(side,{subtree:true,attributes:true,attributeFilter:['class','aria-current','hidden']});
+  // Atalhos que chegam depois (ex.: traduzir) também entram no cabeçalho.
+  const ws=document.getElementById('admin-workspace');let wt=0;
+  if(ws)new MutationObserver(muts=>{if(!mq.matches)return;if(!muts.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.tm-i18n-library-link,.tm-action-new')||n.querySelector?.('.tm-i18n-library-link,.tm-action-new')))))return;clearTimeout(wt);wt=setTimeout(refresh,150)}).observe(ws,{childList:true,subtree:true});
   mq.addEventListener?.('change',refresh);window.addEventListener('popstate',refresh);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
