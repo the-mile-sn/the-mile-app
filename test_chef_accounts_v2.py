@@ -171,6 +171,53 @@ class ChefAccountApiTests(unittest.TestCase):
         self.assertEqual(chef.request("/api/v2/chef/menus","PUT",{
             "menu_date":day,"meal":"dinner","kind":"text","value":"Não aprovado"})["status"],400)
 
+    def test_explicit_menu_batch_is_atomic_and_visible_to_linked_player_and_chef(self):
+        chef,_=self._chef()
+        player,other=Client(),Client()
+        for client,username in ((player,"jogadora"),(other,"jogadorb")):
+            self.assertEqual(client.request("/api/login","POST",{
+                "identifier":username,"password":"player-password-123"})["status"],200)
+            client.request("/api/me")
+        day=(date.today()+timedelta(days=3)).isoformat()
+        base="/api/v2/athletes/"+self.first+"/menus"
+        query="?start="+day+"&end="+day
+        lunch={"menu_date":day,"meal":"lunch","kind":"category","value":"Carne branca"}
+        dinner={"menu_date":day,"meal":"dinner","kind":"category","value":"Peixe magro"}
+        def snapshot(client,path):
+            result=client.request(path+query)
+            self.assertEqual(result["status"],200,result)
+            return {m["meal"]:m["value"] for m in result["body"]["menus"]}
+        original={"lunch":"Carne branca","dinner":"Peixe magro"}
+        self.assertEqual(self.admin.request(base+"/batch","PUT",{"items":[lunch,dinner]})["status"],200)
+        for client,path in ((player,"/api/v2/player/menus"),(chef,"/api/v2/chef/menus")):
+            self.assertEqual(snapshot(client,path),original)
+        def records():
+            with app.connect() as c:
+                return tuple(c.execute("SELECT COUNT(*) AS n FROM "+table+" WHERE athlete_id=?",(self.first,)).fetchone()["n"]
+                             for table in ("v2_menu_history","v2_chef_menu_audit"))
+        before=records()
+        # Preparing a local draft involves only read requests, never a write.
+        self.assertEqual(self.admin.request(base+query)["status"],200)
+        self.assertEqual(self.admin.request(base+"/dish-usage?before="+day)["status"],200)
+        self.assertEqual(records(),before)
+        changed={**lunch,"kind":"text","value":"Ementa revista"}
+        remove={"menu_date":day,"meal":"dinner","delete":True}
+        for client in (chef,player):
+            self.assertEqual(client.request(base+"/batch","PUT",{"items":[changed,remove]})["status"],403)
+        self.assertEqual(self.admin.request(base+"/batch","PUT",{"items":[changed,{**dinner,"meal":"invalid"}]})["status"],400)
+        self.assertEqual(self.admin.request(base+"/batch","PUT",{"items":[changed,remove]},csrf=False)["status"],403)
+        self.assertEqual(records(),before)
+        self.assertEqual(snapshot(player,"/api/v2/player/menus"),original)
+        self.assertEqual(snapshot(chef,"/api/v2/chef/menus"),original)
+        saved=self.admin.request(base+"/batch","PUT",{"items":[changed,remove]})
+        self.assertEqual(saved["status"],200,saved)
+        self.assertEqual(saved["body"]["saved"],2)
+        self.assertEqual(snapshot(player,"/api/v2/player/menus"),{"lunch":"Ementa revista"})
+        self.assertEqual(snapshot(chef,"/api/v2/chef/menus"),{"lunch":"Ementa revista"})
+        self.assertEqual(snapshot(other,"/api/v2/player/menus"),{})
+        with app.connect() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM v2_menu_history WHERE athlete_id=? AND menu_date=? AND meal='dinner'",(self.first,day)).fetchone())
+
     def test_proposal_requires_admin_validation_and_keeps_planned_menu(self):
         chef,_=self._chef()
         day=(date.today()+timedelta(days=4)).isoformat()
