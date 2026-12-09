@@ -294,6 +294,8 @@
   if(feed)feed.replaceChildren(make("p","tm-appt-booking-empty",message));
  }
  const agendaState={person:"",items:[],selected:"",detail:null,people:[],view:"month",dates:[],events:[],eventsKey:"",pop:null,dayPeople:null,schedules:new Map(),panel:"open"};
+ // 09/12/2026: a vista inicial (ex.: Semana) já foi escolhida antes deste script ouvir o aviso.
+ if(window.tmAppointmentsRange){agendaState.view=window.tmAppointmentsRange.view||"month";agendaState.dates=window.tmAppointmentsRange.dates||[];}
  try{agendaState.panel=localStorage.getItem("tm-appt-day-panel")==="closed"?"closed":"open";}catch(_){}
  try{const saved=JSON.parse(localStorage.getItem("tm-appt-day-people")||"null");if(Array.isArray(saved))agendaState.dayPeople=saved;}catch(_){}
  function renderPeople(){
