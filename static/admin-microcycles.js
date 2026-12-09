@@ -3,6 +3,7 @@ const names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"
 const colors={orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"VP · Verde preparação"};
 const $=id=>document.getElementById(id);
 let csrf="",athletes=[],model=null,calendarMonth=new Date(),selectedCalendarDay=null,validatedPlansByColor={},mealOptionsByColor={};
+var calendarMulti={on:false,dates:new Set()};
 // A colour edit is local to this player until Guardar. Never mix it into
 // published options, effective nutrition totals or server-side overrides.
 const planningColorDraft=new Map();
@@ -3110,7 +3111,10 @@ async function loadCalendar(){
     const count=planningCount(day);if(count)el.append(count);
     el.setAttribute("role","button");el.tabIndex=0;
     el.setAttribute("aria-label","Ver cores das refeições de "+day.date+(isToday?" · Hoje":"")+(day.classification?"":" · Geral aplicado automaticamente, dia por definir")+(count?" · "+count.title:""));
+    el.dataset.date=day.date;
+    if(calendarMulti.on&&calendarMulti.dates.has(day.date))el.classList.add("calendar-multi-selected");
     const selectDay=()=>{
+      if(calendarMulti.on){calendarMultiToggleDate(day.date);return;}
       const wasSelected=selectedCalendarDay===day.date;
       selectedCalendarDay=wasSelected?null:day.date;
       $("calendar-new-date").value=day.date;
@@ -4205,11 +4209,14 @@ $("calendar-new-date").addEventListener("change",()=>renderCalendarSupplementCho
 $("calendar-new-kind").addEventListener("change",()=>{syncCalendarEventForm();if($("calendar-new-kind").value==="supplementation")renderCalendarSupplementChoices().catch(e=>status(e.message,"warn"));});
 $("calendar-new-date").value=isoDay(new Date());
 syncCalendarEventForm();
+$("calendar-multi-toggle")?.addEventListener("click",()=>calendarMultiSet(!calendarMulti.on));
+$("calendar-new-kind").addEventListener("change",()=>{const sup=$("calendar-new-kind").value==="supplementation";const b=$("calendar-multi-toggle");if(b)b.hidden=sup;if(sup&&calendarMulti.on)calendarMultiSet(false);});
 function setMobileCalendarEventFormOpen(open){
  const toggle=$("calendar-mobile-event-toggle");
  toggle.setAttribute("aria-expanded",String(Boolean(open)));
  toggle.setAttribute("aria-label",open?"Fechar formulário de adicionar evento":"Adicionar evento");
  $("calendar-event-feedback").textContent="";
+ if(!open&&calendarMulti.on)calendarMultiSet(false);
 }
 function openMobileCalendarEventForm(){setMobileCalendarEventFormOpen(true);}
 $("calendar-mobile-event-toggle").addEventListener("click",()=>{
@@ -4226,12 +4233,43 @@ $("calendar-event-form").addEventListener("keydown",event=>{
   $("calendar-mobile-event-toggle").focus();
  }
 });
+// Vários dias (09/12/2026): com «Vários dias» ligado, tocar nos dias do calendário junta-os
+// à seleção; «Adicionar» cria o mesmo evento em cada dia (um pedido por dia, como antes).
+function calendarMultiSync(){
+ const field=$("calendar-new-date").closest(".calendar-event-field");
+ const btn=$("calendar-multi-toggle"),summary=$("calendar-multi-summary");
+ if(btn){btn.setAttribute("aria-pressed",String(calendarMulti.on));}
+ if(field)field.classList.toggle("is-multi",calendarMulti.on);
+ if(summary){
+  const list=[...calendarMulti.dates].sort();
+  summary.hidden=!calendarMulti.on;
+  summary.textContent=!list.length?"Toca nos dias do calendário":list.length+(list.length===1?" dia":" dias")+" · "+list.map(d=>Number(d.slice(8))+"/"+Number(d.slice(5,7))).join(", ");
+ }
+ document.querySelectorAll("#calendar-days .calendar-day[data-date],#planning-week-grid [data-date]").forEach(el=>el.classList.toggle("calendar-multi-selected",calendarMulti.on&&calendarMulti.dates.has(el.dataset.date)));
+ $("calendar-month-card")?.classList.toggle("is-multi-selecting",calendarMulti.on);
+}
+function calendarMultiSet(on){
+ calendarMulti.on=!!on;calendarMulti.dates.clear();
+ // Começa com o dia selecionado no calendário (se houver); os outros juntam-se tocando neles.
+ if(on&&selectedCalendarDay)calendarMulti.dates.add(selectedCalendarDay);
+ calendarMultiSync();
+}
+function calendarMultiToggleDate(date){
+ if(calendarMulti.dates.has(date))calendarMulti.dates.delete(date);else calendarMulti.dates.add(date);
+ calendarMultiSync();
+}
 $("calendar-event-form").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!model)return;
- const kind=$("calendar-new-kind").value,date=$("calendar-new-date").value;
- const button=$("calendar-add-event"),feedback=$("calendar-event-feedback");button.disabled=true;feedback.textContent="";
+ const kind=$("calendar-new-kind").value;
+ const multi=calendarMulti.on&&kind!=="supplementation";
+ const dates=multi?[...calendarMulti.dates].sort():[$("calendar-new-date").value];
+ const button=$("calendar-add-event"),feedback=$("calendar-event-feedback");
+ if(multi&&!dates.length){feedback.textContent="Escolhe pelo menos um dia no calendário.";return;}
+ button.disabled=true;feedback.textContent="";
+ let done=0;
  try{
+  for(const date of dates){
   if(kind==="supplementation"){
    await saveCalendarSupplements(date);
   }else if(kind==="match"){
@@ -4246,11 +4284,18 @@ $("calendar-event-form").addEventListener("submit",async e=>{
       post_override:$("calendar-new-post").checked?"auto":"off"}:{})
    })});
   }
-  feedback.textContent=kind==="supplementation"?"Suplementação do dia atualizada.":"Evento adicionado ao calendário.";
+  done++;
+  }
+  const date=dates[0];
+  feedback.textContent=kind==="supplementation"?"Suplementação do dia atualizada.":done>1?done+" eventos adicionados ao calendário.":"Evento adicionado ao calendário.";
+  if(multi)calendarMultiSet(false);
   const [year,month]=date.split("-").map(Number);calendarMonth=new Date(year,month-1,1);
   if(planningCalendarView==="week")planningCalendarWeek=isoDay(weekStart(new Date(date+"T12:00:00")));
   await loadCalendar();
- }catch(err){feedback.textContent="Não foi possível adicionar: "+err.message;}
+ }catch(err){
+  feedback.textContent=(done?done+" de "+dates.length+" adicionados. ":"")+"Não foi possível adicionar: "+err.message;
+  if(done)loadCalendar().catch(()=>{});
+ }
  finally{button.disabled=false;}
 });
 
