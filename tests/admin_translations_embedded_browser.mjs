@@ -281,6 +281,10 @@ try{
     if(await moreDesk.isVisible()){
       await moreDesk.click();
       await page.locator('#tm-admin-more-flyout [data-tm-proxy="translations"]').click();
+    }else if(await page.locator(".tm-tabbar").isVisible()){
+      // Telemóvel (09/12/2026): barra em baixo › Mais › Traduções.
+      await page.locator('.tm-tabbar [data-tab="more"]').click();
+      await page.locator(".tm-tabbar-sheet button",{hasText:"Traduções"}).click();
     }else{
       await nav.waitFor({state:"visible",timeout:15000});
       await nav.click();
@@ -461,7 +465,9 @@ try{
     // The global hub still lets us return to an editable library without page navigation.
     await page.locator("#i18n-libraries button").first().click();
     await page.locator("#i18n-work-panel:not([hidden])").waitFor();
-    await page.locator("#tm-admin-nav-food-library").click();
+    // Telemóvel (09/12/2026): a navegação é a barra em baixo (Nutrição › Biblioteca).
+    if(await page.locator(".tm-tabbar").isVisible()){await page.locator('.tm-tabbar [data-tab="nutrition"]').click();await page.locator('.tm-tabbar-seg [data-key="food-library"]').click();}
+    else await page.locator("#tm-admin-nav-food-library").click();
     const foodsFly=page.locator("#tm-admin-food-subnav:not([hidden]) #tm-admin-nav-foods");
     if(await foodsFly.isVisible().catch(()=>false))await foodsFly.click();
     assert.equal(await view.getAttribute("hidden"),"");
@@ -495,7 +501,8 @@ try{
     assert.ok(gap.sameGlyph,name+" must reuse official translation glyph");
     assert.ok(gap.scrollWidth<=gap.width+3,name+" Planos has horizontal overflow");
     // Toggle the same published preview, preserving expansion and clinical writes.
-    await page.locator("#tm-admin-nav-create-plan").click();
+    if(await page.locator(".tm-tabbar").isVisible()){await page.locator('.tm-tabbar [data-tab="nutrition"]').click();await page.locator('.tm-tabbar-seg [data-key="create-plan"]').click();}
+    else await page.locator("#tm-admin-nav-create-plan").click();
     await page.locator("[data-plan-open-id='editor-draft-test']:visible").first().click({position:{x:10,y:10}});
     const preview=page.locator("#plan-preview");
     await preview.waitFor({state:"visible"});
