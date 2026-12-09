@@ -80,7 +80,7 @@
     if(!validTypes.has(type))return;
     selected=type;
     const scope=document.getElementById("tm-players-care-scope");
-    if(scope){scope.hidden=type!=="acompanhamento";if(type!=="acompanhamento"&&scope.value!=="all"){scope.value="all";scope.dispatchEvent(new Event("change"));}}
+    /* «Todos os clientes / Os meus clientes» deixou de aparecer em Clientes (09/12/2026): a lista mostra sempre todos. */if(scope&&scope.value!=="all"){scope.value="all";scope.dispatchEvent(new Event("change"));}
     selector.value=type;window.tmRefreshAdminSelect?.(selector);
     value.textContent=selector.options[selector.selectedIndex]?.textContent||"Todos";
     const isProfile=detailVisible();

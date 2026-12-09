@@ -739,3 +739,8 @@ html[data-admin-theme] #tm-players-page #tm-players-filter-panel[hidden]{
  #tm-players-page #tm-chefs-archived-list{padding:8px 14px 14px}
  #tm-players-page #tm-chefs-archived-feedback{margin:0 14px 12px}
 }
+
+/* Pesquisa: contas Chef que não correspondem ficam escondidas (as regras
+   de layout com display:grid!important sobrepunham-se a [hidden]). 09/12/2026 */
+html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account[hidden]{display:none!important}
+
