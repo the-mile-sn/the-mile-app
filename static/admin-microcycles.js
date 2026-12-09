@@ -2540,6 +2540,7 @@ async function editDaySupplement(date,name){
  dlg.append(form);document.body.append(dlg);dlg.addEventListener("close",()=>dlg.remove(),{once:true});dlg.showModal();
 }
 
+let calendarCombinedEvents=[];
 function renderDayPreview(day,host){
  planningColorPlaceBar();
  host.replaceChildren();
@@ -2789,6 +2790,26 @@ function renderDayPreview(day,host){
   const periWrap=document.createElement("section");periWrap.className="tm-calendar-peri-wrap";
   periWrap.append(details);host.append(periWrap);
  }
+ // Eventos deste dia (09/12/2026): editar sem abrir «Eventos do mês».
+ {
+  const dayEvents=(calendarCombinedEvents||[]).filter(ev=>ev.event_date===day.date)
+   .sort((a,b)=>a.session===b.session?0:a.session==="morning"?-1:1);
+  const block=document.createElement("section");block.className="calendar-day-events";
+  const head=document.createElement("header");head.className="calendar-day-events-head";
+  const h=document.createElement("h3");h.textContent="Eventos do dia";head.append(h);
+  const add=document.createElement("button");add.type="button";add.className="calendar-day-events-add";add.textContent="+ Adicionar";
+  add.setAttribute("aria-label","Adicionar evento a "+formatCalendarPreviewDate(day.date));
+  add.addEventListener("click",()=>{
+   $("calendar-new-date").value=day.date;
+   const toggle=$("calendar-mobile-event-toggle");
+   if(toggle&&toggle.getAttribute("aria-expanded")!=="true")toggle.click();
+   $("calendar-event-form").scrollIntoView({behavior:"smooth",block:"center"});
+  });
+  head.append(add);block.append(head);
+  if(dayEvents.length){const list=document.createElement("div");list.className="calendar-day-events-list";for(const ev of dayEvents)list.append(renderUnifiedEvent(ev));block.append(list);}
+  else{const empty=document.createElement("p");empty.className="hint";empty.textContent="Sem eventos neste dia.";block.append(empty);}
+  host.append(block);
+ }
  const liveDay=liveCalendarPlans[day.date];
  const currentBlock=document.createElement("section");currentBlock.className="calendar-day-totals";
  const currentHeading=document.createElement("h3");currentHeading.textContent="Resumo nutricional do dia";currentBlock.append(currentHeading);
@@ -3037,6 +3058,16 @@ async function loadCalendar(){
    warning.textContent="Média semanal indisponível: existem dias com planos em falta ou valores provisórios. Não são usados valores antigos.";
    weekly.append(warning);
   }
+  // Eventos do período (jogos + eventos), também usados no dia selecionado (09/12/2026).
+  calendarCombinedEvents=[
+    ...(data.matches||[]).map(m=>({
+      id:m.id,kind:"match",event_date:m.match_date,session:!m.match_time||m.match_time<"15:00"?"morning":"afternoon",
+      title:"Jogo",match_time:m.match_time||"",
+      pre_override:(data.match_peri_overrides||[]).find(x=>x.match_id===m.id&&x.phase==="pre")?.state||"auto",
+      post_override:(data.match_peri_overrides||[]).find(x=>x.match_id===m.id&&x.phase==="post")?.state||"auto"
+    })),
+    ...(data.events||[])
+  ];
   const days=$("calendar-days");days.replaceChildren();
   days.classList.toggle("has-planning-selection",!!(choices.enabled&&model?.athlete?.meal_option_selection_enabled));
   $("calendar-view-month").setAttribute("aria-pressed",String(!isWeek));$("calendar-view-week").setAttribute("aria-pressed",String(isWeek));
@@ -3103,7 +3134,7 @@ async function loadCalendar(){
   preview.hidden=!focused;
   if(focused){renderDayPreview(focused,preview);}else{renderDayPreview.optionsLayoutCleanup?.();renderDayPreview.optionsLayoutCleanup=null;planningColorPlaceBar();preview.replaceChildren();}
   const list=$("calendar-matches");list.replaceChildren();
-  const combined=[
+  const combined=calendarCombinedEvents=[
     ...(data.matches||[]).map(m=>({
       id:m.id,kind:"match",event_date:m.match_date,session:!m.match_time||m.match_time<"15:00"?"morning":"afternoon",
       title:"Jogo",match_time:m.match_time||"",
@@ -4139,7 +4170,7 @@ function syncCalendarEventForm(){
  $("calendar-pre-label").textContent=game?"Intra-jogo":"Pré-treino";
  $("calendar-post-label").textContent=game?"Pós-jogo":"Pós-treino";
  const submit=$("calendar-add-event");
- submit.textContent=kind==="supplementation"?"Guardar":"Adicionar evento";
+ submit.textContent=kind==="supplementation"?"Guardar":"Adicionar";
  submit.classList.toggle("calendar-save-supplements",kind==="supplementation");
 }
 

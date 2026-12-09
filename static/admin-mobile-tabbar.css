@@ -203,3 +203,11 @@ html body .tm-i18n-library-link[id^="tm-i18n-library-"]{display:none!important}
  /* Equipas: sem o título repetido, o botão fica à direita. */
  html body #admin-workspace:not(#z1):not(#z2) .tr-head:has(.tm-page-title-dup){justify-content:flex-end!important;align-items:center!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;position:relative;top:-60px;overflow:visible}
 }
+
+/* Aviso também em «Traduções» dentro do «Mais» do computador. */
+#tm-admin-more-flyout [data-tm-proxy="translations"][data-tm-badge]{position:relative;padding-right:30px!important}
+#tm-admin-more-flyout [data-tm-proxy="translations"][data-tm-badge]::after{
+ content:"";position:absolute;right:14px;top:50%;transform:translateY(-50%);width:8px;height:8px;border-radius:50%;background:#e0613b;pointer-events:none;
+}
+/* A pill de secção do Planeamento só existe no telemóvel (se a janela crescer, sai). */
+@media(min-width:831px){.tm-tabbar-plan-switch{display:none!important}}

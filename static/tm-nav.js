@@ -50,7 +50,7 @@
       var orig = origOf(k); if (!orig) return null;
       var b = doc.createElement('button'); b.type = 'button'; b.className = 'tm-admin-subnav-link'; b.setAttribute('data-tm-proxy', k);
       b.textContent = (orig.querySelector('span:not(.tm-admin-nav-icon)') || orig).textContent.trim();
-      if (k === 'teams') { var ic = orig.querySelector('.tm-admin-nav-icon'); if (ic) b.prepend(ic.cloneNode(true)); }
+      if (k === 'teams' || k === 'translations') { var ic = orig.querySelector('.tm-admin-nav-icon'); if (ic) b.prepend(ic.cloneNode(true)); }
       b.addEventListener('click', function () { close(); var o = origOf(k); if (o) o.click(); });
       panel.appendChild(b); return { k: k, b: b };
     }).filter(Boolean);
