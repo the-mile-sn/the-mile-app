@@ -6,14 +6,12 @@ const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-c
  // Planeamento, diálogos e Porções (09/12/2026)
  'calendar-new-kind','calendar-new-session','import-color','peri-kind','monitoring-weight-menstruation','monitoring-game-match','monitoring-game-minutes','tm-work-task-status','tm-work-task-responsible','new-sex','recipe-visibility','tm-portion-preview-athlete','tm-portion-preview-plan','tm-portion-preview-meal','tm-portion-preview-option'];
 const instances=new Map();
-const SHORT_CAPTIONS={'Tipo de conta':'Tipo'}; // no telemóvel
-const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter'];
+const SHORT_CAPTIONS={'Tipo de conta':'Tipo','Tipo de plano':'Tipo'}; // no telemóvel
+const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter','library-player-filter','library-type-filter'];
 // Opção vazia («Tipo», «Categoria»…) mostra «Todos/Todas» em vez de repetir o título.
 function optText(state,opt){const t=(opt?.textContent||'').trim();const c=state.pillCaption;if(!c||!opt||opt.value!=='')return t;{const m=t.match(/^(tod[oa]s)\b/i);if(m)return m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();}if(t.toLocaleLowerCase('pt-PT')!==c.toLocaleLowerCase('pt-PT')&&t!=='')return t;return /a$/i.test(c)?'Todas':'Todos'}
 function setup(select){
  if(select.id==='dish-category-filter'&&select.closest('#dish-filter-parking'))return;
- // Planos: os filtros da lista já têm a sua lista em duas linhas (create-plan.js); não decorar duas vezes (08/12/2026).
- if(select.closest('#tm-plan-page')&&['library-player-filter','library-type-filter'].includes(select.id))return;
  if(instances.has(select)||select.classList.contains('tm-select-native')||select.hidden||select.getAttribute('aria-hidden')==='true'||select.tabIndex===-1||select.closest('.tm-select-shell'))return;
  const shell=document.createElement('span');shell.className='tm-select-shell';
  const trigger=document.createElement('button');trigger.type='button';trigger.className='tm-select-trigger';
@@ -26,7 +24,6 @@ function setup(select){
  panel.append(list);
  const legacy=select.closest('.tm-two-line-select');if(legacy){legacy.classList.add('tm-select-legacy-preserved');legacy.append(shell);shell.append(select,trigger,panel);shell.classList.add('tm-select-preserve-field');}else{select.parentNode.insertBefore(shell,select);shell.append(select,trigger,panel)}
  select.classList.add('tm-select-native');select.style.setProperty('display','none','important');select.style.setProperty('position','absolute','important');select.style.setProperty('width','0px','important');select.style.setProperty('height','0px','important');
- if(['library-player-filter','library-type-filter'].includes(select.id)){shell.classList.add('tm-select-plan-filter');trigger.setAttribute('data-caption',select.id==='library-player-filter'?'Jogador':'Tipo de plano')}
  // Filtros das bibliotecas: pílula de uma linha, como nas Marcações (08/12/2026).
  let pillCaption='';
  if(PILL_IDS.includes(select.id)||(select.id==='category'&&select.closest('.tm-food-filter-field'))){
