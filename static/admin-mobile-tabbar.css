@@ -211,3 +211,7 @@ html body .tm-i18n-library-link[id^="tm-i18n-library-"]{display:none!important}
 }
 /* A pill de secção do Planeamento só existe no telemóvel (se a janela crescer, sai). */
 @media(min-width:831px){.tm-tabbar-plan-switch{display:none!important}}
+@media(min-width:831px){
+ /* Avaliações: «+ Nova» com a altura da pesquisa ao lado. */
+ html body #admin-workspace:not(#z1):not(#z2):not(#z3) .tm-as-new{height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;align-self:center}
+}
