@@ -839,3 +839,10 @@ test("Desktop confirmation replaces the action buttons for three seconds; mobile
  assert.match(css,/@media\(min-width:681px\)\{\s*#planning-color-toast\{display:none!important\}/);
  assert.match(css,/#planning-color-saved:not\(:empty\)\{[^}]*min-height:36px/);
 });
+
+test("Desktop saved confirmation draws a centered check inside its circle, independent of the font",()=>{
+ const css=fs.readFileSync("static/admin-microcycles.css","utf8");
+ assert.match(css,/#planning-color-saved:not\(:empty\)::before\{\s*content:"";[^}]*width:18px;height:18px;[^}]*border-radius:50%/);
+ assert.match(css,/#planning-color-saved:not\(:empty\)::after\{[^}]*border-width:0 1\.5px 1\.5px 0;[^}]*rotate\(45deg\)/);
+ assert.match(css,/#planning-color-toast:not\(:empty\)::before\{\s*content:"✓"/);
+});
