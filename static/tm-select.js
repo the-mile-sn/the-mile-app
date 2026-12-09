@@ -1,8 +1,8 @@
 /* The Mile Select — only dropdown implementation for the admin. */
 (()=>{'use strict';
-const IDS=['tm-players-access','tm-clients-type-filter','tm-players-care-scope','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
+const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
 const instances=new Map();
-const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter','tm-players-care-scope'];
+const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter'];
 // Opção vazia («Tipo», «Categoria»…) mostra «Todos/Todas» em vez de repetir o título.
 function optText(state,opt){const t=(opt?.textContent||'').trim();const c=state.pillCaption;if(!c||!opt||opt.value!=='')return t;{const m=t.match(/^(tod[oa]s)\b/i);if(m)return m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();}if(t.toLocaleLowerCase('pt-PT')!==c.toLocaleLowerCase('pt-PT')&&t!=='')return t;return /a$/i.test(c)?'Todas':'Todos'}
 function setup(select){

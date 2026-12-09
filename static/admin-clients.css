@@ -744,18 +744,3 @@ html[data-admin-theme] #tm-players-page #tm-players-filter-panel[hidden]{
    de layout com display:grid!important sobrepunham-se a [hidden]). 09/12/2026 */
 html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account[hidden]{display:none!important}
 
-/* «Todos os clientes / Os meus clientes» (Acompanhamentos): pílula na mesma
-   linha dos filtros, em vez de uma lista nativa por baixo. 09/12/2026 */
-html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-care-scope-host[hidden]{display:none!important}
-@media(min-width:831px){
- html[data-admin-theme] #tm-players-page #tm-players-filter-panel.has-care-scope{
-  grid-template-columns:minmax(210px,250px) minmax(165px,200px) minmax(200px,1fr) minmax(145px,190px)!important;
- }
- html[data-admin-theme] #tm-players-page #tm-players-filter-panel.has-care-scope .tm-care-scope-host{grid-column:2;grid-row:1}
- html[data-admin-theme] #tm-players-page #tm-players-filter-panel.has-care-scope .tm-players-search-label{grid-column:3}
- html[data-admin-theme] #tm-players-page #tm-players-filter-panel.has-care-scope .tm-players-header-select:not(.tm-clients-type-control){grid-column:4}
-}
-@media(max-width:830px){
- html[data-admin-theme] #tm-players-page #tm-players-filter-panel.has-care-scope{grid-template-rows:auto auto auto!important}
- html[data-admin-theme] #tm-players-page #tm-players-filter-panel.has-care-scope .tm-care-scope-host{grid-column:1 / -1!important;grid-row:3!important}
-}
