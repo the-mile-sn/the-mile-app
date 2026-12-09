@@ -1433,15 +1433,14 @@ function renderMenuWeekGrid(menus,calendarData,start){
    const td=document.createElement("td");const button=document.createElement("button");button.type="button";
    button.className="tm-menu-week-cell"+(item?" is-saved":" is-empty");
    button.disabled=!!menuEditor?.saving;
-   button.setAttribute("aria-label",mealName+" · "+d.date+" · "+(item?.value||"Por definir"));
+   button.setAttribute("aria-label",mealName+" · "+d.date+" · "+(item?.value||"Por definir")+" · "+(colors[color]||"Sem cor"));
    button.dataset.color=color||"none";
    if(d.isUndefined)button.classList.add("is-undefined");
    const mealHeader=document.createElement("span");mealHeader.className="tm-menu-week-meal-header";
    const mealHeading=document.createElement("span");mealHeading.className="tm-menu-week-meal-label";
    mealHeading.textContent=mealName;
-   const colorBadge=document.createElement("span");colorBadge.className="tm-menu-week-color-badge";
-   colorBadge.setAttribute("aria-hidden","true");
-   mealHeader.append(mealHeading,colorBadge);button.append(mealHeader);
+   button.title=colors[color]||"Sem cor";
+   mealHeader.append(mealHeading);button.append(mealHeader);
    if(item?.kind==="dish"&&item.dish_id){
     const img=document.createElement("img");img.alt="";img.loading="lazy";
     img.decoding="async";img.fetchPriority="low";
@@ -1599,8 +1598,8 @@ function renderMenuEditor(){
    const item=menuEntry(editor,date,meal),line=document.createElement("div");line.className="menu-meal-card tm-menu-read-card";line.dataset.meal=meal;
    const assignedColor=effectiveMenuMealColor(date,classification,meal,editor.calendarData);line.dataset.color=assignedColor||"none";
    const heading=document.createElement("div");heading.className="menu-meal-heading";
-   const color=document.createElement("span");color.className="menu-color-label"+(assignedColor?" meal-"+assignedColor:"");color.setAttribute("aria-label",assignedColor?(colors[assignedColor]||assignedColor):"Sem cor");color.title=color.getAttribute("aria-label");
-   const label=document.createElement("strong");label.textContent=names[meal];heading.append(label,color);line.append(heading);
+   if(!calendarDay?.classification)line.classList.add("is-undefined");
+   const label=document.createElement("strong");label.textContent=names[meal];label.title=colors[assignedColor]||"Sem cor";heading.append(label);line.append(heading);
    if(editor.draft.has(menuKey(date,meal)))line.append(menuPendingLabel());
    const body=document.createElement("div");body.className="tm-menu-read-content";
    if(item?.kind==="dish"&&item.dish_id){
@@ -1609,7 +1608,7 @@ function renderMenuEditor(){
    const copy=document.createElement("div"),name=document.createElement("strong"),kind=document.createElement("small");
    name.textContent=item?.value||"Por definir";kind.textContent=({category:"Categoria",dish:"Prato completo",text:"Texto livre"})[item?.kind]||"";copy.append(name,kind);body.append(copy);line.append(body);
    const edit=document.createElement("button");edit.type="button";edit.className="tm-menu-edit-action";edit.disabled=editor.saving;
-   edit.textContent=item?"Alterar menu":"Selecionar menu";edit.setAttribute("aria-label",edit.textContent+" · "+names[meal]+" · "+date);
+   edit.textContent=item?"Alterar menu":"Selecionar menu";edit.setAttribute("aria-label",edit.textContent+" · "+names[meal]+" · "+date+" · "+(colors[assignedColor]||"Sem cor"));
    edit.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12-4-4L5 15z"/></svg>');
    edit.addEventListener("click",()=>openMenuPicker(date,meal));line.append(edit);section.append(line);
   }
@@ -1692,6 +1691,7 @@ function openMenuPicker(date,meal){
  const filter=$("menu-picker-category");filter.replaceChildren(new Option("Todas as categorias",""));
  for(const name of [...new Set(editor.library.filter(x=>x.active).map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt")))filter.append(new Option(name,name));
  $("menu-picker-remove").hidden=!existing;
+ $("menu-picker-results").scrollTop=0;
  renderMenuPicker();
  if(!$("menu-picker").open)$("menu-picker").showModal();
  const picker=menuPicker,key=editor.owner+"|"+date;
