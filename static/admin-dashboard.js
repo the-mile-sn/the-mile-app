@@ -2089,6 +2089,10 @@ function ensurePlanningOnlyView(){
   dateTitle.replaceChildren(el("span","tm-db-date-full",fullTitle),el("span","tm-db-date-short",shortTitle));
   dateTitle.setAttribute("aria-label",isToday?"Hoje":fullDate(day));dateTitle.title=fullTitle;
   dateTitle.classList.toggle("is-today",isToday);
+  // Telemóvel: o navegador mantém o tamanho; noutro dia mostra a data no lugar de «Hoje» (o toque volta a hoje).
+  const todayBtn=$("tm-db-miniagenda-today");
+  todayBtn.replaceChildren(el("span","tm-db-today-label","Hoje"),el("span","tm-db-today-day",isToday?"Hoje":new Intl.DateTimeFormat("pt-PT",{weekday:"short",day:"numeric",month:"numeric",timeZone:"UTC"}).format(toDate(day)).replace(".","").replace(",","")));
+  todayBtn.setAttribute("aria-label",isToday?"Hoje":"Voltar a hoje ("+fullDate(day)+")");
   $("tm-db-miniagenda-prev").setAttribute("aria-label","Dia anterior a "+fullDate(day));
   $("tm-db-miniagenda-next").setAttribute("aria-label","Dia seguinte a "+fullDate(day));
   $("tm-db-miniagenda-new").dataset.bookingHref=bookingsLink(day,true);
