@@ -4373,15 +4373,21 @@ html[data-admin-theme="light"] #planning-color-toast:not(:empty)::before{color:#
   display:none!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions>#planning-color-saved:not(:empty){
-  display:inline-flex;align-items:center;justify-content:flex-end;gap:7px;min-height:36px;margin-left:auto;
+  display:inline-flex;position:relative;align-items:center;justify-content:flex-end;gap:7px;min-height:36px;margin-left:auto;
   color:#28633D;font:500 13px/1.3 Inter Tight,sans-serif;
   background:transparent;border:0;box-shadow:none;
   animation:tmPlanningInlineSaved 3s ease both;
  }
  html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions>#planning-color-saved:not(:empty){color:#A9DCB6}
+ /* Draw the check independently of the font, keeping its stroke inside the ring. */
  #planning-color-saved:not(:empty)::before{
-  content:"✓";display:grid;place-items:center;flex:0 0 17px;width:17px;height:17px;
-  box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;font-size:12px;
+  content:"";display:block;flex:0 0 18px;width:18px;height:18px;
+  box-sizing:border-box;border:1.5px solid currentColor;border-radius:50%;
+ }
+ #planning-color-saved:not(:empty)::after{
+  content:"";position:absolute;left:6.5px;top:50%;width:4px;height:7px;
+  box-sizing:border-box;border:solid currentColor;border-width:0 1.5px 1.5px 0;
+  transform:translateY(-65%) rotate(45deg);pointer-events:none;
  }
 }
 @keyframes tmPlanningInlineSaved{0%{opacity:0}8%,90%{opacity:1}100%{opacity:0}}
