@@ -540,9 +540,9 @@ test("Player picker photos share linked account metadata while retaining initial
 
 
 // Exercise the real draft functions without touching real athletes or HTTP.
-function planningDraftHarness(){
+function planningDraftHarness(desktop=false){
  const vm=require("node:vm");
- const elements={athlete:{value:"athlete-a"},"planning-color-toast":{textContent:""}};
+ const elements={athlete:{value:"athlete-a"},"planning-color-toast":{textContent:""},"planning-color-saved":{textContent:""}};
  let toastCallback=null;
  for(const id of ["planning-color-actions","planning-color-summary","planning-color-count","planning-color-save","planning-color-undo","planning-color-feedback","day-preview"])elements[id]={hidden:true};
  const requests=[],statuses=[];
@@ -550,7 +550,7 @@ function planningDraftHarness(){
   csrf:"stale-token",
   $:id=>elements[id],model:{athlete:{id:"athlete-a"},classifications:[{name:"Geral",meals:{breakfast:"yellow",lunch:"green"}}]},
   dayColorOverrides:{"2026-12-07|breakfast":"blue"},
-  selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null,setTimeout:(fn,ms)=>{assert.equal(ms,3000);toastCallback=fn;return 1;},clearTimeout:()=>{toastCallback=null;}},
+  selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null,matchMedia:()=>({matches:desktop}),setTimeout:(fn,ms)=>{assert.equal(ms,3000);toastCallback=fn;return 1;},clearTimeout:()=>{toastCallback=null;}},
   document:{querySelectorAll:()=>[]},status:(...args)=>statuses.push(args),
   request:async(path,opts)=>path==="/api/me"?{user:{id:"admin-a",role:"admin"},csrf:"fresh-token"}:requests.push({path,body:JSON.parse(opts.body)}),
   loadCalendar:async()=>{},renderDayPreview:()=>{}
@@ -814,4 +814,28 @@ test("Mobile monthly tiles shorten the fallback label and increase horizontal in
  assert.match(css,/@media\(max-width:680px\)\{\s*[^{}]*\.calendar-day\{padding-inline:5px!important\}/);
  assert.match(css,/\.calendar-fallback-prefix\{display:none!important\}/);
  assert.match(css,/#planning-color-toast\{\s*position:fixed/);
+});
+
+test("Desktop confirmation replaces the action buttons for three seconds; mobile retains its toast",async()=>{
+ for(const desktop of [true,false]){
+  const h=planningDraftHarness(desktop),day={date:"2026-12-07"};
+  h.stage(day,"breakfast","orange");await h.save();
+  assert.equal(h.elements["planning-color-saved"].textContent,"Alterações guardadas");
+  assert.equal(h.elements["planning-color-toast"].textContent,"Alterações guardadas");
+  assert.equal(h.elements["planning-color-actions"].hidden,!desktop);
+  assert.equal(h.elements["planning-color-save"].disabled,true);
+  assert.equal(h.elements["planning-color-undo"].disabled,true);
+  h.expireToast();
+  assert.equal(h.elements["planning-color-saved"].textContent,"");
+  assert.equal(h.elements["planning-color-actions"].hidden,true);
+  h.ctx.showPlanningColorToast();
+  h.stage(day,"lunch","blue");
+  assert.equal(h.elements["planning-color-saved"].textContent,"");
+  assert.equal(h.elements["planning-color-actions"].hidden,false);
+  assert.equal(h.elements["planning-color-save"].disabled,false);
+ }
+ const css=fs.readFileSync("static/admin-microcycles.css","utf8");
+ assert.match(html,/id="planning-color-saved" role="status" aria-live="polite" aria-atomic="true"/);
+ assert.match(css,/@media\(min-width:681px\)\{\s*#planning-color-toast\{display:none!important\}/);
+ assert.match(css,/#planning-color-saved:not\(:empty\)\{[^}]*min-height:36px/);
 });
