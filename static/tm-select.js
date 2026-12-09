@@ -85,6 +85,8 @@ function setup(select){
   }
   if(state.search)state.search.value='';
   render();
+  // Perto da margem direita, o painel abre alinhado à direita (não sai do ecrã).
+  panel.classList.remove('tm-select-panel-end');const pr=panel.getBoundingClientRect();if(pr.right>window.innerWidth-8)panel.classList.add('tm-select-panel-end');
   if(!['category','recipe-filter-category','recipe-category'].includes(select.id))
    (state.search||list.querySelector('[aria-selected="true"]')||list.querySelector('button'))?.focus();
  };
