@@ -17,6 +17,8 @@
  const NUTRITION=[['create-plan','Planos','/?nav=create-plan'],['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['food-library','Biblioteca','/food-library']];
  const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library']];
  const MORE=[['assessments','Avaliações','/?nav=assessments'],['teams','Equipas','/?nav=teams'],['translations','Traduções','/?nav=translations'],['settings','Definições','/?nav=settings'],['account','Minha conta','/?nav=account']];
+ const TITLES={players:'Clientes','create-plan':'Planos'};
+ const ADD={foods:'#new','food-library':'#new','nutrition-supplements':'#supp-library-new',dishes:'#dish-add-toggle','recipe-library':'#recipe-add',players:'#tm-players-new','create-plan':'#entry-create-mobile'};
  const TAB_OF={dashboard:'home',players:'clients',appointments:'agenda','create-plan':'nutrition',planning:'nutrition',consultations:'nutrition','food-library':'nutrition',foods:'nutrition','nutrition-supplements':'nutrition','visual-portions':'nutrition',dishes:'nutrition','recipe-library':'nutrition',assessments:'more',teams:'more',translations:'more',settings:'more',account:'more',forms:'nutrition'};
  const LIB_KEYS=new Set(LIBRARY.map(l=>l[0]).concat('food-library'));
  const linkFor=key=>$('tm-admin-nav-'+key)||document.querySelector('.tm-admin-nav-link[href="/?nav='+key+'"]');
@@ -41,7 +43,7 @@
   for(const n of nodes){const k=(n.id||'').replace('tm-admin-nav-','');if(LIB_KEYS.has(k)&&k!=='food-library')return k;if(k&&TAB_OF[k])key=key||k}
   return key||'dashboard';
  }
- let bar,nutri,libBtn,sheet,lastKey='';
+ let bar,nutri,libBtn,head,titleEl,actions,sheet,lastKey='';
  function closeSheet(){if(sheet){sheet.hidden=true;document.documentElement.classList.remove('tm-tabbar-sheet-open')}}
  function openSheet(items,current,anchor){
   if(!sheet){sheet=document.createElement('div');sheet.className='tm-tabbar-sheet';sheet.hidden=true;sheet.setAttribute('role','menu');document.body.append(sheet);
@@ -67,14 +69,19 @@
   for(const [key,label,href] of NUTRITION){const b=document.createElement('button');b.type='button';b.dataset.key=key;b.textContent=label;b.addEventListener('click',()=>{try{localStorage.setItem('tm-tabbar-nutrition',key)}catch(_){}go(key,href)});seg.append(b)}
   libBtn=document.createElement('button');libBtn.type='button';libBtn.className='tm-tabbar-lib';libBtn.setAttribute('aria-haspopup','menu');libBtn.hidden=true;
   libBtn.addEventListener('click',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='lib'){closeSheet();return}openSheet(LIBRARY,activeKey(),'lib')});
-  nutri.append(seg,libBtn);
+  head=document.createElement('div');head.className='tm-tabbar-head';
+  titleEl=document.createElement('h1');titleEl.className='tm-tabbar-title';
+  actions=document.createElement('div');actions.className='tm-tabbar-actions';
+  head.append(libBtn,titleEl,actions);
+  nutri.append(seg);
   const host=document.querySelector('.tm-admin-sidebar');
   (host&&host.parentNode?host.parentNode:document.body).insertBefore(nutri,host?host.nextSibling:document.body.firstChild);
+  nutri.after(head);
  }
  function refresh(){
   if(!bar)return;
   const on=mq.matches;document.documentElement.classList.toggle('tm-tabbar-on',on);
-  bar.hidden=!on;if(!on){nutri.hidden=true;closeSheet();return}
+  bar.hidden=!on;if(!on){nutri.hidden=true;head.hidden=true;for(const el of document.querySelectorAll('.tm-tabbar-proxied'))el.classList.remove('tm-tabbar-proxied');closeSheet();return}
   const key=activeKey(),tab=TAB_OF[key]||'home';
   for(const b of bar.querySelectorAll('button'))b.classList.toggle('is-active',b.dataset.tab===tab);
   const isNut=tab==='nutrition';nutri.hidden=!isNut;
@@ -85,7 +92,31 @@
    const lib=LIBRARY.find(l=>l[0]===key);libBtn.hidden=!LIB_KEYS.has(key);
    if(!libBtn.hidden){libBtn.innerHTML='<span></span>'+ICON.chev;libBtn.querySelector('span').textContent=lib?lib[1]:'Alimentos'}
   }
-  if(key!==lastKey){lastKey=key;closeSheet()}
+  renderHead(key,isNut);
+  if(key!==lastKey){lastKey=key;closeSheet();setTimeout(refresh,500);setTimeout(refresh,1500)}
+ }
+ // Título grande e ações («+», traduzir) na mesma linha, no telemóvel.
+ // Os botões originais ficam escondidos no telemóvel e são acionados por estes.
+ function proxy(orig,cls,label){
+  const b=document.createElement('button');b.type='button';b.className=cls;b.setAttribute('aria-label',label);
+  const icon=orig.querySelector('svg');if(icon&&cls.includes('translate'))b.append(icon.cloneNode(true));
+  b.addEventListener('click',()=>orig.click());return b;
+ }
+ function renderHead(key,isNut){
+  for(const el of document.querySelectorAll('.tm-tabbar-proxied,.tm-tabbar-empty-row'))el.classList.remove('tm-tabbar-proxied','tm-tabbar-empty-row');
+  const isLib=LIB_KEYS.has(key);const title=TITLES[key];
+  head.hidden=!(isLib||title);if(head.hidden)return;
+  libBtn.hidden=!isLib;titleEl.hidden=isLib;titleEl.textContent=title||'';
+  actions.replaceChildren();
+  const add=ADD[key]?[...document.querySelectorAll(ADD[key])].find(e=>e.offsetParent!==null||e.classList.contains('tm-tabbar-proxied')):null;
+  const tr=[...document.querySelectorAll('#admin-workspace .tm-i18n-library-link[id^="tm-i18n-library-"]')].find(e=>e.offsetParent!==null&&e.getBoundingClientRect().top<420);
+  if(tr){actions.append(proxy(tr,'tm-tabbar-act tm-tabbar-translate',tr.getAttribute('aria-label')||tr.title||'Traduções'));tr.classList.add('tm-tabbar-proxied')}
+  if(add){actions.append(proxy(add,'tm-tabbar-act tm-tabbar-add',(add.getAttribute('aria-label')||add.textContent||'Novo').trim()));add.classList.add('tm-tabbar-proxied')}
+  // A linha onde estavam estes botões fica vazia: esconde-se também (sem espaço em branco).
+  for(const el of [add,tr]){let row=el?.parentElement;
+   for(let depth=0;row&&depth<2&&row.id!=='admin-workspace';depth++){
+    const others=[...row.children].filter(c=>!c.classList.contains('tm-tabbar-proxied')&&!c.classList.contains('tm-tabbar-empty-row')&&c.offsetParent!==null&&c.getBoundingClientRect().height>0);
+    if(others.length)break;row.classList.add('tm-tabbar-empty-row');row=row.parentElement;}}
  }
  function init(){
   if(bar)return;build();refresh();

@@ -49,4 +49,28 @@
  }
  html.tm-tabbar-on .tm-tabbar-sheet button small{color:var(--tm-ui-muted,#7a808b);font-size:12px;font-weight:400}
  html.tm-tabbar-on .tm-tabbar-sheet button.is-current{background:var(--tm-glass-selected);font-weight:600}
+
+ /* Título grande + ações na mesma linha (09/12/2026). */
+ html.tm-tabbar-on .tm-tabbar-head:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px 6px;box-sizing:border-box}
+ html.tm-tabbar-on .tm-tabbar-head .tm-tabbar-lib:not([hidden]){margin:0}
+ html.tm-tabbar-on .tm-tabbar-title:not([hidden]){margin:0;color:var(--tm-ui-text,#17181c);font:600 28px/1.1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em}
+ html.tm-tabbar-on .tm-tabbar-title[hidden]{display:none}
+ html.tm-tabbar-on .tm-tabbar-actions{display:flex;align-items:center;gap:8px;flex:none}
+ html.tm-tabbar-on .tm-tabbar-act{display:inline-grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ html.tm-tabbar-on .tm-tabbar-translate{background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#17181c)}
+ html.tm-tabbar-on .tm-tabbar-translate svg{width:20px;height:20px}
+ html.tm-tabbar-on .tm-tabbar-add{background:var(--tm-action-main-bg,#3d4b63);color:var(--tm-action-main-fg,#fff)}
+ html.tm-tabbar-on .tm-tabbar-add::before{content:"";width:16px;height:16px;background:linear-gradient(currentColor,currentColor) center/16px 1.6px no-repeat,linear-gradient(currentColor,currentColor) center/1.6px 16px no-repeat}
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(.tm-tabbar-proxied,.tm-tabbar-empty-row){display:none!important}
+ /* Clientes: sem o «+» na linha, a pesquisa ocupa a largura toda. */
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) #tm-players-page #tm-players-filter-panel .tm-players-search-label{grid-column:1 / -1!important}
+ /* Filtros: pesquisa em cima e listas como pílulas compactas lado a lado. */
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters){
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;grid-template-columns:none!important;
+ }
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters)>:has(input.tm-search-input){order:-1!important;flex:1 1 100%!important;width:100%!important;max-width:none!important}
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters) .tm-pill-host{flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%!important}
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters) .tm-pill-host .tm-select-shell.tm-pill{width:auto!important}
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters) .tm-pill-host .tm-select-shell.tm-pill>.tm-select-trigger{width:auto!important;padding:0 12px 0 14px!important}
+ html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters) .tm-pill-host .tm-select-value{flex:0 1 auto!important;overflow:visible!important}
 }
