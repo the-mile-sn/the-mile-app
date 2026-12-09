@@ -13729,3 +13729,40 @@ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-selec
  html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field,
  html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger{height:40px!important;min-height:40px!important}
 }
+
+/* ── Filtros sem cartão por trás (09/12/2026) ──────────────────────────────
+   Como nas Marcações: a linha de filtros fica diretamente no fundo da página;
+   as pílulas (listas e pesquisa) passam a brancas (cor de cartão) e o painel
+   que abre também. Planeamento e Planos ficam para PRs próprios. */
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel){
+ background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;
+}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel) .tm-pill-host .tm-select-shell.tm-pill > .tm-select-trigger{background:var(--tm-ui-card)!important}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel) .tm-pill-host .tm-select-shell.tm-pill.tm-select-open > .tm-select-trigger{background:color-mix(in srgb,var(--tm-ui-text) 6%,var(--tm-ui-card))!important}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel) .tm-pill-host .tm-select-shell.tm-pill > .tm-select-panel:not([hidden]){background:var(--tm-ui-card)!important}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel) .tm-pill-host .tm-pill .tm-select-option[aria-selected="true"]{background:var(--tm-ui-subcard)!important}
+html[data-admin-theme] body #admin-workspace :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel,.tm-search-lonely-panel,.tm-as-tools) input.tm-search-input.tm-search-pill{--tm-search-pill-bg:var(--tm-ui-card)}
+html[data-admin-theme] body #admin-workspace :is(#tm-players-filter-panel,#recipe-external-filters,#dish-outside-filters,.tm-portion-filters,.tm-food-filter-panel,.tm-search-lonely-panel,.tm-as-tools) input.tm-search-input.tm-search-pill:focus{--tm-search-pill-bg:color-mix(in srgb,var(--tm-ui-text) 6%,var(--tm-ui-card))}
+/* Telemóvel: botões «+ Novo …» só com «+», num círculo (o nome fica para leitores de ecrã). */
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-new,#dish-add-toggle,#recipe-add,#supp-library-new,#tm-food-main #new,.tm-as-new).tm-action-new{
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;
+  border-radius:999px!important;font-size:0!important;line-height:0!important;gap:0!important;
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:none!important;
+ }
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-new,#dish-add-toggle,#recipe-add,#supp-library-new,#tm-food-main #new,.tm-as-new).tm-action-new::before{
+  content:"+";font-size:24px;line-height:1;font-weight:400;
+ }
+}
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-players-page #tm-players-filter-panel{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 40px!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-players-page #tm-players-filter-panel .tm-players-search-label{grid-column:1 / 3!important;grid-row:1!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-players-page #tm-players-filter-panel #tm-players-new{grid-column:3!important;grid-row:1!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-players-page #tm-players-filter-panel .tm-clients-type-control{grid-column:1!important;grid-row:2!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-players-page #tm-players-filter-panel .tm-players-header-select:not(.tm-clients-type-control){grid-column:2 / 4!important;grid-row:2!important}
+}
+html[data-admin-theme] body #admin-workspace .tm-select-cap .tm-cap-short{display:none}
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace .tm-select-cap .tm-cap-long{display:none}
+ html[data-admin-theme] body #admin-workspace .tm-select-cap .tm-cap-short{display:inline}
+}
