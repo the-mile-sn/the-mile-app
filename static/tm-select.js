@@ -2,6 +2,7 @@
 (()=>{'use strict';
 const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
 const instances=new Map();
+const SHORT_CAPTIONS={'Tipo de conta':'Tipo'}; // no telemóvel
 const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter'];
 // Opção vazia («Tipo», «Categoria»…) mostra «Todos/Todas» em vez de repetir o título.
 function optText(state,opt){const t=(opt?.textContent||'').trim();const c=state.pillCaption;if(!c||!opt||opt.value!=='')return t;{const m=t.match(/^(tod[oa]s)\b/i);if(m)return m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();}if(t.toLocaleLowerCase('pt-PT')!==c.toLocaleLowerCase('pt-PT')&&t!=='')return t;return /a$/i.test(c)?'Todas':'Todos'}
@@ -29,7 +30,7 @@ function setup(select){
   const capEl=legacy?legacy.querySelector(':scope > .tm-select-caption'):[...host.children].find(c=>c!==shell&&c.tagName==='SPAN');
   pillCaption=(capEl?.textContent||'').trim();
   shell.classList.add('tm-pill');host.classList.add('tm-pill-host');
-  if(pillCaption){const cap=document.createElement('span');cap.className='tm-select-cap';cap.textContent=pillCaption;trigger.prepend(cap)}
+  if(pillCaption){const cap=document.createElement('span');cap.className='tm-select-cap';const short=SHORT_CAPTIONS[pillCaption];if(short){const l=document.createElement('span');l.className='tm-cap-long';l.textContent=pillCaption;const sh=document.createElement('span');sh.className='tm-cap-short';sh.textContent=short;cap.append(l,sh)}else cap.textContent=pillCaption;trigger.prepend(cap)}
  }
  const state={select,shell,trigger,label,panel,list,search:null,pillCaption,notification:!!select.closest('#tm-notify-preview-dialog')};
  instances.set(select,state);
