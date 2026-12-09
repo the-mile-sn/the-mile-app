@@ -80,7 +80,7 @@
     if(!validTypes.has(type))return;
     selected=type;
     const scope=document.getElementById("tm-players-care-scope");
-    if(scope){scope.hidden=type!=="acompanhamento";if(type!=="acompanhamento"&&scope.value!=="all"){scope.value="all";scope.dispatchEvent(new Event("change"));}}
+    if(scope){const scopeHost=document.getElementById("tm-players-care-scope-host")||scope;scopeHost.hidden=type!=="acompanhamento";panel.classList.toggle("has-care-scope",!scopeHost.hidden);window.tmRefreshAdminSelect?.(scope);if(type!=="acompanhamento"&&scope.value!=="all"){scope.value="all";scope.dispatchEvent(new Event("change"));}}
     selector.value=type;window.tmRefreshAdminSelect?.(selector);
     value.textContent=selector.options[selector.selectedIndex]?.textContent||"Todos";
     const isProfile=detailVisible();
