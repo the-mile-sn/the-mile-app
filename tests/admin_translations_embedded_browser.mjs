@@ -495,9 +495,10 @@ try{
         width:innerWidth,
       };
     },name==="mobile");
-    // Telemóvel (09/12/2026): Traduções só em «Mais» — sem atalho na página de Planos.
-    if(name==="mobile"&&await page.locator(".tm-tabbar").isVisible()){
-      assert.ok(!gap.visible,"mobile plan translation icon must be hidden (only in Mais)");
+    // 09/12/2026: Traduções só na central (e em «Mais» no telemóvel) — sem atalho na página
+    // de Planos, no computador e no telemóvel.
+    if(true){
+      assert.ok(!gap.visible,name+" plan translation icon must be hidden (only in Traduções)");
     }else{
       assert.ok(gap.visible,name+" plan translation icon must be visible");
       assert.ok(gap.spacing>=8&&gap.spacing<=24,name+" gap near Criar novo: "+gap.spacing);
