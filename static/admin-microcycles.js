@@ -1936,7 +1936,7 @@ $("v2-access-toggle").onclick=async()=>{
 function showBackofficeView(view){
   if(view!=="calendar"&&backofficeView==="calendar"&&!planningColorCanLeave())return;
   backofficeView=view;
-  const sections={profile:["athlete-weight-panel"],calendar:["calendar-section"],consumption:["consumption-panel"],plans:["plan-import-panel","peri-panel"],supplements:["supplements-panel"],matrix:["matrix","scenario-editor"],menus:["menus-panel"],"player-preview":["player-preview-panel"]};
+  const sections={profile:["athlete-weight-panel"],calendar:["calendar-section"],consumption:["consumption-panel"],plans:["plan-import-panel","peri-panel"],supplements:["supplements-panel"],matrix:["matrix","scenario-editor"],menus:["menus-panel"],"player-preview":["player-preview-panel"],forms:["planning-forms-panel"]};
   for(const [key,ids] of Object.entries(sections))for(const id of ids){
     const el=$(id);if(el)el.hidden=key!==view||!model||!$("athlete").value;
   }
@@ -1953,6 +1953,8 @@ function showBackofficeView(view){
   if(view==="player-preview"){showPlayerView(playerView).catch(e=>status(e.message,"warn"));}
   if(view==="menus"&&model)loadMenus().catch(e=>status(e.message,"warn"));
   if(view==="matrix"&&model)loadScenarioEditor();
+  // Formulários (09/12/2026): os registos de peso e pós-jogo do jogador escolhido.
+  if(view==="forms"&&model){const panel=$("profile-monitoring"),host=$("planning-forms-panel");if(panel&&host){if(panel.parentElement!==host)host.append(panel);panel.hidden=false;const kind=$("monitoring-game-button")?.getAttribute("aria-pressed")==="true"?"game":"weight";openMonitoring(kind).catch(e=>status(e.message,"warn"));}}
   return calendarReady;
 }
 for(const button of document.querySelectorAll("#backoffice-nav [data-view]")){

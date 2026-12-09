@@ -13915,3 +13915,28 @@ html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(
 }
 html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) .tm-select-option{white-space:nowrap}
 html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) > .tm-select-panel.tm-select-panel-end:not([hidden]){left:auto!important;right:0!important}
+
+/* ── Planeamento: topo sem cartão e separadores em pílula (09/12/2026) ─────
+   Como nas restantes páginas: pesquisa branca diretamente no fundo e os
+   separadores (Microciclos, Suplementação, …) num pill, como Mês/Semana/Dia. */
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-unified-header{
+ background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important;border:0!important;
+}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-search-wrap{background:var(--tm-ui-card)!important;border-radius:999px!important}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav{
+ display:flex!important;width:fit-content!important;max-width:100%!important;gap:3px!important;margin:12px 0 0!important;padding:4px!important;
+ border:0!important;border-radius:999px!important;background:var(--tm-ui-card)!important;box-shadow:none!important;
+ overflow-x:auto!important;scrollbar-width:none;
+}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav::-webkit-scrollbar{display:none}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button{
+ flex:none!important;min-height:36px!important;padding:8px 16px!important;border:0!important;border-radius:999px!important;
+ background:transparent!important;color:var(--tm-ui-muted)!important;white-space:nowrap!important;box-shadow:none!important;
+}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button[aria-pressed="true"]{
+ background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;font-weight:500!important;
+}
+@media(hover:hover) and (pointer:fine){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button:not([aria-pressed="true"]):hover{color:var(--tm-ui-text)!important}
+}
+html[data-admin-theme] body #admin-workspace #tm-admin-legacy .tm-planning-unified-header input#tm-planning-search{--tm-search-pill-bg:var(--tm-ui-card);background-color:var(--tm-ui-card)!important}

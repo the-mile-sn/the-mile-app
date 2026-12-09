@@ -297,40 +297,40 @@ html[data-admin-theme="light"] .tm-settings-appearance{background:#fff;border-co
 
 /* Restore the Formulários editor: the original ID-based rule otherwise
    outranks the first version of the opt-in light styles. */
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring{
  background:var(--tm-light-surface);color:var(--tm-light-text);
  border-color:var(--tm-light-border);
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring>.monitoring-choices{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring>.monitoring-choices{
  background:var(--tm-light-surface-muted);border-color:var(--tm-light-border)
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring>.monitoring-choices button{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring>.monitoring-choices button{
  background:transparent;color:var(--tm-light-muted)
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring>.monitoring-choices button[aria-pressed="true"]{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring>.monitoring-choices button[aria-pressed="true"]{
  background:#dfe9f3;color:#294763
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .monitoring-weight-chart{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .monitoring-weight-chart{
  background:var(--tm-light-surface);border-color:var(--tm-light-border)
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-weight-chart-head strong,
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-weight-records,
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-postmatch-matrix,
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .monitoring-entry{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-weight-chart-head strong,
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-weight-records,
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-postmatch-matrix,
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .monitoring-entry{
  color:var(--tm-light-text)
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .monitoring-entry,
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-weight-records td,
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-postmatch-matrix td{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .monitoring-entry,
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-weight-records td,
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-postmatch-matrix td{
  border-color:var(--tm-light-border)
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-weight-chart-controls select{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-weight-chart-controls select{
  background:var(--tm-light-surface);color:var(--tm-light-text);border-color:var(--tm-light-border)
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .tm-weight-chart-plot svg circle[role="button"]{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .tm-weight-chart-plot svg circle[role="button"]{
  fill:#ffffff
 }
-html[data-admin-theme="light"] #tm-forms-page #profile-monitoring .monitoring-reference{
+html[data-admin-theme="light"] :is(#tm-forms-page,#planning-forms-panel) #profile-monitoring .monitoring-reference{
  color:var(--tm-light-muted)
 }
 
