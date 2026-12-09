@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Correção após validação visual (09/12): remover também a superfície cinzenta na folha de paleta carregada posteriormente (desktop e mobile). O filtro de categoria do seletor de menus utiliza o componente comum `tm-select` em pílula, com painel de opções e fecho integrado no diálogo. Não alterar os restantes elementos do popup.
+
 - Afinação visual dos Menus (09/12): retirar o fundo cinzento que agrupava o dia; datas e refeições coloridas diretamente no card principal. Vista diária e semanal sem quadrados redundantes, preservando a cor nutricional e os dias por definir; fotografias completas em `object-fit: contain`. Popup com lista de altura intrínseca (sem sobreposição), fotos maiores, filtros e rodapé com folga; no cabeçalho, pequeno indicador circular da cor. A publicação e o rascunho mantêm-se inalterados.
 
 - Menus e receitas, 09/12: atribuições de almoço/jantar em rascunho local por jogador e semana; consulta diária e edição direta na vista semanal abrem o mesmo seletor (popup desktop, folha inferior mobile). Categoria, Prato completo e Texto livre; pesquisa e filtro, círculo preenchido, histórico por prato independentemente da refeição, indicação discreta de repetição na semana. Selecionar/Remover apenas alteram o rascunho; Guardar envia o lote e Retroceder repõe a versão guardada. Confirmação e indicador âmbar seguem o Planeamento; erros ficam visíveis. Histórico e acesso às receitas continuam separados.
