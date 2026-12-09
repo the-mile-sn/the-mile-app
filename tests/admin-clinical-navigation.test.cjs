@@ -183,7 +183,13 @@ test("Menus loads and saves only for its selected athlete and current week",()=>
  assert.match(admin,/function menuStage\(editor,date,meal,entry\)/);
  assert.match(admin,/const write=\(\)=>request\(editor\.base\+"\/menus\/batch",\{method:"PUT",body:JSON\.stringify\(\{items\}\)\}\)/);
  assert.match(admin,/\$\("save-menu-week"\)\.addEventListener\("click",saveMenuDraft\)/);
- assert.doesNotMatch(admin,/menuDraftFlushers|Guardado automaticamente|As alterações são guardadas automaticamente/);
+ // Only menu planning is moving away from autosave. Other independent editors
+ // intentionally retain their existing autosave contract.
+ const menuStart=admin.indexOf('let menuDisplayMode='),menuEnd=admin.indexOf('let simulationDay=',menuStart);
+ assert.ok(menuStart>=0&&menuEnd>menuStart,"menu planning code found");
+ const menuSource=admin.slice(menuStart,menuEnd);
+ assert.doesNotMatch(menuSource,/menuDraftFlushers|Guardado automaticamente|As alterações são guardadas automaticamente/);
+ assert.doesNotMatch(admin,/menuDraftFlushers/);
  assert.match(html,/admin-microcycles\.js\?v=\d+/);
 });
 
