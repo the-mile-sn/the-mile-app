@@ -41,5 +41,6 @@ test("Effective calendar color is authoritative for both views",()=>{
  assert.equal(resolve(date,null,"lunch",calendar),"vp");
 });
 test("Daily, weekly, picker and player preview call the same resolver",()=>{
- assert.equal((source.match(/effectiveMenuMealColor\(/g)||[]).length,5);
+ // +1 (09/12/2026): a faixa dos dias da vista Dia usa o mesmo resolver.
+ assert.equal((source.match(/effectiveMenuMealColor\(/g)||[]).length,6);
 });

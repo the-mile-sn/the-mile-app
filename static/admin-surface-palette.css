@@ -14112,3 +14112,109 @@ html[data-admin-theme] body:not(#z1):not(#z2) #calendar-days .calendar-day.calen
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form #calendar-add-event{align-self:flex-end!important;margin-left:auto!important;min-width:120px;height:44px;padding:0 20px!important}
 }
 html[data-admin-theme="dark"] body:not(#z1):not(#z2) #calendar-days .calendar-day.calendar-multi-selected{background:color-mix(in srgb,#6f8bb8 38%,var(--tm-ui-card))!important}
+
+/* Menus › vista Dia (09/12/2026): faixa da semana + só o dia escolhido, sem cartão cinzento. */
+html[data-admin-theme] #menus-panel .tm-menu-day-strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:0 0 14px}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip{
+ display:flex;flex-direction:column;align-items:stretch;gap:4px;min-width:0;padding:10px 10px 9px;border:0;border-radius:16px;cursor:pointer;
+ background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text);text-align:left;font:inherit;
+}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-name{font:600 14px/1.15 Inter Tight,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip small{font:500 12px/1.1 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-muted);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar{display:block;height:5px;border-radius:3px;background:var(--tm-ui-border,rgba(127,127,127,.28))}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar[data-color="yellow"]{background:#FFC800}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar[data-color="orange"]{background:#FF8A1F}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar[data-color="blue"]{background:#0A84FF}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar[data-color="green"]{background:#80CB83}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar[data-color="vp"]{background:#00D438}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar[data-color="none"]{background:var(--tm-ui-muted)}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar.is-pending{opacity:.55}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip[aria-selected="true"]{background:#3c4f6e;color:#fff}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip[aria-selected="true"] small{color:#cfd8e6}
+html[data-admin-theme="dark"] #menus-panel .tm-menu-day-chip[aria-selected="true"]{background:#4e6890}
+html[data-admin-theme] #menus-panel .tm-menu-day-chip.is-today:not([aria-selected="true"]) .tm-menu-day-chip-name{color:#3c6fd1}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #menu-grid>.menu-day-card{background:transparent!important;padding:0!important;margin:0!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #menu-grid>.menu-day-card>.menu-day-heading{display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #menu-grid>.menu-day-card{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+@media(max-width:680px){
+ html[data-admin-theme] #menus-panel .tm-menu-day-strip{gap:4px}
+ html[data-admin-theme] #menus-panel .tm-menu-day-chip{padding:8px 5px 7px;border-radius:12px;align-items:center;text-align:center}
+ html[data-admin-theme] #menus-panel .tm-menu-day-chip-name{font-size:12px}
+ html[data-admin-theme] #menus-panel .tm-menu-day-chip small{font-size:10px}
+ html[data-admin-theme] #menus-panel .tm-menu-day-chip-bar{width:100%}
+ html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #menu-grid>.menu-day-card{grid-template-columns:1fr!important}
+}
+/* Menus › Semana mais compacta no computador: os 7 dias cabem sem scroll lateral e as
+   células ficam mais baixas (a semana inteira cabe no ecrã). */
+@media(min-width:1100px){
+ html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #menus-panel #menu-weekly .tm-menu-week-table{min-width:0!important;grid-template-rows:auto repeat(2,minmax(150px,auto))!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #menus-panel #menu-weekly .tm-menu-week-cell{min-height:150px!important;padding:12px 12px 14px!important;gap:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #menus-panel #menu-weekly .tm-menu-week-cell>img{height:64px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #menus-panel #menu-weekly .tm-menu-week-name{display:-webkit-box!important;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+}
+@media(max-width:680px){
+ html[data-admin-theme] #menus-panel .tm-menu-day-chip.is-undefined small{visibility:hidden}
+}
+
+/* Menus › cartões colapsáveis (09/12/2026): resumo no cabeçalho, conteúdo no estilo novo. */
+html[data-admin-theme] #menus-panel .tm-accordion-meta,
+html[data-admin-theme] #menus-panel #tm-chef-pending{
+ margin-left:10px;font:500 13px/1 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-muted);letter-spacing:0;
+}
+html[data-admin-theme] #menus-panel #tm-chef-pending:not([hidden]){display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:#fde8e1;color:#a3401f}
+html[data-admin-theme="dark"] #menus-panel #tm-chef-pending:not([hidden]){background:rgba(224,97,59,.2);color:#f3a68c}
+/* Alterações e execução: filtros numa pílula segmentada; lista compacta num só painel. */
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-filters{
+ display:inline-flex!important;gap:2px!important;padding:3px!important;margin:0 0 12px!important;border-radius:999px!important;background:var(--tm-ui-subcard,rgba(127,127,127,.1))!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-filter{
+ height:32px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--tm-ui-muted)!important;font:500 13px/1 Inter Tight,-apple-system,sans-serif!important;box-shadow:none!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-filter[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity{display:flex!important;flex-direction:column!important;gap:0!important;border-radius:16px;overflow:hidden;background:var(--tm-ui-subcard,rgba(127,127,127,.08))}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-card{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-card+.tm-chef-activity-card{box-shadow:inset 0 1px 0 var(--tm-ui-border,rgba(127,127,127,.14))!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-row{padding:12px 16px!important;min-height:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity-more{
+ align-self:center;margin:10px 0 12px;height:34px;padding:0 16px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 13px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer;
+}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity .tm-chef-muted{margin:0;padding:16px;color:var(--tm-ui-muted)}
+/* Histórico: pesquisa alinhada à esquerda, em pílula. */
+html[data-admin-theme] body:not(#z1):not(#z2) #menu-history .tm-menu-history-tools,
+html[data-admin-theme] body:not(#z1):not(#z2) #menu-history .tm-menu-history-search-label{margin:0 0 10px!important;padding:0!important;display:block!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menu-history .tm-menu-history-search-field{display:flex!important;align-items:center;gap:8px;width:min(360px,100%)!important;height:40px;margin:0!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard,rgba(127,127,127,.1))!important;box-sizing:border-box}
+html[data-admin-theme] body:not(#z1):not(#z2) #menu-history .tm-menu-history-search-field>svg{position:static!important;transform:none!important;flex:none;color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2) #menu-history #menu-history-search{flex:1;min-width:0;height:100%!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;font:500 14px/1 Inter Tight,-apple-system,sans-serif!important}
+/* Receitas: pesquisa sem a lupa sobreposta; categorias em linhas; retirar com «×». */
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-search-control{width:min(360px,100%)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-selected-cards{display:flex;flex-direction:column;gap:0;margin-top:12px;border-radius:16px;overflow:hidden;background:var(--tm-ui-subcard,rgba(127,127,127,.08))}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-selected-cards:empty{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip{margin:0!important;padding:10px 10px 10px 16px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip+.tm-recipe-category-chip{box-shadow:inset 0 1px 0 var(--tm-ui-border,rgba(127,127,127,.14))!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-remove{width:32px!important;height:32px!important;min-height:0!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-remove:hover{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important}
+/* Receitas › barra «Alterações por guardar». */
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions{display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions:is(.has-changes,.is-saved){
+ position:sticky;bottom:16px;z-index:5;display:flex!important;align-items:center;justify-content:space-between!important;gap:12px;margin:14px 0 0!important;
+ padding:10px 10px 10px 18px!important;border-radius:999px!important;background:var(--tm-glass-bg,rgba(255,255,255,.86))!important;
+ -webkit-backdrop-filter:var(--tm-glass-blur,blur(18px) saturate(1.4));backdrop-filter:var(--tm-glass-blur,blur(18px) saturate(1.4));
+ box-shadow:var(--tm-glass-shadow,0 10px 30px rgba(0,0,0,.14))!important;
+}
+html[data-admin-theme] #profile-recipe-access .tm-recipe-save-copy{display:flex;flex-direction:column;gap:2px;min-width:0;margin-right:auto}
+html[data-admin-theme] #profile-recipe-access .tm-recipe-save-copy strong{font:600 14px/1.2 Inter Tight,-apple-system,sans-serif;color:#b06a12}
+html[data-admin-theme="dark"] #profile-recipe-access .tm-recipe-save-copy strong{color:#f2b766}
+html[data-admin-theme] #profile-recipe-access .tm-recipe-save-copy small{font:500 12px/1.2 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-muted)}
+html[data-admin-theme] #profile-recipe-access .tm-recipe-save-buttons{display:flex;gap:6px;flex:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-buttons>button{height:40px!important;min-height:0!important;padding:0 16px!important;border:0!important;border-radius:999px!important;display:inline-flex!important;align-items:center;gap:6px;font:500 14px/1 Inter Tight,-apple-system,sans-serif!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-undo{background:var(--tm-ui-subcard,rgba(127,127,127,.14))!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-save{background:#3c4f6e!important;color:#fff!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-save{background:#4e6890!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions.is-saved:not(.has-changes) :is(.tm-recipe-save-copy,.tm-recipe-save-buttons){display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions #profile-recipe-category-feedback{margin:0!important;font:500 14px/1.2 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-text)}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions.has-changes #profile-recipe-category-feedback:empty{display:none}
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions:is(.has-changes,.is-saved){position:fixed;left:12px;right:12px;bottom:calc(94px + env(safe-area-inset-bottom,0px));margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-undo{width:40px;padding:0!important;justify-content:center}
+ html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-undo>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
