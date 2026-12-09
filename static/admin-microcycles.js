@@ -2507,13 +2507,26 @@ async function updateDaySupplement(date,name,entries,restore=false){
  selectedCalendarDay=date;
  await loadCalendar();
 }
+// Detalhe do dia (09/12/2026): todas as secções com o mesmo cabeçalho — título fora do
+// cartão, nota auxiliar por baixo e, quando existe, um «+» redondo à direita.
+const DAY_PLUS_SVG='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+function daySectionHead(title,opts={}){
+ const head=document.createElement("header");head.className="tm-day-sec-head";
+ const text=document.createElement("div");text.className="tm-day-sec-text";
+ const h=document.createElement("h4");h.className="tm-day-sec-title";h.textContent=title;text.append(h);
+ if(opts.note){const note=document.createElement("small");note.className="tm-day-sec-note";note.textContent=opts.note;text.append(note);}
+ head.append(text);
+ if(opts.add){
+  const add=document.createElement("button");add.type="button";add.className="tm-day-sec-add "+(opts.add.className||"");
+  add.innerHTML=DAY_PLUS_SVG;add.title=opts.add.label;add.setAttribute("aria-label",opts.add.label);
+  add.addEventListener("click",opts.add.onClick);head.append(add);
+ }
+ return head;
+}
 function renderDaySupplements(date){
  const section=document.createElement("section");section.className="tm-day-supplementation";
- const top=document.createElement("div");top.className="tm-day-supplementation-head";
- const title=document.createElement("h3");title.textContent="Suplementação";
- const add=document.createElement("button");add.type="button";add.textContent="+ Adicionar suplemento";add.classList.add("tm-action-inline-add");add.className="tm-day-supplementation-add";
- add.onclick=()=>editDaySupplement(date,null);
- top.append(title,add);section.append(top);
+ section.classList.add("tm-day-sec");
+ section.append(daySectionHead("Suplementação",{note:"Alterações aplicadas apenas a este dia.",add:{label:"Adicionar suplemento",className:"tm-day-supplementation-add",onClick:()=>editDaySupplement(date,null)}}));
  const list=document.createElement("div");list.className="tm-day-supplementation-list";
  const names=new Set([...(calendarSupplementBase[date]||[]),...(calendarSupplementEffective[date]||[])].map(x=>x.name));
  for(const name of names){
@@ -2541,7 +2554,6 @@ function renderDaySupplements(date){
  }
  if(!names.size){const empty=document.createElement("p");empty.textContent="Sem suplementos previstos para este dia.";list.append(empty);}
  section.append(list);
- const foot=document.createElement("p");foot.className="tm-day-supplementation-foot";foot.textContent="Alterações aplicadas apenas a este dia.";section.append(foot);
  return section;
 }
 async function editDaySupplement(date,name){
@@ -2806,15 +2818,17 @@ function renderDayPreview(day,host){
   optionButtons.set(entry.meal,button);actions.prepend(button);cell.append(actions);
   grid.appendChild(cell);
  }
- host.append(grid,optionsPanel);
+ const mealsHead=daySectionHead("Refeições");mealsHead.classList.add("tm-day-sec-meals");
+ host.append(mealsHead,grid,optionsPanel);
  planningColorPlaceBar(host);
- host.append(renderDaySupplements(day.date));
+ const suppSection=renderDaySupplements(day.date);
  // Keep the same meal expanded across the save -> publish refresh.
  if(expandedCalendarMealDate===day.date&&optionButtons.has(expandedCalendarMealKey))
   toggleOptions(expandedCalendarMealKey);
  // New peri prescription previews are read only. Historical protocols remain
  // available strictly for comparison, never mixed into the new totals.
  const livePeriOptions=liveCalendarPlans[day.date]?.peri_events||[];
+ let periWrap=null;
  if(livePeriOptions.length){
   const details=document.createElement("details");details.className="calendar-day-peri calendar-live-peri";
   const summary=document.createElement("summary");
@@ -2848,37 +2862,30 @@ function renderDayPreview(day,host){
    line.append(renderLiveMealOptions(day,peri.phase,peri));
    details.append(line);
   }
-  const periWrap=document.createElement("section");periWrap.className="tm-calendar-peri-wrap";
-  periWrap.append(details);host.append(periWrap);
+  periWrap=document.createElement("section");periWrap.className="tm-calendar-peri-wrap";
+  periWrap.append(details);
  }
  // Eventos deste dia (09/12/2026): editar sem abrir «Eventos do mês».
  {
   const dayEvents=(calendarCombinedEvents||[]).filter(ev=>ev.event_date===day.date)
    .sort((a,b)=>a.session===b.session?0:a.session==="morning"?-1:1);
-  const block=document.createElement("section");block.className="calendar-day-events";
-  const head=document.createElement("header");head.className="calendar-day-events-head";
-  const h=document.createElement("h3");h.textContent="Eventos do dia";head.append(h);
-  const add=document.createElement("button");add.type="button";add.className="calendar-day-events-add";add.textContent="+ Adicionar";
-  add.setAttribute("aria-label","Adicionar evento a "+formatCalendarPreviewDate(day.date));
-  add.addEventListener("click",()=>{
-   $("calendar-new-date").value=day.date;
-   const toggle=$("calendar-mobile-event-toggle");
-   if(toggle&&toggle.getAttribute("aria-expanded")!=="true")toggle.click();
-   $("calendar-event-form").scrollIntoView({behavior:"smooth",block:"center"});
-  });
-  head.append(add);block.append(head);
+  const block=document.createElement("section");block.className="calendar-day-events tm-day-sec";
+  block.append(daySectionHead("Eventos do dia",{add:{label:"Adicionar evento a "+formatCalendarPreviewDate(day.date),className:"calendar-day-events-add",onClick:()=>{
+   calendarSetNewDate(day.date);
+   setMobileCalendarEventFormOpen(true);
+   if(!matchMedia("(max-width:680px)").matches)$("calendar-event-form").scrollIntoView({behavior:"smooth",block:"center"});
+  }}}));
   if(dayEvents.length){const list=document.createElement("div");list.className="calendar-day-events-list";for(const ev of dayEvents)list.append(renderUnifiedEvent(ev));block.append(list);}
-  else{const empty=document.createElement("p");empty.className="hint";empty.textContent="Sem eventos neste dia.";block.append(empty);}
+  else{const empty=document.createElement("p");empty.className="tm-day-sec-empty";empty.textContent="Sem eventos neste dia.";block.append(empty);}
+  // O pré/pós-treino fica junto dos eventos que o originam.
+  if(periWrap)block.append(periWrap);
   host.append(block);
  }
+ host.append(suppSection);
  const liveDay=liveCalendarPlans[day.date];
- const currentBlock=document.createElement("section");currentBlock.className="calendar-day-totals";
- const currentHeading=document.createElement("h3");currentHeading.textContent="Resumo nutricional do dia";currentBlock.append(currentHeading);
- if(mealChoiceAssignments.enabled&&(mealChoiceAssignments.drafts||[]).some(row=>row.meal_date===day.date)){
-  const notice=document.createElement("small");notice.className="calendar-option-choice-summary";
-  notice.textContent="Pré-visualização: inclui escolhas guardadas ainda por publicar. A app mantém a seleção publicada.";
-  currentBlock.append(notice);
- }
+ const currentBlock=document.createElement("section");currentBlock.className="calendar-day-totals tm-day-sec";
+ const previewDrafts=mealChoiceAssignments.enabled&&(mealChoiceAssignments.drafts||[]).some(row=>row.meal_date===day.date);
+ currentBlock.append(daySectionHead("Resumo nutricional do dia",{note:previewDrafts?"Pré-visualização: inclui escolhas guardadas ainda por publicar. A app mantém a seleção publicada.":""}));
  if(!liveDay){
   const warning=document.createElement("p");warning.className="calendar-live-warning";
   warning.textContent="Sem acesso aos planos atuais. Não são usados valores antigos como substituição.";currentBlock.append(warning);
@@ -4267,13 +4274,99 @@ async function saveCalendarSupplements(date){
 }
 $("calendar-new-date").addEventListener("change",()=>renderCalendarSupplementChoices().catch(e=>status(e.message,"warn")));
 $("calendar-new-kind").addEventListener("change",()=>{syncCalendarEventForm();if($("calendar-new-kind").value==="supplementation")renderCalendarSupplementChoices().catch(e=>status(e.message,"warn"));});
+// Data do evento (09/12/2026): calendário próprio em vez do nativo do iOS. O <input type=date>
+// continua a guardar o valor (e o «required»); o botão mostra-o por extenso.
+function calendarSetNewDate(value){const input=$("calendar-new-date");if(input.value===value)return;input.value=value;input.dispatchEvent(new Event("change",{bubbles:true}));}
+(function calendarDatePicker(){
+ const input=$("calendar-new-date");if(!input)return;
+ const field=input.closest(".calendar-event-field");
+ const proto=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value");
+ const button=document.createElement("button");button.type="button";button.id="calendar-date-button";button.className="calendar-date-button";
+ button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-expanded","false");
+ const longFmt=new Intl.DateTimeFormat("pt-PT",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
+ const monthFmt=new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric",timeZone:"UTC"});
+ const parse=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||"")?new Date(v+"T00:00:00Z"):null;
+ const iso=d=>d.toISOString().slice(0,10);
+ const WD=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],MO=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+ const label=()=>{const d=parse(proto.get.call(input));button.textContent=d?WD[d.getUTCDay()]+", "+d.getUTCDate()+" "+MO[d.getUTCMonth()]+" "+d.getUTCFullYear():"Escolher data";button.setAttribute("aria-label","Data: "+button.textContent+". Alterar data");};
+ Object.defineProperty(input,"value",{configurable:true,get(){return proto.get.call(this);},set(v){proto.set.call(this,v);label();}});
+ input.addEventListener("change",label);
+ input.classList.add("calendar-date-native");input.tabIndex=-1;input.setAttribute("aria-hidden","true");
+ input.after(button);
+ const pop=document.createElement("div");pop.className="tm-datepop";pop.hidden=true;pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Escolher data");
+ // Fica no formulário (não dentro da pílula) para os cantos aninhados não o arredondarem.
+ input.form.append(pop);
+ let view=null;
+ const draw=()=>{
+  pop.replaceChildren();
+  const head=document.createElement("div");head.className="tm-datepop-head";
+  const prev=document.createElement("button"),next=document.createElement("button"),title=document.createElement("strong");
+  prev.type=next.type="button";prev.className=next.className="tm-datepop-nav";
+  prev.setAttribute("aria-label","Mês anterior");next.setAttribute("aria-label","Mês seguinte");
+  prev.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>';
+  next.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  title.textContent=monthFmt.format(view).replace(/^./,c=>c.toUpperCase());
+  prev.onclick=()=>{view=new Date(Date.UTC(view.getUTCFullYear(),view.getUTCMonth()-1,1));draw();};
+  next.onclick=()=>{view=new Date(Date.UTC(view.getUTCFullYear(),view.getUTCMonth()+1,1));draw();};
+  head.append(prev,title,next);pop.append(head);
+  const grid=document.createElement("div");grid.className="tm-datepop-grid";
+  for(const w of ["S","T","Q","Q","S","S","D"]){const c=document.createElement("span");c.className="tm-datepop-wd";c.textContent=w;grid.append(c);}
+  const first=view,offset=(first.getUTCDay()+6)%7,len=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+  for(let i=0;i<offset;i++)grid.append(document.createElement("span"));
+  const today=isoDay(new Date()),current=proto.get.call(input);
+  for(let d=1;d<=len;d++){
+   const value=iso(new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth(),d)));
+   const b=document.createElement("button");b.type="button";b.className="tm-datepop-day";b.textContent=d;
+   if(value===today)b.classList.add("is-today");
+   if(value===current){b.classList.add("is-selected");b.setAttribute("aria-pressed","true");}
+   b.setAttribute("aria-label",longFmt.format(new Date(value+"T00:00:00Z")));
+   b.onclick=()=>{calendarSetNewDate(value);close();button.focus();};
+   grid.append(b);
+  }
+  pop.append(grid);
+  const foot=document.createElement("div");foot.className="tm-datepop-foot";
+  const t=document.createElement("button");t.type="button";t.className="tm-datepop-today";t.textContent="Hoje";
+  t.onclick=()=>{calendarSetNewDate(today);close();button.focus();};foot.append(t);pop.append(foot);
+ };
+ const outside=e=>{if(!field.contains(e.target)&&!pop.contains(e.target))close();};
+ const key=e=>{if(e.key==="Escape"){e.stopPropagation();close();button.focus();}};
+ function close(){pop.hidden=true;button.setAttribute("aria-expanded","false");field.classList.remove("is-picking");document.removeEventListener("pointerdown",outside,true);pop.removeEventListener("keydown",key);}
+ function open(){
+  const d=parse(proto.get.call(input))||new Date(isoDay(new Date())+"T00:00:00Z");
+  view=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1));draw();
+  if(matchMedia("(max-width:680px)").matches){pop.style.top="";pop.style.left="";}
+  else{pop.style.top=(field.offsetTop+field.offsetHeight+8)+"px";pop.style.left=field.offsetLeft+"px";}
+  pop.hidden=false;button.setAttribute("aria-expanded","true");field.classList.add("is-picking");
+  document.addEventListener("pointerdown",outside,true);pop.addEventListener("keydown",key);
+  pop.querySelector(".is-selected,.is-today,.tm-datepop-day")?.focus({preventScroll:true});
+ }
+ button.addEventListener("click",()=>pop.hidden?open():close());
+ window.calendarDatePickerClose=close;
+ label();
+})();
 $("calendar-new-date").value=isoDay(new Date());
 syncCalendarEventForm();
 $("calendar-multi-toggle")?.addEventListener("click",()=>calendarMultiSet(!calendarMulti.on));
 $("calendar-new-kind").addEventListener("change",()=>{const sup=$("calendar-new-kind").value==="supplementation";const b=$("calendar-multi-toggle");if(b)b.hidden=sup;if(sup&&calendarMulti.on)calendarMultiSet(false);});
+let calendarEventToastTimer=null;
+function calendarEventToast(text){
+ const toast=$("planning-color-toast");if(!toast)return;
+ window.clearTimeout(calendarEventToastTimer);toast.textContent=text;
+ calendarEventToastTimer=window.setTimeout(()=>{if(toast.textContent===text)toast.textContent="";},3000);
+}
 function setMobileCalendarEventFormOpen(open){
  const toggle=$("calendar-mobile-event-toggle");
- toggle.setAttribute("aria-expanded",String(Boolean(open)));
+ open=Boolean(open);
+ toggle.setAttribute("aria-expanded",String(open));
+ // Um só estado: o botão de abrir sai, o formulário entra (no telemóvel como folha por baixo).
+ toggle.hidden=open;
+ const form=$("calendar-event-form");form.classList.toggle("is-open",open);
+ const sheet=open&&matchMedia("(max-width:680px)").matches;
+ document.documentElement.classList.toggle("tm-event-sheet-open",sheet);
+ let backdrop=$("calendar-event-backdrop");
+ if(!backdrop){backdrop=document.createElement("div");backdrop.id="calendar-event-backdrop";backdrop.hidden=true;backdrop.addEventListener("click",()=>setMobileCalendarEventFormOpen(false));document.body.append(backdrop);}
+ backdrop.hidden=!sheet;
+ if(!open)window.calendarDatePickerClose?.();
  toggle.setAttribute("aria-label",open?"Fechar formulário de adicionar evento":"Adicionar evento");
  $("calendar-event-feedback").textContent="";
  if(!open&&calendarMulti.on)calendarMultiSet(false);
@@ -4352,6 +4445,9 @@ $("calendar-event-form").addEventListener("submit",async e=>{
   const [year,month]=date.split("-").map(Number);calendarMonth=new Date(year,month-1,1);
   if(planningCalendarView==="week")planningCalendarWeek=isoDay(weekStart(new Date(date+"T12:00:00")));
   await loadCalendar();
+  // Fecha o formulário e confirma num aviso flutuante (igual ao «Alterações guardadas»).
+  const message=feedback.textContent;
+  setMobileCalendarEventFormOpen(false);calendarEventToast(message);
  }catch(err){
   feedback.textContent=(done?done+" de "+dates.length+" adicionados. ":"")+"Não foi possível adicionar: "+err.message;
   if(done)loadCalendar().catch(()=>{});

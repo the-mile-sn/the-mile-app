@@ -626,7 +626,7 @@ test("Colour actions remain a single inline row as days open and close",()=>{
  assert.equal(bar.parent,fallback);
  assert.equal(bar.hidden,false);
  assert.equal(html.split('id="planning-color-actions"').length-1,1);
- assert.match(admin,/host\.append\(grid,optionsPanel\);\s*planningColorPlaceBar\(host\);\s*host\.append\(renderDaySupplements/);
+ assert.match(admin,/host\.append\(mealsHead,grid,optionsPanel\);\s*planningColorPlaceBar\(host\);\s*const suppSection=renderDaySupplements/);
  assert.match(admin,/function renderDayPreview\(day,host\)\{\s*planningColorPlaceBar\(\);\s*host\.replaceChildren/);
  assert.match(admin,/if\(wasSelected\)\{[^}]*planningColorPlaceBar\(\);/);
  const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
@@ -711,7 +711,7 @@ test("Mobile polish hides the classification caption, adds meal padding and emph
 
 test("Colour drafts preview the selected published meal, never the previous colour",()=>{
  const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
- const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ const end=admin.indexOf(" host.append(mealsHead,grid,optionsPanel);",start);
  assert.ok(start>=0&&end>start);
  const section=admin.slice(start,end);
  assert.match(section,/stateText\.textContent="Por guardar"/);
@@ -780,7 +780,7 @@ test("Changed, expired or repeatedly rejected admin sessions retain colour draft
 
 test("Meal actions share one footer with options left and model reset right",()=>{
  const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
- const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ const end=admin.indexOf(" host.append(mealsHead,grid,optionsPanel);",start);
  assert.ok(start>=0&&end>start);
  const section=admin.slice(start,end);
  assert.match(section,/actions\.append\(reset\)/);
