@@ -1,0 +1,98 @@
+/* The Mile Backoffice — barra de navegação em baixo no telemóvel (09/12/2026).
+   Só no telemóvel (≤830px). Não muda destinos: cada botão usa as ligações que
+   já existem na barra lateral (mesmos eventos), com recurso ao endereço. */
+(()=>{'use strict';
+ if(window.__tmTabbar)return;window.__tmTabbar=true;
+ const mq=window.matchMedia('(max-width:830px)');
+ const $=id=>document.getElementById(id);
+ const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+ const ICON={
+  home:svg('<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>'),
+  clients:svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14c2.2.2 3.8 1.8 4.5 4.5"/>'),
+  agenda:svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>'),
+  nutrition:svg('<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'),
+  more:svg('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
+  chev:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>'
+ };
+ const NUTRITION=[['create-plan','Planos','/?nav=create-plan'],['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['food-library','Biblioteca','/food-library']];
+ const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library']];
+ const MORE=[['assessments','Avaliações','/?nav=assessments'],['teams','Equipas','/?nav=teams'],['translations','Traduções','/?nav=translations'],['settings','Definições','/?nav=settings'],['account','Minha conta','/?nav=account']];
+ const TAB_OF={dashboard:'home',players:'clients',appointments:'agenda','create-plan':'nutrition',planning:'nutrition',consultations:'nutrition','food-library':'nutrition',foods:'nutrition','nutrition-supplements':'nutrition','visual-portions':'nutrition',dishes:'nutrition','recipe-library':'nutrition',assessments:'more',teams:'more',translations:'more',settings:'more',account:'more',forms:'nutrition'};
+ const LIB_KEYS=new Set(LIBRARY.map(l=>l[0]).concat('food-library'));
+ const linkFor=key=>$('tm-admin-nav-'+key)||document.querySelector('.tm-admin-nav-link[href="/?nav='+key+'"]');
+ function go(key,href){
+  if(key==='foods'||key==='food-library'){if(window.tmOpenAdminFoodLibrary){window.tmOpenAdminFoodLibrary('foods');return}}
+  if(key==='nutrition-supplements'&&window.tmOpenAdminFoodLibrary){window.tmOpenAdminFoodLibrary('supplements');return}
+  if(key==='visual-portions'&&window.tmOpenAdminFoodLibrary){window.tmOpenAdminFoodLibrary('portions');return}
+  if(key==='recipe-library'&&window.tmOpenAdminRecipeLibrary){window.tmOpenAdminRecipeLibrary();return}
+  if(key==='dishes'&&window.tmOpenAdminMenusRecipes){window.tmOpenAdminMenusRecipes();return}
+  const el=linkFor(key);
+  if(el&&!el.hidden&&document.getElementById('admin-workspace')){el.click();return}
+  window.location.href=href;
+ }
+ function activeKey(){
+  const path=window.location.pathname;
+  if(path.startsWith('/admin-appointments'))return 'appointments';
+  if(path.startsWith('/admin-consultas'))return 'consultations';
+  if(path.startsWith('/create-plan'))return 'create-plan';
+  if(path.startsWith('/food-library'))return 'foods';
+  const nodes=document.querySelectorAll('.tm-admin-sidebar .tm-admin-nav-link.is-active,.tm-admin-sidebar .tm-admin-nav-link[aria-current="page"],.tm-admin-sidebar .tm-admin-subnav-link.is-active,.tm-admin-sidebar .tm-admin-subnav-link[aria-current="page"]');
+  let key='';
+  for(const n of nodes){const k=(n.id||'').replace('tm-admin-nav-','');if(LIB_KEYS.has(k)&&k!=='food-library')return k;if(k&&TAB_OF[k])key=key||k}
+  return key||'dashboard';
+ }
+ let bar,nutri,libBtn,sheet,lastKey='';
+ function closeSheet(){if(sheet){sheet.hidden=true;document.documentElement.classList.remove('tm-tabbar-sheet-open')}}
+ function openSheet(items,current,anchor){
+  if(!sheet){sheet=document.createElement('div');sheet.className='tm-tabbar-sheet';sheet.hidden=true;sheet.setAttribute('role','menu');document.body.append(sheet);
+   document.addEventListener('pointerdown',e=>{if(sheet&&!sheet.hidden&&!sheet.contains(e.target)&&!e.target.closest('.tm-tabbar-more,.tm-tabbar-lib'))closeSheet()});
+   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});}
+  sheet.replaceChildren();sheet.dataset.anchor=anchor;
+  for(const [key,label,sub,href] of items){
+   const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(key===current)b.classList.add('is-current');
+   b.innerHTML='<span></span>'+(sub?'<small></small>':'');b.querySelector('span').textContent=label;if(sub)b.querySelector('small').textContent=sub;
+   b.addEventListener('click',()=>{closeSheet();go(key,href)});sheet.append(b);
+  }
+  sheet.hidden=false;document.documentElement.classList.add('tm-tabbar-sheet-open');
+ }
+ function build(){
+  bar=document.createElement('nav');bar.className='tm-tabbar';bar.setAttribute('aria-label','Navegação principal');
+  const tabs=[['home','Início',()=>go('dashboard','/')],['clients','Clientes',()=>go('players','/?nav=players')],['agenda','Agenda',()=>go('appointments','/admin-appointments')],
+   ['nutrition','Nutrição',()=>{let last='planning';try{last=localStorage.getItem('tm-tabbar-nutrition')||'planning'}catch(_){}const item=NUTRITION.find(n=>n[0]===last)||NUTRITION[1];go(item[0],item[2])}],
+   ['more','Mais',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='more'){closeSheet();return}openSheet(MORE.map(m=>[m[0],m[1],'',m[2]]).filter(m=>m[0]!=='teams'||linkFor('teams')||!document.getElementById('admin-workspace')),activeKey(),'more')}]];
+  for(const [id,label,fn] of tabs){const b=document.createElement('button');b.type='button';b.dataset.tab=id;if(id==='more')b.classList.add('tm-tabbar-more');b.innerHTML=ICON[id]+'<span>'+label+'</span>';b.addEventListener('click',fn);bar.append(b)}
+  document.body.append(bar);
+  nutri=document.createElement('div');nutri.className='tm-tabbar-nutrition';nutri.hidden=true;
+  const seg=document.createElement('div');seg.className='tm-tabbar-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Nutrição');
+  for(const [key,label,href] of NUTRITION){const b=document.createElement('button');b.type='button';b.dataset.key=key;b.textContent=label;b.addEventListener('click',()=>{try{localStorage.setItem('tm-tabbar-nutrition',key)}catch(_){}go(key,href)});seg.append(b)}
+  libBtn=document.createElement('button');libBtn.type='button';libBtn.className='tm-tabbar-lib';libBtn.setAttribute('aria-haspopup','menu');libBtn.hidden=true;
+  libBtn.addEventListener('click',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='lib'){closeSheet();return}openSheet(LIBRARY,activeKey(),'lib')});
+  nutri.append(seg,libBtn);
+  const host=document.querySelector('.tm-admin-sidebar');
+  (host&&host.parentNode?host.parentNode:document.body).insertBefore(nutri,host?host.nextSibling:document.body.firstChild);
+ }
+ function refresh(){
+  if(!bar)return;
+  const on=mq.matches;document.documentElement.classList.toggle('tm-tabbar-on',on);
+  bar.hidden=!on;if(!on){nutri.hidden=true;closeSheet();return}
+  const key=activeKey(),tab=TAB_OF[key]||'home';
+  for(const b of bar.querySelectorAll('button'))b.classList.toggle('is-active',b.dataset.tab===tab);
+  const isNut=tab==='nutrition';nutri.hidden=!isNut;
+  if(isNut){
+   const nkey=LIB_KEYS.has(key)?'food-library':(key==='forms'?'planning':key);
+   try{localStorage.setItem('tm-tabbar-nutrition',nkey)}catch(_){}
+   for(const b of nutri.querySelectorAll('.tm-tabbar-seg button'))b.classList.toggle('is-active',b.dataset.key===nkey);
+   const lib=LIBRARY.find(l=>l[0]===key);libBtn.hidden=!LIB_KEYS.has(key);
+   if(!libBtn.hidden){libBtn.innerHTML='<span></span>'+ICON.chev;libBtn.querySelector('span').textContent=lib?lib[1]:'Alimentos'}
+  }
+  if(key!==lastKey){lastKey=key;closeSheet()}
+ }
+ function init(){
+  if(bar)return;build();refresh();
+  const side=document.querySelector('.tm-admin-sidebar');
+  let t=0;const schedule=()=>{if(t)return;t=requestAnimationFrame(()=>{t=0;refresh()})};
+  if(side)new MutationObserver(schedule).observe(side,{subtree:true,attributes:true,attributeFilter:['class','aria-current','hidden']});
+  mq.addEventListener?.('change',refresh);window.addEventListener('popstate',refresh);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
+})();

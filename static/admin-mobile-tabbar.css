@@ -1,0 +1,52 @@
+/* The Mile Backoffice — barra de navegação em baixo no telemóvel (09/12/2026). */
+.tm-tabbar,.tm-tabbar-nutrition,.tm-tabbar-sheet{display:none}
+@media(max-width:830px){
+ html.tm-tabbar-on{
+  --tm-glass-bg:rgba(255,255,255,.72);--tm-glass-shadow:0 14px 40px rgba(15,20,30,.12),0 1px 2px rgba(15,20,30,.05);--tm-glass-selected:rgba(15,20,30,.06);
+  --tm-tabbar-fg:#7a808b;--tm-tabbar-on:#3d4b63;
+ }
+ html.tm-tabbar-on[data-admin-theme="dark"]{--tm-glass-bg:rgba(36,36,40,.72);--tm-glass-shadow:0 14px 40px rgba(0,0,0,.45);--tm-glass-selected:rgba(255,255,255,.09);--tm-tabbar-fg:#9298a2;--tm-tabbar-on:#e9edf3}
+ /* A barra de ícones do topo e as abas da Biblioteca saem: a navegação passa para baixo. */
+ html.tm-tabbar-on body .tm-admin-sidebar:not(#t1):not(#t2):not(#t3){display:none!important}
+ html.tm-tabbar-on body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+ html.tm-tabbar-on .tm-tabbar:not([hidden]){
+  position:fixed;left:0;right:0;bottom:0;z-index:2147483000;display:flex;justify-content:space-around;align-items:flex-start;
+  height:calc(64px + env(safe-area-inset-bottom,0px));padding:8px 6px env(safe-area-inset-bottom,0px);box-sizing:border-box;
+  background:var(--tm-glass-bg);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:0 -1px 0 rgba(120,125,135,.12);
+ }
+ html.tm-tabbar-on .tm-tabbar button{
+  flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;padding:2px 0;border:0;background:transparent;box-shadow:none;
+  color:var(--tm-tabbar-fg);font:500 10px/1.1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;
+ }
+ html.tm-tabbar-on .tm-tabbar button svg{width:24px;height:24px}
+ html.tm-tabbar-on .tm-tabbar button.is-active{color:var(--tm-tabbar-on)}
+ html.tm-tabbar-on .tm-tabbar button.is-active svg{stroke-width:1.9}
+ /* Nutrição: Planos · Planeamento · Consultas · Biblioteca e, na Biblioteca, «Receitas ⌄». */
+ html.tm-tabbar-on .tm-tabbar-nutrition:not([hidden]){display:block;padding:14px 12px 4px;box-sizing:border-box}
+ html.tm-tabbar-on .tm-tabbar-seg{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--tm-ui-card,#fff);overflow-x:auto;scrollbar-width:none}
+ html.tm-tabbar-on .tm-tabbar-seg::-webkit-scrollbar{display:none}
+ html.tm-tabbar-on .tm-tabbar-seg button{
+  flex:1 0 auto;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:transparent;box-shadow:none;white-space:nowrap;
+  color:var(--tm-ui-muted,#7a808b);font:500 13px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ }
+ html.tm-tabbar-on .tm-tabbar-seg button.is-active{background:var(--tm-ui-subcard,#ececf0);color:var(--tm-ui-text,#17181c)}
+ html.tm-tabbar-on .tm-tabbar-lib:not([hidden]){
+  display:inline-flex;align-items:center;gap:6px;margin:14px 4px 0;padding:0;border:0;background:transparent;box-shadow:none;
+  color:var(--tm-ui-text,#17181c);font:600 26px/1.1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.02em;
+ }
+ html.tm-tabbar-on .tm-tabbar-lib svg{width:20px;height:20px;margin-top:3px}
+ /* Painel em vidro (Mais e bibliotecas). */
+ html.tm-tabbar-on .tm-tabbar-sheet:not([hidden]){
+  position:fixed;z-index:2147483001;display:flex;flex-direction:column;gap:2px;padding:6px;min-width:230px;max-width:calc(100vw - 24px);box-sizing:border-box;
+  border-radius:18px;background:var(--tm-glass-bg);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:var(--tm-glass-shadow);
+ }
+ html.tm-tabbar-on .tm-tabbar-sheet[data-anchor="more"]{right:12px;bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+ html.tm-tabbar-on .tm-tabbar-sheet[data-anchor="lib"]{left:12px;top:150px}
+ html.tm-tabbar-on .tm-tabbar-sheet button{
+  display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 14px;border:0;border-radius:12px;background:transparent;box-shadow:none;text-align:left;
+  color:var(--tm-ui-text,#17181c);font:500 15px/1.2 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ }
+ html.tm-tabbar-on .tm-tabbar-sheet button small{color:var(--tm-ui-muted,#7a808b);font-size:12px;font-weight:400}
+ html.tm-tabbar-on .tm-tabbar-sheet button.is-current{background:var(--tm-glass-selected);font-weight:600}
+}

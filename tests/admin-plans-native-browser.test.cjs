@@ -128,7 +128,9 @@ test("mobile Planos opens via native navigation and retains a single sidebar",as
  try{
   const {page,context,errors}=await createPage(browser,{width:390,height:844});
   const url=page.url();
-  await page.locator("#tm-admin-nav-create-plan").click();
+  // 09/12/2026: no telemóvel a navegação é a barra em baixo (Nutrição › Planos).
+  await page.locator(".tm-tabbar [data-tab=nutrition]").click();
+  await page.locator(".tm-tabbar-seg [data-key=create-plan]").click();
   await page.locator("#tm-plan-page").waitFor({state:"visible"});
   await page.locator("#tm-plan-page #library-plan-rows").getByText("Nenhum plano encontrado.").waitFor({state:"visible"});
   assert.equal(page.url(),url);

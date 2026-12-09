@@ -2238,7 +2238,7 @@ function ensurePlanningOnlyView(){
 /* Navigate from standalone nutrition pages to the corresponding Backoffice section. */
 (()=>{
  const target=new URLSearchParams(window.location.search).get("nav");
- const allowed=new Set(["players","planning","create-plan","food-library","visual-portions","nutrition-supplements","menus-recipes","dishes","recipe-library","assessments","forms","dashboard","settings","account"]);
+ const allowed=new Set(["players","planning","create-plan","food-library","visual-portions","nutrition-supplements","menus-recipes","dishes","recipe-library","assessments","forms","teams","dashboard","settings","account"]);
  if(!allowed.has(target)||target==="dashboard")return;
  const workspace=document.getElementById("admin-workspace");
  const open=()=>{if(workspace?.hidden)return false;const button=document.getElementById("tm-admin-nav-"+(target==="menus-recipes"?"dishes":target));if(!button)return false;
