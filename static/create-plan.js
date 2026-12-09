@@ -782,17 +782,21 @@ const renderPlanLibrary=()=>{
  /* Render native mobile articles from the same sanitized table rows.
     They share the existing plan data, actions, states and nutrient badges. */
  const mobileCards=$("library-plan-cards");
+ let lastGroup=null;
  mobileCards.innerHTML=Array.from($("library-plan-rows").querySelectorAll("tr")).map(row=>{
   const cells=row.cells;
   if(cells.length!==4)return '<p class="plan-library-cards-empty">'+esc(cells[0]?.textContent||"Nenhum plano encontrado.")+'</p>';
   const legacy=row.classList.contains("plan-library-legacy-draft");
-  return '<article class="plan-library-card'+(legacy?' plan-library-legacy-draft':'')+'" role="listitem" data-plan-open-id="'+esc(row.dataset.planOpenId)+'" tabindex="0" aria-label="'+esc(row.getAttribute("aria-label")||"Visualizar plano")+'">'+
-   '<div class="plan-library-card-name">'+cells[0].innerHTML+'</div>'+
-   '<div class="plan-library-card-actions">'+cells[3].innerHTML+'</div>'+
+  /* 09/12/2026: no telemóvel, um cartão por jogador com os seus planos em linhas compactas. */
+  const name=cells[0].textContent.trim();
+  const open=name!==lastGroup?(lastGroup!==null?'</div></section>':'')+'<section class="plan-library-group" role="listitem"><h4 class="plan-library-group-name">'+cells[0].innerHTML+'</h4><div class="plan-library-group-plans" role="list">':'';
+  lastGroup=name;
+  return open+'<article class="plan-library-card plan-library-card-in-group'+(legacy?' plan-library-legacy-draft':'')+'" role="listitem" data-plan-open-id="'+esc(row.dataset.planOpenId)+'" tabindex="0" aria-label="'+esc(row.getAttribute("aria-label")||"Visualizar plano")+'">'+
    '<div class="plan-library-card-type">'+cells[1].innerHTML+'</div>'+
    '<div class="plan-library-card-state">'+cells[2].innerHTML+'</div>'+
+   '<div class="plan-library-card-actions">'+cells[3].innerHTML+'</div>'+
   '</article>';
- }).join("");
+ }).join("")+(lastGroup!==null?'</div></section>':'');
  mobileCards.hidden=false;
   $("plan-entry").querySelectorAll("[data-edit-id]").forEach(b=>b.onclick=async()=>{b.closest(".plan-more-menu")?.setAttribute("hidden","");try{await loadExistingPlan(b.dataset.editId)}catch(err){status("Não foi possível abrir o plano: "+err.message)}});
  $("plan-entry").querySelectorAll("[data-export-pdf-id]").forEach(b=>b.onclick=async()=>{

@@ -14018,3 +14018,24 @@ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #plannin
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring :is(.tm-weight-records,.tm-postmatch-matrix) :is(th:last-child,td.tm-clinical-row-actions){text-align:right!important}
 /* Formulários saem da barra lateral e do menu do telemóvel (vivem no Planeamento). */
 html[data-admin-theme] body :is(#tm-admin-nav-forms,[data-tm-proxy="forms"])[hidden]:not(#n1):not(#n2):not(#n3):not(#n4){display:none!important}
+
+/* Início › Hoje (09/12/2026): no telemóvel, lista compacta em vez da grelha de horas. */
+#tm-dashboard .tm-db-tl-list{display:none}
+@media(max-width:830px){
+ html.tm-tabbar-on #tm-dashboard .tm-db-timeline-host :is(.tm-db-tl-head,.tm-db-tl-scale,.tm-db-tl-allday,.tm-db-tl-viewport){display:none!important}
+ html.tm-tabbar-on #tm-dashboard .tm-db-timeline-host{min-height:0!important;height:auto!important;max-height:none!important}
+ html.tm-tabbar-on #tm-dashboard .tm-db-tl-list{display:block}
+ html.tm-tabbar-on #tm-dashboard .tm-db-tl-list-lane{display:flex;flex-direction:column;gap:8px}
+ html.tm-tabbar-on #tm-dashboard .tm-db-tl-list .tm-db-tl-empty{margin:4px 2px;color:var(--tm-ui-muted);font-size:14px;position:static!important;transform:none!important}
+ html.tm-tabbar-on #tm-dashboard .tm-db-tl-list-now{position:relative;height:0;margin:2px 0;border-top:1.5px solid var(--tm-accent,#3c4f6e)}
+ html.tm-tabbar-on #tm-dashboard .tm-db-tl-list-now::before{content:"";position:absolute;left:-4px;top:-4.75px;width:8px;height:8px;border-radius:50%;background:var(--tm-accent,#3c4f6e)}
+ /* O navegador «‹ Hoje ›» chega: o título «Hoje» só aparece noutro dia. */
+ html.tm-tabbar-on #tm-dashboard #tm-db-miniagenda-selected-date.is-today{display:none!important}
+ html.tm-tabbar-on #tm-dashboard .tm-db-miniagenda-toolbar:has(#tm-db-miniagenda-selected-date.is-today) .tm-db-miniagenda-controls{flex:1 1 auto;justify-content:space-between}
+ /* Todos/Meus pequeno, na linha da data (só administradores o veem). */
+ html.tm-tabbar-on #tm-dashboard .tm-db-greeting{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
+ html.tm-tabbar-on #tm-dashboard .tm-db-greeting>#tm-db-greeting-date{grid-column:1;grid-row:1;margin:0}
+ html.tm-tabbar-on #tm-dashboard .tm-db-greeting>.tm-db-home-tools{grid-column:2;grid-row:1;margin:0!important;justify-self:end}
+ html.tm-tabbar-on #tm-dashboard .tm-db-greeting>#tm-db-greeting-title{grid-column:1/-1;grid-row:2}
+ html.tm-tabbar-on #tm-dashboard .tm-db-greeting .tm-db-care-scope button{min-height:28px!important;height:28px!important;padding:0 11px!important;font-size:12px!important}
+}

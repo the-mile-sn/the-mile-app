@@ -17,7 +17,9 @@
  const NUTRITION=[['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['create-plan','Planos','/?nav=create-plan'],['food-library','Biblioteca','/food-library']];
  const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library']];
  const MORE=[['assessments','Avaliações','/?nav=assessments'],['teams','Equipas','/?nav=teams'],['translations','Traduções','/?nav=translations'],['settings','Definições','/?nav=settings'],['account','Minha conta','/?nav=account']];
- const TITLES={players:'Clientes','create-plan':'Planos'};
+ const TITLES={players:'Clientes','create-plan':'Planos',appointments:'Agendamentos'};
+ // «+» com escolha (Agendamentos): abre um menu com as ações originais da página.
+ const ADD_MENU={appointments:[['#tm-appt-new-booking','Nova marcação','Consulta para um cliente'],['#tm-work-new-event','Evento','Reunião, formação, deslocação']]};
  const ADD={foods:'#new','food-library':'#new','nutrition-supplements':'#supp-library-new',dishes:'#dish-add-toggle','recipe-library':'#recipe-add',players:'#tm-players-new','create-plan':'#entry-create-mobile'};
  const TAB_OF={dashboard:'home',players:'clients',appointments:'agenda','create-plan':'nutrition',planning:'nutrition',consultations:'nutrition','food-library':'nutrition',foods:'nutrition','nutrition-supplements':'nutrition','visual-portions':'nutrition',dishes:'nutrition','recipe-library':'nutrition',assessments:'more',teams:'more',translations:'more',settings:'more',account:'more',forms:'nutrition'};
  const LIB_KEYS=new Set(LIBRARY.map(l=>l[0]).concat('food-library'));
@@ -47,13 +49,13 @@
  function closeSheet(){if(sheet){sheet.hidden=true;document.documentElement.classList.remove('tm-tabbar-sheet-open')}}
  function openSheet(items,current,anchor){
   if(!sheet){sheet=document.createElement('div');sheet.className='tm-tabbar-sheet';sheet.hidden=true;sheet.setAttribute('role','menu');document.body.append(sheet);
-   document.addEventListener('pointerdown',e=>{if(sheet&&!sheet.hidden&&!sheet.contains(e.target)&&!e.target.closest('.tm-tabbar-more,.tm-tabbar-lib'))closeSheet()});
+   document.addEventListener('pointerdown',e=>{if(sheet&&!sheet.hidden&&!sheet.contains(e.target)&&!e.target.closest('.tm-tabbar-more,.tm-tabbar-lib,.tm-tabbar-add-menu'))closeSheet()});
    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});}
   sheet.replaceChildren();sheet.dataset.anchor=anchor;
-  for(const [key,label,sub,href] of items){
+  for(const [key,label,sub,href,fn] of items){
    const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(key===current)b.classList.add('is-current');
    b.innerHTML='<span></span>'+(sub?'<small></small>':'');b.querySelector('span').textContent=label;if(sub)b.querySelector('small').textContent=sub;
-   b.addEventListener('click',()=>{closeSheet();go(key,href)});sheet.append(b);
+   b.addEventListener('click',()=>{closeSheet();fn?fn():go(key,href)});sheet.append(b);
   }
   sheet.hidden=false;document.documentElement.classList.add('tm-tabbar-sheet-open');
  }
@@ -112,6 +114,14 @@
   // No telemóvel as Traduções ficam só em «Mais»: o atalho de cada página esconde-se (CSS).
   const tr=null;
   if(add){actions.append(proxy(add,'tm-tabbar-act tm-tabbar-add',(add.getAttribute('aria-label')||add.textContent||'Novo').trim()));add.classList.add('tm-tabbar-proxied')}
+  const menu=(ADD_MENU[key]||[]).map(([sel,label,sub])=>[document.querySelector(sel),label,sub]).filter(x=>x[0]);
+  if(!add&&menu.length){
+   const b=document.createElement('button');b.type='button';b.className='tm-tabbar-act tm-tabbar-add tm-tabbar-add-menu';
+   b.setAttribute('aria-label','Adicionar');b.setAttribute('aria-haspopup','menu');
+   b.addEventListener('click',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='add'){closeSheet();return}
+    openSheet(menu.map(([el,label,sub])=>['',label,sub,'',()=>el.click()]),'','add')});
+   actions.append(b);
+  }
   // A linha onde estavam estes botões fica vazia: esconde-se também (sem espaço em branco).
   for(const el of [add,tr]){let row=el?.parentElement;
    for(let depth=0;row&&depth<2&&row.id!=='admin-workspace';depth++){

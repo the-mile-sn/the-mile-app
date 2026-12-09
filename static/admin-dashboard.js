@@ -2035,6 +2035,25 @@ function ensurePlanningOnlyView(){
     paintNow();line.__tick=setInterval(paintNow,30000);
    }
   }
+  // Telemóvel (09/12/2026): lista compacta por ordem de hora (o CSS escolhe lista ou grelha).
+  const list=el("div","tm-db-tl-list");
+  for(const key of ["agenda","players"]){
+   const lane=el("div","tm-db-tl-list-lane");lane.dataset.lane=key;
+   const own=x=>(x.lane==="agenda")===(key==="agenda");
+   for(const item of allDay.filter(own))lane.append(row(item));
+   const items=timed.filter(x=>own(x.item)).sort((a,b)=>a.start-b.start||a.end-b.end);
+   const nowAt=day===today()?lisbonMinutes():null;
+   let nowPlaced=nowAt===null;
+   for(const x of items){
+    if(!nowPlaced&&x.start>nowAt){lane.append(el("div","tm-db-tl-list-now"));nowPlaced=true;}
+    const card=row(x.item);if(x.item.blocking)card.classList.add("is-blocking");
+    lane.append(card);
+   }
+   if(!nowPlaced&&items.length)lane.append(el("div","tm-db-tl-list-now"));
+   if(!items.length&&!allDay.some(own))lane.append(el("p","tm-db-tl-empty",key==="agenda"?"Dia livre — sem marcações.":"Sem jogos ou acontecimentos."));
+   list.append(lane);
+  }
+  holder.append(list);
   const viewport=el("div","tm-db-tl-viewport");
   viewport.tabIndex=0;viewport.setAttribute("role","region");
   viewport.setAttribute("aria-label","Horas do dia, das 00:00 às 24:00");
@@ -2069,6 +2088,7 @@ function ensurePlanningOnlyView(){
   const shortTitle=isToday?"Hoje":new Intl.DateTimeFormat("pt-PT",{day:"numeric",month:"short",timeZone:"UTC"}).format(toDate(day)).replace(/ de /g," ");
   dateTitle.replaceChildren(el("span","tm-db-date-full",fullTitle),el("span","tm-db-date-short",shortTitle));
   dateTitle.setAttribute("aria-label",isToday?"Hoje":fullDate(day));dateTitle.title=fullTitle;
+  dateTitle.classList.toggle("is-today",isToday);
   $("tm-db-miniagenda-prev").setAttribute("aria-label","Dia anterior a "+fullDate(day));
   $("tm-db-miniagenda-next").setAttribute("aria-label","Dia seguinte a "+fullDate(day));
   $("tm-db-miniagenda-new").dataset.bookingHref=bookingsLink(day,true);
