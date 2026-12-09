@@ -13855,3 +13855,56 @@ html[data-admin-theme] body #admin-workspace #tm-plan-page #plan-entry .plan-lib
  html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-plan-page #entry-create-mobile.tm-action-new > span[aria-hidden]{font-size:24px!important;line-height:1!important}
 }
 html[data-admin-theme] body #admin-workspace #tm-plan-page #plan-entry input#library-plan-search.tm-search-pill{--tm-search-pill-bg:var(--tm-ui-card)}
+
+/* ── Listas em vidro (09/12/2026) ─────────────────────────────────────────
+   Todas as listas do backoffice (filtros, formulários, popups, Agendamentos,
+   Planos) e as listas de sugestões das pesquisas abrem num painel de vidro:
+   branco translúcido com desfoque do que está por trás e sombra muito
+   difusa (sem contorno). O vidro é desenhado num ::before, que o script de
+   cantos aninhados não altera. */
+html[data-admin-theme]{
+ --tm-glass-bg:rgba(255,255,255,.72);
+ --tm-glass-shadow:0 14px 40px rgba(15,20,30,.12),0 1px 2px rgba(15,20,30,.05);
+ --tm-glass-selected:rgba(15,20,30,.06);
+ --tm-glass-hover:rgba(15,20,30,.04);
+ --tm-glass-blur:blur(24px) saturate(180%);
+}
+html[data-admin-theme="dark"]{
+ --tm-glass-bg:rgba(44,44,48,.72);
+ --tm-glass-shadow:0 14px 40px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3);
+ --tm-glass-selected:rgba(255,255,255,.09);
+ --tm-glass-hover:rgba(255,255,255,.05);
+}
+html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) > .tm-select-panel:not([hidden]){
+ background:transparent!important;border:0!important;outline:none!important;box-shadow:none!important;
+ border-radius:0!important;clip-path:none!important;overflow:visible!important;isolation:isolate;
+ padding:6px!important;max-height:none!important;
+}
+html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) > .tm-select-panel:not([hidden])::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:18px;
+ background:var(--tm-glass-bg);-webkit-backdrop-filter:var(--tm-glass-blur);backdrop-filter:var(--tm-glass-blur);box-shadow:var(--tm-glass-shadow);
+}
+html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) .tm-select-options{max-height:288px;overflow-y:auto;overscroll-behavior:contain;background:transparent!important}
+html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) .tm-select-option{background:transparent!important;border-radius:12px!important;min-height:38px}
+html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) .tm-select-option[aria-selected="true"]{background:var(--tm-glass-selected)!important}
+@media(hover:hover) and (pointer:fine){
+ html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) .tm-select-option:hover:not(:disabled):not([aria-selected="true"]){background:var(--tm-glass-hover)!important}
+}
+html[data-admin-theme] .tm-select-shell:not(#g1):not(#g2):not(#g3):not(#g4):not(#g5):not(#g6):not(#g7):not(#g8) .tm-select-panel > input.tm-select-search{background:var(--tm-glass-selected)!important;border:0!important;box-shadow:none!important}
+/* Sugestões das pesquisas (Clientes, Microciclo do Início, Formulários,
+   Planeamento, Suplementos, categorias das receitas). */
+html[data-admin-theme] :is(#tm-players-search-options,#tm-db-player-results,#tm-forms-results,#tm-planning-results,#supp-search-dropdown):not([hidden]):not(#g1):not(#g2):not(#g3):not(#g4):not(#g5){
+ background:var(--tm-glass-bg)!important;-webkit-backdrop-filter:var(--tm-glass-blur)!important;backdrop-filter:var(--tm-glass-blur)!important;
+ box-shadow:var(--tm-glass-shadow)!important;border:0!important;outline:none!important;border-radius:18px!important;padding:6px!important;
+}
+/* «+» no telemóvel: traço fino desenhado (o carácter «+» ficava a negrito). */
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) :is(#tm-players-new,#dish-add-toggle,#recipe-add,#supp-library-new,#tm-food-main #new,.tm-as-new).tm-action-new::before{
+  content:""!important;display:block!important;width:16px!important;height:16px!important;font-size:0!important;
+  background:linear-gradient(currentColor,currentColor) center/16px 1.6px no-repeat,linear-gradient(currentColor,currentColor) center/1.6px 16px no-repeat!important;
+ }
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page #entry-create-mobile.tm-action-new > span[aria-hidden]{
+  display:block!important;width:16px!important;height:16px!important;font-size:0!important;line-height:0!important;
+  background:linear-gradient(currentColor,currentColor) center/16px 1.6px no-repeat,linear-gradient(currentColor,currentColor) center/1.6px 16px no-repeat!important;
+ }
+}

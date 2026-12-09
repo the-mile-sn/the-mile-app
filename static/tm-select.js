@@ -76,8 +76,8 @@ function setup(select){
     for(const [property,value] of Object.entries({
      display:'block','box-sizing':'border-box',width:'calc(100% - 16px)',
      height:'44px','min-height':'44px',padding:'0 14px',margin:'8px 8px 14px',
-     background:'var(--tm-ui-search, #f0f2f5)',border:'1px solid #dbe0e6',
-     'border-radius':'11px',font:'400 14px/44px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif'
+     background:'var(--tm-glass-selected, rgba(15,20,30,.06))',border:'0',
+     'border-radius':'999px',font:'400 14px/44px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif'
     }))input.style.setProperty(property,value,'important');
    }
    input.addEventListener('input',render);
