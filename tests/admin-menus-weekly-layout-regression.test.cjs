@@ -67,3 +67,25 @@ test("dish selector rows grow with their content instead of overlapping",()=>{
  assert.match(visual,/#menu-picker \.tm-menu-picker-option :is\(strong,small\)\{[^}]*white-space:normal!important/);
  assert.match(visual,/#menu-picker #menu-picker-color\{[^}]*width:12px!important;[^}]*border-radius:50%!important/);
 });
+
+test("The later loaded palette also removes the gray day surface on desktop and mobile",()=>{
+ const rules=[...css.matchAll(/#menu-grid>\.menu-day-card\{([^}]+)\}/g)].map(m=>m[1]);
+ assert.equal(rules.length,2);
+ assert.match(rules[0],/padding:0!important;[^}]*border-radius:0!important;background:transparent!important/);
+ assert.match(rules[1],/padding:0!important;border-radius:0!important/);
+ const links=[...html.matchAll(/href="\/(admin-microcycles\.css|admin-surface-palette\.css)\?v=(\d+)"/g)];
+ assert.equal(links[1][1],"admin-surface-palette.css");
+ assert.ok(Number(links[1][2])>=252);
+});
+test("The menu category filter is registered in the shared pill selector, not a native dropdown",()=>{
+ const shared=fs.readFileSync("static/tm-select.js","utf8");
+ assert.match(shared,/const IDS=\[[\s\S]*?'menu-picker-category'\];/);
+ assert.match(shared,/const PILL_IDS=\[[^\]]*'menu-picker-category'\];/);
+ assert.match(html,/<div class="tm-menu-category-filter"><select id="menu-picker-category"/);
+ assert.match(shared,/if\(menuPicker\)menuPicker\.addEventListener\('close',close\)/);
+ assert.match(shared,/\(state\.notification\|\|menuPicker\)&&!panel\.hidden/);
+ assert.match(css,/#menu-picker-filters \.tm-menu-category-filter \.tm-select-shell\.tm-pill > \.tm-select-trigger\{\s*height:42px!important;min-height:42px!important;border-radius:999px!important/);
+ assert.match(css,/#menu-picker-filters \.tm-menu-category-filter \.tm-select-options\{\s*max-height:min\(248px,30dvh\);overflow-y:auto/);
+ assert.match(js,/\$\("menu-picker-category"\)\.addEventListener\("change"/);
+ assert.doesNotThrow(()=>new Function(shared));
+});
