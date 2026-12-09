@@ -411,9 +411,41 @@ function recipeCategoryAccessChanged(){
  return selectedRecipeCategories.size!==savedRecipeCategories.size||
   [...selectedRecipeCategories].some(id=>!savedRecipeCategories.has(id));
 }
-function recipeCategoryPendingFeedback(){
- $("profile-recipe-category-feedback").textContent=recipeCategoryAccessChanged()?"Alterações por guardar.":"";
+// 09/12/2026: barra «Alterações por guardar» (Retroceder / Guardar), como nas cores do microciclo.
+// Computador: presa ao fundo do ecrã enquanto as Receitas estão abertas; telemóvel: acima da barra de baixo.
+function recipeCategoryChangeCount(){
+ let n=0;for(const id of selectedRecipeCategories)if(!savedRecipeCategories.has(id))n++;
+ for(const id of savedRecipeCategories)if(!selectedRecipeCategories.has(id))n++;return n;
 }
+function recipeCategoryPendingFeedback(){
+ const changed=recipeCategoryAccessChanged(),bar=document.querySelector("#profile-recipe-access .tm-recipe-save-actions");
+ if(bar)bar.classList.toggle("has-changes",changed);
+ const count=$("profile-recipe-category-count");
+ if(count){const n=recipeCategoryChangeCount();count.textContent=n+(n===1?" alteração":" alterações");}
+ if(changed)$("profile-recipe-category-feedback").textContent="";
+ const meta=$("profile-recipe-summary-meta");
+ if(meta){const n=savedRecipeCategories.size;meta.textContent=n?n+(n===1?" categoria visível":" categorias visíveis"):"";}
+}
+(()=>{
+ const bar=document.querySelector("#profile-recipe-access .tm-recipe-save-actions");if(!bar||$("profile-recipe-category-undo"))return;
+ const copy=document.createElement("div");copy.className="tm-recipe-save-copy";
+ const title=document.createElement("strong");title.textContent="Alterações por guardar";
+ const count=document.createElement("small");count.id="profile-recipe-category-count";copy.append(title,count);
+ const undo=document.createElement("button");undo.type="button";undo.id="profile-recipe-category-undo";undo.setAttribute("aria-label","Retroceder");undo.title="Retroceder";
+ undo.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span>Retroceder</span>';
+ undo.addEventListener("click",()=>{selectedRecipeCategories=new Set(savedRecipeCategories);renderRecipeCategoryPicker();recipeCategoryPendingFeedback();});
+ bar.prepend(copy);$("profile-recipe-category-save").before(undo);
+ const buttons=document.createElement("div");buttons.className="tm-recipe-save-buttons";undo.before(buttons);buttons.append(undo,$("profile-recipe-category-save"));
+ const summary=document.querySelector("#profile-recipe-access > summary .tm-menu-accordion-title");
+ if(summary&&!$("profile-recipe-summary-meta")){const meta=document.createElement("span");meta.id="profile-recipe-summary-meta";meta.className="tm-accordion-meta";summary.append(meta);}
+ window.addEventListener("beforeunload",event=>{if(recipeCategoryAccessChanged()){event.preventDefault();event.returnValue="";}});
+ document.addEventListener("click",event=>{
+  const target=event.target.closest?.(".tm-admin-sidebar a,.tm-admin-sidebar button,#tm-admin-brand-home,.tm-tabbar button");
+  if(!target||!recipeCategoryAccessChanged()||!$("profile-recipe-access").offsetParent)return;
+  if(!window.confirm("Existem alterações às receitas por guardar. Queres sair e descartar essas alterações?")){event.preventDefault();event.stopImmediatePropagation();}
+  else{selectedRecipeCategories=new Set(savedRecipeCategories);recipeCategoryPendingFeedback();}
+ },true);
+})();
 function addRecipeAccessCategory(categoryId){
  if(!recipeCategoryOptions.some(category=>category.id===categoryId)||selectedRecipeCategories.has(categoryId))return;
  selectedRecipeCategories.add(categoryId);
@@ -433,9 +465,9 @@ function renderRecipeCategoryPicker(){
   const actions=document.createElement("div");actions.className="tm-recipe-category-actions";
   const saved=savedRecipeCategories.has(category.id);
   const badge=document.createElement("span");badge.className="tm-recipe-category-state"+(saved?" is-visible":" is-pending");
-  badge.textContent=saved?"Publicado":"Por guardar";
+  badge.textContent=saved?"Visível":"Por guardar";
   const remove=document.createElement("button");remove.type="button";remove.className="tm-recipe-category-remove";
-  remove.textContent="Eliminar";remove.setAttribute("aria-label","Eliminar categoria "+category.name);
+  remove.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';remove.setAttribute("aria-label","Retirar categoria "+category.name);
   remove.title="Remover categoria após guardar";
   remove.addEventListener("click",()=>{
    selectedRecipeCategories.delete(category.id);
@@ -509,7 +541,7 @@ async function loadRecipeCategoryAccess(athleteId){
   recipeCategoryOptions=result.categories;
   savedRecipeCategories=new Set(result.category_ids);
   selectedRecipeCategories=new Set(result.category_ids);
-  renderRecipeCategoryPicker();
+  renderRecipeCategoryPicker();recipeCategoryPendingFeedback();
   feedback.textContent=result.categories.length?"":"Não existem categorias de receitas.";
  }catch(error){if(token===recipeAccessToken)feedback.textContent="Não foi possível carregar as categorias: "+error.message;}
 }
@@ -522,8 +554,10 @@ $("profile-recipe-category-save").addEventListener("click",async()=>{
   if($("athlete").value===athleteId){
    savedRecipeCategories=new Set(response.category_ids||category_ids);
    selectedRecipeCategories=new Set(savedRecipeCategories);
-   renderRecipeCategoryPicker();closeRecipeCategoryResults();
+   renderRecipeCategoryPicker();closeRecipeCategoryResults();recipeCategoryPendingFeedback();
    feedback.textContent="Acesso às receitas guardado.";
+   const bar=document.querySelector("#profile-recipe-access .tm-recipe-save-actions");
+   if(bar){bar.classList.add("is-saved");setTimeout(()=>{bar.classList.remove("is-saved");if(feedback.textContent==="Acesso às receitas guardado.")feedback.textContent="";},2600);}
   }
  }catch(error){if($("athlete").value===athleteId)feedback.textContent="Não foi possível guardar: "+error.message;}
  finally{button.disabled=false;}
@@ -1274,7 +1308,8 @@ $("save-athlete-profile").addEventListener("click",async()=>{
 let selectedNutritionWeek=null,periByDay={},dayColorOverrides={},effectiveAdminColorsByDay={};
 let backofficeView="calendar",menuWeek=new Date(),menuLookup={},dishLibrary=[];
 let menusAthleteId=null,menusLoadRevision=0;
-let menuDisplayMode="day",menuLastUseCache=new Map();
+// Computador abre na Semana (planeamento); telemóvel no Dia, onde a grelha não cabe (09/12/2026).
+let menuDisplayMode=window.matchMedia("(max-width:680px)").matches?"day":"week",menuLastUseCache=new Map(),menuSelectedDay=null;
 let menuEditor=null,menuPicker=null,menuSavedTimer=null;
 const categoryNames=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix","CT","Estágio"];
 let menuHistoryPages=[null],menuHistoryPage=0,menuHistoryToken=0,menuHistoryTimer=null;
@@ -1587,8 +1622,33 @@ function renderMenuEditor(){
  const editor=menuEditor;if(!menuCurrent(editor))return;
  const root=$("menu-grid"),weekly=$("menu-weekly"),scroll=weekly.scrollLeft;
  root.replaceChildren();
+ // Vista Dia: faixa com os 7 dias (barra de cima almoço, de baixo jantar) e só o dia escolhido.
+ const weekDates=[...Array(7)].map((_,i)=>{const d=new Date(editor.start);d.setDate(d.getDate()+i);return isoDay(d);});
+ if(!weekDates.includes(menuSelectedDay))menuSelectedDay=weekDates.includes(isoDay(new Date()))?isoDay(new Date()):weekDates[0];
+ const strip=document.createElement("div");strip.className="tm-menu-day-strip";strip.setAttribute("role","tablist");strip.setAttribute("aria-label","Dias da semana");
+ for(const date of weekDates){
+  const d=new Date(date+"T12:00:00"),calendarDay=editor.calendarData.days.find(x=>x.date===date);
+  const classification=calendarDay?.classification||"Geral";
+  const b=document.createElement("button");b.type="button";b.className="tm-menu-day-chip";b.setAttribute("role","tab");
+  b.setAttribute("aria-selected",String(date===menuSelectedDay));if(date===isoDay(new Date()))b.classList.add("is-today");
+  const wd=document.createElement("span");wd.className="tm-menu-day-chip-name";wd.textContent=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]+" "+d.getDate();
+  const md=document.createElement("small");md.textContent=calendarDay?.needs_review?"Rever":calendarDay?.classification||"Por definir";
+  if(!calendarDay?.classification&&!calendarDay?.needs_review)b.classList.add("is-undefined");
+  b.append(wd,md);
+  for(const meal of ["lunch","dinner"]){
+   const bar=document.createElement("i");bar.className="tm-menu-day-chip-bar";
+   const item=menuEntry(editor,date,meal),color=effectiveMenuMealColor(date,classification,meal,editor.calendarData);
+   bar.dataset.color=item?(color||"none"):"empty";if(editor.draft.has(menuKey(date,meal)))bar.classList.add("is-pending");
+   b.append(bar);
+  }
+  b.setAttribute("aria-label",d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})+" · "+md.textContent);
+  b.addEventListener("click",()=>{menuSelectedDay=date;renderMenuEditor();});
+  strip.append(b);
+ }
+ root.append(strip);
  for(let i=0;i<7;i++){
   const day=new Date(editor.start);day.setDate(day.getDate()+i);const date=isoDay(day);
+  if(date!==menuSelectedDay)continue;
   const calendarDay=editor.calendarData.days.find(x=>x.date===date);
   const classification=calendarDay?.classification||"Geral";
   const section=document.createElement("section");section.className="menu-day-card";section.dataset.date=date;

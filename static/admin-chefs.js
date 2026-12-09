@@ -576,20 +576,27 @@
     for(const button of activityFilters){
       button.setAttribute("aria-pressed",String(button.dataset.chefActivityFilter===activityFilter));
     }
+    // 09/12/2026: mostra os 8 mais recentes e «Mostrar mais» (antes eram dezenas de cartões seguidos).
     let visible=0;
     for(const card of activityHost.querySelectorAll(".tm-chef-activity-card")){
       const show=activityFilter==="all"||
         (activityFilter==="menu"&&card.dataset.eventType==="menu")||
         (activityFilter==="execution"&&card.dataset.eventType==="execution")||
         (activityFilter==="pending"&&card.dataset.pending==="true");
-      card.hidden=!show;
       if(show)visible++;
+      card.hidden=!show||visible>activityLimit;
     }
     const empty=activityHost.querySelector(".tm-chef-activity-filter-empty");
     if(empty)empty.hidden=visible!==0;
+    let more=activityHost.querySelector(".tm-chef-activity-more");
+    if(visible>activityLimit){
+      if(!more){more=button("",()=>{activityLimit+=20;applyActivityFilter();},"tm-chef-activity-more");activityHost.append(more);}
+      more.textContent="Mostrar mais ("+(visible-activityLimit)+")";more.hidden=false;activityHost.append(more);
+    }else if(more)more.hidden=true;
   }
+  let activityLimit=8;
   for(const filter of activityFilters)filter.addEventListener("click",()=>{
-    activityFilter=filter.dataset.chefActivityFilter;
+    activityFilter=filter.dataset.chefActivityFilter;activityLimit=8;
     applyActivityFilter();
   });
   async function loadActivity(){
@@ -630,8 +637,9 @@
     try{await loadActivity();}
     catch(e){feedback.textContent=noteMessage(e);}
   });
+  // Carrega também com o cartão fechado: o cabeçalho mostra «N por analisar» sem abrir.
   $("athlete")?.addEventListener("change",()=>{
-    if(!review.open)return;
+    activityLimit=8;
     feedback.textContent="";
     loadActivity().catch(e=>feedback.textContent=noteMessage(e));
   });
