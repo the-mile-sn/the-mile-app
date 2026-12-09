@@ -81,7 +81,7 @@
     selected=type;
     const scope=document.getElementById("tm-players-care-scope");
     if(scope){scope.hidden=type!=="acompanhamento";if(type!=="acompanhamento"&&scope.value!=="all"){scope.value="all";scope.dispatchEvent(new Event("change"));}}
-    selector.value=type;
+    selector.value=type;window.tmRefreshAdminSelect?.(selector);
     value.textContent=selector.options[selector.selectedIndex]?.textContent||"Todos";
     const isProfile=detailVisible();
     if(heading)heading.hidden=isProfile;

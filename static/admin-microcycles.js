@@ -6,7 +6,7 @@ let csrf="",athletes=[],model=null,calendarMonth=new Date(),selectedCalendarDay=
 // A colour edit is local to this player until Guardar. Never mix it into
 // published options, effective nutrition totals or server-side overrides.
 const planningColorDraft=new Map();
-let planningColorDraftOwner=null,planningColorSaving=false;
+let planningColorDraftOwner=null,planningColorSaving=false,planningAdminSessionId=null;
 function planningColorKey(date,meal){return date+"|"+meal;}
 function planningColorPending(date,meal){
  return planningColorDraftOwner===model?.athlete?.id?planningColorDraft.get(planningColorKey(date,meal)):undefined;
@@ -82,26 +82,48 @@ function planningColorCanLeave(){
  if(!window.confirm("Existem alterações de cor por guardar. Queres sair e descartar essas alterações?"))return false;
  planningColorDiscard();return true;
 }
+// Refresh only the authenticated admin session, never weaken the server CSRF check.
+async function planningColorRefreshSession(){
+ const me=await request("/api/me",{cache:"no-store"});
+ if(!me.user||me.user.role!=="admin"||!me.csrf)
+  throw Error("A sessão expirou. Inicia sessão novamente antes de guardar.");
+ if(!planningAdminSessionId||me.user.id!==planningAdminSessionId)
+  throw Error("A conta da sessão mudou. As alterações não foram enviadas.");
+ csrf=me.csrf;
+}
 async function planningColorSave(){
  if(planningColorSaving||!planningColorDraft.size||planningColorDraftOwner!==model?.athlete?.id||String(model.athlete.id)!==$("athlete").value)return;
  const owner=planningColorDraftOwner,base="/api/v2/athletes/"+encodeURIComponent(owner);
  const pending=[...planningColorDraft.entries()];planningColorSaving=true;$("planning-color-feedback").textContent="";planningColorRefreshBar();planningColorRefreshDetail();
- let completed=0,failed=null;
+ let completed=0,failed=null,sessionReady=false;
+ // The browser may have renewed its session while a planning draft was open.
+ // Revalidate the same administrator and obtain a fresh token before writing.
+ try{await planningColorRefreshSession();sessionReady=true;}
+ catch(error){failed=error;}
  // Reuse the current authorized single-meal endpoint. Retain unsaved
  // entries if any request fails; never report partial completion as success.
- for(const [key,change] of pending){
+ if(sessionReady)for(const [key,change] of pending){
   try{
-   await request(base+"/calendar/meal-color",{method:"PUT",body:JSON.stringify({date:change.date,meal:change.meal,color:change.value||null})});
+   const write=()=>request(base+"/calendar/meal-color",{method:"PUT",body:JSON.stringify({date:change.date,meal:change.meal,color:change.value||null})});
+   try{await write();}
+   catch(error){
+    // A csrf rejection is issued before mutation. Retry only that rejection,
+    // once, after verifying the same account again; never retry network errors.
+    if(error.message!=="csrf")throw error;
+    sessionReady=false;
+    await planningColorRefreshSession();sessionReady=true;
+    await write();
+   }
    planningColorDraft.delete(key);completed++;
   }catch(error){failed=error;break;}
  }
  if(!planningColorDraft.size)planningColorDraftOwner=null;
  try{
-  if(model?.athlete?.id===owner&&$("athlete").value===String(owner))await loadCalendar();
+  if(sessionReady&&model?.athlete?.id===owner&&$("athlete").value===String(owner))await loadCalendar();
  }catch(error){if(!failed)failed=error;}
  finally{planningColorSaving=false;planningColorRefreshBar();planningColorRefreshGrid();planningColorRefreshDetail();}
  if(failed){
-  const message="Guardadas: "+completed+" de "+pending.length+". "+(planningColorDraft.size?"As restantes alterações continuam por guardar. ":"")+"Não foi possível concluir a atualização: "+failed.message;
+  const message="Guardadas: "+completed+" de "+pending.length+". "+(planningColorDraft.size?"As restantes alterações continuam por guardar. ":"")+"Não foi possível concluir a atualização: "+(failed.message==="csrf"?"Não foi possível validar a sessão. Tenta guardar novamente.":failed.message);
   $("planning-color-feedback").textContent=message;status(message,"warn");
  }
  else status("Cores guardadas: "+completed+" alterações.","success");
@@ -117,7 +139,7 @@ document.addEventListener("click",event=>{
 calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
 function status(msg,cls=""){const el=$("status");el.textContent=msg;el.className="status "+cls;}
 async function request(path,opts={}){const headers={"Accept":"application/json"};if(opts.body){headers["Content-Type"]="application/json";}if(opts.method&&opts.method!=="GET"){headers["X-CSRF-Token"]=csrf;}const r=await fetch(path,{credentials:"same-origin",...opts,headers});let out;try{out=await r.json();}catch{out={error:"Resposta inválida do servidor"};}if(!r.ok)throw Error(out.error||"Pedido falhou");return out;}
-async function start(){try{const me=await request("/api/me");if(!me.user||me.user.role!=="admin"){throw Error("login_required");}csrf=me.csrf;$("admin-account-identity").textContent=me.user.name+" · "+me.user.email;paintMyPhoto(me.user.has_photo,me.user.name);$("admin-login-panel").hidden=true;$("tm-admin-legacy").hidden=true;$("admin-workspace").hidden=false;const navigationVersion=window.tmAdminNavigationVersion||0;const athletesLoading=loadAthletes(undefined,false);window.tmAdminRosterReady=athletesLoading;if((window.tmAdminNavigationVersion||0)===navigationVersion){const params=new URLSearchParams(window.location.search);if(params.get("nav")==="translations"&&typeof window.tmOpenAdminTranslations==="function")window.tmOpenAdminTranslations(params.get("entity_kind"));else if(typeof window.tmOpenAdminDashboard==="function")window.tmOpenAdminDashboard();}await athletesLoading;status("");}catch(e){$("admin-workspace").hidden=true;$("admin-login-panel").hidden=false;}}
+async function start(){try{const me=await request("/api/me");if(!me.user||me.user.role!=="admin"){throw Error("login_required");}csrf=me.csrf;planningAdminSessionId=me.user.id;$("admin-account-identity").textContent=me.user.name+" · "+me.user.email;paintMyPhoto(me.user.has_photo,me.user.name);$("admin-login-panel").hidden=true;$("tm-admin-legacy").hidden=true;$("admin-workspace").hidden=false;const navigationVersion=window.tmAdminNavigationVersion||0;const athletesLoading=loadAthletes(undefined,false);window.tmAdminRosterReady=athletesLoading;if((window.tmAdminNavigationVersion||0)===navigationVersion){const params=new URLSearchParams(window.location.search);if(params.get("nav")==="translations"&&typeof window.tmOpenAdminTranslations==="function")window.tmOpenAdminTranslations(params.get("entity_kind"));else if(typeof window.tmOpenAdminDashboard==="function")window.tmOpenAdminDashboard();}await athletesLoading;status("");}catch(e){$("admin-workspace").hidden=true;$("admin-login-panel").hidden=false;}}
 $("admin-login-form").addEventListener("submit",async e=>{e.preventDefault();const feedback=$("admin-login-error");feedback.textContent="";try{await fetch("/api/login",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({identifier:$("admin-login-email").value.trim().toLowerCase(),password:$("admin-login-password").value})}).then(async r=>{if(!r.ok)throw Error("invalid_login");});$("admin-login-password").value="";await start();}catch(err){feedback.textContent="Não foi possível iniciar sessão. Confirma as credenciais.";}});
 let administratorIdentity=null;
 let myAdminPhotoName='';
@@ -206,7 +228,7 @@ $("admin-signout").onclick=async()=>{
  const feedback=$("admin-signout-feedback");feedback.textContent="";
  try{
   await request("/api/logout",{method:"POST",body:"{}"});
-  csrf="";$("admin-account-panel").hidden=true;$("admin-workspace").hidden=true;$("admin-login-panel").hidden=false;
+  csrf="";planningAdminSessionId=null;$("admin-account-panel").hidden=true;$("admin-workspace").hidden=true;$("admin-login-panel").hidden=false;
   $("admin-login-password").value="";
  }catch(e){feedback.textContent="Não foi possível terminar sessão: "+e.message;}
 };
@@ -2024,7 +2046,7 @@ function renderNutritionTotals(host,label,result,referenceWeight=null){
   host.appendChild(block);
 }
 
-let liveCalendarPlans={},mealChoiceAssignments={enabled:false,drafts:[],published:[]};
+let liveCalendarPlans={},liveColorPreviews={},mealChoiceAssignments={enabled:false,drafts:[],published:[]};
 let expandedCalendarMealDate=null,expandedCalendarMealKey=null;
 let editorFoodLibrary=null,editorFoodLibraryPromise=null;
 function loadEditorFoodLibrary(){
@@ -2607,7 +2629,14 @@ function renderDayPreview(day,host){
   if(pending)cell.classList.add("is-color-draft");
   const colorBar=document.createElement("div");colorBar.className="day-meal-color day-meal-header"+(displayColor!=="none"?" meal-"+displayColor:" day-meal-no-color");
   const label=document.createElement("span");label.className="day-meal-label";label.textContent=names[entry.meal];
-  colorBar.append(label);cell.append(colorBar);
+  const identity=document.createElement("div");identity.className="day-meal-identity";identity.append(label);
+  if(pending){
+   const note=document.createElement("small");note.className="planning-color-pending";note.setAttribute("role","status");
+   const clock=document.createElement("span");clock.className="planning-color-pending-icon";clock.setAttribute("aria-hidden","true");
+   clock.innerHTML='<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>';
+   const stateText=document.createElement("span");stateText.textContent="Por guardar";note.append(clock,stateText);identity.append(note);
+  }
+  colorBar.append(identity);cell.append(colorBar);
   const modelRow=model.classifications.find(r=>r.name===(day.classification||"Geral"));
   const baseline=modelRow?.meals?.[entry.meal]||null;
   const isOverride=Object.hasOwn(dayColorOverrides,day.date+"|"+entry.meal);
@@ -2629,38 +2658,37 @@ function renderDayPreview(day,host){
   colorCaret.setAttribute("aria-hidden","true");
   colorCaret.innerHTML='<svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 6 3-3 3 3M5 10l3 3 3-3"/></svg>';
   colorShell.append(choose,colorCaret);colorBar.append(colorShell);
-  if(choose.value||pending){
-   const actions=document.createElement("div");actions.className="planning-color-meal-actions";
-   if(pending){const note=document.createElement("small");note.textContent="Por guardar";note.className="planning-color-pending";actions.append(note);}
-   if(choose.value){
-    const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
-    reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);
-   }
-   cell.append(actions);
-  }
-  if(pending){
-   const note=document.createElement("small");note.className="day-meal-nutrition-empty";
-   note.textContent="Valores e opções atualizados após guardar.";cell.append(note);grid.appendChild(cell);continue;
-  }
-  const liveMeal=liveCalendarPlans[day.date]?.meals?.[entry.meal];
+  // Preview only: use the same published plan resolver as the saved calendar.
+  // A missing colour preview must never fall back to another colour's values.
+  const savedMeal=liveCalendarPlans[day.date]?.meals?.[entry.meal];
+  const liveMeal=pending?(displayColor==="none"?null:liveColorPreviews[displayColor]?.[entry.meal]):savedMeal;
   const selectedOption=previewNutritionOption(day.date,entry.meal,liveMeal);
   const newAverage=(liveMeal?.status==="ok"||liveMeal?.status==="provisional")?(selectedOption?.nutrition||liveMeal.nutrition):null;
   if(newAverage){
    const macros=document.createElement("div");macros.className="day-meal-nutrients calendar-live-meal-nutrients";
-   macros.textContent=calendarCompactNutrition(newAverage);
+   macros.textContent=calendarCompactNutrition(newAverage)+(pending&&liveMeal.status==="provisional"?" · Provisório":"");
    macros.title=selectedOption?
     ((mealChoiceAssignments.drafts||[]).some(row=>row.meal_date===day.date&&row.meal_key===entry.meal)
       ?"Pré-visualização da opção guardada · por publicar":"Opção publicada pelo nutricionista"):
-    "Média das opções"+(liveMeal.status==="provisional"?" · provisória":"");cell.append(macros);
+    "Média das opções"+(liveMeal.status==="provisional"?" · provisória":"");
+   if(pending){macros.title="Pré-visualização da cor selecionada · "+macros.title;macros.dataset.pendingColor="true";}
+   cell.append(macros);
   }else{
    const unavailable=document.createElement("small");unavailable.className="day-meal-nutrition-empty";
-   unavailable.textContent=entry.color?"Novo plano: valores por confirmar":"—";cell.append(unavailable);
+   unavailable.textContent=pending?(displayColor==="none"?"—":"Valores por confirmar"):(entry.color?"Novo plano: valores por confirmar":"—");cell.append(unavailable);
   }
+  const actions=document.createElement("div");actions.className="planning-color-meal-actions";
+  if(choose.value){
+   const reset=document.createElement("button");reset.type="button";reset.className="planning-color-reset";reset.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg><span>Repor modelo</span>';reset.disabled=planningColorSaving;
+   reset.addEventListener("click",()=>planningColorStage(day,entry.meal,""));actions.append(reset);
+  }
+  // Keep the reset on the right, even while the new options are not yet available.
+  if(pending){if(actions.childElementCount)cell.append(actions);grid.appendChild(cell);continue;}
   const button=document.createElement("button");button.type="button";button.className="calendar-options-trigger";
   button.textContent="Ver opções";button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","calendar-wide-options");
   button.addEventListener("click",()=>toggleOptions(entry.meal));
-  optionButtons.set(entry.meal,button);cell.append(button);
+  optionButtons.set(entry.meal,button);actions.prepend(button);cell.append(actions);
   grid.appendChild(cell);
  }
  host.append(grid,optionsPanel);
@@ -2884,7 +2912,7 @@ async function loadCalendar(){
   if(!stillCurrent())return;
   const from=isoDay(first),to=isoDay(last);
   const [data,choices]=await Promise.all([
-   request(matchBase()+"/calendar?start="+from+"&end="+to+"&include_food_plans=1"),
+   request(matchBase()+"/calendar?start="+from+"&end="+to+"&include_food_plans=1&include_color_previews=1"),
    request(matchBase()+"/meal-options?start="+from+"&end="+to)
   ]);
   if(!stillCurrent())return;
@@ -2920,6 +2948,7 @@ async function loadCalendar(){
   calendarSupplementBase=data.supplements_base_by_day||{};
   calendarSupplementEffective=data.supplements_by_day||{};
   liveCalendarPlans=data.live_food_plans?.days||{};
+  liveColorPreviews=data.live_food_plans?.color_previews||{};
   mealChoiceAssignments=choices;
   dayColorOverrides=colorOverrideLookup(data.meal_color_overrides);
   effectiveAdminColorsByDay=data.effective_colors||{};

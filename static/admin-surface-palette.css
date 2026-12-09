@@ -8129,7 +8129,7 @@ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page .tm-recipe-
  text-align-last:left!important;
  padding-right:22px!important;
  background-color:transparent!important;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378889a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+ background-image:url("/tm-img/d71bfc69c4.svg")!important;
  background-repeat:no-repeat!important;
  background-position:right center!important;
  background-size:17px 17px!important;
@@ -8241,7 +8241,7 @@ html[data-admin-theme] body #admin-workspace :is(
 ) select{
  -webkit-appearance:none!important;appearance:none!important;
  text-align-last:left!important;padding-right:24px!important;
- background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2378889a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")!important;
+ background-image:url("/tm-img/d71bfc69c4.svg")!important;
  background-position:right center!important;background-size:17px 17px!important;
  background-repeat:no-repeat!important;
 }
@@ -13328,12 +13328,31 @@ html[data-admin-theme] #calendar-section #planning-color-feedback{flex:1 1 100%;
 html[data-admin-theme] #calendar-section #planning-color-feedback:empty{display:none}
 html[data-admin-theme] #calendar-section .planning-color-meal-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
 html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions>.planning-color-reset{
- display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0;
- border:0!important;box-shadow:none!important;background:var(--tm-meal-inner)!important;color:var(--tm-meal-fg)!important;padding:7px 10px!important;
- border-radius:999px!important;min-height:31px;font:500 11px/1.3 Inter Tight,sans-serif;cursor:pointer;text-decoration:none!important;
+ display:flex;align-items:center;justify-content:flex-start!important;gap:7px;width:100%;margin:0;
+ border:0!important;box-shadow:none!important;background:transparent!important;color:var(--tm-meal-fg)!important;padding:4px 0!important;
+ border-radius:0!important;min-height:36px;font:600 13px/1.35 Inter Tight,sans-serif!important;cursor:pointer;text-decoration:none!important;
 }
 html[data-admin-theme] #calendar-section .planning-color-reset>svg{flex:none}
-html[data-admin-theme] #calendar-section .planning-color-pending{font-size:11px;color:var(--tm-meal-fg,var(--tm-ui-muted))}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>span,
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>svg{color:inherit!important}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset:focus-visible{outline:2px solid currentColor!important;outline-offset:2px}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .calendar-live-meal-nutrients[data-pending-color="true"]{overflow-wrap:anywhere;white-space:normal!important}
+@media(min-width:681px){
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.day-meal{padding:17px!important}
+}
+/* Non-interactive pending state: under the meal title, not beside the actions. */
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .day-meal-identity{
+ display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-pending{
+ display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:default;
+ font:500 11px/1.3 Inter Tight,sans-serif!important;color:#86551b!important;
+}
+html[data-admin-theme="dark"] #admin-workspace #calendar-section .day-meal .planning-color-pending{color:#e4b46b!important}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-pending-icon{
+ display:inline-flex;flex:none;align-items:center;justify-content:center;color:inherit!important;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-pending>span{color:inherit!important}
 html[data-admin-theme] #calendar-section .planning-week-meal .planning-color-draft-label[hidden]{display:none!important}
 html[data-admin-theme] #calendar-section .planning-week-meal.is-color-draft>:is(.planning-week-meal-name,.planning-week-state,.planning-week-previous){display:none!important}
 html[data-admin-theme] #calendar-section .planning-week-meal.is-color-draft{outline:1px dashed currentColor;outline-offset:-3px}
@@ -13396,7 +13415,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal
   grid-template-columns:minmax(0,1fr)!important;gap:10px;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meals>.day-meal{
-  --tm-meal-select-height:40px;padding:13px!important;
+  --tm-meal-select-height:40px;padding:16px 16px!important;gap:8px;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .day-meal-header .day-meal-label{
   font-size:14px!important;font-weight:550!important;line-height:1.3;
@@ -13539,7 +13558,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
   height:auto!important;padding:0!important;margin:0!important;background:transparent!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-caption{
-  align-self:center;font-size:12px!important;white-space:nowrap;
+  display:none!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-trigger{
   width:auto!important;min-width:100px!important;max-width:min(210px,52vw);
@@ -13553,18 +13572,44 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
  html[data-admin-theme] #admin-workspace #calendar-section .day-preview .calendar-day-classification-list{
   left:0;max-width:min(310px,calc(100vw - 56px));
  }
+ /* Reset follows the same quiet text-action hierarchy as Ver opções. */
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-meal-actions>.planning-color-reset{
+  justify-content:flex-start!important;gap:7px;min-height:36px;
+  padding:4px 0!important;background:transparent!important;
+  border-radius:0!important;color:var(--tm-meal-fg)!important;
+  font:600 14px/1.35 Inter Tight,sans-serif!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>span,
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset>svg{
+  color:inherit!important;
+ }
+ html[data-admin-theme] #admin-workspace #calendar-section .day-meal .planning-color-reset:focus-visible{
+  outline:2px solid currentColor!important;outline-offset:2px;
+ }
  /* The existing, unique draft action row is fixed only on mobile.
     Reserve room for it while visible; hidden sections never reserve space. */
  html[data-admin-theme] #admin-workspace #calendar-section:has(#planning-color-actions:not([hidden])):not([hidden]){
-  padding-bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;
+  padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important;
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){
-  position:fixed!important;z-index:45;inset:auto 12px calc(10px + env(safe-area-inset-bottom,0px)) 12px;
+  position:fixed!important;z-index:45;inset:auto 12px calc(24px + env(safe-area-inset-bottom,0px)) 12px;
   display:flex!important;flex-direction:column;align-items:stretch;gap:9px;
   width:auto!important;max-width:none!important;margin:0!important;padding:12px 14px!important;
-  box-sizing:border-box;background:var(--tm-ui-card)!important;
-  border:1px solid var(--tm-ui-border,rgba(128,128,128,.22))!important;
-  border-radius:18px!important;box-shadow:0 3px 20px rgba(0,0,0,.15)!important;
+  box-sizing:border-box;background:#fff!important;
+  border:0!important;border-radius:20px!important;
+  box-shadow:0 10px 32px rgba(0,0,0,.20),0 2px 8px rgba(0,0,0,.08)!important;
+  animation:tmPlanningDraftEnter .28s cubic-bezier(.2,.8,.2,1) both;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){
+  background:#303034!important;
+  box-shadow:0 10px 32px rgba(0,0,0,.42),0 2px 8px rgba(0,0,0,.18)!important;
+ }
+ @keyframes tmPlanningDraftEnter{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+ }
+ @media(prefers-reduced-motion:reduce){
+  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){animation:none}
  }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy{
   display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 8px;
@@ -13575,7 +13620,112 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-wide-options
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-buttons>button{
   min-height:40px;
  }
+ html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy strong{
+  font-weight:600;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions #planning-color-save{
+  background:#31513a!important;color:#c0edca!important;
+ }
+ html[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions #planning-color-undo{
+  background:#4d3920!important;color:#f0c482!important;
+ }
  html[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions #planning-color-feedback:not(:empty){
   max-height:72px;overflow:auto;overflow-wrap:anywhere;
  }
+}
+
+
+/* Day meal actions: options on the left, restore model on the right.
+   Retain the same positions while a colour draft is awaiting confirmation. */
+html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions{
+ display:flex;flex-flow:row nowrap;align-items:center;justify-content:space-between;
+ gap:8px;min-width:0;margin-top:auto;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions>.calendar-options-trigger{
+ width:auto!important;flex:0 1 auto;min-width:0;margin:0!important;
+ align-self:center;white-space:nowrap;
+}
+html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions>.planning-color-reset{
+ width:auto!important;flex:0 1 auto;min-width:0;margin:0 0 0 auto!important;
+ justify-content:flex-end!important;white-space:nowrap;
+}
+@container(max-width:205px){
+ html[data-admin-theme] #admin-workspace #calendar-section .day-preview .day-meal .planning-color-meal-actions{
+  flex-wrap:wrap;gap:0 8px;
+ }
+}
+/* ── Listas das bibliotecas (Receitas, Pratos, Clientes, Porções) ──────────
+   Pílula de uma linha à altura da pesquisa (36px), título discreto dentro
+   do botão, sem contornos nem sombras; painel alinhado com fundo cinza.
+   Planos ficam de fora (segunda fase). 08/12/2026. */
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1):not(#tm-p2){
+ display:block!important;position:relative!important;box-sizing:border-box!important;
+ min-height:36px!important;height:36px!important;margin:0!important;padding:0!important;
+ background:transparent!important;border:0!important;border-radius:999px!important;
+ outline:none!important;box-shadow:none!important;overflow:visible!important;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1)::before,
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1)::after{content:none!important;display:none!important}
+html[data-admin-theme] body #admin-workspace label.tm-pill-host:not(#tm-p1) > span:not(.tm-select-shell){display:none!important}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) > .tm-select-shell.tm-pill{
+ position:relative!important;inset:auto!important;display:block!important;width:100%!important;height:36px!important;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill > .tm-select-trigger{
+ position:relative!important;inset:auto!important;display:flex!important;align-items:center!important;gap:8px!important;
+ width:100%!important;height:36px!important;min-height:36px!important;padding:0 12px 0 16px!important;
+ background:var(--tm-ui-subcard)!important;border:0!important;border-radius:999px!important;
+ outline:none!important;box-shadow:none!important;
+ font:400 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
+ color:var(--tm-ui-text)!important;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill > .tm-select-trigger:focus-visible{
+ outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px!important;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill.tm-select-open > .tm-select-trigger{
+ background:color-mix(in srgb,var(--tm-ui-text) 9%,var(--tm-ui-subcard))!important;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-cap{
+ flex:none;color:var(--tm-ui-muted);font-size:13px;white-space:nowrap;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-trigger .tm-select-value{
+ display:block!important;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ position:static!important;font-size:14px;color:var(--tm-ui-text);
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-trigger .tm-select-chevron{
+ display:flex!important;margin-left:auto;width:16px;height:16px;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-chevron > svg{width:16px!important;height:16px!important}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill > .tm-select-panel:not([hidden]){
+ display:block!important;position:absolute!important;top:calc(100% + 6px)!important;left:0!important;right:0!important;
+ width:auto!important;min-width:100%!important;max-width:none!important;z-index:9999!important;
+ padding:6px!important;background:var(--tm-ui-subcard)!important;border:0!important;border-radius:18px!important;
+ outline:none!important;box-shadow:none!important;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-option{
+ min-height:36px;padding:8px 12px;border-radius:12px;font-size:14px;background:transparent;
+}
+html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-option[aria-selected="true"]{
+ background:var(--tm-ui-card);
+}
+@media(hover:hover) and (pointer:fine){
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-option:hover{
+  background:color-mix(in srgb,var(--tm-ui-card) 60%,transparent);
+ }
+}
+/* Clientes: o campo «Estado» antigo (duas linhas) passa a pílula. */
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1){min-height:36px!important;height:36px!important}
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) > .tm-select-caption,
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) > .tm-select-value,
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) > .tm-select-arrow{display:none!important}
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field{position:relative!important;inset:auto!important;height:36px!important}
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger{position:relative!important;inset:auto!important;height:36px!important}
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger .tm-select-value,
+html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger .tm-select-chevron{display:flex!important}
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1):not(#tm-p2),
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) > .tm-select-shell.tm-pill,
+ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-select-shell.tm-pill > .tm-select-trigger,
+ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1),
+ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field,
+ html[data-admin-theme] body #admin-workspace #tm-players-page .tm-two-line-select.tm-pill-host:not(#tm-p1) .tm-select-preserve-field > .tm-select-trigger{height:40px!important;min-height:40px!important}
 }

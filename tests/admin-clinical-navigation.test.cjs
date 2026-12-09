@@ -546,17 +546,19 @@ function planningDraftHarness(){
  for(const id of ["planning-color-actions","planning-color-summary","planning-color-count","planning-color-save","planning-color-undo","planning-color-feedback","day-preview"])elements[id]={hidden:true};
  const requests=[],statuses=[];
  const ctx={
+  csrf:"stale-token",
   $:id=>elements[id],model:{athlete:{id:"athlete-a"},classifications:[{name:"Geral",meals:{breakfast:"yellow",lunch:"green"}}]},
   dayColorOverrides:{"2026-12-07|breakfast":"blue"},
   selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null},
   document:{querySelectorAll:()=>[]},status:(...args)=>statuses.push(args),
-  request:async(path,opts)=>requests.push({path,body:JSON.parse(opts.body)}),
+  request:async(path,opts)=>path==="/api/me"?{user:{id:"admin-a",role:"admin"},csrf:"fresh-token"}:requests.push({path,body:JSON.parse(opts.body)}),
   loadCalendar:async()=>{},renderDayPreview:()=>{}
  };
  const start=admin.indexOf("const planningColorDraft=new Map();");
  const end=admin.indexOf('$("planning-color-save")?.addEventListener',start);
  assert.ok(start>=0&&end>start,"draft implementation found");
  vm.runInNewContext(admin.slice(start,end),ctx);
+ vm.runInNewContext('planningAdminSessionId="admin-a"',ctx);
  return {ctx,elements,requests,statuses,stage:ctx.planningColorStage,save:ctx.planningColorSave,
   discard:ctx.planningColorDiscard,pending:ctx.planningColorPending,canLeave:ctx.planningColorCanLeave};
 }
@@ -593,7 +595,7 @@ test("Partial meal colour save keeps unsuccessful entries and reports failure",a
  const h=planningDraftHarness(),a={date:"2026-12-07"},b={date:"2026-12-08"};
  h.stage(a,"breakfast","orange");h.stage(b,"lunch","blue");
  let attempts=0;
- h.ctx.request=async()=>{if(++attempts===2)throw Error("test network failure");};
+ h.ctx.request=async(path)=>{if(path==="/api/me")return {user:{id:"admin-a",role:"admin"},csrf:"fresh-token"};if(++attempts===2)throw Error("test network failure");};
  await h.save();
  assert.equal(h.pending(a.date,"breakfast"),undefined);
  assert.equal(h.pending(b.date,"lunch").value,"blue");
@@ -685,4 +687,104 @@ test("Mobile day header and draft controls are compact without changing desktop 
  assert.match(refinements,/#calendar-section:has\(#planning-color-actions:not\(\[hidden\]\)\):not\(\[hidden\]\)\{\s*padding-bottom:/);
  assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
  assert.equal(html.split('id="planning-color-actions"').length-1,1);
+});
+
+
+test("Mobile polish hides the classification caption, adds meal padding and emphasises draft actions",()=>{
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ const clean=css.slice(css.indexOf("/* Clean day meal cards:"));
+ const mobile=css.slice(css.indexOf("/* Planning detail refinements:"));
+ assert.match(clean,/--tm-meal-select-height:40px;padding:16px 16px!important/);
+ assert.match(mobile,/\.calendar-day-classification-caption\{\s*display:none!important/);
+ assert.match(mobile,/\.planning-color-reset\{[^}]*justify-content:flex-start!important[^}]*background:transparent!important[^}]*color:var\(--tm-meal-fg\)!important/);
+ assert.match(mobile,/#planning-color-actions:not\(\[hidden\]\)\{[^}]*calc\(24px \+ env\(safe-area-inset-bottom,0px\)\)[^}]*border:0!important[^}]*animation:tmPlanningDraftEnter/);
+ assert.match(mobile,/@keyframes tmPlanningDraftEnter\{/);
+ assert.match(mobile,/@media\(prefers-reduced-motion:reduce\)\{/);
+ assert.match(css,/#planning-color-actions\[hidden\]\{display:none!important\}/);
+});
+
+
+test("Colour drafts preview the selected published meal, never the previous colour",()=>{
+ const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
+ const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ assert.ok(start>=0&&end>start);
+ const section=admin.slice(start,end);
+ assert.match(section,/stateText\.textContent="Por guardar"/);
+ assert.doesNotMatch(section,/Valores e opções atualizados após guardar|Atuais · /);
+ assert.match(section,/const liveMeal=pending\?\(displayColor==="none"\?null:liveColorPreviews\[displayColor\]\?\.\[entry\.meal\]\):savedMeal/);
+ assert.match(section,/macros\.textContent=calendarCompactNutrition\(newAverage\)/);
+ assert.match(section,/if\(pending\)\{macros\.title="Pré-visualização da cor selecionada/);
+ assert.match(section,/unavailable\.textContent=pending\?\(displayColor==="none"\?"—":"Valores por confirmar"\)/);
+ assert.ok(section.indexOf("identity.append(note)")<section.indexOf("cell.append(macros)"));
+ assert.match(section,/note\.setAttribute\("role","status"\)/);
+ assert.match(section,/clock\.setAttribute\("aria-hidden","true"\)/);
+ assert.doesNotMatch(section,/actions\.append\(note\)/);
+ assert.ok(section.indexOf("if(pending){if(actions.childElementCount)cell.append(actions);grid.appendChild(cell);continue;}")<section.indexOf('button.textContent="Ver opções"'));
+ assert.match(admin,/include_food_plans=1&include_color_previews=1/);
+ assert.match(admin,/liveColorPreviews=data\.live_food_plans\?\.color_previews\|\|\{\}/);
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ assert.match(css,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*justify-content:flex-start!important[^}]*background:transparent!important[^}]*font:600 13px/);
+ assert.match(css,/\.day-meal-identity\{[^}]*flex-direction:column/);
+ assert.match(css,/\.planning-color-pending\{[^}]*cursor:default[^}]*color:#86551b!important/);
+ assert.match(css,/html\[data-admin-theme="dark"\][^\n]*\.planning-color-pending\{color:#e4b46b!important\}/);
+ assert.match(css,/@media\(min-width:681px\)\{\s*[^{}]*\.day-meals>\.day-meal\{padding:17px!important\}/);
+});
+
+
+test("Colour save refreshes the same admin session and retries a pre-write CSRF rejection only once",async()=>{
+ const h=planningDraftHarness(),day={date:"2026-12-07"};
+ h.stage(day,"breakfast","orange");
+ let reads=0,writes=0;
+ h.ctx.request=async(path,opts)=>{
+  if(path==="/api/me"){
+   assert.equal(opts.cache,"no-store");
+   return {user:{id:"admin-a",role:"admin"},csrf:"token-"+(++reads)};
+  }
+  ++writes;assert.equal(h.ctx.csrf,"token-"+reads);
+  if(writes===1)throw Error("csrf");
+  assert.equal(JSON.parse(opts.body).color,"orange");
+ };
+ await h.save();
+ assert.equal(reads,2);assert.equal(writes,2);
+ assert.equal(h.pending(day.date,"breakfast"),undefined);
+ assert.equal(h.elements["planning-color-actions"].hidden,true);
+});
+
+test("Changed, expired or repeatedly rejected admin sessions retain colour drafts",async()=>{
+ for(const mode of ["changed","expired","csrf"]){
+  const h=planningDraftHarness(),day={date:"2026-12-07"};
+  h.stage(day,"breakfast","orange");
+  let reads=0,writes=0;
+  h.ctx.request=async(path)=>{
+   if(path==="/api/me"){
+    ++reads;
+    if(mode==="expired")return {user:null,csrf:null};
+    return {user:{id:mode==="changed"?"admin-b":"admin-a",role:"admin"},csrf:"fresh-token"};
+   }
+   ++writes;throw Error("csrf");
+  };
+  await h.save();
+  assert.equal(writes,mode==="csrf"?2:0);
+  assert.equal(reads,mode==="csrf"?2:1);
+  assert.equal(h.pending(day.date,"breakfast").value,"orange");
+  assert.equal(h.elements["planning-color-actions"].hidden,false);
+  assert.match(h.elements["planning-color-feedback"].textContent,/Guardadas: 0 de 1/);
+ }
+});
+
+
+test("Meal actions share one footer with options left and model reset right",()=>{
+ const start=admin.indexOf(" for(const entry of mealColorsForDay(day)){",admin.indexOf("function renderDayPreview(day,host){"));
+ const end=admin.indexOf(" host.append(grid,optionsPanel);",start);
+ assert.ok(start>=0&&end>start);
+ const section=admin.slice(start,end);
+ assert.match(section,/actions\.append\(reset\)/);
+ assert.match(section,/optionButtons\.set\(entry\.meal,button\);actions\.prepend\(button\);cell\.append\(actions\)/);
+ assert.match(section,/if\(pending\)\{if\(actions\.childElementCount\)cell\.append\(actions\);grid\.appendChild\(cell\);continue;\}/);
+ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
+ const row=css.slice(css.indexOf("/* Day meal actions:"));
+ assert.match(row,/\.planning-color-meal-actions\{[^}]*flex-flow:row nowrap[^}]*justify-content:space-between/);
+ assert.match(row,/\.planning-color-meal-actions>\.calendar-options-trigger\{[^}]*width:auto!important/);
+ assert.match(row,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*margin:0 0 0 auto!important[^}]*justify-content:flex-end!important/);
+ assert.match(row,/@container\(max-width:205px\)/);
 });
