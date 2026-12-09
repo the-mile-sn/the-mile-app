@@ -31,11 +31,11 @@
 
   /* Estilo iOS: campo cinzento translúcido, lupa e texto de ajuda cinzentos, × em círculo cheio. */
   /* Backoffice: pílula como «Procurar cliente» das Marcações e as listas (08/12/2026).
-     Ficam como estavam: o formulário de consulta (clientes) e os Planos (2.ª fase). */
+     Fica como estava: o formulário de consulta (clientes). */
   function isPill(el) {
     if (doc.body && doc.body.classList.contains('tmf')) return false;
-    if (/create-plan/.test(location.pathname)) return false;
-    return !el.closest('#tm-plan-page');
+    // Planos incluídos desde 09/12/2026 (2.ª fase concluída).
+    return true;
   }
 
   function styleInput(el) {
