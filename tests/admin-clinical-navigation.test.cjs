@@ -542,14 +542,15 @@ test("Player picker photos share linked account metadata while retaining initial
 // Exercise the real draft functions without touching real athletes or HTTP.
 function planningDraftHarness(){
  const vm=require("node:vm");
- const elements={athlete:{value:"athlete-a"}};
+ const elements={athlete:{value:"athlete-a"},"planning-color-toast":{textContent:""}};
+ let toastCallback=null;
  for(const id of ["planning-color-actions","planning-color-summary","planning-color-count","planning-color-save","planning-color-undo","planning-color-feedback","day-preview"])elements[id]={hidden:true};
  const requests=[],statuses=[];
  const ctx={
   csrf:"stale-token",
   $:id=>elements[id],model:{athlete:{id:"athlete-a"},classifications:[{name:"Geral",meals:{breakfast:"yellow",lunch:"green"}}]},
   dayColorOverrides:{"2026-12-07|breakfast":"blue"},
-  selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null},
+  selectedCalendarDay:null,window:{confirm:()=>false,currentNutritionDay:null,setTimeout:(fn,ms)=>{assert.equal(ms,3000);toastCallback=fn;return 1;},clearTimeout:()=>{toastCallback=null;}},
   document:{querySelectorAll:()=>[]},status:(...args)=>statuses.push(args),
   request:async(path,opts)=>path==="/api/me"?{user:{id:"admin-a",role:"admin"},csrf:"fresh-token"}:requests.push({path,body:JSON.parse(opts.body)}),
   loadCalendar:async()=>{},renderDayPreview:()=>{}
@@ -560,7 +561,7 @@ function planningDraftHarness(){
  vm.runInNewContext(admin.slice(start,end),ctx);
  vm.runInNewContext('planningAdminSessionId="admin-a"',ctx);
  return {ctx,elements,requests,statuses,stage:ctx.planningColorStage,save:ctx.planningColorSave,
-  discard:ctx.planningColorDiscard,pending:ctx.planningColorPending,canLeave:ctx.planningColorCanLeave};
+  discard:ctx.planningColorDiscard,pending:ctx.planningColorPending,canLeave:ctx.planningColorCanLeave,expireToast:()=>toastCallback?.()};
 }
 test("Meal colour draft spans dates, previews reset and persists only on Guardar",async()=>{
  const h=planningDraftHarness(),monday={date:"2026-12-07",classification:"Geral"},tuesday={date:"2026-12-08",classification:"Geral"};
@@ -787,4 +788,30 @@ test("Meal actions share one footer with options left and model reset right",()=
  assert.match(row,/\.planning-color-meal-actions>\.calendar-options-trigger\{[^}]*width:auto!important/);
  assert.match(row,/\.planning-color-meal-actions>\.planning-color-reset\{[^}]*margin:0 0 0 auto!important[^}]*justify-content:flex-end!important/);
  assert.match(row,/@container\(max-width:205px\)/);
+});
+
+test("Colour save confirmation is temporary and independent of persistent errors",async()=>{
+ const h=planningDraftHarness(),day={date:"2026-12-07"};
+ h.stage(day,"breakfast","orange");await h.save();
+ assert.equal(h.elements["planning-color-toast"].textContent,"Alterações guardadas");
+ assert.equal(h.statuses.at(-1)[0],"");
+ h.expireToast();assert.equal(h.elements["planning-color-toast"].textContent,"");
+ h.ctx.showPlanningColorToast();h.ctx.clearPlanningColorToast();
+ assert.equal(h.elements["planning-color-toast"].textContent,"");
+ h.stage(day,"lunch","blue");
+ h.ctx.request=async()=>{throw Error("test failure");};
+ await h.save();
+ assert.equal(h.elements["planning-color-toast"].textContent,"");
+ assert.match(h.elements["planning-color-feedback"].textContent,/test failure/);
+ assert.equal(h.statuses.at(-1)[1],"warn");
+ assert.match(admin,/if\(model&&String\(model\.athlete\.id\)!==athleteId\)clearPlanningColorToast\(\)/);
+ assert.match(html,/id="planning-color-toast" role="status" aria-live="polite" aria-atomic="true"/);
+});
+test("Mobile monthly tiles shorten the fallback label and increase horizontal inset",()=>{
+ const css=fs.readFileSync("static/admin-microcycles.css","utf8");
+ assert.match(admin,/day\.classification\|\|"Por definir"/);
+ assert.match(admin,/prefix\.className="calendar-fallback-prefix";prefix\.textContent="Geral · "/);
+ assert.match(css,/@media\(max-width:680px\)\{\s*[^{}]*\.calendar-day\{padding-inline:5px!important\}/);
+ assert.match(css,/\.calendar-fallback-prefix\{display:none!important\}/);
+ assert.match(css,/#planning-color-toast\{\s*position:fixed/);
 });
