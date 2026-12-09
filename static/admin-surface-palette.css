@@ -6716,8 +6716,8 @@ html[data-admin-theme] #menus-panel #save-menu-week[hidden]{display:none!importa
 html[data-admin-theme] #admin-workspace #menus-panel #menu-grid>.menu-day-card{
  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
  gap:10px 12px!important;min-width:0!important;
- padding:14px 15px!important;margin:0!important;border:0!important;
- border-radius:16px!important;background:var(--tm-ui-subcard)!important;
+ padding:0!important;margin:0!important;border:0!important;
+ border-radius:0!important;background:transparent!important;
  color:var(--tm-ui-text)!important;box-shadow:none!important;
 }
 html[data-admin-theme] #menus-panel #menu-grid .menu-day-heading{
@@ -7003,7 +7003,7 @@ html[data-admin-theme] #menus-panel #menu-history-page{
  html[data-admin-theme] #menus-panel .tm-menu-view-toggle{gap:2px}
  html[data-admin-theme] #admin-workspace #menus-panel #menu-grid>.menu-day-card{
   grid-template-columns:minmax(0,1fr)!important;
-  padding:12px!important;border-radius:15px!important;
+  padding:0!important;border-radius:0!important;
  }
  html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-meal-card{
   padding:12px!important;border-radius:13px!important;
@@ -14038,4 +14038,37 @@ html[data-admin-theme] body :is(#tm-admin-nav-forms,[data-tm-proxy="forms"])[hid
  html.tm-tabbar-on #tm-dashboard .tm-db-greeting>.tm-db-home-tools{grid-column:2;grid-row:1;margin:0!important;justify-self:end}
  html.tm-tabbar-on #tm-dashboard .tm-db-greeting>#tm-db-greeting-title{grid-column:1/-1;grid-row:2}
  html.tm-tabbar-on #tm-dashboard .tm-db-greeting .tm-db-care-scope button{min-height:28px!important;height:28px!important;padding:0 11px!important;font-size:12px!important}
+}
+
+/* Menus picker: the existing shared category pill sits beside the search.
+   Keep the option panel inside the native dialog in both orientations. */
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter{
+ min-width:0;width:100%;margin:0;padding:0;background:transparent;border:0;
+}
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter > .tm-select-shell.tm-pill{
+ height:42px!important;min-width:0!important;
+}
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter .tm-select-shell.tm-pill > .tm-select-trigger{
+ height:42px!important;min-height:42px!important;border-radius:999px!important;
+ background:var(--tm-ui-search)!important;padding:0 12px 0 16px!important;
+ font:500 14px/1.35 Inter Tight,sans-serif!important;
+}
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter .tm-select-shell.tm-pill.tm-select-open > .tm-select-trigger{
+ background:color-mix(in srgb,var(--tm-ui-text) 7%,var(--tm-ui-search))!important;
+}
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter .tm-select-value{
+ font:inherit;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter .tm-select-shell.tm-pill > .tm-select-panel:not([hidden]){
+ left:auto!important;right:0!important;
+ min-width:min(max(100%,220px),calc(100vw - 32px))!important;
+ max-width:min(360px,calc(100vw - 32px))!important;
+}
+html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter .tm-select-options{
+ max-height:min(248px,30dvh);overflow-y:auto;
+}
+@media(max-width:680px){
+ html[data-admin-theme] body #admin-workspace #menus-panel #menu-picker #menu-picker-filters .tm-menu-category-filter .tm-select-shell.tm-pill > .tm-select-trigger{
+  padding:0 10px 0 12px!important;font-size:13px!important;
+ }
 }
