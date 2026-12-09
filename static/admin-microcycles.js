@@ -11,11 +11,15 @@ let planningColorToastTimer=null;
 function clearPlanningColorToast(){
  if(planningColorToastTimer!==null){window.clearTimeout(planningColorToastTimer);planningColorToastTimer=null;}
  const toast=$("planning-color-toast");if(toast)toast.textContent="";
+ const saved=$("planning-color-saved");
+ if(saved&&saved.textContent){saved.textContent="";planningColorRefreshBar();}
 }
 function showPlanningColorToast(){
  clearPlanningColorToast();
  const toast=$("planning-color-toast");if(!toast)return;
  toast.textContent="Alterações guardadas";
+ const saved=$("planning-color-saved");if(saved)saved.textContent=toast.textContent;
+ planningColorRefreshBar();
  planningColorToastTimer=window.setTimeout(clearPlanningColorToast,3000);
 }
 function planningColorKey(date,meal){return date+"|"+meal;}
@@ -40,7 +44,8 @@ function planningColorPlaceBar(host=null){
 function planningColorRefreshBar(){
  const bar=$("planning-color-actions");if(!bar)return;
  const count=planningColorDraft.size,days=new Set([...planningColorDraft.values()].map(x=>x.date)).size;
- bar.hidden=!count&&!planningColorSaving;
+ const desktopSaved=!!$("planning-color-saved")?.textContent&&window.matchMedia("(min-width:681px)").matches;
+ bar.hidden=!count&&!planningColorSaving&&!desktopSaved;
  $("planning-color-summary").textContent=planningColorSaving?"A guardar alterações…":"Alterações por guardar";
  $("planning-color-count").textContent=count+" "+(count===1?"alteração":"alterações")+" · "+days+" "+(days===1?"dia":"dias");
  $("planning-color-save").disabled=planningColorSaving||!count;
@@ -142,6 +147,7 @@ async function planningColorSave(){
 }
 $("planning-color-save")?.addEventListener("click",planningColorSave);
 $("planning-color-undo")?.addEventListener("click",planningColorDiscard);
+window.matchMedia("(min-width:681px)").addEventListener("change",planningColorRefreshBar);
 window.addEventListener("beforeunload",event=>{if(planningColorDraft.size||planningColorSaving){event.preventDefault();event.returnValue="";}});
 document.addEventListener("click",event=>{
  const target=event.target.closest?.(".tm-admin-sidebar a,#tm-admin-brand-home");
