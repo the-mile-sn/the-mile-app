@@ -46,6 +46,15 @@
       if(!response.ok)return; // Missing schema, disabled flag or lack of permission: inert.
       const nav=document.getElementById("tm-admin-nav-translations");
       if(nav)nav.hidden=false;
+      // 09/12/2026: os atalhos de cada biblioteca deixam de se ver (CSS); as traduções por
+      // tratar aparecem como aviso em «Traduções» e em «Mais».
+      try{
+        const overview=await response.json();
+        const st=(overview&&overview.statuses)||{};
+        const pending=["missing","outdated","pending","legacy_review"].reduce((n,k)=>n+(Number(st[k])||0),0);
+        window.tmTranslationsPending=pending;
+        document.dispatchEvent(new CustomEvent("tm:translations-pending",{detail:{pending}}));
+      }catch(_){}
       add("new","food","Traduções");
       add("dish-add-toggle","dish","Traduções");
       add("recipe-add","recipe","Traduções");

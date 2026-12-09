@@ -168,3 +168,38 @@
  html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-unified-header>.tm-planning-player-toolbar{flex:1.6 1 0!important;padding:0!important;min-height:0!important;height:auto!important;align-items:center!important}
  html.tm-tabbar-on .tm-tabbar-plan-switch:not([hidden]){font-size:14px;height:40px}
 }
+
+/* Computador (09/12/2026): «‹ Título» na mesma altura em todas as páginas; títulos repetidos
+   dentro da página escondidos; botões «+ Novo» iguais (azul, texto mais leve). */
+@media(min-width:831px){
+ html body #admin-workspace:not(#z1):not(#z2) #tm-dashboard-return:not([hidden]){display:flex!important;align-items:center;gap:6px}
+ html body #admin-workspace:not(#z1):not(#z2) #tm-dashboard-return .tm-page-title{
+  margin:0;padding:0;color:var(--tm-ui-text);font:650 28px/1.15 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.6px;
+ }
+ html body #admin-workspace:not(#z1):not(#z2) #tm-dashboard-return .tm-page-title:empty{display:none}
+ html body #admin-workspace:not(#z1):not(#z2) .tm-page-title-dup{display:none!important}
+ html body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-new,#new,#supp-library-new,#dish-add-toggle,#recipe-add,#entry-create,.tm-as-new,.tr-new){
+  background:#3c4f6e!important;color:#fff!important;border:0!important;font-weight:500!important;letter-spacing:0!important;
+  padding-left:18px!important;padding-right:18px!important;
+ }
+ html[data-admin-theme="dark"] body #admin-workspace:not(#z1):not(#z2):not(#z3) :is(#tm-players-new,#new,#supp-library-new,#dish-add-toggle,#recipe-add,#entry-create,.tm-as-new,.tr-new){background:#4e6890!important}
+}
+/* Atalhos de tradução das bibliotecas: deixam de se ver (computador e telemóvel). */
+html body .tm-i18n-library-link[id^="tm-i18n-library-"]{display:none!important}
+/* Aviso de traduções por tratar. */
+#tm-admin-nav-translations[data-tm-badge],#tm-admin-nav-more-desk[data-tm-badge],.tm-tabbar [data-tab="more"][data-tm-badge],.tm-tabbar-sheet button[data-tm-badge]{position:relative}
+#tm-admin-nav-translations[data-tm-badge]::after,#tm-admin-nav-more-desk[data-tm-badge]::after,.tm-tabbar [data-tab="more"][data-tm-badge]::after{
+ content:"";position:absolute;top:8px;right:10px;width:8px;height:8px;border-radius:50%;background:#e0613b;box-shadow:0 0 0 2px var(--tm-ui-bg,#f4f4f6);pointer-events:none;
+}
+.tm-tabbar [data-tab="more"][data-tm-badge]::after{top:6px;right:calc(50% - 16px)}
+.tm-tabbar-sheet button[data-tm-badge]::after{
+ content:attr(data-tm-badge);position:absolute;right:14px;top:50%;transform:translateY(-50%);min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;
+ border-radius:999px;background:#e0613b;color:#fff;font:600 11px/20px Inter Tight,sans-serif;text-align:center;
+}
+@media(min-width:831px){
+ /* Mesma altura dos filtros em todas as páginas (Planos tinha mais 18px por cima). */
+ html body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-plan-page #plan-entry{margin-top:0!important;padding-top:0!important}
+ html body #admin-workspace:not(#z1):not(#z2):not(#z3) #tm-plan-page .shell{padding-top:0!important}
+ /* Equipas: sem o título repetido, o botão fica à direita. */
+ html body #admin-workspace:not(#z1):not(#z2) .tr-head:has(.tm-page-title-dup){justify-content:flex-end!important;align-items:center!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;position:relative;top:-60px;overflow:visible}
+}

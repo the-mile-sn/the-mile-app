@@ -55,6 +55,7 @@
   for(const [key,label,sub,href,fn] of items){
    const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(key===current)b.classList.add('is-current');
    b.innerHTML='<span></span>'+(sub?'<small></small>':'');b.querySelector('span').textContent=label;if(sub)b.querySelector('small').textContent=sub;
+   if(key==='translations'&&window.tmTranslationsPending>0)b.dataset.tmBadge=String(window.tmTranslationsPending);
    b.addEventListener('click',()=>{closeSheet();fn?fn():go(key,href)});sheet.append(b);
   }
   sheet.hidden=false;document.documentElement.classList.add('tm-tabbar-sheet-open');
@@ -211,6 +212,59 @@
   desk.addEventListener?.('change',run);
   const ws=document.getElementById('admin-workspace')||document.body;
   new MutationObserver(()=>{if(desk.matches)run()}).observe(ws,{childList:true,subtree:true});
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
+})();
+
+
+/* Computador (09/12/2026): título em todas as páginas, na linha da seta «‹»; sem títulos
+   repetidos dentro da página; «+ Novo»/«+ Nova» (o nome completo fica no aria-label);
+   aviso de traduções por tratar em «Traduções» e «Mais» (computador e telemóvel). */
+(()=>{
+ if(window.__tmPageChrome)return;window.__tmPageChrome=true;
+ const TITLE={players:'Clientes',assessments:'Avaliações',foods:'Alimentos','food-library':'Alimentos','nutrition-supplements':'Suplementos','visual-portions':'Porções visuais',
+  dishes:'Pratos','recipe-library':'Receitas','create-plan':'Planos',planning:'Planeamento',forms:'Formulários',teams:'Equipas',translations:'Traduções',settings:'Definições',account:'Minha conta'};
+ const NEW=[['#tm-players-new','+ Novo','Novo cliente'],['#new','+ Novo','Novo alimento'],['#supp-library-new','+ Novo','Novo suplemento'],['#dish-add-toggle','+ Novo','Novo prato'],
+  ['#recipe-add','+ Nova','Nova receita'],['.tm-as-new','+ Nova','Nova avaliação'],['.tr-new','+ Nova','Nova equipa']];
+ // Planos: o botão tem o «+» num span próprio; muda só o texto.
+ const PLAN_NEW=['#entry-create > span:not(.entry-icon)','Novo','Criar novo'];
+ const desk=window.matchMedia('(min-width:831px)');
+ function activeTitle(){
+  // Subpáginas da Biblioteca (Suplementos, Pratos…) têm o seu próprio link ativo além de «Biblioteca».
+  const links=[...document.querySelectorAll('.tm-admin-sidebar :is(.tm-admin-nav-link,.tm-admin-subnav-link):is([aria-current="page"],.is-active)')];
+  if(!links.length)return '';
+  const keyOf=l=>(l.id||'').replace(/^tm-admin-nav-/,'');
+  const link=links.find(l=>{const k=keyOf(l);return k&&k!=='food-library'&&TITLE[k]})||links[0];
+  const key=keyOf(link);
+  return TITLE[key]||(link.querySelector('.tm-admin-nav-label')||link).textContent.trim();
+ }
+ let titleEl;
+ function paint(){
+  const nav=document.getElementById('tm-dashboard-return');
+  if(nav){
+   if(!titleEl){titleEl=document.createElement('h1');titleEl.className='tm-page-title';nav.append(titleEl)}
+   const t=activeTitle();if(titleEl.textContent!==t)titleEl.textContent=t;
+   // O mesmo título já escrito dentro da página (Avaliações, Equipas, Definições…) não se repete.
+   for(const h of document.querySelectorAll('.tm-page-title-dup'))if(h.textContent.trim()!==t)h.classList.remove('tm-page-title-dup');
+   if(t)for(const h of document.querySelectorAll('#admin-workspace .tm-admin-work-area :is(h1,h2):not(.tm-page-title)'))
+    if(h.textContent.trim()===t&&!h.closest('dialog,.tm-admin-sidebar')&&!h.classList.contains('tm-page-title-dup'))h.classList.add('tm-page-title-dup');
+  }
+  for(const [sel,short,full] of NEW)for(const b of document.querySelectorAll(sel)){
+   if(!b.dataset.tmFull){b.dataset.tmFull=b.textContent.trim()||full;if(!b.getAttribute('aria-label'))b.setAttribute('aria-label',full)}
+   const want=desk.matches?short:b.dataset.tmFull;if(b.textContent!==want&&!b.querySelector('svg,img,span'))b.textContent=want;
+  }
+  for(const sp of document.querySelectorAll(PLAN_NEW[0])){const want=desk.matches?PLAN_NEW[1]:PLAN_NEW[2];if(sp.textContent!==want)sp.textContent=want;const b=sp.parentElement;if(b&&!b.getAttribute('aria-label'))b.setAttribute('aria-label','Novo plano')}
+  const n=window.tmTranslationsPending||0;
+  for(const el of document.querySelectorAll('#tm-admin-nav-translations,#tm-admin-nav-more-desk,.tm-tabbar [data-tab="more"]')){
+   if(n>0){if(el.dataset.tmBadge!==String(n))el.dataset.tmBadge=String(n)}else if('tmBadge' in el.dataset)delete el.dataset.tmBadge;
+  }
+ }
+ let t=0;const run=()=>{clearTimeout(t);t=setTimeout(paint,40)};
+ function init(){
+  run();desk.addEventListener?.('change',run);
+  document.addEventListener('tm:translations-pending',run);
+  const ws=document.getElementById('admin-workspace')||document.body;
+  new MutationObserver(run).observe(ws,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-current','hidden']});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
 })();
