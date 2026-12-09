@@ -10,11 +10,11 @@
   home:svg('<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>'),
   clients:svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14c2.2.2 3.8 1.8 4.5 4.5"/>'),
   agenda:svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>'),
-  nutrition:svg('<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>'),
+  nutrition:svg('<path d="M12 7.5c-1.6-1.3-4.6-1.5-6.3.4C3.9 9.9 4.3 14 6.3 17c1.4 2.1 3.2 3.4 5.7 2.4 2.5 1 4.3-.3 5.7-2.4 2-3 2.4-7.1.6-9.1-1.7-1.9-4.7-1.7-6.3-.4z"/><path d="M12 7.5c0-2 .8-3.5 2.5-4.5"/>'),
   more:svg('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
   chev:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>'
  };
- const NUTRITION=[['create-plan','Planos','/?nav=create-plan'],['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['food-library','Biblioteca','/food-library']];
+ const NUTRITION=[['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['create-plan','Planos','/?nav=create-plan'],['food-library','Biblioteca','/food-library']];
  const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library']];
  const MORE=[['assessments','Avaliações','/?nav=assessments'],['teams','Equipas','/?nav=teams'],['translations','Traduções','/?nav=translations'],['settings','Definições','/?nav=settings'],['account','Minha conta','/?nav=account']];
  const TITLES={players:'Clientes','create-plan':'Planos'};
@@ -60,7 +60,7 @@
  function build(){
   bar=document.createElement('nav');bar.className='tm-tabbar';bar.setAttribute('aria-label','Navegação principal');
   const tabs=[['home','Início',()=>go('dashboard','/')],['clients','Clientes',()=>go('players','/?nav=players')],['agenda','Agenda',()=>go('appointments','/admin-appointments')],
-   ['nutrition','Nutrição',()=>{let last='planning';try{last=localStorage.getItem('tm-tabbar-nutrition')||'planning'}catch(_){}const item=NUTRITION.find(n=>n[0]===last)||NUTRITION[1];go(item[0],item[2])}],
+   ['nutrition','Nutrição',()=>{let last='planning';try{last=localStorage.getItem('tm-tabbar-nutrition')||'planning'}catch(_){}const item=NUTRITION.find(n=>n[0]===last)||NUTRITION[0];go(item[0],item[2])}],
    ['more','Mais',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='more'){closeSheet();return}openSheet(MORE.map(m=>[m[0],m[1],'',m[2]]).filter(m=>m[0]!=='teams'||linkFor('teams')||!document.getElementById('admin-workspace')),activeKey(),'more')}]];
   for(const [id,label,fn] of tabs){const b=document.createElement('button');b.type='button';b.dataset.tab=id;if(id==='more')b.classList.add('tm-tabbar-more');b.innerHTML=ICON[id]+'<span>'+label+'</span>';b.addEventListener('click',fn);bar.append(b)}
   document.body.append(bar);
@@ -109,10 +109,8 @@
   libBtn.hidden=!isLib;titleEl.hidden=isLib;titleEl.textContent=title||'';
   actions.replaceChildren();
   const add=ADD[key]?[...document.querySelectorAll(ADD[key])].find(e=>e.offsetParent!==null||e.classList.contains('tm-tabbar-proxied')):null;
-  // Traduzir: o atalho da mesma página do «+» (aparece depois, quando as permissões carregam).
-  const page=add?.closest('[id$="-page"]')||null;
-  const tr=page?[...page.querySelectorAll('.tm-i18n-library-link[id^="tm-i18n-library-"]')].find(e=>!e.hidden&&!/-plan(-mobile)?$/.test(e.id)):null;
-  if(tr){actions.append(proxy(tr,'tm-tabbar-act tm-tabbar-translate',tr.getAttribute('aria-label')||tr.title||'Traduções'));tr.classList.add('tm-tabbar-proxied')}
+  // No telemóvel as Traduções ficam só em «Mais»: o atalho de cada página esconde-se (CSS).
+  const tr=null;
   if(add){actions.append(proxy(add,'tm-tabbar-act tm-tabbar-add',(add.getAttribute('aria-label')||add.textContent||'Novo').trim()));add.classList.add('tm-tabbar-proxied')}
   // A linha onde estavam estes botões fica vazia: esconde-se também (sem espaço em branco).
   for(const el of [add,tr]){let row=el?.parentElement;
