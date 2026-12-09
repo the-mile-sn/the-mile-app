@@ -137,7 +137,9 @@ test("Food Library opens from mobile native navigation without a page navigation
   await page.goto("http://127.0.0.1:8765/admin-microcycles.html",{waitUntil:"domcontentloaded"});
   await page.locator("#admin-workspace").waitFor({state:"visible"});
   const url=page.url();
-  await page.locator("#tm-admin-nav-food-library").click();
+  // 09/12/2026: no telemóvel a navegação é a barra em baixo (Nutrição › Biblioteca).
+  await page.locator(".tm-tabbar [data-tab=nutrition]").click();
+  await page.locator(".tm-tabbar-seg [data-key=food-library]").click();
   await page.locator("#tm-food-library-page").waitFor({state:"visible"});
   await page.getByRole("button",{name:"Ações de Maçã"}).filter({visible:true}).waitFor({state:"visible"});
   assert.equal(page.url(),url);

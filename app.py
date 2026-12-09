@@ -796,6 +796,8 @@ def application(env, start_response):
             '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css',
             # Listas do sistema no backoffice (08/12/2026): estava ligado no HTML mas nunca registado.
             '/tm-select.js': 'tm-select.js',
+            # Barra de navegação em baixo no telemóvel (09/12/2026).
+            '/admin-mobile-tabbar.js': 'admin-mobile-tabbar.js', '/admin-mobile-tabbar.css': 'admin-mobile-tabbar.css',
             '/jogador-v2': 'jogador-v2.html', '/jogador-v2.js': 'jogador-v2.js', '/jogador-v2.css': 'jogador-v2.css',
         }
         if method == 'GET' and path == '/ios-launch-1320x2868.png':
