@@ -74,3 +74,25 @@
  html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters) .tm-pill-host .tm-select-shell.tm-pill>.tm-select-trigger{width:auto!important;padding:0 12px 0 14px!important}
  html.tm-tabbar-on body #admin-workspace:not(#y1):not(#y2):not(#y3):not(#y4):not(#y5) :is(#recipe-external-filters,#dish-outside-filters,.tm-food-filter-panel,.tm-portion-filters) .tm-pill-host .tm-select-value{flex:0 1 auto!important;overflow:visible!important}
 }
+
+/* Telemóvel: Traduções só em «Mais» — sem atalho de tradução em cada página. */
+@media(max-width:830px){
+ html.tm-tabbar-on body .tm-i18n-library-link[id^="tm-i18n-library-"]{display:none!important}
+ html.tm-tabbar-on[data-admin-theme] #tm-plan-page #plan-entry .plan-library-mobile-search-row:has(#tm-i18n-library-plan-mobile){grid-template-columns:minmax(0,1fr)!important;column-gap:0!important}
+ html.tm-tabbar-on[data-admin-theme] #tm-plan-page #plan-entry .plan-library-mobile-search-row #entry-create-mobile{grid-column:2}
+ /* O iPhone (Safari) desfoca os primeiros ~30px da página por baixo da barra de estado:
+    o primeiro conteúdo começa abaixo dessa faixa, como em Agendamentos. */
+ html.tm-tabbar-on .tm-tabbar-nutrition:not([hidden]){padding-top:28px}
+ html.tm-tabbar-on .tm-tabbar-nutrition[hidden]+.tm-tabbar-head:not([hidden]){padding-top:28px}
+ html.tm-tabbar-on .tm-tabbar-head[hidden]~.tm-admin-work-area{padding-top:32px}
+}
+@media(max-width:830px){
+ /* Páginas autónomas (ex.: /food-library): o «+» já está no topo e «‹ Início» está na barra de baixo. */
+ html.tm-tabbar-on body .tm-library-layout:not(#z1):not(#z2):not(#z3) :is(.tm-tabbar-proxied,.tm-tabbar-empty-row){display:none!important}
+ html.tm-tabbar-on body .tm-library-layout .food-library-back{display:none!important}
+}
+@media(max-width:830px){
+ /* Agendamentos: título e «+» (menu Nova marcação / Evento) no topo, como nas outras áreas. */
+ html.tm-tabbar-on .tm-appointments-body .tm-appointments-heading{display:none!important}
+ html.tm-tabbar-on .tm-tabbar-sheet[data-anchor="add"]{right:12px;top:calc(env(safe-area-inset-top,0px) + 86px);left:auto;bottom:auto}
+}

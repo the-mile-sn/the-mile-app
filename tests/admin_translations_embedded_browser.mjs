@@ -495,10 +495,15 @@ try{
         width:innerWidth,
       };
     },name==="mobile");
-    assert.ok(gap.visible,name+" plan translation icon must be visible");
-    assert.ok(gap.spacing>=8&&gap.spacing<=24,name+" gap near Criar novo: "+gap.spacing);
-    assert.ok(gap.aligned<=4,name+" plan icons are not vertically centred");
-    assert.ok(gap.sameGlyph,name+" must reuse official translation glyph");
+    // Telemóvel (09/12/2026): Traduções só em «Mais» — sem atalho na página de Planos.
+    if(name==="mobile"&&await page.locator(".tm-tabbar").isVisible()){
+      assert.ok(!gap.visible,"mobile plan translation icon must be hidden (only in Mais)");
+    }else{
+      assert.ok(gap.visible,name+" plan translation icon must be visible");
+      assert.ok(gap.spacing>=8&&gap.spacing<=24,name+" gap near Criar novo: "+gap.spacing);
+      assert.ok(gap.aligned<=4,name+" plan icons are not vertically centred");
+      assert.ok(gap.sameGlyph,name+" must reuse official translation glyph");
+    }
     assert.ok(gap.scrollWidth<=gap.width+3,name+" Planos has horizontal overflow");
     // Toggle the same published preview, preserving expansion and clinical writes.
     if(await page.locator(".tm-tabbar").isVisible()){await page.locator('.tm-tabbar [data-tab="nutrition"]').click();await page.locator('.tm-tabbar-seg [data-key="create-plan"]').click();}
