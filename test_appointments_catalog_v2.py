@@ -103,6 +103,24 @@ class AppointmentsCatalogTests(unittest.TestCase):
         self.assertFalse(next(s for s in data["services"] if s["id"] == sid)["active"])
         self.assertEqual(next(p for p in data["professionals"] if p["id"] == pid)["service_ids"], [])
 
+    def test_professional_color_is_saved_kept_and_validated(self):
+        created = self.admin.request(self.base + "/professionals", "POST",
+                                     {**professional(), "color": "orange"})
+        self.assertEqual(created["status"], 201, created)
+        pid = created["body"]["id"]
+        color = lambda: next(p for p in self.catalog()["professionals"] if p["id"] == pid)["color"]
+        self.assertEqual(color(), "orange")
+        # Sem «color» no pedido, a cor guardada mantém-se.
+        self.assertEqual(self.admin.request(self.base + "/professionals/" + pid, "PUT",
+                                            professional(name="Outra")) ["status"], 200)
+        self.assertEqual(color(), "orange")
+        self.assertEqual(self.admin.request(self.base + "/professionals/" + pid, "PUT",
+                                            {**professional(), "color": ""})["status"], 200)
+        self.assertEqual(color(), "")
+        for bad in ("#ff0000", "roxo", 3):
+            r = self.admin.request(self.base + "/professionals/" + pid, "PUT", {**professional(), "color": bad})
+            self.assertEqual(r["status"], 400, r)
+
     def test_invalid_values_do_not_modify_database(self):
         bad = service(name="Teste Falha")
         bad["duration_minutes"] = 10

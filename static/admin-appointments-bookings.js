@@ -123,7 +123,7 @@
  }
  function catalogChanged(data){
   if(!data||!Array.isArray(data.professionals)||!Array.isArray(data.services))return;
-  state.catalog=data;
+  state.catalog=data;window.TMProColors?.set(data.professionals);
   const p=$("tm-appt-bookings-professional"),s=$("tm-appt-bookings-service");
   populate(p,data.professionals.map(x=>[x.id,x.name]),"Todas",p.value);
   populate(s,data.services.map(x=>[x.id,x.name]),"Todos",s.value);
@@ -145,13 +145,8 @@
   }
  }
  document.addEventListener("tm:appointments-catalog",event=>catalogChanged(event.detail));
- function professionalColorClass(name){
-  const normalized=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/\s+/g," ");
-  if(normalized==="raquel gomes")return "is-raquel";
-  if(normalized==="juliana leiras")return "is-juliana";
-  if(normalized==="beatriz gandra")return "is-beatriz";
-  return "is-neutral";
- }
+ function professionalColorClass(name){return window.TMProColors?window.TMProColors.cls(name):"";}
+
  // ===== Marcações e Agenda (04/12/2026): estados, confirmação e ações =====
  const mode=item=>item.mode==="online"?"Online":"Presencial";
  const shortService=name=>String(name||"").replace(/^Consulta de /,"");
@@ -449,25 +444,92 @@
   for(const x of list){let c=0;while(cols[c]!==undefined&&cols[c]>x.s)c++;cols[c]=x.e;x.col=c;}
   for(const x of list)x.cols=Math.max(1,...list.filter(y=>y.s<x.e&&x.s<y.e).map(y=>y.col+1));
  }
- function closeWeekPop(){agendaState.pop=null;document.getElementById("tm-appt-wk-pop")?.remove();}
+ function closeWeekPop(){agendaState.pop=null;document.getElementById("tm-appt-wk-pop")?.remove();document.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));}
+ const ICON_EDIT='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
+ const ICON_X='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
+ function popHead(title,onEdit,editLabel){
+  const head=make("div","tm-appt-pop-head");
+  head.append(make("h3","tm-appt-pop-title",title));
+  const tools=make("div","tm-appt-pop-tools");
+  if(onEdit){const e=make("button","tm-appt-pop-icon");e.type="button";e.innerHTML=ICON_EDIT;e.setAttribute("aria-label",editLabel);e.title=editLabel;e.addEventListener("click",onEdit);tools.append(e);}
+  const x=make("button","tm-appt-pop-icon tm-appt-pop-close");x.type="button";x.innerHTML=ICON_X;x.setAttribute("aria-label","Fechar");x.addEventListener("click",closeWeekPop);tools.append(x);
+  head.append(tools);return head;
+ }
+ function popLine(cls,text){return make("p","tm-appt-pop-line "+(cls||""),text);}
+ // Cartão da marcação na Semana/Dia (08/12/2026): translúcido, ✎ e X no topo, nota discreta.
+ function bookingCard(item){
+  const box=make("div","tm-appt-pop-body");
+  box.append(popHead(item.customer_name,item.status!=="cancelled"?()=>{closeWeekPop();openForm(item);}:null,item.source==="shopify"?"Reagendar":"Reagendar ou editar"));
+  box.append(popLine("is-sub",shortService(item.service_name)+" · "+mode(item)));
+  box.append(popLine("",agendaDateLabel(item.date)+" · "+item.start+"–"+item.end));
+  const prof=make("p","tm-appt-pop-line");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));box.append(prof);
+  const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
+  if(contacts)box.append(popLine("is-muted",contacts));
+  if(item.source==="shopify"&&item.shopify_order_id)box.append(popLine("is-muted","Encomenda "+item.shopify_order_id));
+  const chips=make("div","tm-appt-pop-chips");chips.append(statusChip(item),payChip(item));box.append(chips);
+  // Nota: uma linha discreta; carregar edita.
+  const note=make("button","tm-appt-pop-note"+(item.note?"":" is-empty"));note.type="button";
+  note.textContent=item.note?item.note:"+ Nota";note.title=item.note?"Editar nota":"Adicionar nota";
+  note.addEventListener("click",()=>{closeWeekPop();openNote(item);});
+  box.append(note);
+  const actions=make("div","tm-appt-pop-actions");
+  if(item.status!=="cancelled"){
+   if(item.confirmed){
+    const done=make("span","tm-appt-pop-confirmed","Confirmada "+confirmedBy(item));
+    const undo=make("button","tm-appt-pop-text","Anular");undo.type="button";undo.addEventListener("click",()=>toggleConfirmation(item,undo));
+    actions.append(done,undo);
+   }else{const c=confirmButton(item,"Confirmar presença");c.classList.add("tm-appt-pop-confirm");actions.append(c);}
+   const right=make("span","tm-appt-pop-danger");
+   const cancel=make("button","tm-appt-pop-text is-danger","Cancelar");cancel.type="button";cancel.title="Cancelar marcação";cancel.addEventListener("click",()=>cancelBooking(item,cancel));right.append(cancel);
+   if(item.source!=="shopify"){const del=make("button","tm-appt-pop-text is-danger","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));right.append(del);}
+   actions.append(right);
+  }else{
+   actions.append(make("span","tm-appt-pop-confirmed is-muted","Cancelada · horário livre"));
+   if(item.source!=="shopify"){const del=make("button","tm-appt-pop-text is-danger","Eliminar de vez");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));actions.append(del);}
+  }
+  box.append(actions);
+  return box;
+ }
+ const EVENT_KINDS={meeting:"Reunião",training:"Formação",travel:"Deslocação",other:"Evento"};
+ function eventCard(ev){
+  const box=make("div","tm-appt-pop-body");
+  box.append(popHead(ev.title,()=>{closeWeekPop();document.dispatchEvent(new CustomEvent("tm:work-edit-event",{detail:{id:ev.id}}));},"Editar evento"));
+  box.append(popLine("is-sub",(EVENT_KINDS[ev.kind]||"Evento")+(ev.responsible_name?" · "+ev.responsible_name:"")));
+  box.append(popLine("",agendaDateLabel(ev.event_date)+" · "+ev.starts_at+"–"+ev.ends_at));
+  const names=ev.block_professional_names||[];
+  box.append(popLine(names.length?"":"is-muted",names.length?"Bloqueia a agenda de "+names.map(n=>n.split(" ")[0]).join(", "):"Não bloqueia agendas"));
+  if(ev.participants)box.append(popLine("is-muted","Participantes: "+ev.participants));
+  if(ev.description){const n=make("p","tm-appt-pop-note is-static",ev.description);box.append(n);}
+  return box;
+ }
+ function placePop(pop,anchor){
+  const host=document.querySelector(".tm-appt-agenda-main");
+  const hb=host.getBoundingClientRect(),ab=anchor.getBoundingClientRect();
+  const w=Math.min(320,hb.width-16);
+  let left=ab.right-hb.left+8;if(left+w>hb.width)left=Math.max(8,ab.left-hb.left-w-8);
+  pop.style.width=w+"px";pop.style.left=left+"px";
+  const top=Math.max(8,Math.min(ab.top-hb.top,hb.height-pop.offsetHeight-8));
+  pop.style.top=top+"px";
+ }
+ function openEventPop(ev,anchor){
+  closeWeekPop();
+  agendaState.pop="event:"+ev.id;
+  const host=document.querySelector(".tm-appt-agenda-main");if(!host)return;
+  const pop=make("div","tm-appt-wk-pop");pop.id="tm-appt-wk-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Evento "+ev.title);
+  pop.append(eventCard(ev));host.append(pop);placePop(pop,anchor);
+  pop.querySelector(".tm-appt-pop-close")?.focus({preventScroll:true});
+ }
  function openWeekPop(item,anchor){
   closeWeekPop();
   agendaState.pop=item.source+":"+item.id;
   const host=document.querySelector(".tm-appt-agenda-main");if(!host)return;
   const pop=make("div","tm-appt-wk-pop");pop.id="tm-appt-wk-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Marcação de "+item.customer_name);
-  const x=make("button","tm-appt-dialog-close");x.type="button";x.setAttribute("aria-label","Fechar");x.addEventListener("click",closeWeekPop);
-  x.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
-  pop.append(x,agendaDetail(item));
-  host.append(pop);
-  const hb=host.getBoundingClientRect(),ab=anchor.getBoundingClientRect();
-  const w=Math.min(340,hb.width-16);
-  let left=ab.right-hb.left+8;if(left+w>hb.width)left=Math.max(8,ab.left-hb.left-w-8);
-  const top=Math.max(8,Math.min(ab.top-hb.top,hb.height-pop.offsetHeight-8));
-  pop.style.left=left+"px";pop.style.top=top+"px";pop.style.width=w+"px";
-  x.focus({preventScroll:true});
+  pop.append(bookingCard(item));
+  host.append(pop);placePop(pop,anchor);
+  pop.querySelector(".tm-appt-pop-close")?.focus({preventScroll:true});
  }
  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&agendaState.pop)closeWeekPop();});
- document.addEventListener("click",e=>{const pop=document.getElementById("tm-appt-wk-pop");if(pop&&!pop.contains(e.target)&&!e.target.closest(".tm-appt-wk-item"))closeWeekPop();});
+ document.addEventListener("click",e=>{const pop=document.getElementById("tm-appt-wk-pop");if(pop&&!pop.contains(e.target)&&!e.target.closest(".tm-appt-wk-item")){closeWeekPop();document.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));}});
  function paintWeekGrid(){
   const main=document.querySelector(".tm-appt-agenda-main");if(!main)return;
   let grid=document.getElementById("tm-appt-weekgrid");
@@ -481,8 +543,8 @@
   const events=agendaState.events.filter(ev=>!person||!(ev.block_professional_ids||[]).length||(ev.block_professional_ids||[]).includes(person))
    .map(ev=>({kind:"e",item:ev,date:ev.event_date,s:wkMin(ev.starts_at),e:wkMin(ev.ends_at)}));
   const all=[...bookings,...events];
-  let first=8*60,last=20*60;
-  for(const x of all){first=Math.min(first,Math.floor(x.s/60)*60);last=Math.max(last,Math.ceil(x.e/60)*60);}
+  // Dia inteiro (00:00–24:00); abre perto da hora atual ou às 08:00 (08/12/2026).
+  const first=0,last=24*60;
   const keepTop=grid.querySelector(".tm-appt-wk-scroll")?.scrollTop;
   grid.replaceChildren();
   // Cabeçalho dos dias (carregar abre a vista Dia).
@@ -531,7 +593,7 @@
      node.append(make("span","tm-appt-wk-time",ev.starts_at+"–"+ev.ends_at),make("strong","tm-appt-wk-title",ev.title),
       make("span","tm-appt-wk-sub",blocked.length?"Bloqueia "+blocked.map(n=>n.split(" ")[0]).join(", "):"Evento interno"));
      node.title=ev.starts_at+"–"+ev.ends_at+" · "+ev.title;
-     node.addEventListener("click",e=>{e.stopPropagation();closeWeekPop();document.dispatchEvent(new CustomEvent("tm:work-edit-event",{detail:{id:ev.id}}));});
+     node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop==="event:"+ev.id){closeWeekPop();node.classList.remove("is-open");return;}openEventPop(ev,node);node.closest(".tm-appt-weekgrid").querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
     }
     col.append(node);
    }
@@ -624,9 +686,7 @@
   const sched=id=>agendaState.schedules.get(id+"|"+date)||{availability:[],blocks:[]};
   const bookings=agendaState.items.filter(x=>x.date===date&&x.status!=="cancelled");
   const events=agendaState.events.filter(ev=>ev.event_date===date);
-  let first=8*60,last=20*60;
-  for(const p of people){for(const a of [...(sched(p.id).availability||[]),...(sched(p.id).blocks||[])].filter(x=>x.date===date&&x.start)){first=Math.min(first,Math.floor(wkMin(a.start)/60)*60);last=Math.max(last,Math.ceil(wkMin(a.end)/60)*60);}}
-  for(const x of [...bookings.map(b=>[b.start,b.end]),...events.map(e=>[e.starts_at,e.ends_at])]){first=Math.min(first,Math.floor(wkMin(x[0])/60)*60);last=Math.max(last,Math.ceil(wkMin(x[1])/60)*60);}
+  const first=0,last=24*60;
   const keepTop=grid.querySelector(".tm-appt-wk-scroll")?.scrollTop;
   grid.replaceChildren();
   grid.style.setProperty("--wk-cols",String(Math.max(1,people.length)));
@@ -689,7 +749,7 @@
     }else{
      const ev=x.item;node.classList.add("is-event");
      node.append(make("span","tm-appt-wk-time",ev.starts_at+"–"+ev.ends_at),make("strong","tm-appt-wk-title",ev.title),make("span","tm-appt-wk-sub",(ev.block_professional_ids||[]).length?"Agenda bloqueada":"Evento interno"));
-     node.addEventListener("click",e=>{e.stopPropagation();closeWeekPop();document.dispatchEvent(new CustomEvent("tm:work-edit-event",{detail:{id:ev.id}}));});
+     node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop==="event:"+ev.id){closeWeekPop();node.classList.remove("is-open");return;}openEventPop(ev,node);node.closest(".tm-appt-weekgrid").querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
     }
     col.append(node);
    }
@@ -734,6 +794,7 @@
   if(agendaState.view!=="week"&&agendaState.view!=="day")closeWeekPop();
   renderPeople();
  });
+ document.addEventListener("tm:pro-colors",()=>{if(agendaState.items.length)paintAgenda();renderPeople();});
  document.addEventListener("tm:work-events-changed",()=>{agendaState.eventsKey="";paintWeekGrid();});
  document.addEventListener("tm:appointments-range",()=>loadAgenda().catch(error=>showAgendaError(error.message)));
  // Serviço primeiro, depois profissional; nada vem pré-escolhido (04/12/2026).

@@ -89,10 +89,8 @@
   state.data=data;
   renderWeek();
  }
- function personClass(name){
-  const n=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-  return n==="raquel gomes"?"is-raquel":n==="juliana leiras"?"is-juliana":n==="beatriz gandra"?"is-beatriz":"";
- }
+ function personClass(name){return window.TMProColors?window.TMProColors.cls(name):"";}
+
  // Vista da equipa: uma linha por profissional ativo, com a semana dela; clicar abre a edição.
  async function renderTeam(token,first,last){
   const people=state.catalog.professionals.filter(p=>p.active);

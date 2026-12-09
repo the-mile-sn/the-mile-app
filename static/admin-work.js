@@ -108,7 +108,7 @@
  // e aviso antes de guardar quando alguém bloqueado já tem marcação nesse horário.
  function personDot(name){
   const n=String(name||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-  const cls=n.startsWith("raquel")?"is-raquel":n.startsWith("juliana")?"is-juliana":n.startsWith("beatriz")?"is-beatriz":"is-neutral";
+  const cls=window.TMProColors?window.TMProColors.cls(name):"is-neutral";
   const dot=make("span","tm-appt-person-dot "+cls);dot.setAttribute("aria-hidden","true");return dot;
  }
  const toMin=t=>/^\d{2}:\d{2}$/.test(t||"")?Number(t.slice(0,2))*60+Number(t.slice(3)):null;

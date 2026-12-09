@@ -93,6 +93,14 @@ def initialize(c):
         cols = {r["name"] for r in c.execute("PRAGMA table_info(appt_services)").fetchall()}
     if "internal_only" not in cols:
         c.execute("ALTER TABLE appt_services ADD COLUMN internal_only INTEGER NOT NULL DEFAULT 0")
+    # Cor de cada profissional na agenda (08/12/2026). Vazio = cor por defeito.
+    if hasattr(c, "conn"):
+        pcols = {r["column_name"] for r in c.execute("SELECT column_name FROM information_schema.columns "
+                 "WHERE table_schema=current_schema() AND table_name='appt_professionals'").fetchall()}
+    else:
+        pcols = {r["name"] for r in c.execute("PRAGMA table_info(appt_professionals)").fetchall()}
+    if "color" not in pcols:
+        c.execute("ALTER TABLE appt_professionals ADD COLUMN color TEXT NOT NULL DEFAULT ''")
     c.execute("""CREATE TABLE IF NOT EXISTS appt_professional_photos (
         org_id TEXT NOT NULL,
         professional_id TEXT NOT NULL,
@@ -187,6 +195,9 @@ def _service_data(body):
     return name, category, minutes, active, cleaned, _ids(body.get("professional_ids", []), "professionals")
 
 
+PROFESSIONAL_COLORS = ("", "violet", "green", "blue", "orange", "pink", "teal", "amber", "red")
+
+
 def _professional_data(body):
     name = _text(body.get("name"), "name", 120)
     raw_email = body.get("email") or ""
@@ -201,7 +212,10 @@ def _professional_data(body):
     if not (presencial or online):
         raise ValueError("at_least_one_format")
     services = _ids(body.get("service_ids", []), "services")
-    return name, email, active, presencial, online, services
+    color = body.get("color", None)
+    if color is not None and (not isinstance(color, str) or color not in PROFESSIONAL_COLORS):
+        raise ValueError("invalid_color")
+    return name, email, active, presencial, online, services, color
 
 
 def _validate_references(c, org_id, table, ids, field):
@@ -218,7 +232,7 @@ def catalog(c, org_id=ORG_ID):
         FROM appt_services WHERE org_id=? ORDER BY active DESC, category, name
     """, (org_id,)).fetchall()]
     professionals = [dict(row) for row in c.execute("""
-        SELECT id,name,email,active,presencial_enabled,online_enabled,created_at,updated_at
+        SELECT id,name,email,active,presencial_enabled,online_enabled,color,created_at,updated_at
         FROM appt_professionals WHERE org_id=? ORDER BY active DESC,name
     """, (org_id,)).fetchall()]
     photos = {row["professional_id"]: row["updated_at"] for row in c.execute(
@@ -301,7 +315,7 @@ def save_service(c, body, identifier=None, org_id=ORG_ID):
 
 
 def save_professional(c, body, identifier=None, org_id=ORG_ID):
-    name, email, active, presencial, online, services = _professional_data(body)
+    name, email, active, presencial, online, services, color = _professional_data(body)
     if identifier is not None and c.execute(
             "SELECT id FROM appt_professionals WHERE org_id=? AND id=?",
             (org_id, identifier)).fetchone() is None:
@@ -317,14 +331,18 @@ def save_professional(c, body, identifier=None, org_id=ORG_ID):
     if identifier is None:
         identifier = secrets.token_hex(16)
         c.execute("""INSERT INTO appt_professionals
-                      (id,org_id,name,email,active,presencial_enabled,online_enabled,created_at,updated_at)
-                      VALUES(?,?,?,?,?,?,?,?,?)""",
-                  (identifier, org_id, name, email, active, presencial, online, now, now))
+                      (id,org_id,name,email,active,presencial_enabled,online_enabled,color,created_at,updated_at)
+                      VALUES(?,?,?,?,?,?,?,?,?,?)""",
+                  (identifier, org_id, name, email, active, presencial, online, color or "", now, now))
     else:
         c.execute("""UPDATE appt_professionals SET name=?,email=?,active=?,
                      presencial_enabled=?,online_enabled=?,updated_at=?
                      WHERE org_id=? AND id=?""",
                   (name, email, active, presencial, online, now, org_id, identifier))
+        # Sem «color» no pedido, a cor guardada mantém-se.
+        if color is not None:
+            c.execute("UPDATE appt_professionals SET color=? WHERE org_id=? AND id=?",
+                      (color, org_id, identifier))
     c.execute("DELETE FROM appt_professional_services WHERE org_id=? AND professional_id=?",
               (org_id, identifier))
     for sid in services:
