@@ -1580,7 +1580,8 @@ function refreshMenuActions(){
  const days=new Set([...(editor?.draft.keys()||[])].map(key=>key.split("|")[0])).size;
  $("menu-action-count").textContent=count+" "+(count===1?"alteração":"alterações")+" · "+days+" "+(days===1?"dia":"dias");
  $("save-menu-week").disabled=saving||!count;$("undo-menu-week").disabled=saving||!count;
- $("menu-save-feedback").textContent=editor?.error||"";
+ $("menu-save-error").textContent=editor?.error||"";
+ if(editor)$("menu-save-feedback").textContent="";
 }
 function renderMenuEditor(){
  const editor=menuEditor;if(!menuCurrent(editor))return;
@@ -1609,6 +1610,7 @@ function renderMenuEditor(){
    name.textContent=item?.value||"Por definir";kind.textContent=({category:"Categoria",dish:"Prato completo",text:"Texto livre"})[item?.kind]||"";copy.append(name,kind);body.append(copy);line.append(body);
    const edit=document.createElement("button");edit.type="button";edit.className="tm-menu-edit-action";edit.disabled=editor.saving;
    edit.textContent=item?"Alterar menu":"Selecionar menu";edit.setAttribute("aria-label",edit.textContent+" · "+names[meal]+" · "+date);
+   edit.insertAdjacentHTML("afterbegin",'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5 4 4M4 20l5-1 12-12-4-4L5 15z"/></svg>');
    edit.addEventListener("click",()=>openMenuPicker(date,meal));line.append(edit);section.append(line);
   }
   root.append(section);
