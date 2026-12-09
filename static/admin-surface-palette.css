@@ -14103,3 +14103,12 @@ html[data-admin-theme] #calendar-month-card.is-multi-selecting #calendar-days .c
 html[data-admin-theme] body:not(#z1):not(#z2) #calendar-days .calendar-day.calendar-multi-selected{
  outline:0!important;border-color:transparent!important;background:color-mix(in srgb,#3c4f6e 16%,var(--tm-ui-card))!important;
 }
+
+/* Telemóvel: formulário de evento com as pílulas em coluna; dias escolhidos mais visíveis no escuro. */
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form{display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form>#calendar-peri-flags{width:100%!important;margin:4px 0 0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field:not([hidden]){width:100%!important;max-width:none!important;align-self:stretch!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form #calendar-add-event{align-self:flex-end!important;margin-left:auto!important;min-width:120px;height:44px;padding:0 20px!important}
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #calendar-days .calendar-day.calendar-multi-selected{background:color-mix(in srgb,#6f8bb8 38%,var(--tm-ui-card))!important}
