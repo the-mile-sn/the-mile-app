@@ -1,9 +1,14 @@
 /* The Mile Select — only dropdown implementation for the admin. */
 (()=>{'use strict';
-const IDS=['tm-players-access','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
+const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-category','dish-category-filter','new-dish-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','recipe-category','recipe-type','recipe-pdf-category','library-player-filter','library-type-filter','search-plan-type','plan-player','plan-type','supp-lib-moment','supp-lib-rule','i18n-status','i18n-fields','tm-notify-preview-kind','tm-notify-history-recipient','tm-notify-menu-change','tm-notify-template-kind'];
 const instances=new Map();
+const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter'];
+// Opção vazia («Tipo», «Categoria»…) mostra «Todos/Todas» em vez de repetir o título.
+function optText(state,opt){const t=(opt?.textContent||'').trim();const c=state.pillCaption;if(!c||!opt||opt.value!=='')return t;{const m=t.match(/^(tod[oa]s)\b/i);if(m)return m[1][0].toUpperCase()+m[1].slice(1).toLowerCase();}if(t.toLocaleLowerCase('pt-PT')!==c.toLocaleLowerCase('pt-PT')&&t!=='')return t;return /a$/i.test(c)?'Todas':'Todos'}
 function setup(select){
  if(select.id==='dish-category-filter'&&select.closest('#dish-filter-parking'))return;
+ // Planos: os filtros da lista já têm a sua lista em duas linhas (create-plan.js); não decorar duas vezes (08/12/2026).
+ if(select.closest('#tm-plan-page')&&['library-player-filter','library-type-filter'].includes(select.id))return;
  if(instances.has(select)||select.classList.contains('tm-select-native')||select.hidden||select.getAttribute('aria-hidden')==='true'||select.tabIndex===-1||select.closest('.tm-select-shell'))return;
  const shell=document.createElement('span');shell.className='tm-select-shell';
  const trigger=document.createElement('button');trigger.type='button';trigger.className='tm-select-trigger';
@@ -17,12 +22,21 @@ function setup(select){
  const legacy=select.closest('.tm-two-line-select');if(legacy){legacy.classList.add('tm-select-legacy-preserved');legacy.append(shell);shell.append(select,trigger,panel);shell.classList.add('tm-select-preserve-field');}else{select.parentNode.insertBefore(shell,select);shell.append(select,trigger,panel)}
  select.classList.add('tm-select-native');select.style.setProperty('display','none','important');select.style.setProperty('position','absolute','important');select.style.setProperty('width','0px','important');select.style.setProperty('height','0px','important');
  if(['library-player-filter','library-type-filter'].includes(select.id)){shell.classList.add('tm-select-plan-filter');trigger.setAttribute('data-caption',select.id==='library-player-filter'?'Jogador':'Tipo de plano')}
- const state={select,shell,trigger,label,panel,list,search:null,notification:!!select.closest('#tm-notify-preview-dialog')};
+ // Filtros das bibliotecas: pílula de uma linha, como nas Marcações (08/12/2026).
+ let pillCaption='';
+ if(PILL_IDS.includes(select.id)||(select.id==='category'&&select.closest('.tm-food-filter-field'))){
+  const host=legacy||shell.parentElement;
+  const capEl=legacy?legacy.querySelector(':scope > .tm-select-caption'):[...host.children].find(c=>c!==shell&&c.tagName==='SPAN');
+  pillCaption=(capEl?.textContent||'').trim();
+  shell.classList.add('tm-pill');host.classList.add('tm-pill-host');
+  if(pillCaption){const cap=document.createElement('span');cap.className='tm-select-cap';cap.textContent=pillCaption;trigger.prepend(cap)}
+ }
+ const state={select,shell,trigger,label,panel,list,search:null,pillCaption,notification:!!select.closest('#tm-notify-preview-dialog')};
  instances.set(select,state);
  trigger.setAttribute('aria-label',select.getAttribute('aria-label')||select.labels?.[0]?.textContent?.trim()||'Selecionar opção');
  const close=()=>{panel.hidden=true;trigger.setAttribute('aria-expanded','false');shell.classList.remove('tm-select-open')};
  const render=()=>{
-  label.textContent=select.options[select.selectedIndex]?.textContent?.trim()||'Selecionar';
+  label.textContent=optText(state,select.options[select.selectedIndex])||'Selecionar';
   if(legacy){const existing=legacy.querySelector(':scope > .tm-select-value');if(existing)existing.textContent=label.textContent;}
   trigger.disabled=select.disabled;
   if(panel.hidden)return;
@@ -32,7 +46,7 @@ function setup(select){
    if(opt.hidden||!opt.textContent.toLocaleLowerCase('pt-PT').includes(current))return;
    const item=document.createElement('button');item.type='button';item.className='tm-select-option';
    item.setAttribute('role','option');item.setAttribute('aria-selected',String(opt.selected));
-   item.disabled=opt.disabled;item.textContent=opt.textContent;
+   item.disabled=opt.disabled;item.textContent=optText(state,opt);
    
    item.addEventListener('click',()=>{select.selectedIndex=index;select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));close();render();trigger.focus()});
    list.append(item);

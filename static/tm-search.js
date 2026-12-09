@@ -30,18 +30,27 @@
   var XMARK = '<svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M7 7l6 6M13 7l-6 6" stroke="var(--tm-search-x-ink)" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
   /* Estilo iOS: campo cinzento translúcido, lupa e texto de ajuda cinzentos, × em círculo cheio. */
+  /* Backoffice: pílula como «Procurar cliente» das Marcações e as listas (08/12/2026).
+     Ficam como estavam: o formulário de consulta (clientes) e os Planos (2.ª fase). */
+  function isPill(el) {
+    if (doc.body && doc.body.classList.contains('tmf')) return false;
+    if (/create-plan/.test(location.pathname)) return false;
+    return !el.closest('#tm-plan-page');
+  }
+
   function styleInput(el) {
-    var m = mobile.matches, h = m ? 40 : 36;
+    var m = mobile.matches, h = m ? 40 : 36, pill = isPill(el);
+    el.classList.toggle('tm-search-pill', pill);
     var hasClear = el.classList.contains('tm-has-search-clear') || el.classList.contains('tm-search-own-clear');
     set(el, 'box-sizing', 'border-box');
     set(el, 'height', h + 'px');
     set(el, 'min-height', h + 'px');
-    set(el, 'padding', '0 ' + (hasClear ? 34 : 10) + 'px 0 32px');
+    set(el, 'padding', '0 ' + (hasClear ? 34 : 10) + 'px 0 ' + (pill ? 38 : 32) + 'px');
     set(el, 'border', '0');
-    set(el, 'border-radius', '10px');
-    set(el, 'background', 'var(--tm-search-bg)');
+    set(el, 'border-radius', pill ? '999px' : '10px');
+    set(el, 'background', pill ? 'var(--tm-search-pill-bg)' : 'var(--tm-search-bg)');
     set(el, 'color', 'var(--tm-search-ink)');
-    set(el, 'font-size', m ? '17px' : '15px');
+    set(el, 'font-size', m ? (pill ? '16px' : '17px') : (pill ? '14px' : '15px'));
     set(el, 'line-height', '1.2');
     set(el, 'outline', 'none');
     set(el, 'box-shadow', 'none');
@@ -86,7 +95,7 @@
     for (var k in props) set(icon, k, props[k]);
     var box = relBox(el, icon);
     if (box) {
-      set(icon, 'left', (box.left + 10) + 'px');
+      set(icon, 'left', (box.left + (el.classList.contains('tm-search-pill') ? 15 : 10)) + 'px');
       set(icon, 'top', (box.top + box.height / 2) + 'px');
     } else { set(icon, 'left', '10px'); set(icon, 'top', '50%'); }
     set(icon, 'visibility', el.offsetHeight ? 'visible' : 'hidden');
