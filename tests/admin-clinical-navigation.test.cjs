@@ -85,7 +85,7 @@ test("Modelo legend and matrix stay scoped to their Planning tab, including athl
   document:{querySelectorAll:()=>tabs},
   model:{athlete:{id:"test"},classifications:[],meals:[],colors:[]},
   backofficeView:"calendar",
-  planningColorCanLeave:()=>true, // guard behaviour tested separately below
+  planningColorCanLeave:()=>true, menuCanLeave:()=>true, // guard behaviour tested separately below
   loadCalendar:async()=>{},loadV2Access:async()=>{},loadSupplementEditor:async()=>{},
   loadPeriImports:async()=>{},loadMenus:async()=>{},loadScenarioEditor:()=>{},
   showPlayerView:async()=>{},playerView:"overview",status:()=>{}
@@ -180,15 +180,18 @@ test("Menus loads and saves only for its selected athlete and current week",()=>
  assert.match(admin,/const stillCurrent=\(\)=>menusLoadRevision===revision&&menusAthleteId===athleteId/);
  assert.match(admin,/const data=await request\(base\+"\/menus\?start="\+begin\+"&end="\+end\);\s*if\(!stillCurrent\(\)\)return/);
  assert.match(admin,/const calendarData=await request\(base\+"\/calendar\?start="\+begin\+"&end="\+end\);\s*if\(!stillCurrent\(\)\)return/);
- assert.match(admin,/const entry=\{menu_date:date,meal,kind:kind\.value,value:selected,/);
- assert.match(admin,/if\(!selected\)\{saveMessage\.textContent=/);
- assert.match(admin,/const action=saveSerial\.then\(async\(\)=>\{\s*if\(version!==saveVersion\)return/);
- assert.match(admin,/await request\(base\+"\/menus",\{method:"PUT",body:JSON\.stringify\(entry\)\}\)/);
- assert.match(admin,/if\(version===saveVersion&&stillCurrent\(\)\)saveMessage\.textContent="Guardado automaticamente"/);
- assert.match(admin,/menuDraftFlushers\.add\(flush\);saveTimer=setTimeout\(flush,650\)/);
+ assert.match(admin,/function menuStage\(editor,date,meal,entry\)/);
+ assert.match(admin,/const write=\(\)=>request\(editor\.base\+"\/menus\/batch",\{method:"PUT",body:JSON\.stringify\(\{items\}\)\}\)/);
+ assert.match(admin,/\$\("save-menu-week"\)\.addEventListener\("click",saveMenuDraft\)/);
+ // Only menu planning is moving away from autosave. Other independent editors
+ // intentionally retain their existing autosave contract.
+ const menuStart=admin.indexOf('let menuDisplayMode='),menuEnd=admin.indexOf('let simulationDay=',menuStart);
+ assert.ok(menuStart>=0&&menuEnd>menuStart,"menu planning code found");
+ const menuSource=admin.slice(menuStart,menuEnd);
+ assert.doesNotMatch(menuSource,/menuDraftFlushers|Guardado automaticamente|As alterações são guardadas automaticamente/);
+ assert.doesNotMatch(admin,/menuDraftFlushers/);
  assert.match(html,/admin-microcycles\.js\?v=\d+/);
 });
-
 
 test("Suplementação invalidates old-player reads and binds publication to the selected player",()=>{
  assert.match(admin,/function resetSupplementForAthlete\(athleteId\)/);

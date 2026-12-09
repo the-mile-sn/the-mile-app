@@ -40,6 +40,6 @@ test("Effective calendar color is authoritative for both views",()=>{
  const calendar={effective_colors:{[date]:{lunch:{color:"vp"}}},meal_color_overrides:[{meal_date:date,meal:"lunch",color:"orange"}]};
  assert.equal(resolve(date,null,"lunch",calendar),"vp");
 });
-test("Preview and planning both call the same resolver",()=>{
- assert.equal((source.match(/effectiveMenuMealColor\(/g)||[]).length,3);
+test("Daily, weekly, picker and player preview call the same resolver",()=>{
+ assert.equal((source.match(/effectiveMenuMealColor\(/g)||[]).length,5);
 });

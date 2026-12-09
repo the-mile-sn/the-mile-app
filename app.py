@@ -3234,7 +3234,14 @@ def application(env, start_response):
                         meal=item.get('meal')
                         kind=item.get('kind')
                         value=item.get('value')
-                        if meal not in ('lunch','dinner') or kind not in ('category','dish','text'):
+                        if meal not in ('lunch','dinner'):
+                            raise ValueError()
+                        if item.get('delete') is True:
+                            if kind is not None or value is not None or item.get('dish_id') is not None:
+                                raise ValueError()
+                            validated.append((date,meal,None,None,None))
+                            continue
+                        if 'delete' in item or kind not in ('category','dish','text'):
                             raise ValueError()
                         dish_id=item.get('dish_id')
                         value,dish_id=microcycles_v2.resolve_menu_dish(c,kind,value,dish_id)
@@ -3252,6 +3259,14 @@ def application(env, start_response):
                     prior_row=c.execute("""SELECT kind,value,dish_id FROM v2_weekly_menus
                         WHERE athlete_id=? AND menu_date=? AND meal=?""",(aid,date,meal)).fetchone()
                     previous=dict(prior_row) if prior_row else None
+                    if kind is None:
+                        if previous:
+                            c.execute("DELETE FROM v2_weekly_menus WHERE athlete_id=? AND menu_date=? AND meal=?",
+                                      (aid,date,meal))
+                            microcycles_v2.remove_scheduled_menu_history(c,aid,date,meal)
+                            chef_collaboration_v2.record_admin_menu(c,aid,user['id'],date,meal,
+                                previous,None,action="plan_deleted")
+                        continue
                     c.execute("""INSERT INTO v2_weekly_menus(athlete_id,menu_date,meal,kind,value,dish_id)
                       VALUES(?,?,?,?,?,?) ON CONFLICT(athlete_id,menu_date,meal) DO UPDATE SET
                       kind=excluded.kind,value=excluded.value,dish_id=excluded.dish_id""",
@@ -3277,6 +3292,18 @@ def application(env, start_response):
                 except (ValueError,TypeError):
                     raise Problem(400,'invalid_menu_history')
                 return respond(200,result)
+            if path.startswith('/api/v2/athletes/') and path.endswith('/menus/dish-usage') and method == 'GET':
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                aid=path.split('/')[4]
+                if not c.execute("SELECT 1 FROM v2_athletes WHERE id=?",(aid,)).fetchone():
+                    raise Problem(404,'not_found')
+                q=parse_qs(env.get('QUERY_STRING',''))
+                try:
+                    usage=microcycles_v2.last_menu_dish_uses(c,aid,(q.get('before') or [''])[0])
+                except (ValueError,TypeError):
+                    raise Problem(400,'invalid_menu_usage')
+                return respond(200,{'last_used':usage})
             if path.startswith('/api/v2/athletes/') and path.endswith('/menus/dish-last-used') and method == 'GET':
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)

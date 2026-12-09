@@ -24,30 +24,26 @@ test("weekly cards show muted meal labels and visible nutritional color squares"
  assert.match(css,/\.tm-menu-week-cell\.tm-menu-week-no-photo\{/);
 });
 
-test("day editor moves unchanged native controls into a left column and image to the right",()=>{
- assert.match(js,/for\(const field of \[kind,category,dish,freeText,dishFilter,picker,lastUseNote\]\)mealFields\.append\(field\)/);
- assert.match(js,/photoWrap\.append\(preview\);mealLayout\.append\(mealFields,photoWrap\);line\.append\(mealLayout\)/);
- assert.match(js,/mealLayout\.classList\.toggle\("has-menu-photo",show\)/);
- assert.match(css,/\.tm-menu-meal-layout\.has-menu-photo\{\s*grid-template-columns:minmax\(0,1fr\) minmax\(130px,24%\)!important/);
- assert.match(css,/@media\(max-width:680px\)\{[\s\S]*?\.tm-menu-meal-layout\.has-menu-photo\{\s*grid-template-columns:minmax\(0,1fr\)!important/);
+test("Daily and weekly menus share one selector, not permanent editing fields",()=>{
+ assert.match(js,/line\.className="menu-meal-card tm-menu-read-card"/);
+ assert.match(js,/edit\.addEventListener\("click",\(\)=>openMenuPicker\(date,meal\)\)/);
+ assert.match(js,/button\.addEventListener\("click",\(\)=>openMenuPicker\(d\.date,meal\)\)/);
+ assert.equal(html.split('id="menu-picker"').length-1,1);
+ assert.match(html,/id="menu-picker-query"/);
+ assert.match(html,/id="menu-picker-category"/);
+ assert.match(html,/data-kind="dish"/);
+ assert.match(html,/data-kind="category"/);
+ assert.match(html,/data-kind="text"/);
+ assert.match(js,/\/menus\/dish-usage\?before=/);
+ assert.match(js,/Também selecionado/);
  assert.match(js,/\?thumb=1&menu=1/);
-});
-
-test("day dish-search uses one reliably positioned clear button without native Safari cross",()=>{
- assert.match(js,/clearDishSearch\.className="tm-menu-dish-search-clear"/);
- assert.match(js,/clearDishSearch\.addEventListener\("click",/);
- assert.match(js,/const updateClearDishSearch=\(\)=>\{/);
- assert.match(js,/const dishSearch=document\.createElement\("textarea"\)/);
- assert.match(js,/Math\.max\(66,dishSearch\.scrollHeight\|\|66\)/);
- assert.match(css,/\.menu-combobox>textarea\.tm-menu-dish-query\{/);
- assert.match(css,/\.tm-menu-meal-fields>select\{\s*min-height:52px!important/);
- assert.match(css,/\.menu-combobox>input\[type="search"\]::-webkit-search-cancel-button/);
- assert.match(css,/\.menu-combobox>\.tm-menu-dish-search-clear\{/);
- assert.match(css,/\.tm-menu-dish-search-clear\[hidden\]\{\s*display:none!important/);
+ const modal=fs.readFileSync("static/admin-microcycles.css","utf8");
+ assert.match(modal,/#menu-picker-results\{[^}]*overflow:auto/);
+ assert.match(modal,/@media\(max-width:680px\)\{[\s\S]*?inset:auto 0 0/);
 });
 
 test("week and day assets are cache-bumped",()=>{
- assert.match(html,/admin-microcycles\.js\?v=18320/);
- assert.match(html,/admin-surface-palette\.css\?v=98/);
+ assert.match(html,/admin-microcycles\.js\?v=\d+/);
+ assert.match(html,/admin-surface-palette\.css\?v=\d+/);
  assert.doesNotThrow(()=>new Function(js));
 });

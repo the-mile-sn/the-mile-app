@@ -477,6 +477,25 @@ def list_menu_history(c, athlete_id, before=None, limit=12, query=None):
     return {"days":[records[d] for d in selected],"has_more":has_more}
 
 
+def last_menu_dish_uses(c, athlete_id, before):
+    """Last scheduled date per dish, across lunch and dinner, for one player."""
+    from calendar_v2 import parse_day
+    end = parse_day(before).isoformat()
+    today = current_date.today().isoformat()
+    rows = c.execute("""SELECT dish_id,MAX(menu_date) AS last_used FROM v2_menu_history
+       WHERE athlete_id=? AND kind='dish' AND dish_id IS NOT NULL
+         AND menu_date<? AND menu_date<=? GROUP BY dish_id""",
+       (athlete_id,end,today)).fetchall()
+    return {row["dish_id"]:row["last_used"] for row in rows}
+
+
+def remove_scheduled_menu_history(c, athlete_id, day, meal):
+    """Remove a cancelled current/future assignment; past snapshots stay frozen."""
+    if day >= current_date.today().isoformat():
+        c.execute("DELETE FROM v2_menu_history WHERE athlete_id=? AND menu_date=? AND meal=?",
+                  (athlete_id,day,meal))
+
+
 def last_menu_dish_use(c, athlete_id, dish_id, before):
     """Last earlier date this exact dish appeared in the player's saved menu."""
     from calendar_v2 import parse_day

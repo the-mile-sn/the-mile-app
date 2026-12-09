@@ -92,7 +92,7 @@ test("menu chooser submits stable dish IDs while preserving legacy labels",()=>{
  assert.match(admin,/if\(existing\.dish_id\)return library\.find\(item=>item\.id===existing\.dish_id\)/);
  assert.match(admin,/const matches=library\.filter\(item=>item\.name_pt===existing\.value\)/);
  assert.match(admin,/matches\.length===1\?matches\[0\]:null/);
- assert.match(admin,/kind\.value==="dish"\?\{dish_id:selectedDish\.id\}/);
+ assert.match(admin,/p\.kind==="dish"\?\{dish_id:selectedDish\.id\}/);
  assert.match(admin,/resolveAdminMenuDish\(menu,dishes\.dishes\)/);
  assert.match(backend,/microcycles_v2\.resolve_menu_dish\(c,kind,value,dish_id\)/);
  assert.match(backend,/microcycles_v2\.menu_dish_id_audit\(c\)/);

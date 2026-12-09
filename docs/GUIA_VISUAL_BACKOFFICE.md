@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Menus e receitas, 09/12: atribuições de almoço/jantar em rascunho local por jogador e semana; consulta diária e edição direta na vista semanal abrem o mesmo seletor (popup desktop, folha inferior mobile). Categoria, Prato completo e Texto livre; pesquisa e filtro, círculo preenchido, histórico por prato independentemente da refeição, indicação discreta de repetição na semana. Selecionar/Remover apenas alteram o rascunho; Guardar envia o lote e Retroceder repõe a versão guardada. Confirmação e indicador âmbar seguem o Planeamento; erros ficam visíveis. Histórico e acesso às receitas continuam separados.
+
 - Afinação de 09/12: no desktop, a confirmação «Alterações guardadas» substitui temporariamente Guardar e Retroceder na mesma zona, alinhada à direita, sem fundo nem sombra, mantendo a altura útil da linha durante 3 segundos. Mobile conserva a confirmação flutuante aprovada; o temporizador e a limpeza na troca de jogador são partilhados.
 
 - Afinação de 09/12: no calendário mensal mobile, usar «Por definir» nos dias sem classificação, mantendo o tracejado, e dar mais margem horizontal aos tiles; desktop mantém a legenda existente. Após guardar cores, apresentar «Alterações guardadas» numa confirmação flutuante de 3 segundos, em desktop e mobile, sem deslocar a página e limpa na troca de jogador. Erros continuam persistentes. Sem alterar a gravação ou o cálculo nutricional.
