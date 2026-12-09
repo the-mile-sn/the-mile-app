@@ -4,7 +4,7 @@ const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-c
  // Agendamentos (09/12/2026)
  'tm-appt-bookings-professional','tm-appt-bookings-service','tm-appt-preview-service','tm-appt-preview-mode','tm-appt-rule-start','tm-appt-rule-buffer','tm-appt-rule-hold','tm-appt-rule-max','tm-appt-rule-notice','tm-appt-service-category','tm-appt-booking-service',
  // Planeamento, diálogos e Porções (09/12/2026)
- 'calendar-new-kind','calendar-new-session','import-color','peri-kind','monitoring-weight-menstruation','monitoring-game-match','monitoring-game-minutes','tm-work-task-status','tm-work-task-responsible','new-sex','recipe-visibility','tm-portion-preview-athlete','tm-portion-preview-plan','tm-portion-preview-meal','tm-portion-preview-option'];
+ 'calendar-new-kind','calendar-new-session','import-color','peri-kind','monitoring-weight-menstruation','monitoring-game-match','monitoring-game-minutes','tm-work-task-status','tm-work-task-responsible','new-sex','recipe-visibility','tm-portion-preview-athlete','tm-portion-preview-plan','tm-portion-preview-meal','tm-portion-preview-option','monitoring-weight-period','monitoring-weight-month'];
 const instances=new Map();
 const SHORT_CAPTIONS={'Tipo de conta':'Tipo','Tipo de plano':'Tipo'}; // no telemóvel
 const PILL_IDS=['recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter','library-player-filter','library-type-filter'];

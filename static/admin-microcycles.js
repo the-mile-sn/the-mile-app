@@ -1064,9 +1064,9 @@ function renderMonitoringWeightChart(rows){
  const header=document.createElement("div");header.className="tm-weight-chart-head";
  const title=document.createElement("strong");title.textContent="Evolução do peso";
  const controls=document.createElement("div");controls.className="tm-weight-chart-controls";
- const period=document.createElement("select");period.setAttribute("aria-label","Período do gráfico de peso");
+ const period=document.createElement("select");period.id="monitoring-weight-period";period.setAttribute("aria-label","Período do gráfico de peso");
  for(const [value,label] of [["7","7 dias"],["15","15 dias"],["month","Mensal"]]){const option=document.createElement("option");option.value=value;option.textContent=label;period.append(option);}
- const month=document.createElement("select");month.setAttribute("aria-label","Mês do gráfico de peso");
+ const month=document.createElement("select");month.id="monitoring-weight-month";month.setAttribute("aria-label","Mês do gráfico de peso");
  const months=[...new Set(dated.map(r=>r.weigh_date.slice(0,7)))].sort().reverse();
  const formatter=new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric",timeZone:"UTC"});
  for(const m of months){const opt=document.createElement("option");opt.value=m;opt.textContent=formatter.format(new Date(m+"-01T12:00:00Z"));month.append(opt);}

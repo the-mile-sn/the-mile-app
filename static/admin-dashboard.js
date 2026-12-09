@@ -242,6 +242,8 @@
  }
  $("tm-admin-nav-assessments").addEventListener("click",()=>openClinical("assessments"));
  $("tm-admin-nav-forms").addEventListener("click",()=>openClinical("forms"));
+ // 09/12/2026: Formulários vivem no Planeamento; a entrada própria sai da barra (o link /?nav=forms continua a funcionar).
+ $("tm-admin-nav-forms").hidden=true;
  $("tm-forms-player").addEventListener("change",e=>{const aid=e.target.value;if(aid){openClinical("forms",aid);}});
  window.tmOpenAdminAssessments=aid=>openClinical("assessments",aid);
  window.tmOpenAdminForms=aid=>openClinical("forms",aid);
