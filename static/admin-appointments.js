@@ -67,6 +67,8 @@
    node.addEventListener("click",()=>{selected=iso;render();});
    days.append(node);
   }
+  // Guardado também: a agenda (outro script) pode ainda não estar a ouvir o primeiro aviso.
+  window.tmAppointmentsRange={dates,view,selected};
   document.dispatchEvent(new CustomEvent("tm:appointments-range",{detail:{dates,view,selected}}));
  }
  function setView(next){
