@@ -49,15 +49,40 @@
  function closeSheet(){if(sheet){sheet.hidden=true;document.documentElement.classList.remove('tm-tabbar-sheet-open')}}
  function openSheet(items,current,anchor){
   if(!sheet){sheet=document.createElement('div');sheet.className='tm-tabbar-sheet';sheet.hidden=true;sheet.setAttribute('role','menu');document.body.append(sheet);
-   document.addEventListener('pointerdown',e=>{if(sheet&&!sheet.hidden&&!sheet.contains(e.target)&&!e.target.closest('.tm-tabbar-more,.tm-tabbar-lib,.tm-tabbar-add-menu'))closeSheet()});
+   document.addEventListener('pointerdown',e=>{if(sheet&&!sheet.hidden&&!sheet.contains(e.target)&&!e.target.closest('.tm-tabbar-more,.tm-tabbar-lib,.tm-tabbar-add-menu,.tm-tabbar-plan-switch'))closeSheet()});
    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});}
-  sheet.replaceChildren();sheet.dataset.anchor=anchor;
+  sheet.replaceChildren();sheet.dataset.anchor=anchor;sheet.style.removeProperty('top');
   for(const [key,label,sub,href,fn] of items){
    const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(key===current)b.classList.add('is-current');
    b.innerHTML='<span></span>'+(sub?'<small></small>':'');b.querySelector('span').textContent=label;if(sub)b.querySelector('small').textContent=sub;
    b.addEventListener('click',()=>{closeSheet();fn?fn():go(key,href)});sheet.append(b);
   }
   sheet.hidden=false;document.documentElement.classList.add('tm-tabbar-sheet-open');
+ }
+ // Planeamento (09/12/2026): jogador e secção numa só linha. As abas originais
+ // (#backoffice-nav) ficam escondidas no telemóvel; esta pill abre-as numa lista em vidro.
+ let planBtn;
+ function planningSwitch(){
+  const nav=document.getElementById('backoffice-nav');
+  const header=nav&&nav.closest('.tm-planning-unified-header');
+  if(!header){if(planBtn)planBtn.hidden=true;return}
+  if(!planBtn){
+   planBtn=document.createElement('button');planBtn.type='button';planBtn.className='tm-tabbar-plan-switch';planBtn.setAttribute('aria-haspopup','menu');
+   planBtn.addEventListener('click',()=>{
+    if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='plan'){closeSheet();return}
+    const tabs=[...nav.querySelectorAll('button[data-view]')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none');
+    const cur=tabs.find(b=>b.classList.contains('active')||b.getAttribute('aria-selected')==='true'||b.getAttribute('aria-pressed')==='true');
+    openSheet(tabs.map(b=>[b.dataset.view,b.textContent.trim(),'','',()=>{b.click();setTimeout(planningSwitch,50)}]),cur&&cur.dataset.view,'plan');
+    sheet.style.top=Math.round(planBtn.getBoundingClientRect().bottom+6)+'px';
+   });
+   new MutationObserver(()=>planningSwitch()).observe(nav,{attributes:true,subtree:true,attributeFilter:['class','aria-selected','aria-pressed','hidden']});
+  }
+  if(planBtn.parentElement!==header)header.append(planBtn);
+  planBtn.hidden=false;
+  const tabs=[...nav.querySelectorAll('button[data-view]')];
+  const cur=tabs.find(b=>b.classList.contains('active')||b.getAttribute('aria-selected')==='true'||b.getAttribute('aria-pressed')==='true')||tabs[0];
+  const label=cur?cur.textContent.trim():'Secção';
+  if(planBtn.dataset.label!==label){planBtn.dataset.label=label;planBtn.innerHTML='<span></span>'+ICON.chev;planBtn.querySelector('span').textContent=label;planBtn.setAttribute('aria-label','Secção: '+label)}
  }
  function build(){
   bar=document.createElement('nav');bar.className='tm-tabbar';bar.setAttribute('aria-label','Navegação principal');
@@ -95,6 +120,7 @@
    if(!libBtn.hidden){libBtn.innerHTML='<span></span>'+ICON.chev;libBtn.querySelector('span').textContent=lib?lib[1]:'Alimentos'}
   }
   renderHead(key,isNut);
+  planningSwitch();
   if(key!==lastKey){lastKey=key;closeSheet();setTimeout(refresh,500);setTimeout(refresh,1500)}
  }
  // Título grande e ações («+», traduzir) na mesma linha, no telemóvel.
@@ -137,6 +163,54 @@
   const ws=document.getElementById('admin-workspace');let wt=0;
   if(ws)new MutationObserver(muts=>{if(!mq.matches)return;if(!muts.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.tm-i18n-library-link,.tm-action-new')||n.querySelector?.('.tm-i18n-library-link,.tm-action-new')))))return;clearTimeout(wt);wt=setTimeout(refresh,150)}).observe(ws,{childList:true,subtree:true});
   mq.addEventListener?.('change',refresh);window.addEventListener('popstate',refresh);
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
+})();
+
+/* Computador (09/12/2026): o «+» (e o atalho de tradução ao lado) fica na mesma linha dos
+   filtros e da pesquisa. Move a linha de ações para junto do painel de filtros, num
+   invólucro em flex; no telemóvel (≤830px) devolve tudo ao sítio original. */
+(()=>{
+ if(window.__tmFilterDock)return;window.__tmFilterDock=true;
+ const SPECS=[
+  ['#tm-players-page > .tm-players-heading','#tm-players-filter-panel'],
+  ['#tm-food-library-page .food-library-top','#tm-food-library-page .tm-food-filter-panel'],
+  ['.tm-supp-library-toolbar','.tm-supp-library-search-panel'],
+  ['.dish-catalog-surface > .dish-catalog-filters','#dish-outside-filters'],
+  ['#recipe-library-toolbar','#recipe-external-filters'],
+  ['#plan-entry .plan-library-actions','#plan-entry .plan-library-filters']
+ ];
+ const desk=window.matchMedia('(min-width:831px)');
+ const docked=new Map();
+ function dock(){
+  for(const [rs,ps] of SPECS){
+   const row=document.querySelector(rs),panel=document.querySelector(ps);
+   if(!row||!panel||docked.has(row)||row.contains(panel)||panel.contains(row))continue;
+   const mark=document.createComment('tm-filter-dock');row.before(mark);
+   const wrap=document.createElement('div');wrap.className='tm-filter-dock';
+   const cs=getComputedStyle(panel);
+   wrap.style.marginTop=cs.marginTop;wrap.style.marginBottom=cs.marginBottom;
+   panel.before(wrap);wrap.append(panel,row);
+   panel.classList.add('tm-filter-dock-panel');row.classList.add('tm-filter-dock-actions');
+   docked.set(row,{mark,wrap,panel});
+  }
+ }
+ function undock(){
+  for(const [row,{mark,wrap,panel}] of docked){
+   wrap.before(panel);mark.replaceWith(row);wrap.remove();
+   panel.classList.remove('tm-filter-dock-panel');row.classList.remove('tm-filter-dock-actions');
+  }
+  docked.clear();
+ }
+ // A altura do «+» acompanha a dos filtros (36–48px, conforme a página).
+ function size(){for(const {wrap,panel} of docked.values()){const ctl=[...panel.querySelectorAll('input,.tm-select-shell,.tm-search-host,label')].find(e=>e.offsetParent);const h=Math.round((ctl||panel).getBoundingClientRect().height);if(h>=32&&h<=52)wrap.style.setProperty('--tm-dock-h',h+'px')}}
+ let t=0;
+ const run=()=>{clearTimeout(t);t=setTimeout(()=>{desk.matches?(dock(),size()):undock()},60)};
+ function init(){
+  run();
+  desk.addEventListener?.('change',run);
+  const ws=document.getElementById('admin-workspace')||document.body;
+  new MutationObserver(()=>{if(desk.matches)run()}).observe(ws,{childList:true,subtree:true});
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);
 })();

@@ -135,3 +135,36 @@
  html.tm-tabbar-on[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions #planning-color-save{background:#4e6890!important}
  html.tm-tabbar-on #planning-color-toast{bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}
 }
+
+/* Computador: «+» na linha dos filtros (ver admin-mobile-tabbar.js, «tm-filter-dock»). */
+@media(min-width:831px){
+ .tm-filter-dock{display:flex;align-items:center;gap:12px;min-width:0}
+ html body .tm-filter-dock:not(#z1):not(#z2):not(#z3)>.tm-filter-dock-panel{flex:1 1 auto;align-self:center;min-width:0;margin-top:0!important;margin-bottom:0!important}
+ html body .tm-filter-dock:not(#z1):not(#z2):not(#z3)>.tm-filter-dock-actions{flex:none;height:auto!important;display:flex!important;align-items:center;gap:10px;
+  width:auto!important;min-height:0!important;margin:0!important;padding:0!important;justify-content:flex-end}
+ html body .tm-filter-dock:not(#z1):not(#z2):not(#z3)>.tm-filter-dock-actions :is(.tm-action-new,.tm-i18n-library-link,.recipe-import-trigger){margin:0!important;height:var(--tm-dock-h,44px)!important;min-height:0!important;max-height:none!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box}
+ html body .tm-filter-dock:not(#z1):not(#z2):not(#z3)>.tm-filter-dock-actions .recipe-library-utilities{display:flex!important;align-items:center;gap:10px;margin:0!important}
+ html body .tm-filter-dock:not(#z1):not(#z2):not(#z3)>.tm-filter-dock-actions .tm-i18n-library-link{width:var(--tm-dock-h,44px)!important}
+}
+
+/* Planeamento no telemóvel: jogador e secção («Microciclos ⌄») na mesma linha. */
+@media(max-width:830px){
+ html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-unified-header{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}
+ html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-unified-header>.tm-planning-player-toolbar{flex:1.35 1 0!important;min-width:0!important;margin:0!important}
+ html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-unified-header>#backoffice-nav{display:none!important}
+ html.tm-tabbar-on .tm-tabbar-plan-switch:not([hidden]){
+  flex:1 1 0;min-width:0;height:44px;display:flex;align-items:center;justify-content:space-between;gap:6px;
+  padding:0 12px 0 16px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);
+  font:600 15px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer;
+ }
+ html.tm-tabbar-on .tm-tabbar-plan-switch span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ html.tm-tabbar-on .tm-tabbar-plan-switch svg{flex:none;width:18px;height:18px;color:var(--tm-ui-muted)}
+ html.tm-tabbar-on .tm-tabbar-sheet[data-anchor="plan"]{right:12px;left:auto;bottom:auto}
+}
+@media(max-width:830px){
+ /* Com jogador escolhido, a lupa sai para o nome caber; volta quando o campo fica vazio. */
+ html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-search-wrap:has(input:not(:placeholder-shown)) :is(.tm-search-lupa,.tm-planning-search-icon){display:none!important}
+ html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-search-wrap:has(input:not(:placeholder-shown)) input{padding-left:16px!important}
+ html.tm-tabbar-on[data-admin-theme] body #tm-admin-legacy:not(#z1):not(#z2):not(#z3):not(#z4) .tm-planning-unified-header>.tm-planning-player-toolbar{flex:1.6 1 0!important;padding:0!important;min-height:0!important;height:auto!important;align-items:center!important}
+ html.tm-tabbar-on .tm-tabbar-plan-switch:not([hidden]){font-size:14px;height:40px}
+}
