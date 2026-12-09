@@ -540,7 +540,7 @@ window.tmEnsureAdminPlanning=()=>{
 };
 async function loadModel(){
  const athleteId=$("athlete").value;
- if(model&&String(model.athlete.id)!==athleteId&&!planningColorCanLeave()){
+ if(model&&String(model.athlete.id)!==athleteId&&(!planningColorCanLeave()||!menuCanLeave())){
   $("athlete").value=String(model.athlete.id);updatePlanningPlayerControls();return;
  }
  if(model&&String(model.athlete.id)!==athleteId)clearPlanningColorToast();
@@ -1274,7 +1274,8 @@ let selectedNutritionWeek=null,periByDay={},dayColorOverrides={},effectiveAdminC
 let backofficeView="calendar",menuWeek=new Date(),menuLookup={},dishLibrary=[];
 let menusAthleteId=null,menusLoadRevision=0;
 let menuDisplayMode="day",menuLastUseCache=new Map();
-const menuSaveJobs=new Set(),menuDraftFlushers=new Set();
+let menuEditor=null,menuPicker=null,menuSavedTimer=null;
+const categoryNames=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix","CT","Estágio"];
 let menuHistoryPages=[null],menuHistoryPage=0,menuHistoryToken=0,menuHistoryTimer=null;
 const menuHistoryPageSize=12;
 // Only user-visible, safely constructed text nodes are highlighted. The
@@ -1398,10 +1399,7 @@ function formatMenuWeek(start,finish){
     finish.getDate()+" "+months[finish.getMonth()]+" "+finish.getFullYear();
 }
 $("menu-view-day").addEventListener("click",()=>setMenuDisplayMode("day"));
-$("menu-view-week").addEventListener("click",()=>{
- for(const flush of [...menuDraftFlushers])flush();
- setMenuDisplayMode("week");
-});
+$("menu-view-week").addEventListener("click",()=>setMenuDisplayMode("week"));
 function renderMenuWeekGrid(menus,calendarData,start){
  const target=$("menu-weekly");target.replaceChildren();
  const table=document.createElement("table");table.className="tm-menu-week-table";
@@ -1434,6 +1432,7 @@ function renderMenuWeekGrid(menus,calendarData,start){
    const color=effectiveMenuMealColor(d.date,d.classification,meal,calendarData);
    const td=document.createElement("td");const button=document.createElement("button");button.type="button";
    button.className="tm-menu-week-cell"+(item?" is-saved":" is-empty");
+   button.disabled=!!menuEditor?.saving;
    button.setAttribute("aria-label",mealName+" · "+d.date+" · "+(item?.value||"Por definir"));
    button.dataset.color=color||"none";
    if(d.isUndefined)button.classList.add("is-undefined");
@@ -1455,18 +1454,8 @@ function renderMenuWeekGrid(menus,calendarData,start){
    const row=document.createElement("span");row.className="tm-menu-week-name";
    const text=document.createElement("span");text.textContent=item?.value||"Por definir";row.append(text);
    button.append(row);
-   button.addEventListener("click",()=>{
-    setMenuDisplayMode("day");
-    const card=[...$("menu-grid").querySelectorAll(".menu-day-card")].find(x=>x.dataset.date===d.date);
-    const target=card?.querySelector('.menu-meal-card[data-meal="'+meal+'"]');
-    if(target){
-     requestAnimationFrame(()=>{
-      target.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});
-      target.classList.add("tm-menu-jump-highlight");
-      setTimeout(()=>target.classList.remove("tm-menu-jump-highlight"),1200);
-     });
-    }
-   });
+   if(menuEditor?.draft.has(menuKey(d.date,meal)))button.append(menuPendingLabel());
+   button.addEventListener("click",()=>openMenuPicker(d.date,meal));
    td.append(button);tr.append(td);
   }
   tbody.append(tr);
@@ -1486,9 +1475,12 @@ function resetMenusForAthlete(athleteId){
  if(menusAthleteId===athleteId)return;
  menusAthleteId=athleteId;
  ++menusLoadRevision;
+ closeMenuPicker();clearMenuSaved();menuEditor=null;
+ $("menu-weekly").replaceChildren();
  $("menu-grid").replaceChildren();
  $("menu-week").textContent="";
- const save=$("save-menu-week");save.disabled=true;save.onclick=null;
+ const save=$("save-menu-week");save.disabled=true;
+ $("menu-actions").hidden=true;
  $("menu-save-feedback").textContent="";
  menuLastUseCache.clear();
  $("menu-history-list").replaceChildren();
@@ -1514,12 +1506,16 @@ async function loadMenus(){
   const athleteId=model.athlete.id;
   resetMenusForAthlete(athleteId);
   const start=weekStart(menuWeek),finish=new Date(start);finish.setDate(start.getDate()+6);
-  const begin=isoDay(start),end=isoDay(finish),revision=++menusLoadRevision;
+  const begin=isoDay(start),end=isoDay(finish);
+  if(menuEditor?.owner===athleteId&&menuEditor.begin===begin&&(menuEditor.draft.size||menuEditor.saving)){
+   renderMenuEditor();return;
+  }
+  const revision=++menusLoadRevision;
   const base="/api/v2/athletes/"+encodeURIComponent(athleteId);
-  const stillCurrent=()=>menusLoadRevision===revision&&menusAthleteId===athleteId&&$("athlete").value===athleteId&&model?.athlete?.id===athleteId&&isoDay(weekStart(menuWeek))===begin;
-  const root=$("menu-grid"),saveWeek=$("save-menu-week"),feedback=$("menu-save-feedback");
-  root.replaceChildren();saveWeek.disabled=true;saveWeek.onclick=null;
-  feedback.textContent="A carregar semana…";
+  const stillCurrent=()=>menusLoadRevision===revision&&menusAthleteId===athleteId&&$("athlete").value===String(athleteId)&&model?.athlete?.id===athleteId&&isoDay(weekStart(menuWeek))===begin;
+  closeMenuPicker();clearMenuSaved();menuEditor=null;
+  $("menu-grid").replaceChildren();$("menu-weekly").replaceChildren();
+  $("menu-actions").hidden=true;$("menu-save-feedback").textContent="A carregar semana…";
   $("menu-week").textContent=formatMenuWeek(start,finish);
   setMenuDisplayMode(menuDisplayMode);
   const data=await request(base+"/menus?start="+begin+"&end="+end);
@@ -1530,207 +1526,240 @@ async function loadMenus(){
   if(!stillCurrent())return;
   dishLibrary=dishes.dishes;
   renderDishEditor();refreshDishCategories();
-  const calendar=calendarData.days;
-  // Autosave replaces the old batch-save button. Each meal is independent
-  // and serialised so delayed text edits cannot overwrite newer selections.
-  saveWeek.disabled=true;saveWeek.hidden=true;
-  feedback.textContent="As alterações são guardadas automaticamente.";
-  const refreshSaved=(entry)=>{
-   const index=data.menus.findIndex(x=>x.menu_date===entry.menu_date&&x.meal===entry.meal);
-   if(index>=0)data.menus[index]=entry;else data.menus.push(entry);
-   renderMenuWeekGrid(data.menus,calendarData,start);
-   menuLastUseCache.clear();
-   if($("menu-history").open)loadMenuHistory(true);
-  };
-  for(let i=0;i<7;i++){
-    const day=new Date(start);day.setDate(start.getDate()+i);const date=isoDay(day);
-    const section=document.createElement("section");section.className="menu-day-card";section.dataset.date=date;
-    const calendarDay=calendar.find(item=>item.date===date);
-    const effectiveClassification=calendarDay?.classification||"Geral";
-    const title=document.createElement("h3");title.className="menu-day-heading";const dateLabel=document.createElement("span");const weekday=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"][day.getDay()];const month=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][day.getMonth()];dateLabel.textContent=`${weekday}, ${day.getDate()} ${month} ${day.getFullYear()}`;const mdLabel=document.createElement("span");mdLabel.className="menu-day-classification";mdLabel.textContent=effectiveClassification;title.append(dateLabel,mdLabel);section.appendChild(title);
-    for(const meal of ["lunch","dinner"]){
-      const existing=data.menus.find(x=>x.menu_date===date&&x.meal===meal);
-      const line=document.createElement("div");line.className="menu-meal-card";line.dataset.meal=meal;
-      const heading=document.createElement("div");heading.className="menu-meal-heading";
-      const assignedColor=effectiveMenuMealColor(date,effectiveClassification,meal,calendarData);
-      const color=document.createElement("span");color.className="menu-color-label"+(assignedColor?" meal-"+assignedColor:"");color.textContent="";color.setAttribute("aria-label",assignedColor?(colors[assignedColor]||assignedColor):"Sem cor");color.title=color.getAttribute("aria-label");
-      const label=document.createElement("strong");label.textContent=names[meal];heading.append(label,color);line.appendChild(heading);
-      const kind=document.createElement("select");
-      for(const [value,name] of [["category","Categoria"],["dish","Prato completo"],["text","Texto livre"]]){const opt=document.createElement("option");opt.value=value;opt.textContent=name;kind.appendChild(opt);}
-      kind.value=existing?.kind||"category";kind.className="menu-kind";line.appendChild(kind);
-      const category=document.createElement("select");
-      const categoryNames=["Carne branca","Carne vermelha","Peixe magro","Peixe gordo","Livre","Pós-jogo","Mix","CT","Estágio"];
-      const previousCategory=existing?.kind==="category"?existing.value:"";
-      const categories=previousCategory&&!categoryNames.includes(previousCategory)?[previousCategory,...categoryNames]:categoryNames;
-      const chooseCategory=document.createElement("option");chooseCategory.value="";chooseCategory.textContent="Selecionar categoria…";category.appendChild(chooseCategory);
-      for(const name of categories){const option=document.createElement("option");option.value=name;option.textContent=name;category.appendChild(option);}
-      category.value=previousCategory||"";category.className="menu-choice";line.appendChild(category);
-      const dish=document.createElement("input");dish.type="text";dish.maxLength=200;dish.placeholder="Nome do prato (base de menus em preparação)";dish.value=existing?.kind==="dish"?existing.value:"";line.appendChild(dish);
-      const freeText=document.createElement("textarea");
-      freeText.className="menu-free-text";
-      freeText.rows=5;freeText.maxLength=2000;
-      freeText.placeholder="Escrever a ementa do CT…";
-      freeText.setAttribute("aria-label","Ementa em texto livre");
-      freeText.value=existing?.kind==="text"?existing.value:"";
-      line.appendChild(freeText);
-      const selectedDish=resolveAdminMenuDish(existing,dishLibrary);
-      const dishFilter=document.createElement("select");dishFilter.className="menu-choice";dishFilter.setAttribute("aria-label","Filtrar pratos por categoria");
-      const all=document.createElement("option");all.value="";all.textContent="Todas as categorias";dishFilter.appendChild(all);
-      const libraryCategories=[...new Set(dishLibrary.map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt"));
-      for(const name of libraryCategories){const opt=document.createElement("option");opt.value=name;opt.textContent=name;dishFilter.appendChild(opt);}
-      dishFilter.value=selectedDish?.category||"";line.appendChild(dishFilter);
-      const picker=document.createElement("div");picker.className="menu-combobox";line.appendChild(picker);
-      const lastUseNote=document.createElement("p");lastUseNote.className="menu-last-used-note";lastUseNote.hidden=true;line.append(lastUseNote);
-      const dishSearch=document.createElement("textarea");dishSearch.rows=2;dishSearch.wrap="soft";dishSearch.maxLength=230;dishSearch.className="menu-choice tm-menu-dish-query";dishSearch.placeholder="Pesquisar e selecionar prato…";dishSearch.autocomplete="off";dishSearch.setAttribute("role","combobox");dishSearch.setAttribute("aria-autocomplete","list");dishSearch.setAttribute("aria-expanded","false");dishSearch.setAttribute("aria-label","Pesquisar e selecionar prato completo");picker.appendChild(dishSearch);
-      const clearDishSearch=document.createElement("button");clearDishSearch.type="button";
-      clearDishSearch.className="tm-menu-dish-search-clear";clearDishSearch.setAttribute("aria-label","Limpar pesquisa do prato");
-      clearDishSearch.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
-      picker.appendChild(clearDishSearch);
-      const resizeDishSearch=()=>{
-       // A native one-line search control can never wrap a long dish name.
-       // Size the existing combobox to its content, including selected names.
-       dishSearch.style.height="auto";
-       if(!dishSearch.hidden)dishSearch.style.height=Math.max(66,dishSearch.scrollHeight||66)+"px";
-      };
-      const updateClearDishSearch=()=>{
-       clearDishSearch.hidden=!dishSearch.value;
-       resizeDishSearch();
-      };
-      const suggestions=document.createElement("div");suggestions.className="menu-suggestions";suggestions.setAttribute("role","listbox");suggestions.hidden=true;picker.appendChild(suggestions);
-      let chosenDishId=selectedDish?.id||"";
-      dishSearch.value=selectedDish?.name_pt||"";
-      const candidates=()=>dishLibrary.filter(x=>(x.active||x.id===selectedDish?.id)&&(!dishFilter.value||x.category===dishFilter.value)&&(!dishSearch.value.trim()||x.name_pt.toLocaleLowerCase("pt-PT").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").includes(dishSearch.value.trim().toLocaleLowerCase("pt-PT").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"")))).slice(0,30);
-      const closeSuggestions=()=>{suggestions.hidden=true;dishSearch.setAttribute("aria-expanded","false");};
-      let lastUseVersion=0;
-      const showLastUse=async()=>{
-       const version=++lastUseVersion;
-       lastUseNote.hidden=true;lastUseNote.textContent="";
-       if(kind.value!=="dish"||!chosenDishId)return;
-       const id=chosenDishId,key=athleteId+"|"+date+"|"+id;
-       try{
-        let latest=menuLastUseCache.get(key);
-        if(latest===undefined){
-         const result=await request(base+"/menus/dish-last-used?dish_id="+encodeURIComponent(id)+"&before="+encodeURIComponent(date));
-         latest=result.last_used||null;menuLastUseCache.set(key,latest);
-        }
-        if(version!==lastUseVersion||chosenDishId!==id||kind.value!=="dish"||!stillCurrent())return;
-        if(latest){
-         const [y,m,d]=latest.split("-");
-         lastUseNote.textContent="Última vez no menu: "+d+"/"+m+"/"+y;
-         lastUseNote.hidden=false;
-        }
-       }catch(e){lastUseNote.hidden=true;}
-      };
-      const updatePreview=()=>{
-       const item=dishLibrary.find(x=>x.id===chosenDishId);
-       const show=kind.value==="dish"&&Boolean(item);
-       preview.hidden=!show;
-       photoWrap.hidden=!show;
-       mealLayout.classList.toggle("has-menu-photo",show);
-       if(show)preview.src="/api/v2/dishes/image/"+encodeURIComponent(item.id)+"?thumb=1&menu=1";
-      };
-      const pickDish=item=>{chosenDishId=item.id;dishSearch.value=item.name_pt;updateClearDishSearch();closeSuggestions();updatePreview();showLastUse();queue();};
-      const showSuggestions=()=>{
-        suggestions.replaceChildren();
-        const items=candidates();
-        if(!items.length){const empty=document.createElement("div");empty.className="menu-suggestion-empty";empty.textContent="Nenhum prato encontrado";suggestions.appendChild(empty);}
-        for(const item of items){
-          const option=document.createElement("button");option.type="button";option.className="menu-suggestion";option.setAttribute("role","option");option.textContent=item.name_pt;
-          option.addEventListener("mousedown",event=>event.preventDefault());
-          option.addEventListener("click",()=>pickDish(item));suggestions.appendChild(option);
-        }
-        suggestions.hidden=false;dishSearch.setAttribute("aria-expanded","true");
-      };
-      dishSearch.addEventListener("focus",showSuggestions);
-      dishSearch.addEventListener("input",()=>{chosenDishId="";updateClearDishSearch();showLastUse();updatePreview();showSuggestions();});
-      clearDishSearch.addEventListener("click",()=>{
-       dishSearch.value="";chosenDishId="";updateClearDishSearch();showLastUse();
-       updatePreview();closeSuggestions();dishSearch.focus();
-      });
-      dishSearch.addEventListener("keydown",e=>{
-        if(e.key==="Escape"){closeSuggestions();dishSearch.blur();}
-        if(e.key==="Enter"){
-         e.preventDefault();
-         if(!suggestions.hidden){const item=candidates()[0];if(item)pickDish(item);}
-        }
-      });
-      dishSearch.addEventListener("blur",()=>{setTimeout(closeSuggestions,120);});
-      dishFilter.addEventListener("change",()=>{chosenDishId="";dishSearch.value="";updateClearDishSearch();showLastUse();updatePreview();closeSuggestions();});
-      const preview=document.createElement("img");preview.alt="Fotografia do prato";preview.className="menu-dish-image";line.appendChild(preview);
-      // Group the existing editor fields without re-creating any controls or
-      // listeners. Only the admin layout changes: photo on the right.
-      const mealLayout=document.createElement("div");mealLayout.className="tm-menu-meal-layout";
-      const mealFields=document.createElement("div");mealFields.className="tm-menu-meal-fields";
-      for(const field of [kind,category,dish,freeText,dishFilter,picker,lastUseNote])mealFields.append(field);
-      const photoWrap=document.createElement("div");photoWrap.className="tm-menu-meal-photo";
-      photoWrap.append(preview);mealLayout.append(mealFields,photoWrap);line.append(mealLayout);
-      updateClearDishSearch();
-      updatePreview();
-      const toggle=()=>{
-       freeText.hidden=kind.value!=="text";category.hidden=kind.value!=="category";
-       dishSearch.hidden=kind.value!=="dish";picker.hidden=kind.value!=="dish";
-       dishFilter.hidden=kind.value!=="dish";dish.hidden=true;closeSuggestions();
-       updateClearDishSearch();updatePreview();showLastUse();
-       requestAnimationFrame(resizeDishSearch);
-      };
-      kind.addEventListener("change",toggle);toggle();
-      requestAnimationFrame(()=>{if(dishSearch.isConnected)resizeDishSearch();});
-      const saveMessage=document.createElement("small");saveMessage.className="tm-menu-meal-feedback";saveMessage.setAttribute("role","status");line.append(saveMessage);
-      let saveSerial=Promise.resolve(),saveVersion=0,saveTimer=null;
-      let lastSaved=existing?{menu_date:date,meal,kind:existing.kind,value:existing.value,dish_id:existing.dish_id||null}:null;
-      const persist=(entry)=>{
-       const version=++saveVersion;
-       const action=saveSerial.then(async()=>{
-        if(version!==saveVersion)return;
-        if(lastSaved&&lastSaved.kind===entry.kind&&lastSaved.value===entry.value&&(lastSaved.dish_id||null)===(entry.dish_id||null)){
-         saveMessage.textContent="";return;
-        }
-        saveMessage.textContent="A guardar…";
-        try{
-         const response=await request(base+"/menus",{method:"PUT",body:JSON.stringify(entry)});
-         lastSaved=response.menu;
-         refreshSaved(response.menu);
-         if(version===saveVersion&&stillCurrent())saveMessage.textContent="Guardado automaticamente";
-        }catch(error){
-         if(version===saveVersion&&stillCurrent())saveMessage.textContent="Não foi possível guardar. Altera novamente para tentar.";
-        }
-       });
-       saveSerial=action.catch(()=>{});
-       menuSaveJobs.add(action);action.then(()=>menuSaveJobs.delete(action),()=>menuSaveJobs.delete(action));
-      };
-      const flush=()=>{if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null;menuDraftFlushers.delete(flush);if(draftEntry)persist(draftEntry);}};
-      let draftEntry=null;
-      const queue=()=>{
-       const selectedDish=dishLibrary.find(x=>x.id===chosenDishId);
-       const selected=kind.value==="category"?category.value:kind.value==="text"?freeText.value.trim():(selectedDish?.name_pt||"");
-       // Empty or incomplete pickers are never auto-committed.
-       if(!selected){saveMessage.textContent=kind.value==="dish"?"Seleciona um prato completo.":"";return;}
-       const entry={menu_date:date,meal,kind:kind.value,value:selected,
-        ...(kind.value==="dish"?{dish_id:selectedDish.id}:{})};
-       if(saveTimer!==null){clearTimeout(saveTimer);saveTimer=null;menuDraftFlushers.delete(flush);}
-       if(kind.value==="text"){
-        draftEntry=entry;saveMessage.textContent="Por guardar…";
-        menuDraftFlushers.add(flush);saveTimer=setTimeout(flush,650);
-       }else{draftEntry=null;persist(entry);}
-      };
-      kind.addEventListener("change",queue);category.addEventListener("change",queue);freeText.addEventListener("input",queue);
-      section.appendChild(line);
-    }
-    root.appendChild(section);
+  menuEditor={owner:athleteId,begin,end,start,base,calendarData,library:dishes.dishes,saved:new Map(data.menus.map(m=>[menuKey(m.menu_date,m.meal),m])),draft:new Map(),saving:false,error:""};
+  $("menu-save-feedback").textContent="";
+  renderMenuEditor();
+}
+function menuKey(date,meal){return date+"|"+meal;}
+function menuSame(a,b){
+ if(!a||!b)return !a&&!b;
+ if(a.kind!==b.kind)return false;
+ if(a.kind==="dish"&&(a.dish_id||b.dish_id))return !!a.dish_id&&a.dish_id===b.dish_id;
+ return a.value===b.value;
+}
+function menuCurrent(editor=menuEditor){
+ return !!editor&&editor===menuEditor&&editor.owner===model?.athlete?.id&&$("athlete").value===String(editor.owner)&&isoDay(weekStart(menuWeek))===editor.begin;
+}
+function menuEntry(editor,date,meal){
+ const key=menuKey(date,meal);
+ return editor.draft.has(key)?editor.draft.get(key):editor.saved.get(key)||null;
+}
+function menuEffective(editor){
+ const merged=new Map(editor.saved);
+ for(const [key,entry] of editor.draft)if(entry)merged.set(key,entry);else merged.delete(key);
+ return [...merged.values()];
+}
+function menuStage(editor,date,meal,entry){
+ if(!menuCurrent(editor)||editor.saving||date<editor.begin||date>editor.end||!["lunch","dinner"].includes(meal))return false;
+ const key=menuKey(date,meal);
+ const value=entry?{menu_date:date,meal,kind:entry.kind,value:entry.value,dish_id:entry.dish_id||null}:null;
+ if(value&&(!value.value||!["category","dish","text"].includes(value.kind)||(value.kind==="dish"&&!value.dish_id)))return false;
+ clearMenuSaved();editor.error="";
+ if(menuSame(value,editor.saved.get(key)))editor.draft.delete(key);else editor.draft.set(key,value);
+ renderMenuEditor();return true;
+}
+function menuPendingLabel(){
+ const marker=document.createElement("span");marker.className="tm-menu-pending";
+ const clock=document.createElement("span");clock.className="tm-menu-clock";clock.setAttribute("aria-hidden","true");
+ marker.append(clock,document.createTextNode("Por guardar"));return marker;
+}
+function clearMenuSaved(){
+ if(menuSavedTimer!==null){window.clearTimeout(menuSavedTimer);menuSavedTimer=null;}
+ const saved=$("menu-saved"),toast=$("menu-toast");
+ if(saved)saved.textContent="";if(toast)toast.textContent="";
+}
+function showMenuSaved(){
+ clearMenuSaved();$("menu-saved").textContent="Alterações guardadas";$("menu-toast").textContent="Alterações guardadas";
+ refreshMenuActions();menuSavedTimer=window.setTimeout(()=>{clearMenuSaved();refreshMenuActions();},3000);
+}
+function refreshMenuActions(){
+ const editor=menuEditor,bar=$("menu-actions"),count=editor?.draft.size||0,saving=!!editor?.saving;
+ const saved=!!$("menu-saved").textContent&&window.matchMedia("(min-width:681px)").matches;
+ bar.hidden=!count&&!saving&&!saved;
+ $("menu-action-summary").textContent=saving?"A guardar alterações…":"Alterações por guardar";
+ const days=new Set([...(editor?.draft.keys()||[])].map(key=>key.split("|")[0])).size;
+ $("menu-action-count").textContent=count+" "+(count===1?"alteração":"alterações")+" · "+days+" "+(days===1?"dia":"dias");
+ $("save-menu-week").disabled=saving||!count;$("undo-menu-week").disabled=saving||!count;
+ $("menu-save-feedback").textContent=editor?.error||"";
+}
+function renderMenuEditor(){
+ const editor=menuEditor;if(!menuCurrent(editor))return;
+ const root=$("menu-grid"),weekly=$("menu-weekly"),scroll=weekly.scrollLeft;
+ root.replaceChildren();
+ for(let i=0;i<7;i++){
+  const day=new Date(editor.start);day.setDate(day.getDate()+i);const date=isoDay(day);
+  const calendarDay=editor.calendarData.days.find(x=>x.date===date);
+  const classification=calendarDay?.classification||"Geral";
+  const section=document.createElement("section");section.className="menu-day-card";section.dataset.date=date;
+  const title=document.createElement("h3");title.className="menu-day-heading";
+  const dateLabel=document.createElement("span");dateLabel.textContent=day.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  const mdLabel=document.createElement("span");mdLabel.className="menu-day-classification";mdLabel.textContent=calendarDay?.needs_review?"Rever":calendarDay?.classification||"Por definir";title.append(dateLabel,mdLabel);section.append(title);
+  for(const meal of ["lunch","dinner"]){
+   const item=menuEntry(editor,date,meal),line=document.createElement("div");line.className="menu-meal-card tm-menu-read-card";line.dataset.meal=meal;
+   const assignedColor=effectiveMenuMealColor(date,classification,meal,editor.calendarData);line.dataset.color=assignedColor||"none";
+   const heading=document.createElement("div");heading.className="menu-meal-heading";
+   const color=document.createElement("span");color.className="menu-color-label"+(assignedColor?" meal-"+assignedColor:"");color.setAttribute("aria-label",assignedColor?(colors[assignedColor]||assignedColor):"Sem cor");color.title=color.getAttribute("aria-label");
+   const label=document.createElement("strong");label.textContent=names[meal];heading.append(label,color);line.append(heading);
+   if(editor.draft.has(menuKey(date,meal)))line.append(menuPendingLabel());
+   const body=document.createElement("div");body.className="tm-menu-read-content";
+   if(item?.kind==="dish"&&item.dish_id){
+    const photo=document.createElement("img");photo.alt="";photo.loading="lazy";photo.src="/api/v2/dishes/image/"+encodeURIComponent(item.dish_id)+"?thumb=1&menu=1";body.append(photo);
+   }
+   const copy=document.createElement("div"),name=document.createElement("strong"),kind=document.createElement("small");
+   name.textContent=item?.value||"Por definir";kind.textContent=({category:"Categoria",dish:"Prato completo",text:"Texto livre"})[item?.kind]||"";copy.append(name,kind);body.append(copy);line.append(body);
+   const edit=document.createElement("button");edit.type="button";edit.className="tm-menu-edit-action";edit.disabled=editor.saving;
+   edit.textContent=item?"Alterar menu":"Selecionar menu";edit.setAttribute("aria-label",edit.textContent+" · "+names[meal]+" · "+date);
+   edit.addEventListener("click",()=>openMenuPicker(date,meal));line.append(edit);section.append(line);
   }
-  renderMenuWeekGrid(data.menus,calendarData,start);
-  setMenuDisplayMode(menuDisplayMode);
+  root.append(section);
+ }
+ renderMenuWeekGrid(menuEffective(editor),editor.calendarData,editor.start);weekly.scrollLeft=scroll;
+ setMenuDisplayMode(menuDisplayMode);refreshMenuActions();
+}
+async function saveMenuDraft(){
+ const editor=menuEditor;if(!menuCurrent(editor)||editor.saving||!editor.draft.size)return;
+ const items=[...editor.draft].map(([key,value])=>{if(value)return value;const [menu_date,meal]=key.split("|");return {menu_date,meal,delete:true};});
+ editor.saving=true;editor.error="";clearMenuSaved();closeMenuPicker();renderMenuEditor();
+ try{
+  await planningColorRefreshSession();
+  if(!menuCurrent(editor))throw Error("O jogador ou a semana mudou.");
+  const write=()=>request(editor.base+"/menus/batch",{method:"PUT",body:JSON.stringify({items})});
+  let response;
+  try{response=await write();}catch(error){
+   if(error.message!=="csrf")throw error;
+   await planningColorRefreshSession();if(!menuCurrent(editor))throw Error("O jogador ou a semana mudou.");
+   response=await write();
+  }
+  if(response.saved!==items.length)throw Error("Resposta de gravação inesperada.");
+  for(const [key,entry] of editor.draft){if(entry)editor.saved.set(key,entry);else editor.saved.delete(key);}
+  editor.draft.clear();menuLastUseCache.clear();
+  try{
+   const data=await request(editor.base+"/menus?start="+editor.begin+"&end="+editor.end);
+   if(menuCurrent(editor))editor.saved=new Map(data.menus.map(m=>[menuKey(m.menu_date,m.meal),m]));
+  }catch(error){/* local committed snapshot stays visible until next refresh */}
+  if(menuCurrent(editor)&&$("menu-history").open)loadMenuHistory(true);
+ }catch(error){editor.error="Não foi possível guardar. As alterações continuam por guardar: "+error.message;}
+ finally{
+  editor.saving=false;
+  if(menuCurrent(editor)){renderMenuEditor();if(!editor.error&&!editor.draft.size)showMenuSaved();}
+ }
+}
+function undoMenuDraft(){
+ const editor=menuEditor;if(!menuCurrent(editor)||editor.saving)return;
+ editor.draft.clear();editor.error="";clearMenuSaved();closeMenuPicker();renderMenuEditor();
+}
+function menuCanLeave(){
+ if(menuEditor?.saving){status("A guardar menus. Aguarda pela conclusão da gravação.","warn");return false;}
+ if(menuEditor?.draft.size&&!window.confirm("Existem alterações de menus por guardar. Queres sair e descartar essas alterações?"))return false;
+ closeMenuPicker();clearMenuSaved();menuEditor=null;++menusLoadRevision;
+ if($("menu-actions"))$("menu-actions").hidden=true;
+ return true;
 }
 async function navigateMenuWeek(delta,goToday=false){
- for(const flush of [...menuDraftFlushers])flush();
- await Promise.all([...menuSaveJobs]);
+ if(!menuCanLeave())return;
  menuWeek=goToday?new Date():weekStart(menuWeek);
  if(!goToday)menuWeek.setDate(menuWeek.getDate()+delta*7);
  loadMenus().catch(e=>status(e.message,"warn"));
 }
+$("save-menu-week").addEventListener("click",saveMenuDraft);
+$("undo-menu-week").addEventListener("click",undoMenuDraft);
 $("menu-prev").addEventListener("click",()=>navigateMenuWeek(-1));
 $("menu-next").addEventListener("click",()=>navigateMenuWeek(1));
 $("menu-go-today").addEventListener("click",()=>navigateMenuWeek(0,true));
+window.matchMedia("(min-width:681px)").addEventListener("change",refreshMenuActions);
+window.addEventListener("beforeunload",event=>{if(menuEditor?.draft.size||menuEditor?.saving){event.preventDefault();event.returnValue="";}});
+document.addEventListener("click",event=>{
+ const target=event.target.closest?.(".tm-admin-sidebar a,.tm-admin-sidebar button,#tm-admin-brand-home");
+ if(!target||target.id==="tm-admin-nav-planning"||(!menuEditor?.draft.size&&!menuEditor?.saving))return;
+ if(!menuCanLeave()){event.preventDefault();event.stopImmediatePropagation();}
+},true);
+function closeMenuPicker(){
+ menuPicker=null;const dialog=$("menu-picker");if(dialog?.open)dialog.close();
+}
+function openMenuPicker(date,meal){
+ const editor=menuEditor;if(!menuCurrent(editor)||editor.saving)return;
+ const existing=menuEntry(editor,date,meal),selectedDish=resolveAdminMenuDish(existing,editor.library);
+ menuPicker={editor,date,meal,kind:existing?.kind||"dish",dishId:selectedDish?.id||"",category:existing?.kind==="category"?existing.value:"",text:existing?.kind==="text"?existing.value:"",usage:null,limit:40};
+ const day=editor.calendarData.days.find(d=>d.date===date);
+ $("menu-picker-title").textContent=names[meal];
+ $("menu-picker-context").textContent=new Date(date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})+" · "+(day?.classification||"Por definir");
+ const color=effectiveMenuMealColor(date,day?.classification||"Geral",meal,editor.calendarData);
+ $("menu-picker-color").className="menu-color-label"+(color?" meal-"+color:"");
+ $("menu-picker-color").setAttribute("aria-label",colors[color]||"Sem cor");
+ $("menu-picker-query").value="";$("menu-picker-text").value=menuPicker.text;
+ const filter=$("menu-picker-category");filter.replaceChildren(new Option("Todas as categorias",""));
+ for(const name of [...new Set(editor.library.filter(x=>x.active).map(x=>x.category).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt")))filter.append(new Option(name,name));
+ $("menu-picker-remove").hidden=!existing;
+ renderMenuPicker();
+ if(!$("menu-picker").open)$("menu-picker").showModal();
+ const picker=menuPicker,key=editor.owner+"|"+date;
+ const cached=menuLastUseCache.get(key);
+ if(cached){picker.usage=cached;renderMenuPickerResults();return;}
+ request(editor.base+"/menus/dish-usage?before="+encodeURIComponent(date)).then(result=>{
+  if(menuPicker!==picker||!menuCurrent(editor))return;
+  picker.usage=result.last_used||{};menuLastUseCache.set(key,picker.usage);renderMenuPickerResults();
+ }).catch(()=>{if(menuPicker===picker){picker.usage=false;renderMenuPickerResults();}});
+}
+function renderMenuPicker(){
+ const picker=menuPicker;if(!picker)return;
+ for(const button of $("menu-picker-types").querySelectorAll("[data-kind]"))button.setAttribute("aria-pressed",String(button.dataset.kind===picker.kind));
+ $("menu-picker-filters").hidden=picker.kind!=="dish";
+ $("menu-picker-results").hidden=picker.kind==="text";
+ $("menu-picker-text").hidden=picker.kind!=="text";
+ renderMenuPickerResults();refreshMenuPickerSelect();
+}
+function refreshMenuPickerSelect(){
+ const p=menuPicker;if(!p)return;
+ $("menu-picker-select").disabled=!(p.kind==="dish"?p.dishId:p.kind==="category"?p.category:p.text.trim());
+}
+function renderMenuPickerResults(){
+ const p=menuPicker;if(!p||p.kind==="text")return;
+ const root=$("menu-picker-results"),scroll=root.scrollTop;root.replaceChildren();
+ const fold=x=>String(x||"").toLocaleLowerCase("pt-PT").normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+ const query=fold($("menu-picker-query").value.trim()),category=$("menu-picker-category").value;
+ const all=p.kind==="category"?[...new Set([...(p.category?[p.category]:[]),...categoryNames])].map(name=>({id:name,name_pt:name})):p.editor.library.filter(d=>(d.active||d.id===p.dishId)&&(!category||d.category===category)&&fold(d.name_pt).includes(query));
+ const selected=p.kind==="dish"?p.dishId:p.category;
+ const items=p.kind==="dish"?all.slice(0,p.limit):all;
+ root.dataset.kind=p.kind;
+ for(const item of items){
+  const button=document.createElement("button");button.type="button";button.className="tm-menu-picker-option";button.setAttribute("aria-pressed",String(selected===item.id));
+  if(p.kind==="dish"){
+   const image=document.createElement("img");image.alt="";image.loading="lazy";image.src="/api/v2/dishes/image/"+encodeURIComponent(item.id)+"?thumb=1&menu=1";button.append(image);
+  }
+  const copy=document.createElement("span"),name=document.createElement("strong");name.textContent=item.name_pt;copy.append(name);
+  if(p.kind==="dish"){
+   const last=document.createElement("small"),lastDate=p.usage&&p.usage[item.id];
+   last.textContent=p.usage===null?"A consultar histórico…":p.usage===false?"Histórico indisponível":lastDate?"Última vez: "+lastDate.split("-").reverse().join("/"):"Sem utilização registada";copy.append(last);
+   const repeated=menuEffective(p.editor).filter(m=>m.kind==="dish"&&m.dish_id===item.id&&menuKey(m.menu_date,m.meal)!==menuKey(p.date,p.meal));
+   if(repeated.length){const note=document.createElement("small");note.className="tm-menu-repeat-note";note.textContent="Também selecionado · "+repeated.map(m=>new Date(m.menu_date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"numeric"})+", "+names[m.meal].toLowerCase()).join(" · ");copy.append(note);}
+  }
+  button.append(copy);const radio=document.createElement("span");radio.className="tm-menu-picker-radio";radio.setAttribute("aria-hidden","true");button.append(radio);
+  button.addEventListener("click",()=>{if(menuPicker!==p)return;if(p.kind==="dish")p.dishId=item.id;else p.category=item.id;
+   for(const option of root.querySelectorAll(".tm-menu-picker-option"))option.setAttribute("aria-pressed",String(option===button));refreshMenuPickerSelect();});
+  root.append(button);
+ }
+ if(!items.length){const empty=document.createElement("p");empty.textContent="Nenhum prato encontrado";root.append(empty);}
+ if(all.length>items.length){const more=document.createElement("button");more.type="button";more.className="tm-menu-picker-more";more.textContent="Mostrar mais";more.addEventListener("click",()=>{p.limit+=40;renderMenuPickerResults();});root.append(more);}
+ root.scrollTop=scroll;
+}
+$("menu-picker-close").addEventListener("click",closeMenuPicker);
+$("menu-picker").addEventListener("close",()=>{if(!$("menu-picker").open)menuPicker=null;});
+$("menu-picker-types").addEventListener("click",event=>{
+ const button=event.target.closest("button[data-kind]");if(!button||!menuPicker)return;
+ menuPicker.kind=button.dataset.kind;renderMenuPicker();
+});
+$("menu-picker-query").addEventListener("input",()=>{if(menuPicker){menuPicker.limit=40;renderMenuPickerResults();}});
+$("menu-picker-category").addEventListener("change",()=>{if(menuPicker){menuPicker.limit=40;renderMenuPickerResults();}});
+$("menu-picker-text").addEventListener("input",()=>{if(menuPicker){menuPicker.text=$("menu-picker-text").value;refreshMenuPickerSelect();}});
+$("menu-picker-select").addEventListener("click",()=>{
+ const p=menuPicker;if(!p||!menuCurrent(p.editor))return;
+ const selectedDish=p.editor.library.find(x=>x.id===p.dishId);
+ const selected=p.kind==="dish"?selectedDish?.name_pt:p.kind==="category"?p.category:p.text.trim();
+ if(!selected)return;
+ const entry={kind:p.kind,value:selected,...(p.kind==="dish"?{dish_id:selectedDish.id}:{})};
+ closeMenuPicker();menuStage(p.editor,p.date,p.meal,entry);
+});
+$("menu-picker-remove").addEventListener("click",()=>{const p=menuPicker;if(!p)return;closeMenuPicker();menuStage(p.editor,p.date,p.meal,null);});
 
 let simulationDay=new Date(),publishedSimulation={};
 let playerView="overview",playerSelectedPlan=null,playerMenuWeek=new Date();
@@ -1935,6 +1964,7 @@ $("v2-access-toggle").onclick=async()=>{
 };
 function showBackofficeView(view){
   if(view!=="calendar"&&backofficeView==="calendar"&&!planningColorCanLeave())return;
+  if(view!=="menus"&&backofficeView==="menus"&&!menuCanLeave())return;
   backofficeView=view;
   const sections={profile:["athlete-weight-panel"],calendar:["calendar-section"],consumption:["consumption-panel"],plans:["plan-import-panel","peri-panel"],supplements:["supplements-panel"],matrix:["matrix","scenario-editor"],menus:["menus-panel"],"player-preview":["player-preview-panel"],forms:["planning-forms-panel"]};
   for(const [key,ids] of Object.entries(sections))for(const id of ids){
