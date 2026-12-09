@@ -109,7 +109,7 @@
  function refresh(){
   if(!bar)return;
   const on=mq.matches;document.documentElement.classList.toggle('tm-tabbar-on',on);
-  bar.hidden=!on;if(!on){nutri.hidden=true;head.hidden=true;for(const el of document.querySelectorAll('.tm-tabbar-proxied'))el.classList.remove('tm-tabbar-proxied');closeSheet();return}
+  bar.hidden=!on;if(!on){nutri.hidden=true;head.hidden=true;if(planBtn)planBtn.hidden=true;for(const el of document.querySelectorAll('.tm-tabbar-proxied'))el.classList.remove('tm-tabbar-proxied');closeSheet();return}
   const key=activeKey(),tab=TAB_OF[key]||'home';
   for(const b of bar.querySelectorAll('button'))b.classList.toggle('is-active',b.dataset.tab===tab);
   const isNut=tab==='nutrition';nutri.hidden=!isNut;
@@ -255,7 +255,7 @@
   }
   for(const sp of document.querySelectorAll(PLAN_NEW[0])){const want=desk.matches?PLAN_NEW[1]:PLAN_NEW[2];if(sp.textContent!==want)sp.textContent=want;const b=sp.parentElement;if(b&&!b.getAttribute('aria-label'))b.setAttribute('aria-label','Novo plano')}
   const n=window.tmTranslationsPending||0;
-  for(const el of document.querySelectorAll('#tm-admin-nav-translations,#tm-admin-nav-more-desk,.tm-tabbar [data-tab="more"]')){
+  for(const el of document.querySelectorAll('#tm-admin-nav-translations,#tm-admin-nav-more-desk,#tm-admin-more-flyout [data-tm-proxy="translations"],.tm-tabbar [data-tab="more"]')){
    if(n>0){if(el.dataset.tmBadge!==String(n))el.dataset.tmBadge=String(n)}else if('tmBadge' in el.dataset)delete el.dataset.tmBadge;
   }
  }

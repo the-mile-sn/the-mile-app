@@ -14054,7 +14054,7 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .cal
 }
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.tm-pill-host{padding:0!important;background:transparent!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.tm-pill-host>label{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.tm-pill-host>.tm-select-shell{flex:1 1 auto;width:100%;margin:0!important;align-self:center!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.tm-pill-host>.tm-select-shell{flex:1 1 auto;width:100%;margin:0!important;padding:0!important;height:44px!important;display:flex!important;align-items:center!important;align-self:center!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.tm-pill-host .tm-select-trigger{
  margin:0!important;height:44px!important;min-height:44px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-card)!important;box-shadow:none!important;padding:0 16px!important;
 }
@@ -14073,3 +14073,19 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-picker-filters .tm-
  height:100%!important;min-height:44px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;padding:0 16px!important;
  background:var(--tm-ui-subcard,rgba(127,127,127,.12))!important;
 }
+
+/* Microciclo (09/12/2026): o botão de abrir sai enquanto o formulário está aberto (o «×»
+   fecha); a «Data» alinha com as outras pílulas. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-mobile-event-toggle[aria-expanded="true"]{display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form{align-items:center!important}
+/* Eventos do dia selecionado. */
+html[data-admin-theme] #day-preview .calendar-day-events{margin:16px 0 0;padding:16px 18px;border-radius:18px;background:var(--tm-ui-subcard,rgba(127,127,127,.08))}
+html[data-admin-theme] #day-preview .calendar-day-events-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 10px}
+html[data-admin-theme] #day-preview .calendar-day-events-head h3{margin:0;font:600 16px/1.2 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-text)}
+html[data-admin-theme] #day-preview .calendar-day-events-add{height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 13px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+html[data-admin-theme] #day-preview .calendar-day-events-list{display:flex;flex-direction:column;gap:8px}
+html[data-admin-theme] #day-preview .calendar-day-events .hint{margin:0;color:var(--tm-ui-muted);font-size:14px}
+/* Menu: pesquisa e categoria lado a lado (a lupa e o «×» da pesquisa ficam por cima do campo). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-picker-filters{display:flex!important;align-items:center;gap:8px;position:relative}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-picker-filters>input{flex:1.25 1 0;min-width:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-picker-filters>.tm-select-shell{flex:1 1 0;min-width:0;width:auto}
