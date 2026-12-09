@@ -7,6 +7,17 @@ let csrf="",athletes=[],model=null,calendarMonth=new Date(),selectedCalendarDay=
 // published options, effective nutrition totals or server-side overrides.
 const planningColorDraft=new Map();
 let planningColorDraftOwner=null,planningColorSaving=false,planningAdminSessionId=null;
+let planningColorToastTimer=null;
+function clearPlanningColorToast(){
+ if(planningColorToastTimer!==null){window.clearTimeout(planningColorToastTimer);planningColorToastTimer=null;}
+ const toast=$("planning-color-toast");if(toast)toast.textContent="";
+}
+function showPlanningColorToast(){
+ clearPlanningColorToast();
+ const toast=$("planning-color-toast");if(!toast)return;
+ toast.textContent="Alterações guardadas";
+ planningColorToastTimer=window.setTimeout(clearPlanningColorToast,3000);
+}
 function planningColorKey(date,meal){return date+"|"+meal;}
 function planningColorPending(date,meal){
  return planningColorDraftOwner===model?.athlete?.id?planningColorDraft.get(planningColorKey(date,meal)):undefined;
@@ -62,6 +73,7 @@ function planningColorStage(day,meal,value){
  const owner=model.athlete.id,key=planningColorKey(day.date,meal);
  if(planningColorDraft.size&&planningColorDraftOwner!==owner)return;
  planningColorDraftOwner=owner;
+ clearPlanningColorToast();
  $("planning-color-feedback").textContent="";
  const previous=planningColorDraft.get(key);
  const original=previous?previous.original:(dayColorOverrides[key]||"");
@@ -94,7 +106,7 @@ async function planningColorRefreshSession(){
 async function planningColorSave(){
  if(planningColorSaving||!planningColorDraft.size||planningColorDraftOwner!==model?.athlete?.id||String(model.athlete.id)!==$("athlete").value)return;
  const owner=planningColorDraftOwner,base="/api/v2/athletes/"+encodeURIComponent(owner);
- const pending=[...planningColorDraft.entries()];planningColorSaving=true;$("planning-color-feedback").textContent="";planningColorRefreshBar();planningColorRefreshDetail();
+ const pending=[...planningColorDraft.entries()];planningColorSaving=true;clearPlanningColorToast();$("planning-color-feedback").textContent="";planningColorRefreshBar();planningColorRefreshDetail();
  let completed=0,failed=null,sessionReady=false;
  // The browser may have renewed its session while a planning draft was open.
  // Revalidate the same administrator and obtain a fresh token before writing.
@@ -126,7 +138,7 @@ async function planningColorSave(){
   const message="Guardadas: "+completed+" de "+pending.length+". "+(planningColorDraft.size?"As restantes alterações continuam por guardar. ":"")+"Não foi possível concluir a atualização: "+(failed.message==="csrf"?"Não foi possível validar a sessão. Tenta guardar novamente.":failed.message);
   $("planning-color-feedback").textContent=message;status(message,"warn");
  }
- else status("Cores guardadas: "+completed+" alterações.","success");
+ else if(model?.athlete?.id===owner&&$("athlete").value===String(owner)){status("");showPlanningColorToast();}
 }
 $("planning-color-save")?.addEventListener("click",planningColorSave);
 $("planning-color-undo")?.addEventListener("click",planningColorDiscard);
@@ -525,6 +537,7 @@ async function loadModel(){
  if(model&&String(model.athlete.id)!==athleteId&&!planningColorCanLeave()){
   $("athlete").value=String(model.athlete.id);updatePlanningPlayerControls();return;
  }
+ if(model&&String(model.athlete.id)!==athleteId)clearPlanningColorToast();
  updatePlanningPlayerControls();
  if(!athleteId){model=null;showBackofficeView(backofficeView);return;}
  resetPlanReviewForAthlete(athleteId);
@@ -3001,7 +3014,11 @@ async function loadCalendar(){
     const el=document.createElement("div");el.className="calendar-day"+(day.needs_review?" calendar-review":"")+(day.classification?"":" calendar-general-fallback")+(day.is_off?" calendar-off":"")+(isToday?" calendar-today":"");if(!day.classification&&!isToday){el.style.outline="1px dashed #a28a55";el.style.outlineOffset="-3px";}
     if(isToday)el.setAttribute("aria-current","date");
     const date=document.createElement("strong");date.textContent=Number(day.date.slice(-2));el.appendChild(date);
-    const type=document.createElement("span");type.textContent=day.needs_review?"Rever":day.classification||"Geral · por definir";el.appendChild(type);
+    const type=document.createElement("span");type.textContent=day.needs_review?"Rever":day.classification||"Por definir";
+     if(!day.needs_review&&!day.classification){
+      const prefix=document.createElement("span");prefix.className="calendar-fallback-prefix";prefix.textContent="Geral · ";type.prepend(prefix);
+     }
+     el.appendChild(type);
     if(day.needs_review){el.title=day.candidates.map(x=>x.match_date+": "+x.classification).join(" | ");}
     if(data.matches.some(m=>m.match_date===day.date)){el.classList.add("calendar-match");}
     const dayEvents=(data.events||[]).filter(e=>e.event_date===day.date&&e.kind!=="off");
