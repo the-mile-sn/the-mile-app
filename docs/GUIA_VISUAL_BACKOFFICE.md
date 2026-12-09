@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Afinação de 09/12: no calendário mensal mobile, usar «Por definir» nos dias sem classificação, mantendo o tracejado, e dar mais margem horizontal aos tiles; desktop mantém a legenda existente. Após guardar cores, apresentar «Alterações guardadas» numa confirmação flutuante de 3 segundos, em desktop e mobile, sem deslocar a página e limpa na troca de jogador. Erros continuam persistentes. Sem alterar a gravação ou o cálculo nutricional.
+
 - Afinação de 08/12: opção B aprovada para as ações do card de refeição em desktop e mobile. Ver opções à esquerda e Repor modelo à direita, na mesma linha, sem fundo. Durante uma alteração de cor, Repor modelo mantém-se à direita; as opções da nova cor continuam indisponíveis até Guardar. Em cards excecionalmente estreitos, as ações podem quebrar linha para não sobrepor texto.
 
 - Afinação de 08/12: durante uma alteração de cor, mostrar imediatamente a informação nutricional da cor selecionada, usando o mesmo resolvedor de planos publicados e seleções válidas, sem gravar. «Por guardar» fica sob o nome da refeição, com relógio e tonalidade âmbar independente do plano, como estado informativo sem fundo nem ação. Sem plano válido, mostrar «Valores por confirmar»; sem refeição, mostrar travessão. As opções e os resumos diário/semanal mantêm o comportamento guardado até confirmar. Repor modelo como texto e ícone de 18 px na cor da refeição em desktop e mobile, com maior destaque tipográfico. Padding desktop de 17 px, mantendo o mobile a 16 px.
