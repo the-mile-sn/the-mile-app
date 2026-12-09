@@ -1064,9 +1064,9 @@ function renderMonitoringWeightChart(rows){
  const header=document.createElement("div");header.className="tm-weight-chart-head";
  const title=document.createElement("strong");title.textContent="Evolução do peso";
  const controls=document.createElement("div");controls.className="tm-weight-chart-controls";
- const period=document.createElement("select");period.setAttribute("aria-label","Período do gráfico de peso");
+ const period=document.createElement("select");period.id="monitoring-weight-period";period.setAttribute("aria-label","Período do gráfico de peso");
  for(const [value,label] of [["7","7 dias"],["15","15 dias"],["month","Mensal"]]){const option=document.createElement("option");option.value=value;option.textContent=label;period.append(option);}
- const month=document.createElement("select");month.setAttribute("aria-label","Mês do gráfico de peso");
+ const month=document.createElement("select");month.id="monitoring-weight-month";month.setAttribute("aria-label","Mês do gráfico de peso");
  const months=[...new Set(dated.map(r=>r.weigh_date.slice(0,7)))].sort().reverse();
  const formatter=new Intl.DateTimeFormat("pt-PT",{month:"long",year:"numeric",timeZone:"UTC"});
  for(const m of months){const opt=document.createElement("option");opt.value=m;opt.textContent=formatter.format(new Date(m+"-01T12:00:00Z"));month.append(opt);}
@@ -1936,7 +1936,7 @@ $("v2-access-toggle").onclick=async()=>{
 function showBackofficeView(view){
   if(view!=="calendar"&&backofficeView==="calendar"&&!planningColorCanLeave())return;
   backofficeView=view;
-  const sections={profile:["athlete-weight-panel"],calendar:["calendar-section"],consumption:["consumption-panel"],plans:["plan-import-panel","peri-panel"],supplements:["supplements-panel"],matrix:["matrix","scenario-editor"],menus:["menus-panel"],"player-preview":["player-preview-panel"]};
+  const sections={profile:["athlete-weight-panel"],calendar:["calendar-section"],consumption:["consumption-panel"],plans:["plan-import-panel","peri-panel"],supplements:["supplements-panel"],matrix:["matrix","scenario-editor"],menus:["menus-panel"],"player-preview":["player-preview-panel"],forms:["planning-forms-panel"]};
   for(const [key,ids] of Object.entries(sections))for(const id of ids){
     const el=$(id);if(el)el.hidden=key!==view||!model||!$("athlete").value;
   }
@@ -1953,6 +1953,8 @@ function showBackofficeView(view){
   if(view==="player-preview"){showPlayerView(playerView).catch(e=>status(e.message,"warn"));}
   if(view==="menus"&&model)loadMenus().catch(e=>status(e.message,"warn"));
   if(view==="matrix"&&model)loadScenarioEditor();
+  // Formulários (09/12/2026): os registos de peso e pós-jogo do jogador escolhido.
+  if(view==="forms"&&model){const panel=$("profile-monitoring"),host=$("planning-forms-panel");if(panel&&host){if(panel.parentElement!==host)host.append(panel);panel.hidden=false;const kind=$("monitoring-game-button")?.getAttribute("aria-pressed")==="true"?"game":"weight";openMonitoring(kind).catch(e=>status(e.message,"warn"));}}
   return calendarReady;
 }
 for(const button of document.querySelectorAll("#backoffice-nav [data-view]")){

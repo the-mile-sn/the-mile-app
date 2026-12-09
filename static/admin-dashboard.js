@@ -182,6 +182,11 @@
   // Never scroll the viewport after the user may have focused its search.
   const mobileClinical=window.matchMedia("(max-width: 830px)").matches;
   if(mobileClinical&&!aid&&!recordDate)window.scrollTo({top:0,behavior:"instant"});
+  if(kind==="forms"){
+   // Formulários vivem agora no Planeamento (separador «Formulários» do jogador).
+   page.hidden=true;
+   return openPlanningForms(aid,monitoringKind,recordDate,token);
+  }
   if(kind==="assessments"){
    // Avaliações: lista comum (jogadores e clientes); com jogador indicado abre a ficha dele.
    if(window.TmAssessments)await window.TmAssessments.open(aid?{athleteId:aid}:{});
@@ -215,8 +220,30 @@
   }catch(err){if(token===clinicalToken)feedback.textContent="Não foi possível carregar: "+err.message;}
   if(token===clinicalToken&&!deepLinked&&!mobileClinical)window.scrollTo({top:0,behavior:"smooth"});
  }
+ async function openPlanningForms(aid,monitoringKind,recordDate,token){
+  // Mesmo caminho que abrir o Planeamento de um jogador (openPlayers).
+  section.hidden=true;playersPage.hidden=true;legacy.hidden=false;
+  navActive($("tm-admin-nav-planning")||$("tm-admin-nav-forms"));
+  if(typeof ensurePlanningOnlyView==="function")ensurePlanningOnlyView();
+  if(window.tmAdminRosterReady)await window.tmAdminRosterReady;
+  if(token!==clinicalToken)return;
+  const original=$("athlete");
+  if(aid&&original&&Array.from(original.options).some(o=>o.value===aid))original.value=aid;
+  if(typeof window.tmEnsureAdminPlanning==="function")await window.tmEnsureAdminPlanning();
+  if(token!==clinicalToken)return;
+  if(monitoringKind){for(const k of ["weight","game"])$("monitoring-"+k+"-button")?.setAttribute("aria-pressed",String(k===(monitoringKind==="game"?"game":"weight")));}
+  if(typeof showBackofficeView==="function")await showBackofficeView("forms");
+  if(recordDate){
+   const kind=monitoringKind==="game"?"game":"weight";
+   if(typeof openMonitoring==="function")await openMonitoring(kind);
+   const entry=Array.from($("monitoring-"+kind+"-content")?.querySelectorAll(".monitoring-entry")||[]).find(row=>row.dataset.monitoringDate===recordDate);
+   if(entry){entry.classList.add("tm-monitoring-target");entry.scrollIntoView({behavior:"smooth",block:"center"});}
+  }
+ }
  $("tm-admin-nav-assessments").addEventListener("click",()=>openClinical("assessments"));
  $("tm-admin-nav-forms").addEventListener("click",()=>openClinical("forms"));
+ // 09/12/2026: Formulários vivem no Planeamento; a entrada própria sai da barra (o link /?nav=forms continua a funcionar).
+ $("tm-admin-nav-forms").hidden=true;
  $("tm-forms-player").addEventListener("change",e=>{const aid=e.target.value;if(aid){openClinical("forms",aid);}});
  window.tmOpenAdminAssessments=aid=>openClinical("assessments",aid);
  window.tmOpenAdminForms=aid=>openClinical("forms",aid);
@@ -294,7 +321,7 @@ function ensurePlanningOnlyView(){
   // Keep the current planning tab, but recover a valid tab after leaving a library.
   const current=typeof backofficeView==="string"?backofficeView:"calendar";
   if(typeof showBackofficeView==="function"){
-   const view=["calendar","plans","supplements","matrix","menus","player-preview"].includes(current)?current:"calendar";
+   const view=["calendar","plans","supplements","matrix","menus","player-preview","forms"].includes(current)?current:"calendar";
    Promise.resolve(showBackofficeView(view)).catch(err=>{if(typeof status==="function")status("Não foi possível apresentar o Planeamento: "+err.message,"warn");});
   }
   ensurePlanningOnlyView();

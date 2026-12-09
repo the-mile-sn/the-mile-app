@@ -59,7 +59,7 @@ test("published plans and player-facing endpoints are not touched in navigation 
  const nav=html.match(/<nav class="calendar-panel" id="backoffice-nav"[^>]*>([\s\S]*?)<\/nav>/);
  assert.ok(nav);
  const tabs=[...nav[1].matchAll(/data-view="([^"]+)"/g)].map(v=>v[1]);
- assert.deepEqual(tabs,["calendar","supplements","matrix","menus","consumption"]);
+ assert.deepEqual(tabs,["calendar","supplements","matrix","menus","consumption","forms"]);
  assert.match(admin,/function showBackofficeView\(view\)/);
  assert.match(css,/#tm-menu-recipes-page/);
  assert.match(css,/html\[data-admin-theme="light"\]/);

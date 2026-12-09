@@ -39,12 +39,13 @@ test("Planeamento has only planning tabs; migrated controls remain single and us
  const match=html.match(/<nav class="calendar-panel" id="backoffice-nav"[^>]*>([\s\S]*?)<\/nav>/);
  assert.ok(match,"Planning navigation is present");
  const tabs=[...match[1].matchAll(/data-view="([^"]+)"/g)].map(v=>v[1]);
- assert.deepEqual(tabs,["calendar","supplements","matrix","menus","consumption"]);
+ // 09/12/2026: Formulários passam a separador do Planeamento (registos do jogador escolhido).
+ assert.deepEqual(tabs,["calendar","supplements","matrix","menus","consumption","forms"]);
  for(const id of ["athlete-weight-panel","profile-monitoring","admin-account-toggle","admin-access-panel"]){
   assert.equal(html.split('id="'+id+'"').length-1,1,id+" must remain mounted once");
  }
  assert.match(dashboard,/function ensurePlanningOnlyView\(\)/);
- assert.equal(dashboard.split("ensurePlanningOnlyView();").length-1,2,"both entry points should normalize the Planning view");
+ assert.equal(dashboard.split("ensurePlanningOnlyView();").length-1,3,"all entry points (Planeamento, jogador, Formulários) should normalize the Planning view");
  assert.match(dashboard,/if\(monitoringKind\)return openClinical\("forms",aid,monitoringKind,day\)/);
  assert.doesNotMatch(admin,/button\.dataset\.view==="assessments"/);
  assert.doesNotMatch(admin,/admin-access-panel"\)\.hidden=view!==/);
@@ -271,8 +272,8 @@ test("Player profile uses a top-left back arrow outside the detail card",()=>{
 });
 test("Light Formulários panel has dedicated contrast styles",()=>{
  const css=require("node:fs").readFileSync("static/admin-light-theme.css","utf8");
- assert.match(css,/html\[data-admin-theme="light"\] #tm-forms-page #profile-monitoring\{/);
- assert.match(css,/#tm-forms-page #profile-monitoring \.monitoring-weight-chart/);
+ assert.match(css,/html\[data-admin-theme="light"\] :is\(#tm-forms-page,#planning-forms-panel\) #profile-monitoring\{/);
+ assert.match(css,/:is\(#tm-forms-page,#planning-forms-panel\) #profile-monitoring \.monitoring-weight-chart/);
  assert.match(html,/admin-light-theme\.css\?v=\d+/);
 });
 
