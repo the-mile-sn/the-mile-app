@@ -14021,6 +14021,7 @@ html[data-admin-theme] body :is(#tm-admin-nav-forms,[data-tm-proxy="forms"])[hid
 
 /* Início › Hoje (09/12/2026): no telemóvel, lista compacta em vez da grelha de horas. */
 #tm-dashboard .tm-db-tl-list{display:none}
+#tm-dashboard #tm-db-miniagenda-today .tm-db-today-day{display:none}
 @media(max-width:830px){
  html.tm-tabbar-on #tm-dashboard .tm-db-timeline-host :is(.tm-db-tl-head,.tm-db-tl-scale,.tm-db-tl-allday,.tm-db-tl-viewport){display:none!important}
  html.tm-tabbar-on #tm-dashboard .tm-db-timeline-host{min-height:0!important;height:auto!important;max-height:none!important}
@@ -14030,8 +14031,10 @@ html[data-admin-theme] body :is(#tm-admin-nav-forms,[data-tm-proxy="forms"])[hid
  html.tm-tabbar-on #tm-dashboard .tm-db-tl-list-now{position:relative;height:0;margin:2px 0;border-top:1.5px solid var(--tm-accent,#3c4f6e)}
  html.tm-tabbar-on #tm-dashboard .tm-db-tl-list-now::before{content:"";position:absolute;left:-4px;top:-4.75px;width:8px;height:8px;border-radius:50%;background:var(--tm-accent,#3c4f6e)}
  /* O navegador «‹ Hoje ›» chega: o título «Hoje» só aparece noutro dia. */
- html.tm-tabbar-on #tm-dashboard #tm-db-miniagenda-selected-date.is-today{display:none!important}
- html.tm-tabbar-on #tm-dashboard .tm-db-miniagenda-toolbar:has(#tm-db-miniagenda-selected-date.is-today) .tm-db-miniagenda-controls{flex:1 1 auto;justify-content:space-between}
+ html.tm-tabbar-on #tm-dashboard #tm-db-miniagenda-selected-date{display:none!important}
+ html.tm-tabbar-on #tm-dashboard .tm-db-miniagenda-toolbar .tm-db-miniagenda-controls{flex:1 1 auto;justify-content:space-between}
+ html.tm-tabbar-on #tm-dashboard #tm-db-miniagenda-today .tm-db-today-label{display:none}
+ html.tm-tabbar-on #tm-dashboard #tm-db-miniagenda-today .tm-db-today-day{display:inline;text-transform:capitalize}
  /* Todos/Meus pequeno, na linha da data (só administradores o veem). */
  html.tm-tabbar-on #tm-dashboard .tm-db-greeting{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px}
  html.tm-tabbar-on #tm-dashboard .tm-db-greeting>#tm-db-greeting-date{grid-column:1;grid-row:1;margin:0}

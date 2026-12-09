@@ -1358,3 +1358,9 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
    desenhado com clip-path, que ele não toca. */
 .tm-appointments-body .tm-select-shell > .tm-select-panel{border-radius:0;clip-path:inset(0 round 18px)}
 .tm-appointments-body .tm-appt-pill-select > .tm-select-shell > .tm-select-panel{min-width:max(100%,200px)}
+
+/* Semana/Dia em ecrãs estreitos (09/12/2026): a área com scroll vertical acompanha a largura
+   mínima da grelha; antes cortava as colunas a partir de quinta-feira. */
+@media (max-width:900px){
+ .tm-appt-weekgrid .tm-appt-wk-scroll{width:max-content;min-width:100%}
+}

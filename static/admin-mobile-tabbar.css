@@ -96,3 +96,42 @@
  html.tm-tabbar-on .tm-appointments-body .tm-appointments-heading{display:none!important}
  html.tm-tabbar-on .tm-tabbar-sheet[data-anchor="add"]{right:12px;top:calc(env(safe-area-inset-top,0px) + 86px);left:auto;bottom:auto}
 }
+
+/* Planeamento › cores manuais (09/12/2026): a barra «Alterações por guardar» e o aviso
+   «Alterações guardadas» ficam acima da barra de baixo, em vidro, numa só linha. */
+@media(max-width:680px){
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section:has(#planning-color-actions:not([hidden])):not([hidden]){
+  padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!important;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions:not([hidden]){
+  inset:auto 12px calc(94px + env(safe-area-inset-bottom,0px)) 12px!important;
+  flex-direction:row!important;align-items:center!important;justify-content:space-between;gap:10px!important;
+  padding:10px 10px 10px 18px!important;border-radius:999px!important;
+  background:var(--tm-glass-bg)!important;
+  -webkit-backdrop-filter:var(--tm-glass-blur,blur(18px) saturate(1.4));backdrop-filter:var(--tm-glass-blur,blur(18px) saturate(1.4));
+  box-shadow:var(--tm-glass-shadow,0 10px 30px rgba(0,0,0,.18))!important;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy{
+  flex-direction:column!important;align-items:flex-start!important;gap:1px!important;min-width:0;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy strong{font-size:14px;line-height:1.25}
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-copy small{font-size:12px;color:var(--tm-ui-muted)}
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-buttons{
+  display:flex!important;width:auto!important;gap:6px!important;flex:none;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions .planning-color-action-buttons>button{
+  min-height:40px!important;height:40px;padding:0 14px!important;border-radius:999px!important;border:0!important;
+  font:600 14px/1 Inter Tight,-apple-system,sans-serif!important;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions #planning-color-undo{
+  position:relative;width:40px;padding:0!important;justify-content:center;background:var(--tm-ui-subcard,rgba(127,127,127,.14))!important;color:var(--tm-ui-text)!important;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions #planning-color-undo>span{
+  position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;
+ }
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #calendar-section #planning-color-actions #planning-color-save{
+  background:#3c4f6e!important;color:#fff!important;
+ }
+ html.tm-tabbar-on[data-admin-theme="dark"] #admin-workspace #calendar-section #planning-color-actions #planning-color-save{background:#4e6890!important}
+ html.tm-tabbar-on #planning-color-toast{bottom:calc(98px + env(safe-area-inset-bottom,0px))!important}
+}
