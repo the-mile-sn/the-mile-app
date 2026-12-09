@@ -271,6 +271,8 @@ Contraste verificado: cards claros ≥ 6,0:1; cards escuros ≥ 5,7:1. **Peri-tr
 
 ### Microciclos — calendário e eventos
 
+- Afinação de 09/12: no desktop, a confirmação «Alterações guardadas» substitui temporariamente Guardar e Retroceder na mesma zona, alinhada à direita, sem fundo nem sombra, mantendo a altura útil da linha durante 3 segundos. Mobile conserva a confirmação flutuante aprovada; o temporizador e a limpeza na troca de jogador são partilhados.
+
 - Afinação de 09/12: no calendário mensal mobile, usar «Por definir» nos dias sem classificação, mantendo o tracejado, e dar mais margem horizontal aos tiles; desktop mantém a legenda existente. Após guardar cores, apresentar «Alterações guardadas» numa confirmação flutuante de 3 segundos, em desktop e mobile, sem deslocar a página e limpa na troca de jogador. Erros continuam persistentes. Sem alterar a gravação ou o cálculo nutricional.
 
 - Afinação de 08/12: opção B aprovada para as ações do card de refeição em desktop e mobile. Ver opções à esquerda e Repor modelo à direita, na mesma linha, sem fundo. Durante uma alteração de cor, Repor modelo mantém-se à direita; as opções da nova cor continuam indisponíveis até Guardar. Em cards excecionalmente estreitos, as ações podem quebrar linha para não sobrepor texto.
