@@ -784,3 +784,5 @@ html[data-admin-theme="dark"] .tm-cq-an-count{color:#f1cf8e}
 .tm-cq-an-main .tm-cq-an-freq-row{grid-template-columns:170px minmax(0,1fr);font-size:14px;padding:4px 0}
 @media (max-width:620px){.tm-cq-an-main .tm-cq-an-freq-row{grid-template-columns:minmax(0,1fr)}}
 #tm-cq-focus textarea:focus,#tm-cq-focus input:focus,.tm-cq-notes-drawer textarea:focus{outline:0;box-shadow:none;background:color-mix(in srgb,var(--tm-ui-subcard) 70%,var(--tm-ui-card))}
+.tm-cq-plan-tabs{margin:0 0 6px}
+#tm-cq-focus .tm-cq-plan-line{margin:2px 0 0;font-size:13px}

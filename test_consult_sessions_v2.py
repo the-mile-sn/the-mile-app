@@ -147,7 +147,7 @@ class ConsultSessionsTests(unittest.TestCase):
         self.req()  # a lista liga a marcação à cliente
         started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]
         sid, version = started["session"]["id"], started["session"]["version"]
-        self.assertIsNone(started["plan"])  # sem perfil de app ligado não há plano
+        self.assertEqual(started["plans"], [])  # sem perfil ligado não há planos
         self.assertEqual(started["session"]["review"], {})
         self.assertEqual(started["session"]["materials"], [])
         bad = [{"version": version, "review": {"Fruta": "maybe"}},
@@ -198,6 +198,35 @@ class ConsultSessionsTests(unittest.TestCase):
 
 
 
+class ClientPlansTests(unittest.TestCase):
+    def test_saved_and_published_plans_newest_first(self):
+        import json, sqlite3
+        import consult_sessions_v2 as cs
+        c = sqlite3.connect(":memory:"); c.row_factory = sqlite3.Row
+        c.executescript("""CREATE TABLE consult_clients(id TEXT, org_id TEXT, athlete_id TEXT);
+            CREATE TABLE v2_food_plan_editor_publications(draft_id TEXT, athlete_id TEXT, plan_type TEXT,
+                snapshot_json TEXT, published_at INTEGER, state TEXT);
+            CREATE TABLE v2_food_plan_drafts(id TEXT, name TEXT, content TEXT, created_at INTEGER, updated_at INTEGER);
+            CREATE TABLE v2_player_links(user_id TEXT, athlete_id TEXT);
+            CREATE TABLE v2_food_library(id TEXT, display_name TEXT);""")
+        c.execute("INSERT INTO consult_clients VALUES('c1','org','a1'),('c2','org',NULL)")
+        c.execute("INSERT INTO v2_player_links VALUES('u1','a1')")
+        c.execute("INSERT INTO v2_food_library VALUES('f1','Flocos de aveia')")
+        meal = lambda n: {"meals": [{"name": n, "options": [{"title": "A", "foods": [{"id": "f1", "grams": 60}]}]}]}
+        geral = {**meal("Pequeno-almoço"), "athlete_id": "a1", "plan_type": "Plano geral"}
+        treino = {**meal("Pré-treino"), "player_id": "u1", "plan_type": "Plano Peri-treino"}
+        outro = {**meal("Jantar"), "athlete_id": "a2", "plan_type": "Plano geral"}
+        c.execute("INSERT INTO v2_food_plan_drafts VALUES('d1','x',?,1,10)", (json.dumps(geral),))
+        c.execute("INSERT INTO v2_food_plan_drafts VALUES('d2','x',?,1,30)", (json.dumps(treino),))
+        c.execute("INSERT INTO v2_food_plan_drafts VALUES('d3','x',?,1,40)", (json.dumps(outro),))
+        c.execute("INSERT INTO v2_food_plan_editor_publications VALUES('d1','a1','Plano geral',?,20,'published')", (json.dumps(geral),))
+        self.assertEqual(cs.client_plans(c, "c2", "org"), [])
+        plans = cs.client_plans(c, "c1", "org")
+        self.assertEqual([(p["draft_id"], p["plan_type"], p["published"]) for p in plans],
+                         [("d2", "Plano Peri-treino", False), ("d1", "Plano geral", True)])
+        self.assertEqual(plans[1]["meals"][0]["options"][0]["foods"], [{"qty": "60 g", "label": "Flocos de aveia"}])
+
+
 class CurrentPlanTests(unittest.TestCase):
     def test_latest_published_plan_summary(self):
         import json, sqlite3
@@ -206,6 +235,8 @@ class CurrentPlanTests(unittest.TestCase):
         c.executescript("""CREATE TABLE consult_clients(id TEXT, org_id TEXT, athlete_id TEXT);
             CREATE TABLE v2_food_plan_editor_publications(draft_id TEXT, athlete_id TEXT, plan_type TEXT,
                 snapshot_json TEXT, published_at INTEGER, state TEXT);
+            CREATE TABLE v2_food_plan_drafts(id TEXT, name TEXT, content TEXT, created_at INTEGER, updated_at INTEGER);
+            CREATE TABLE v2_player_links(user_id TEXT, athlete_id TEXT);
             CREATE TABLE v2_food_library(id TEXT, display_name TEXT);""")
         c.execute("INSERT INTO consult_clients VALUES('c1','org','a1'),('c2','org',NULL)")
         c.execute("INSERT INTO v2_food_library VALUES('f1','Flocos de aveia')")
