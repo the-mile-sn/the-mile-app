@@ -14860,3 +14860,40 @@ html[data-admin-theme] #profile-monitoring :is(#monitoring-weight-status,#monito
  html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-postmatch-timeline{max-width:none}
  html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-postmatch-alert{justify-self:start}
 }
+
+/* Seleções iguais em todo o Microciclo (10/12/2026): Pré/Pós em pílula com círculo — no Novo evento e na
+   edição do evento — e suplementos com círculo; selecionado a verde. */
+html[data-admin-theme]{--tm-check-on:#2f8f5b;--tm-check-on-bg:color-mix(in srgb,#2f8f5b 13%,var(--tm-ui-card,#fff));--tm-check-on-fg:#22663f}
+html[data-admin-theme="dark"]{--tm-check-on:#4fae7d;--tm-check-on-bg:color-mix(in srgb,#4fae7d 24%,var(--tm-ui-card,#1e1e20));--tm-check-on-fg:#d6efe1}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-peri-flags,.calendar-inline-peri){display:flex!important;flex-wrap:wrap;gap:8px!important;align-items:center}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check:not([hidden]){
+ position:relative;display:inline-flex!important;align-items:center!important;gap:7px!important;height:36px!important;min-height:36px!important;
+ padding:0 14px 0 11px!important;margin:0!important;border:0!important;border-radius:999px!important;cursor:pointer;user-select:none;
+ background:var(--tm-ui-field-on-subcard,rgba(127,127,127,.12))!important;color:var(--tm-ui-muted)!important;
+ font:400 14px/1 Inter Tight,-apple-system,sans-serif!important;transition:background .15s,color .15s;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check input{
+ position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;pointer-events:none;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check::before{
+ content:"";flex:none;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.4px solid currentColor;opacity:.7;background:transparent;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check:has(input:checked){background:var(--tm-check-on-bg)!important;color:var(--tm-check-on-fg)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check:has(input:checked)::before{opacity:1;border:0;background:var(--tm-check-on)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check:has(input:checked)::after{
+ content:"";position:absolute;left:17px;top:50%;width:4px;height:7.5px;margin-top:-5.5px;box-sizing:border-box;
+ border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check:has(input:focus-visible){outline:2px solid #8aabc9;outline-offset:2px}
+/* Suplementos (lista do dia e seleção no Novo evento): círculo em vez de quadrado. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#calendar-section .tm-day-supplementation-row>input,#calendar-supp-list input,#supplements-panel input)[type="checkbox"]{
+ -webkit-appearance:none!important;appearance:none!important;position:relative;flex:none;display:inline-grid;place-items:center;
+ width:22px!important;height:22px!important;min-width:22px!important;margin:0!important;padding:0!important;border-radius:50%!important;cursor:pointer;
+ border:1.5px solid color-mix(in srgb,var(--tm-ui-muted) 70%,transparent)!important;background:transparent!important;box-shadow:none!important;
+ transition:background .15s,border-color .15s;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#calendar-section .tm-day-supplementation-row>input,#calendar-supp-list input,#supplements-panel input)[type="checkbox"]:checked{border-color:var(--tm-check-on)!important;background:var(--tm-check-on)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#calendar-section .tm-day-supplementation-row>input,#calendar-supp-list input,#supplements-panel input)[type="checkbox"]:checked::after{
+ content:"";width:5px;height:9px;margin-top:-2px;box-sizing:border-box;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#calendar-section .tm-day-supplementation-row>input,#calendar-supp-list input,#supplements-panel input)[type="checkbox"]:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
