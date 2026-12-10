@@ -23,7 +23,7 @@
   session_closed:"Esta consulta já está fechada.", booking_not_linked:"Esta marcação ainda não está ligada a um perfil.",
   invalid_objectives:"Confirma os objetivos.", invalid_next_weeks:"Escolhe quando é a próxima consulta.",
   stale_assessment:"A avaliação foi alterada noutro lado. Sai e volta a entrar na consulta.", invalid_measures:"Confirma as medições."};
- let csrf = "", data = null, tab = "today", query = "", openClient = null, focus = null, saveTimer = null, saving = false, dirty = false;
+ let csrf = "", data = null, filter = "all", query = "", openClient = null, focus = null, saveTimer = null, saving = false, dirty = false;
 
  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
  const initials = name => (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
@@ -58,42 +58,65 @@
   b.addEventListener("click", onClick);
   return b;
  }
+ // Consultas (fase 2, 10/12/2026): uma lista de clientes — sem «Hoje / Por tratar / Todos».
+ // As consultas do dia vivem no Início e na Agenda; aqui cada cliente mostra a próxima e o que falta fechar.
+ function directoryRows() {
+  if (!data) return [];
+  const pendingBy = {}, todayBy = {};
+  for (const it of data.pending) (pendingBy[it.client_id] = pendingBy[it.client_id] || []).push(it);
+  for (const it of data.today) if (it.session_status !== "closed") (todayBy[it.client_id] = todayBy[it.client_id] || []).push(it);
+  for (const it of data.today) if (it.session_status === "open") (pendingBy[it.client_id] = pendingBy[it.client_id] || []).push(it);
+  return data.clients.map(c => ({c, pending: pendingBy[c.id] || [], today: todayBy[c.id] || []}));
+ }
+ function bookingWhen(bk) {
+  if (!bk) return "";
+  const day = bk.day || bk.date || "";
+  const hhmm = bk.start || (bk.start_minute != null ? String(Math.floor(bk.start_minute / 60)).padStart(2, "0") + ":" + String(bk.start_minute % 60).padStart(2, "0") : "");
+  return (day === (data && data.date) ? "Hoje" : dayLabel(day)) + (hhmm ? " · " + hhmm : "");
+ }
  function renderList() {
   const list = $("tm-cq-list"); list.replaceChildren();
   if (!data) return;
   const q = query.trim().toLowerCase();
-  const match = name => !q || (name || "").toLowerCase().includes(q);
-  const counts = {today: data.today.length, pending: data.pending.length, all: data.clients.length};
-  for (const b of document.querySelectorAll(".tm-cq-segment [data-tab]")) {
-   b.setAttribute("aria-selected", String(b.dataset.tab === tab));
-   b.querySelector("span").textContent = counts[b.dataset.tab] ? "· " + counts[b.dataset.tab] : "";
+  const all = directoryRows();
+  const counts = {all: all.length, booked: all.filter(r => r.c.next_booking).length, pending: all.filter(r => r.pending.length).length};
+  for (const b of document.querySelectorAll(".tm-cd-filters [data-filter]")) {
+   b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
+   b.querySelector("span").textContent = counts[b.dataset.filter] ? String(counts[b.dataset.filter]) : "";
+   b.classList.toggle("is-attention", b.dataset.filter === "pending" && counts.pending > 0);
   }
-  const group = (title, items, timeOf) => {
-   const rows = items.filter(it => match(it.client_name));
-   if (!rows.length) return 0;
-   list.append(el("p", "tm-cq-group", title));
-   for (const it of rows) {
-    const [dot, sub] = itemStatus(it);
-    list.append(listRow(it.client_name, sub, timeOf(it), dot, () => selectClient(it.client_id), openClient === it.client_id));
-   }
-   return rows.length;
-  };
-  let shown = 0;
-  if (tab === "today") {
-   shown += group("Hoje, " + longDay(data.date), data.today, it => it.start);
-   shown += group("Próximos dias", data.upcoming, it => dayLabel(it.date));
-  } else if (tab === "pending") {
-   shown += group("Consultas por fechar", data.pending, it => dayLabel(it.date));
-  } else {
-   const rows = data.clients.filter(c => match(c.name));
-   if (rows.length) list.append(el("p", "tm-cq-group", "Clientes de consulta"));
-   for (const c of rows) {
-    const sub = c.status === "pending" ? "Perfil por confirmar" : (c.next_booking ? "Próxima: " + dayLabel(c.next_booking.day || c.next_booking.date || "") : "Sem marcações futuras");
-    list.append(listRow(c.name, sub, "", c.status === "pending" ? "pending" : "", () => selectClient(c.id), openClient === c.id));
-   }
-   shown = rows.length;
+  let rows = all.filter(r => !q || [r.c.name, r.c.email, r.c.phone].some(v => (v || "").toLowerCase().includes(q)));
+  if (filter === "booked") rows = rows.filter(r => r.c.next_booking);
+  if (filter === "pending") rows = rows.filter(r => r.pending.length);
+  // Primeiro quem tem consulta hoje, depois as próximas por data, depois as restantes por nome.
+  const key = r => r.today.length ? "0" + r.today[0].start : r.c.next_booking ? "1" + (r.c.next_booking.day || "") : "2" + (r.c.name || "").toLowerCase();
+  rows.sort((x, y) => key(x) < key(y) ? -1 : key(x) > key(y) ? 1 : 0);
+  if (!rows.length) {
+   list.append(el("p", "tm-cq-empty", q ? "Nenhuma cliente com esse nome." : filter === "pending" ? "Nada por fechar." : filter === "booked" ? "Nenhuma cliente com consulta marcada." : "Ainda não há clientes de consulta."));
+   return;
   }
-  if (!shown) list.append(el("p", "tm-cq-empty", tab === "pending" ? "Nada por tratar." : "Sem consultas para mostrar."));
+  const head = el("div", "tm-cd-row is-head");
+  head.append(el("span", "", "Cliente"), el("span", "", "Próxima consulta"), el("span", "", "Última"), el("span", ""));
+  list.append(head);
+  for (const r of rows) {
+   const b = el("button", "tm-cd-row" + (openClient === r.c.id ? " is-active" : "")); b.type = "button";
+   const who = el("span", "tm-cd-who");
+   who.append(el("span", "tm-cq-avatar", initials(r.c.name)));
+   const copy = el("span", "tm-cd-who-copy");
+   copy.append(el("strong", "", r.c.name));
+   if (r.c.status === "pending") copy.append(el("small", "tm-cq-muted", "Perfil por confirmar"));
+   who.append(copy);
+   const next = el("span", "tm-cd-next");
+   if (r.today.length) next.append(el("span", "tm-cd-tag is-today", "Hoje · " + r.today[0].start));
+   else if (r.c.next_booking) next.textContent = bookingWhen(r.c.next_booking);
+   else next.append(el("span", "tm-cq-muted tm-cd-none", r.c.last_booking ? "Última " + dayLabel(r.c.last_booking.day || "") : "Sem consultas"));
+   const lastB = el("span", "tm-cd-last tm-cq-muted", r.c.last_booking ? dayLabel(r.c.last_booking.day || "") : "—");
+   const flags = el("span", "tm-cd-flags");
+   if (r.pending.length) flags.append(el("span", "tm-cd-tag is-pending", r.pending.length === 1 ? "Por fechar" : r.pending.length + " por fechar"));
+   b.append(who, next, lastB, flags);
+   b.addEventListener("click", () => selectClient(r.c.id));
+   list.append(b);
+  }
  }
 
  async function loadWorkspace() {
@@ -102,9 +125,19 @@
  }
 
  /* ---------- ficha ---------- */
- async function selectClient(id) {
-  openClient = id; renderList();
-  const host = $("tm-cq-detail"); host.replaceChildren(el("p", "tm-cq-empty", "A carregar…"));
+ function showDirectory(push) {
+  openClient = null;
+  $("tm-cq-detail").hidden = true; $("tm-cq-detail").replaceChildren();
+  $("tm-cd-directory").hidden = false;
+  if (push) history.pushState({}, "", location.pathname);
+  renderList();
+ }
+ async function selectClient(id, push = true) {
+  openClient = id;
+  if (push && new URLSearchParams(location.search).get("client") !== id) history.pushState({client: id}, "", "?client=" + encodeURIComponent(id));
+  $("tm-cd-directory").hidden = true;
+  const host = $("tm-cq-detail"); host.hidden = false; host.replaceChildren(el("p", "tm-cq-empty", "A carregar…"));
+  window.scrollTo(0, 0);
   try { renderDetail(await api(API + "/clients/" + encodeURIComponent(id))); }
   catch (e) { host.replaceChildren(el("p", "tm-cq-empty", e.message)); }
  }
@@ -239,12 +272,27 @@
   const host = $("tm-cq-detail"); host.replaceChildren();
   const p = view.profile, form = view.form, g = form && form.glance;
   // Cabeçalho: quem é, próxima consulta e a ação principal.
+  const back = el("button", "tm-cd-back", "‹ Clientes"); back.type = "button";
+  back.addEventListener("click", () => showDirectory(true));
+  host.append(back);
   const head = el("header", "tm-cq-person tm-cf-head");
   head.append(el("span", "tm-cq-avatar is-large", initials(p.name)));
   const who = el("div", "tm-cq-person-copy");
   who.append(el("h2", "", p.name));
   const meta = [ageOf(p.birth_date), p.phone, p.email].filter(Boolean).join(" · ");
   who.append(el("p", "tm-cq-muted", meta || "Sem dados de contacto"));
+  // Anamnese em pills no cabeçalho (pedido da Raquel, 10/12/2026): estado + ver/preencher + link.
+  const an = el("div", "tm-cf-anamnesis-pills");
+  const filled = !!(form && form.has_answers);
+  const see = el("button", "tm-cf-pill-btn" + (filled ? "" : " is-pending"), filled ? "Anamnese" : "Anamnese por preencher"); see.type = "button";
+  if (filled) see.append(el("small", "", form.status === "submitted" ? " · pela cliente " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)) : " · pela equipa"));
+  see.title = filled ? "Ver anamnese completa" : "Preencher a anamnese aqui";
+  see.addEventListener("click", () => openAnamnesis(p.id, p.name, !filled));
+  const copy = el("button", "tm-cf-pill-btn is-quiet", form ? "Copiar link" : "Criar link"); copy.type = "button";
+  copy.title = "Link do formulário para enviar à cliente";
+  copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
+  an.append(see, copy);
+  who.append(an);
   head.append(who);
   const next = view.next;
   const side = el("div", "tm-cf-next");
@@ -294,19 +342,6 @@
    pair.append(trainingCard(g.training), routineCard(g.routine));
    host.append(pair);
   }
-
-  // Anamnese: estado + acesso ao formulário completo.
-  const an = el("section", "tm-cq-card tm-cf-anamnesis");
-  const ah = el("div", "tm-cq-section-head");
-  const at = el("div", "tm-cq-form-title"); at.append(el("h3", "", "Anamnese"), anamnesisStatus(form));
-  const acts = el("div", "tm-cq-form-actions");
-  const copy = el("button", "tm-cq-ghost", form ? "Copiar link do formulário" : "Criar link do formulário"); copy.type = "button";
-  copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
-  const see = el("button", "tm-cq-ghost", form && form.has_answers ? "Ver anamnese completa" : "Preencher"); see.type = "button";
-  see.addEventListener("click", () => openAnamnesis(p.id, p.name, !(form && form.has_answers)));
-  acts.append(copy, see); ah.append(at, acts); an.append(ah);
-  if (!(form && form.has_answers)) an.append(el("p", "tm-cq-muted", "Envia o link do formulário à cliente ou preenche a anamnese aqui."));
-  host.append(an);
 
   // Consultas: próximas e histórico (cada uma abre o registo).
   const path = el("section", "tm-cq-card tm-cf-history");
@@ -392,9 +427,11 @@
    // Abriu só para ver e não escreveu nada: volta ao estado normal sozinha.
    if (!dirty && isEmptySession()) { await discardFocus(false); return; }
   }
+  const closingClient = focus && focus.booking ? focus.booking.client_id : null;
   clearTimeout(saveTimer); focus = null; dirty = false;
   $("tm-cq-focus").hidden = true; document.querySelector(".tm-cq-layout").hidden = false;
-  loadWorkspace().then(() => openClient && selectClient(openClient)).catch(() => {});
+  const back = openClient || (closingClient || null);
+  loadWorkspace().then(() => back ? selectClient(back, false) : showDirectory(false)).catch(() => {});
  }
  function renderFocus() {
   const host = $("tm-cq-focus"); host.replaceChildren(); host.hidden = false;
@@ -1060,7 +1097,12 @@
   host.append(nextButton("Seguir para o fecho →", "close"));
  }
  /* ---------- arranque ---------- */
- for (const b of document.querySelectorAll(".tm-cq-segment [data-tab]")) b.addEventListener("click", () => { tab = b.dataset.tab; renderList(); });
+ for (const b of document.querySelectorAll(".tm-cd-filters [data-filter]")) b.addEventListener("click", () => { filter = b.dataset.filter; renderList(); });
+ window.addEventListener("popstate", () => {
+  if (focus) return;
+  const id = new URLSearchParams(location.search).get("client");
+  if (id) selectClient(id, false); else showDirectory(false);
+ });
  $("tm-cq-search").addEventListener("input", e => { query = e.target.value; renderList(); });
  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
  (async () => {
@@ -1071,9 +1113,18 @@
    csrf = me.csrf || "";
    auth.hidden = true; root.hidden = false;
    await loadWorkspace();
-   const wanted = new URLSearchParams(location.search).get("client");
-   if (wanted) selectClient(wanted);
-   else if (data.today[0]) selectClient(data.today[0].client_id);
+   // ?client=ID abre a ficha; ?booking=manual:ID (vindo da Agenda) abre a ficha da cliente dessa marcação.
+   const params = new URLSearchParams(location.search);
+   const wanted = params.get("client"), fromBooking = params.get("booking");
+   if (wanted) selectClient(wanted, false);
+   else if (fromBooking && fromBooking.includes(":")) {
+    const [kind, id] = fromBooking.split(":");
+    try {
+     const v = await api(`${API}/bookings/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`);
+     history.replaceState({}, "", "?client=" + encodeURIComponent(v.booking.client_id));
+     selectClient(v.booking.client_id, false);
+    } catch (e) { feedback("Esta marcação ainda não está ligada a uma cliente de consulta.", true); showDirectory(false); }
+   } else showDirectory(false);
   } catch (e) {
    auth.textContent = e.message === "unauthorized" ? "É necessário iniciar sessão como administrador." : "Não foi possível carregar as consultas.";
    if (e.message === "unauthorized") { const a = el("a", "tm-cq-ghost", "Ir para o início de sessão"); a.href = "/"; auth.append(" ", a); }

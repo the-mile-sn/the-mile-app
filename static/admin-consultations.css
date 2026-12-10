@@ -502,3 +502,62 @@ html[data-admin-theme="dark"] .tm-cf-matrix-row.is-event .tm-cf-matrix-name{colo
 .tm-cf-freq-dots i.is-on{background:#5f86ad}
 html[data-admin-theme="dark"] .tm-cf-freq-dots i.is-on{background:#7ea3c6}
 .tm-cf-training>.tm-cf-chips{margin-bottom:12px}
+
+/* Consultas fase 2 (10/12/2026): lista de clientes a toda a largura; a ficha abre no lugar dela. */
+.tm-cq-layout{grid-template-columns:minmax(0,1fr)!important}
+.tm-cq-listpane.tm-cd-directory{position:static;max-height:none;padding:0;background:transparent;gap:14px}
+.tm-cd-directory[hidden],.tm-cq-detail[hidden]{display:none!important}
+.tm-cd-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.tm-cd-head h1{margin:0}
+.tm-cd-head .tm-cq-search{flex:0 1 360px;margin:0}
+.tm-cd-filters{display:flex;gap:6px;flex-wrap:wrap}
+.tm-cd-filters button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-muted);font:400 14px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+.tm-cd-filters button span:empty{display:none}
+.tm-cd-filters button span{font-size:12px;opacity:.8}
+.tm-cd-filters button[aria-pressed="true"]{background:#3c4f6e;color:#fff}
+html[data-admin-theme="dark"] .tm-cd-filters button[aria-pressed="true"]{background:#4e6890}
+.tm-cd-filters button.is-attention:not([aria-pressed="true"]) span{color:#b07514;opacity:1;font-weight:500}
+.tm-cd-list{display:flex;flex-direction:column;gap:0;padding:6px;border-radius:20px;background:var(--tm-ui-card);overflow:visible;max-height:none}
+.tm-cd-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1.2fr) minmax(0,.8fr) minmax(110px,auto);align-items:center;gap:16px;width:100%;padding:10px 14px;border-radius:14px;cursor:pointer}
+.tm-cd-row{position:relative}
+.tm-cd-row+.tm-cd-row::before{content:"";position:absolute;left:14px;right:14px;top:0;height:.5px;background:var(--tm-ui-hairline,rgba(127,127,127,.22))}
+.tm-cd-row:not(.is-head):hover{background:var(--tm-ui-hover,rgba(127,127,127,.07))}
+.tm-cd-row:not(.is-head):hover::before,.tm-cd-row:not(.is-head):hover+.tm-cd-row::before{opacity:0}
+.tm-cd-row:focus-visible{outline:2px solid #8aabc9;outline-offset:-2px}
+.tm-cd-row.is-head{cursor:default;padding-top:6px;padding-bottom:6px;font-size:12px;color:var(--tm-ui-muted)}
+.tm-cd-who{display:flex;align-items:center;gap:12px;min-width:0}
+.tm-cd-who-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tm-cd-who-copy strong{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-cd-who-copy small{font-size:12px}
+.tm-cd-next,.tm-cd-last{font-size:14px}
+.tm-cd-flags{display:flex;justify-content:flex-end}
+.tm-cd-tag{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;font-size:12.5px;white-space:nowrap}
+.tm-cd-tag.is-today{background:color-mix(in srgb,#3c4f6e 12%,transparent);color:#2f4260;font-weight:500}
+.tm-cd-tag.is-pending{background:color-mix(in srgb,#c98a1b 14%,transparent);color:#8a5d10}
+html[data-admin-theme="dark"] .tm-cd-tag.is-today{background:color-mix(in srgb,#8dafc6 18%,transparent);color:#c9dcea}
+html[data-admin-theme="dark"] .tm-cd-tag.is-pending{background:color-mix(in srgb,#e0a640 18%,transparent);color:#f1cf8e}
+.tm-cd-back{all:unset;align-self:flex-start;cursor:pointer;font-size:14px;color:var(--tm-ui-muted);padding:6px 12px;margin:0 0 -6px -12px;border-radius:999px}
+.tm-cd-back:hover{background:var(--tm-ui-hover,rgba(127,127,127,.08));color:var(--tm-ui-text)}
+.tm-cd-back:focus-visible{outline:2px solid #8aabc9}
+@media(max-width:680px){
+ .tm-cd-head .tm-cq-search{flex:1 1 100%}
+ .tm-cd-list{padding:4px}
+ .tm-cd-row{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"who flags" "who next";gap:2px 10px;padding:10px}
+ .tm-cd-row.is-head{display:none}
+ .tm-cd-who{grid-area:who}.tm-cd-next{grid-area:next;justify-self:end;font-size:13px;color:var(--tm-ui-muted)}.tm-cd-last{display:none}.tm-cd-flags{grid-area:flags}
+ .tm-cd-filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .tm-cd-filters button{flex:none}
+}
+@media(min-width:681px){.tm-cd-none{font-size:0}.tm-cd-none::after{content:"—";font-size:14px}}
+@media(max-width:680px){.tm-cd-row.is-head+.tm-cd-row::before{display:none}}
+/* Anamnese em pills no cabeçalho da ficha. */
+.tm-cf-anamnesis-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tm-cf-pill-btn{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 13px;border:0;border-radius:999px;background:color-mix(in srgb,#2f8f5b 12%,transparent);color:#256f48;font:500 13px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+.tm-cf-pill-btn small{font-weight:400;font-size:12.5px;opacity:.85}
+.tm-cf-pill-btn.is-pending{background:color-mix(in srgb,#c98a1b 14%,transparent);color:#8a5d10}
+.tm-cf-pill-btn.is-quiet{background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text);font-weight:400}
+.tm-cf-pill-btn:hover{filter:brightness(.97)}
+.tm-cf-pill-btn:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+html[data-admin-theme="dark"] .tm-cf-pill-btn{background:color-mix(in srgb,#55b583 18%,transparent);color:#bfe6cf}
+html[data-admin-theme="dark"] .tm-cf-pill-btn.is-pending{background:color-mix(in srgb,#e0a640 18%,transparent);color:#f1cf8e}
+html[data-admin-theme="dark"] .tm-cf-pill-btn.is-quiet{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
