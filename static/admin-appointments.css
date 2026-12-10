@@ -1364,3 +1364,6 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 @media (max-width:900px){
  .tm-appt-weekgrid .tm-appt-wk-scroll{width:max-content;min-width:100%}
 }
+/* Ligação à ficha da cliente (Consultas). */
+.tm-appt-ficha-link{display:inline-flex;align-items:center;margin:10px 0 4px;padding:7px 14px;border-radius:999px;background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text);font-size:13px;text-decoration:none}
+.tm-appt-ficha-link:hover{background:var(--tm-ui-hover,rgba(127,127,127,.16))}

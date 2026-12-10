@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=271">
- <link rel="stylesheet" href="/admin-consultations.css?v=17">
+ <link rel="stylesheet" href="/admin-consultations.css?v=19">
  <link rel="stylesheet" href="/admin-body-figures.css?v=6">
 <link rel="stylesheet" href="/tm-search.css?v=8">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -26,19 +26,19 @@
   <aside class="tm-admin-sidebar" aria-label="Navegação do Backoffice" data-tm-nav-page="consultations"></aside>
   <main class="tm-cq-main" id="tm-cq-main">
    <div class="tm-cq-layout">
-    <section class="tm-cq-listpane" aria-labelledby="tm-cq-title">
-     <div class="tm-cq-listhead"><h1 id="tm-cq-title">Consultas</h1></div>
-     <label class="tm-cq-search"><span class="tm-cq-visually-hidden">Procurar cliente</span><input id="tm-cq-search" type="search" placeholder="Procurar cliente" autocomplete="off"></label>
-     <div class="tm-cq-segment" role="tablist" aria-label="Lista">
-      <button type="button" role="tab" data-tab="today" aria-selected="true">Hoje <span></span></button>
-      <button type="button" role="tab" data-tab="pending" aria-selected="false">Por tratar <span></span></button>
-      <button type="button" role="tab" data-tab="all" aria-selected="false">Todos <span></span></button>
+    <section class="tm-cq-listpane tm-cd-directory" id="tm-cd-directory" aria-labelledby="tm-cq-title">
+     <div class="tm-cd-head">
+      <h1 id="tm-cq-title">Consultas</h1>
+      <label class="tm-cq-search"><span class="tm-cq-visually-hidden">Procurar cliente</span><input id="tm-cq-search" type="search" placeholder="Procurar cliente" autocomplete="off"></label>
      </div>
-     <div id="tm-cq-list" class="tm-cq-list" aria-live="polite"><p class="tm-cq-empty">A carregar…</p></div>
+     <div class="tm-cd-filters" role="group" aria-label="Filtrar clientes">
+      <button type="button" data-filter="all" aria-pressed="true">Todas <span></span></button>
+      <button type="button" data-filter="booked" aria-pressed="false">Com consulta marcada <span></span></button>
+      <button type="button" data-filter="pending" aria-pressed="false">Por fechar <span></span></button>
+     </div>
+     <div id="tm-cq-list" class="tm-cq-list tm-cd-list" aria-live="polite"><p class="tm-cq-empty">A carregar…</p></div>
     </section>
-    <section id="tm-cq-detail" class="tm-cq-detail" aria-live="polite">
-     <div class="tm-cq-placeholder"><p>Escolhe um cliente na lista.</p></div>
-    </section>
+    <section id="tm-cq-detail" class="tm-cq-detail" aria-live="polite" hidden></section>
    </div>
    <section id="tm-cq-focus" class="tm-cq-focus" hidden aria-label="Consulta em curso"></section>
    <p id="tm-cq-feedback" class="tm-cq-feedback" role="status"></p>
@@ -46,7 +46,7 @@
  </div>
  <script src="/admin-nav-shell.js?v=18" defer></script>
  <script src="/admin-body-figures.js?v=8" defer></script>
- <script src="/admin-consultations.js?v=18" defer></script>
+ <script src="/admin-consultations.js?v=20" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script><script src="/admin-mobile-tabbar.js?v=13" defer></script>
 <script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=8" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-icon-buttons.js?v=4" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>

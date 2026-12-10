@@ -358,6 +358,8 @@
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
   if(item.source==="shopify"&&item.shopify_order_id)fact("Encomenda",item.shopify_order_id);
   box.append(dl);
+  // Ficha da cliente na página Consultas (10/12/2026).
+  if(item.status!=="cancelled"){const ficha=make("a","tm-appt-ficha-link","Abrir ficha da cliente ›");ficha.href="/admin-consultas?booking="+encodeURIComponent(item.source+":"+item.id);box.append(ficha);}
   // Nota interna (07/12/2026): à vista no detalhe, editável a qualquer momento.
   const note=make("section","tm-appt-detail-note");
   const noteHead=make("div","tm-appt-detail-note-head");
@@ -468,6 +470,7 @@
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
   if(contacts)box.append(popLine("is-muted",contacts));
   if(item.source==="shopify"&&item.shopify_order_id)box.append(popLine("is-muted","Encomenda "+item.shopify_order_id));
+  if(item.status!=="cancelled"){const ficha=make("a","tm-appt-ficha-link","Abrir ficha da cliente ›");ficha.href="/admin-consultas?booking="+encodeURIComponent(item.source+":"+item.id);box.append(ficha);}
   const chips=make("div","tm-appt-pop-chips");chips.append(statusChip(item),payChip(item));box.append(chips);
   // Nota: uma linha discreta; carregar edita.
   const note=make("button","tm-appt-pop-note"+(item.note?"":" is-empty"));note.type="button";
