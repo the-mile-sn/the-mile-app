@@ -784,7 +784,7 @@ def application(env, start_response):
         static_files = {
             '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-reports.css': 'admin-team-reports.css',
             '/': 'admin-microcycles.html' if SITE_ROLE == 'admin' and not env.get('QUERY_STRING','').startswith('activate=') else 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/logo.png': 'logo.png',
-            '/manifest.webmanifest': 'manifest.webmanifest', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
+            '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
             '/pdf-open.css': 'pdf-open.css', '/pdf-open.js': 'pdf-open.js',
             '/admin-consumption.js': 'admin-consumption.js', '/admin-consumption.css': 'admin-consumption.css', '/admin-microcycles': 'admin-microcycles.html', '/admin-microcycles.js': 'admin-microcycles.js', '/admin-microcycles.css': 'admin-microcycles.css', '/admin-surface-palette.css': 'admin-surface-palette.css', '/admin-plans-native.css': 'admin-plans-native.css',
