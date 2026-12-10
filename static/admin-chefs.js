@@ -610,6 +610,7 @@
     activityHost.replaceChildren(node("p","tm-chef-muted","A carregar registos…"));
     const data=await api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(athleteId));
     if(revision!==activityRevision||$("athlete")?.value!==athleteId)return;
+    loadChefInbox().catch(()=>{});
     const all=data.activity||[];
     const pending=all.filter(pendingActivity).length;
     activityPending.hidden=pending===0;
@@ -643,6 +644,82 @@
     feedback.textContent="";
     loadActivity().catch(e=>feedback.textContent=noteMessage(e));
   });
+  // Início (10/12/2026): ícone do chef no canto superior direito (ao lado das Mensagens), com o
+  // número do que está por analisar, de todos os jogadores. Abre uma gaveta com a lista; cada
+  // alteração deixa de contar quando é analisada, aprovada ou rejeitada.
+  let inboxRevision=0;
+  function chefInboxUI(){
+    let button=$("tm-db-chef-open");
+    const tools=document.querySelector("#tm-dashboard .tm-db-home-tools"),dashboard=$("tm-dashboard");
+    if(button||!tools||!dashboard)return button;
+    button=node("button","tm-db-home-icon tm-db-chef-open");button.type="button";button.id="tm-db-chef-open";
+    button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-controls","tm-db-chef-drawer");button.setAttribute("aria-label","Alterações do chef");button.title="Alterações do chef";
+    const hat=review.querySelector(".tm-menu-accordion-title svg");
+    if(hat){const icon=hat.cloneNode(true);icon.removeAttribute("width");icon.removeAttribute("height");button.append(icon);}
+    const badge=node("span","tm-db-home-unread tm-db-chef-badge");badge.id="tm-db-chef-badge";badge.hidden=true;button.append(badge);
+    tools.insertBefore(button,$("tm-db-chat-open")||null);
+    const drawer=document.createElement("dialog");drawer.id="tm-db-chef-drawer";drawer.className="tm-db-today-chat tm-db-home-drawer tm-db-chef-drawer";
+    drawer.setAttribute("aria-labelledby","tm-db-chef-title");
+    const head=node("div","tm-db-drawer-header");
+    const title=node("h3","","Alterações do chef");title.id="tm-db-chef-title";
+    const close=node("button","","×");close.type="button";close.setAttribute("aria-label","Fechar alterações do chef");
+    close.addEventListener("click",()=>drawer.close());
+    head.append(title,close);
+    const count=node("p","tm-db-chef-count");count.id="tm-db-chef-count";
+    const list=node("div","tm-db-chef-list");list.id="tm-db-chef-list";list.setAttribute("aria-live","polite");
+    drawer.append(head,count,list);dashboard.append(drawer);
+    drawer.addEventListener("click",e=>{if(e.target===drawer)drawer.close();});
+    drawer.addEventListener("close",()=>{button.setAttribute("aria-expanded","false");});
+    button.addEventListener("click",()=>{
+      if(drawer.open){drawer.close();return;}
+      drawer.showModal();button.setAttribute("aria-expanded","true");
+      loadChefInbox().catch(()=>{});
+    });
+    return button;
+  }
+  async function openChefReview(athleteId){
+    const select=$("athlete");
+    if(select&&select.value!==athleteId&&[...select.options].some(o=>o.value===athleteId)){
+      select.value=athleteId;select.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    window.tmOpenAdminPlanning?.();
+    if(typeof showBackofficeView==="function")await showBackofficeView("menus");
+    activityFilter="pending";
+    for(const b of review.querySelectorAll("[data-chef-activity-filter]"))b.setAttribute("aria-pressed",String(b.dataset.chefActivityFilter==="pending"));
+    review.open=true;
+    await loadActivity().catch(()=>{});
+    setTimeout(()=>review.scrollIntoView({behavior:"smooth",block:"start"}),250);
+  }
+  async function loadChefInbox(){
+    const button=chefInboxUI();if(!button)return;
+    const revision=++inboxRevision;
+    const data=await api("/api/v2/admin/chef-activity");
+    if(revision!==inboxRevision)return;
+    const pending=(data.activity||[]).filter(pendingActivity);
+    const badge=$("tm-db-chef-badge");
+    badge.hidden=!pending.length;badge.textContent=pending.length>9?"9+":String(pending.length);
+    button.setAttribute("aria-label","Alterações do chef"+(pending.length?" · "+pending.length+" por analisar":""));
+    $("tm-db-chef-count").textContent=pending.length?pending.length+(pending.length===1?" alteração por analisar":" alterações por analisar"):"Sem alterações por analisar.";
+    const list=$("tm-db-chef-list");list.replaceChildren();
+    for(const entry of pending){
+      const row=node("button","tm-db-chef-row");row.type="button";
+      const main=node("span","tm-db-chef-main");
+      main.append(node("strong","",entry.athlete_name||"Jogador"));
+      main.append(node("span","",(entry.meal==="lunch"?"Almoço":"Jantar")+" · "+activityDate(entry.menu_date)+" · "+activityTitle(entry)));
+      main.append(node("small","",activityDescription(entry)));
+      const when=node("span","tm-db-chef-when",activityCreatedDate(entry.created_at));
+      row.append(main,when);
+      row.setAttribute("aria-label",activityTitle(entry)+" para "+(entry.athlete_name||"jogador")+", "+activityDate(entry.menu_date)+". Abrir para analisar");
+      row.addEventListener("click",()=>{$("tm-db-chef-drawer")?.close();openChefReview(entry.athlete_id).catch(()=>{});});
+      list.append(row);
+    }
+  }
+  window.tmRefreshChefInbox=()=>loadChefInbox().catch(()=>{});
+  loadChefInbox().catch(()=>{});
+  $("tm-admin-nav-dashboard")?.addEventListener("click",()=>loadChefInbox().catch(()=>{}));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadChefInbox().catch(()=>{});});
+  const workspace=$("admin-workspace");
+  if(workspace)new MutationObserver(()=>{if(!workspace.hidden)loadChefInbox().catch(()=>{});}).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
   form.onsubmit=async event=>{
     event.preventDefault();
     const err=$("tm-chef-create-feedback");err.textContent="";
