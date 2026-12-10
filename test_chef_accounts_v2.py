@@ -286,6 +286,11 @@ class ChefAccountApiTests(unittest.TestCase):
                 WHERE athlete_id=? AND menu_date=? AND meal='dinner'""",
                 (self.first,day)).fetchone()
             self.assertEqual(event["status"],"recorded")
+        # A lista do backoffice pode mostrar só o que o chef fez.
+        everything=self.admin.request("/api/v2/admin/chef-activity?athlete_id="+self.first)["body"]["activity"]
+        self.assertTrue(any(e["event_type"]=="menu" and e["status"]=="recorded" for e in everything))
+        chef_only=self.admin.request("/api/v2/admin/chef-activity?chef_only=1&athlete_id="+self.first)["body"]["activity"]
+        self.assertFalse(any(e["event_type"]=="menu" and e["status"]=="recorded" for e in chef_only))
         self.assertEqual(self.admin.request("/api/v2/admin/chefs/"+chef_id+"/password-reset","POST",{
             "password":"new-chef-password-123"})["status"],200)
         self.assertEqual(chef.request("/api/v2/chef/me")["status"],401)

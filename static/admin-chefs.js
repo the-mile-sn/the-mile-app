@@ -608,7 +608,8 @@
       return;
     }
     activityHost.replaceChildren(node("p","tm-chef-muted","A carregar registos…"));
-    const data=await api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(athleteId));
+    // Só as alterações feitas pelo chef (as da equipa não entram nesta lista).
+    const data=await api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(athleteId)+"&chef_only=1");
     if(revision!==activityRevision||$("athlete")?.value!==athleteId)return;
     loadChefInbox().catch(()=>{});
     const all=data.activity||[];
