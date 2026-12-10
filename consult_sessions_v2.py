@@ -49,6 +49,17 @@ def initialize(c):
         ON consult_sessions(org_id, client_id, created_at);
 
     """)
+    # Consulta reaberta para corrigir depois de fechada (10/12/2026): só uma coluna nova e vazia.
+    if "edited_at" not in _columns(c, "consult_sessions"):
+        c.execute("ALTER TABLE consult_sessions ADD COLUMN edited_at BIGINT")
+
+
+def _columns(c, table):
+    if hasattr(c, "conn"):
+        rows = c.execute("SELECT column_name FROM information_schema.columns "
+                         "WHERE table_schema=current_schema() AND table_name=?", (table,)).fetchall()
+        return {r["column_name"] for r in rows}
+    return {r["name"] for r in c.execute("PRAGMA table_info(" + table + ")").fetchall()}
 
 
 def _basics(c, client_id, org_id):
@@ -186,7 +197,8 @@ def client_view(c, client_id, today=None, org_id=ORG_ID):
             p = _public(s)
             history.append({**i, "note_text": p["note_text"], "objectives": p["objectives"],
                             "plan_changes": p["plan_changes"], "indicators": p["indicators"],
-                            "closed_at": p["closed_at"]})
+                            "closed_at": p["closed_at"], "edited_at": p.get("edited_at"),
+                            "next_weeks": p.get("next_weeks"), "internal_note": p.get("internal_note", "")})
     _, series = assessments.history(c, assessments.resolve_person(c, "c:" + client_id, org_id), org_id)
     trend = [{"date": a["assessed_on"], "weight_kg": a["measures"].get("weight_kg"),
               "fat_pct": a["results"].get("fat_pct"), "muscle_kg": a["results"].get("muscle_kg")}
@@ -325,10 +337,36 @@ def close(c, session_id, version, actor, org_id=ORG_ID, now=None):
         raise ValueError("session_closed")
     if type(version) is not int or version != row["version"]:
         raise ValueError("stale_session")
-    changed = c.execute("""UPDATE consult_sessions SET status='closed',closed_by=?,closed_at=?,
-        updated_by=?,updated_at=?,version=version+1
-        WHERE org_id=? AND id=? AND version=? AND status='open'""",
-                        (actor, now, actor, now, org_id, session_id, version))
+    if row["closed_at"]:
+        # Já tinha sido fechada: mantém a data do fecho original e regista a correção.
+        changed = c.execute("""UPDATE consult_sessions SET status='closed',edited_at=?,
+            updated_by=?,updated_at=?,version=version+1
+            WHERE org_id=? AND id=? AND version=? AND status='open'""",
+                            (now, actor, now, org_id, session_id, version))
+    else:
+        changed = c.execute("""UPDATE consult_sessions SET status='closed',closed_by=?,closed_at=?,
+            updated_by=?,updated_at=?,version=version+1
+            WHERE org_id=? AND id=? AND version=? AND status='open'""",
+                            (actor, now, actor, now, org_id, session_id, version))
+    if changed.rowcount != 1:
+        raise ValueError("stale_session")
+    return version + 1
+
+
+def reopen(c, session_id, version, actor, org_id=ORG_ID, now=None):
+    """Volta a abrir uma consulta fechada para a corrigir; ao fechar outra vez fica marcada como editada."""
+    now = now or int(time.time())
+    row = c.execute("SELECT * FROM consult_sessions WHERE org_id=? AND id=?",
+                    (org_id, session_id)).fetchone()
+    if not row:
+        raise LookupError("session_not_found")
+    if row["status"] != "closed":
+        raise ValueError("session_open")
+    if type(version) is not int or version != row["version"]:
+        raise ValueError("stale_session")
+    changed = c.execute("""UPDATE consult_sessions SET status='open',updated_by=?,updated_at=?,version=version+1
+        WHERE org_id=? AND id=? AND version=? AND status='closed'""",
+                        (actor, now, org_id, session_id, version))
     if changed.rowcount != 1:
         raise ValueError("stale_session")
     return version + 1
@@ -337,11 +375,12 @@ def close(c, session_id, version, actor, org_id=ORG_ID, now=None):
 def discard(c, session_id, org_id=ORG_ID):
     """Descarta uma consulta ainda aberta (ex.: aberta só para consultar):
     apaga o registo e a avaliação desta consulta; a marcação fica como estava."""
-    row = c.execute("SELECT status FROM consult_sessions WHERE org_id=? AND id=?",
+    row = c.execute("SELECT status,closed_at FROM consult_sessions WHERE org_id=? AND id=?",
                     (org_id, session_id)).fetchone()
     if not row:
         raise LookupError("session_not_found")
-    if row["status"] == "closed":
+    # Uma consulta que já foi fechada (mesmo reaberta para corrigir) nunca é descartada.
+    if row["status"] == "closed" or row["closed_at"]:
         raise ValueError("session_closed")
     linked = c.execute("SELECT id FROM body_assessments WHERE consult_session_id=?", (session_id,)).fetchone()
     if linked:

@@ -75,6 +75,29 @@ class ConsultSessionsTests(unittest.TestCase):
         self.assertEqual(detail["body"]["history"][0]["note_text"], "Correu bem.")
         self.assertIsNone(detail["body"]["next"])
 
+    def test_closed_session_can_be_reopened_edited_and_never_discarded(self):
+        client_id = self.req()["body"]["upcoming"][0]["client_id"]
+        started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]["session"]
+        sid = started["id"]
+        v = self.req(f"/sessions/{sid}", "PUT", {"version": started["version"], "note_text": "Primeira nota."})["body"]["version"]
+        v = self.req(f"/sessions/{sid}/close", "POST", {"version": v})["body"]["version"]
+        first_close = self.req(f"/bookings/manual/{self.booking}")["body"]["session"]["closed_at"]
+        self.assertEqual(self.req(f"/sessions/{sid}/reopen", "POST", {"version": v - 1})["status"], 409)
+        opened = self.req(f"/sessions/{sid}/reopen", "POST", {"version": v})
+        self.assertEqual(opened["status"], 200, opened)
+        v = opened["body"]["version"]
+        self.assertEqual(self.req(f"/sessions/{sid}/reopen", "POST", {"version": v})["status"], 409)
+        self.assertEqual(self.req(f"/sessions/{sid}", "DELETE")["status"], 409)
+        v = self.req(f"/sessions/{sid}", "PUT", {"version": v, "note_text": "Nota corrigida."})["body"]["version"]
+        self.assertEqual(self.req(f"/sessions/{sid}/close", "POST", {"version": v})["status"], 200)
+        view = self.req(f"/bookings/manual/{self.booking}")["body"]["session"]
+        self.assertEqual(view["status"], "closed")
+        self.assertEqual(view["note_text"], "Nota corrigida.")
+        self.assertEqual(view["closed_at"], first_close)
+        self.assertIsNotNone(view["edited_at"])
+        hist = self.req(f"/clients/{client_id}")["body"]["history"]
+        self.assertIsNotNone(hist[0]["edited_at"])
+
     def test_assessment_saves_and_calculates_on_server(self):
         ws = self.req()
         client_id = ws["body"]["upcoming"][0]["client_id"]
