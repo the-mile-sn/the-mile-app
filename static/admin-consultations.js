@@ -140,6 +140,89 @@
   return card;
  }
  function chip(text, cls, title) { const c = el("span", "tm-cf-chip" + (cls ? " " + cls : ""), text); if (title) c.title = title; return c; }
+ function bodyCard(series) {
+  const card = el("section", "tm-cq-card tm-cf-body");
+  const head = el("div", "tm-cf-card-head");
+  head.append(el("p", "tm-cf-label", "Composição corporal"));
+  card.append(head);
+  if (!series.length) { card.append(el("p", "tm-cq-muted", "Ainda sem avaliações. A primeira é registada no passo Avaliação da consulta.")); return card; }
+  const lastA = series[series.length - 1];
+  head.append(el("span", "tm-cq-muted", series.length > 1 ? series.length + " avaliações · última a " + dayLabel(lastA.date) : "Avaliação de " + dayLabel(lastA.date)));
+  const rows = [["Peso", "weight_kg", "kg", 0], ["Massa gorda", "fat_pct", "%", -1], ["Massa muscular", "muscle_kg", "kg", 1], ["IMC", "bmi", "", 0], ["Perímetro da cintura", "waist_cm", "cm", -1]];
+  const table = el("div", "tm-cf-measures");
+  for (const [label, key, unit, better] of rows) {
+   const pts = series.filter(a => a[key] != null);
+   if (!pts.length) continue;
+   const r = el("div", "tm-cf-measure");
+   r.append(el("span", "tm-cf-measure-label", label));
+   r.append(el("strong", "tm-cf-measure-value", fmt1(pts[pts.length - 1][key]) + (unit ? " " + unit : "")));
+   const delta = el("span", "tm-cf-delta");
+   if (pts.length > 1) {
+    const d = pts[pts.length - 1][key] - pts[0][key];
+    delta.textContent = (d > 0 ? "+" : d < 0 ? "−" : "±") + fmt1(Math.abs(d));
+    if (better && d) delta.classList.add((better < 0 ? d < 0 : d > 0) ? "is-good" : "is-watch");
+    delta.title = "Desde " + dayLabel(pts[0].date);
+   } else delta.textContent = "";
+   r.append(delta, pts.length > 1 ? sparkline(pts.map(x => x[key])) : el("span"));
+   table.append(r);
+  }
+  card.append(table);
+  return card;
+ }
+ function trainingCard(t) {
+  const card = el("section", "tm-cq-card tm-cf-training");
+  const head = el("div", "tm-cf-card-head"); head.append(el("p", "tm-cf-label", "Treino"));
+  const meta = [t.level, t.activity].filter(Boolean).join(" · ");
+  if (meta) head.append(el("span", "tm-cq-muted", meta));
+  card.append(head);
+  if (t.days) {
+   const labels = [];
+   for (const [k] of DAY_KEYS) for (const item of t.days[k]) if (!labels.includes(item)) labels.push(item);
+   labels.sort((x, y) => (x === "Prova") - (y === "Prova"));
+   const grid = el("div", "tm-cf-matrix"); grid.setAttribute("role", "table"); grid.setAttribute("aria-label", "Semana de treino");
+   const hr = el("div", "tm-cf-matrix-row is-head"); hr.setAttribute("role", "row");
+   hr.append(el("span", "tm-cf-matrix-name"));
+   for (const [, lab] of DAY_KEYS) hr.append(el("span", "tm-cf-matrix-day", lab.slice(0, 1)));
+   hr.append(el("span", "tm-cf-matrix-count"));
+   grid.append(hr);
+   for (const label of labels) {
+    const row = el("div", "tm-cf-matrix-row" + (label === "Prova" ? " is-event" : "")); row.setAttribute("role", "row");
+    row.append(el("span", "tm-cf-matrix-name", label));
+    let n = 0;
+    for (const [k, lab] of DAY_KEYS) {
+     const on = t.days[k].includes(label); if (on) n++;
+     const cell = el("span", "tm-cf-matrix-cell" + (on ? " is-on" : "")); cell.setAttribute("aria-label", lab + (on ? ": sim" : ": não"));
+     row.append(cell);
+    }
+    row.append(el("span", "tm-cf-matrix-count", label === "Prova" ? "" : n + "×"));
+    grid.append(row);
+   }
+   card.append(grid);
+  } else if (t.routine_text) card.append(el("p", "tm-cf-routine", t.routine_text));
+  else card.append(el("p", "tm-cq-muted", "Sem descrição da semana de treino."));
+  const foot = [];
+  if (!t.days && t.sports.length) foot.push(t.sports.join(", "));
+  if (t.competes) foot.push("Compete");
+  if (t.devices) foot.push("Monitoriza com relógio/sensor");
+  if (foot.length) card.append(el("p", "tm-cf-foot", foot.join(" · ")));
+  return card;
+ }
+ function routineCard(r) {
+  const card = el("section", "tm-cq-card tm-cf-routine-card");
+  card.append(el("p", "tm-cf-label", "Rotina alimentar"));
+  const list = el("dl", "tm-cf-kv");
+  const add = (k, v) => { if (!v) return; list.append(el("dt", "", k), el("dd", "", v)); };
+  add("Padrão", r.diet);
+  add("Refeições", r.meals ? r.meals + " por dia" : "");
+  add("Água", r.water ? r.water + " por dia" : "");
+  add("Café", r.coffee ? r.coffee + " por dia" : "");
+  add("Álcool", r.alcohol !== "" && r.alcohol != null ? r.alcohol + " por semana" : "");
+  add("Suplementos", r.supplements.join(", "));
+  add("Não gosta de", r.disliked);
+  if (!list.childElementCount) card.append(el("p", "tm-cq-muted", "Sem respostas sobre alimentação."));
+  else card.append(list);
+  return card;
+ }
  function renderDetail(view) {
   const host = $("tm-cq-detail"); host.replaceChildren();
   const p = view.profile, form = view.form, g = form && form.glance;
@@ -176,8 +259,8 @@
    host.append(alerts);
   }
 
-  // Objetivos e evolução.
-  const grid = el("div", "tm-cf-grid");
+  // Objetivos + composição corporal (uma tabela compacta em vez de cartões grandes).
+  const top = el("div", "tm-cf-row");
   const goals = el("section", "tm-cq-card tm-cf-goals");
   goals.append(el("p", "tm-cf-label", "Objetivos"));
   const last = view.history[0];
@@ -187,52 +270,17 @@
   goals.append(goalChips);
   if (g && g.motivation != null) { const m = el("p", "tm-cf-line"); m.append(el("span", "tm-cq-muted", "Motivação "), el("strong", "", g.motivation + "/10")); goals.append(m); }
   if (last && last.objectives && last.objectives.length) {
-   goals.append(el("p", "tm-cf-label is-sub", "Combinado na última consulta"));
+   goals.append(el("p", "tm-cf-label is-sub", "Combinado na última consulta · " + dayLabel(last.date)));
    const ul = el("ul", "tm-cf-list"); for (const o of last.objectives) ul.append(el("li", "", o)); goals.append(ul);
   }
-  const series = view.assessments || [];
-  grid.append(goals, metricCard("Peso", series, "weight_kg", "kg", false), metricCard("Massa gorda", series, "fat_pct", "%", true));
-  host.append(grid);
+  top.append(goals, bodyCard(view.assessments || []));
+  host.append(top);
 
-  // Treino e rotina.
+  // Treino (semana em grelha desporto × dia) + rotina alimentar (lista curta).
   if (g) {
-   const t = g.training, r = g.routine;
-   const train = el("section", "tm-cq-card tm-cf-training");
-   const th = el("div", "tm-cf-card-head"); th.append(el("p", "tm-cf-label", "Treino"));
-   const tags = el("div", "tm-cf-chips");
-   for (const s2 of t.sports) tags.append(chip(s2, "is-sport"));
-   if (t.level) tags.append(chip(t.level));
-   if (t.activity) tags.append(chip(t.activity));
-   if (t.competes) tags.append(chip("Compete", "is-event"));
-   th.append(tags); train.append(th);
-   if (t.days) {
-    const week = el("div", "tm-cf-week");
-    for (const [k, lab] of DAY_KEYS) {
-     const d = el("div", "tm-cf-day"); d.append(el("span", "tm-cf-day-name", lab));
-     for (const item of t.days[k]) d.append(el("span", "tm-cf-day-item" + (item === "Prova" ? " is-event" : ""), item));
-     if (!t.days[k].length) d.append(el("span", "tm-cf-day-rest", "—"));
-     week.append(d);
-    }
-    train.append(week);
-   } else if (t.routine_text) train.append(el("p", "tm-cf-routine", t.routine_text));
-   else train.append(el("p", "tm-cq-muted", "Sem descrição da semana de treino."));
-   if (t.devices) train.append(el("p", "tm-cf-foot", "Monitoriza com " + t.devices));
-   host.append(train);
-   const facts = [];
-   if (r.diet) facts.push(["tools-kitchen", r.diet]);
-   if (r.meals) facts.push(["clock", r.meals + (r.meals === 1 ? " refeição" : " refeições")]);
-   if (r.water) facts.push(["droplet", "Água " + r.water]);
-   if (r.coffee) facts.push(["coffee", r.coffee + " cafés"]);
-   if (r.alcohol) facts.push(["glass", "Álcool " + r.alcohol]);
-   if (r.supplements.length) facts.push(["pill", r.supplements.join(", ")]);
-   if (facts.length) {
-    const rt = el("section", "tm-cq-card tm-cf-routine-card");
-    rt.append(el("p", "tm-cf-label", "Rotina alimentar"));
-    const row = el("div", "tm-cf-facts"); for (const [, text] of facts) row.append(el("span", "tm-cf-fact", text));
-    rt.append(row);
-    if (r.disliked) rt.append(el("p", "tm-cf-foot", "Não gosta de: " + r.disliked));
-    host.append(rt);
-   }
+   const pair = el("div", "tm-cf-row is-pair");
+   pair.append(trainingCard(g.training), routineCard(g.routine));
+   host.append(pair);
   }
 
   // Anamnese: estado + acesso ao formulário completo.
@@ -512,17 +560,18 @@
   host.append(wrap);
  }
  async function openAnamnesis(clientId, name, startEditing) {
-  document.querySelector(".tm-cq-drawer")?.remove();
+  document.querySelector(".tm-cq-drawer")?.remove(); document.querySelector(".tm-cq-scrim")?.remove();
   let data;
   try { data = await api(`${API}/clients/${encodeURIComponent(clientId)}/anamnesis`); } catch (e) { feedback(e.message, true); return; }
-  const drawer = el("aside", "tm-cq-drawer"); drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-label", "Anamnese");
+  const drawer = el("aside", "tm-cq-drawer is-wide"); drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-label", "Anamnese");
+  const scrim = el("div", "tm-cq-scrim"); scrim.addEventListener("click", () => done());
   const head = el("div", "tm-cq-drawer-head");
   const t = el("div"); t.append(el("h2", "", "Anamnese"), el("p", "tm-cq-muted", name || ""));
   const tools = el("div", "tm-cq-form-actions");
   const edit = el("button", "tm-cq-ghost", startEditing ? "Ver resumo" : "Editar"); edit.type = "button";
   const close = el("button", "tm-cq-ghost", "Fechar"); close.type = "button";
   tools.append(edit, close);
-  const done = () => { drawer.remove(); document.removeEventListener("keydown", onKey); if (!focus) reloadDetail(clientId); };
+  const done = () => { drawer.remove(); scrim.remove(); document.removeEventListener("keydown", onKey); if (!focus) reloadDetail(clientId); };
   const onKey = e => { if (e.key === "Escape") done(); };
   close.addEventListener("click", done); document.addEventListener("keydown", onKey);
   head.append(t, tools);
@@ -539,7 +588,7 @@
   edit.addEventListener("click", () => { editing = !editing; paint(); });
   paint();
   drawer.append(head, body);
-  document.body.append(drawer);
+  document.body.append(scrim, drawer);
   close.focus();
  }
  async function reloadDetail(clientId) {
@@ -647,7 +696,7 @@
      card.append(tl);
     }
    }
-   if (card.childElementCount === before) card.append(el("p", "tm-cq-muted", "Sem respostas."));
+   if (card.childElementCount === before) { card.classList.add("is-empty"); card.append(el("p", "tm-cq-muted", "Sem respostas.")); }
    grid.append(card);
   });
   host.append(grid);
