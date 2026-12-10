@@ -119,6 +119,11 @@ def initialize(c):
     c.execute("UPDATE v2_athletes SET service_mode='consulta' WHERE service_mode='wellness'")
     if "match_time" not in columns:
         c.execute("ALTER TABLE v2_match_events ADD COLUMN match_time TEXT")
+    # Contexto opcional do jogo (backoffice). Colunas novas e nulas: nada muda nos jogos existentes.
+    if "opponent" not in columns:
+        c.execute("ALTER TABLE v2_match_events ADD COLUMN opponent TEXT")
+    if "venue" not in columns:
+        c.execute("ALTER TABLE v2_match_events ADD COLUMN venue TEXT")
     if "dish_id" not in _table_columns(c, "v2_weekly_menus"):
         # Upgrade existing menus without rewriting their kind, name or history.
         c.execute("ALTER TABLE v2_weekly_menus ADD COLUMN dish_id TEXT REFERENCES v2_dish_library(id)")
@@ -264,8 +269,32 @@ def update_cell(c, athlete_id, classification, meal, color, actor_id):
     c.commit()
     return True
 
-def list_matches(c, athlete_id):
-    return [dict(r) for r in c.execute("SELECT id,match_date,match_time FROM v2_match_events WHERE athlete_id=? ORDER BY match_date", (athlete_id,)).fetchall()]
+def list_matches(c, athlete_id, with_context=False):
+    # O adversário/casa-fora só é devolvido ao backoffice; a app dos jogadores recebe o mesmo de sempre.
+    cols = "id,match_date,match_time" + (",opponent,venue" if with_context else "")
+    return [dict(r) for r in c.execute("SELECT " + cols + " FROM v2_match_events WHERE athlete_id=? ORDER BY match_date", (athlete_id,)).fetchall()]
+
+
+_KEEP = object()
+
+
+def valid_opponent(value):
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("invalid_opponent")
+    value = " ".join(value.split())
+    if len(value) > 80:
+        raise ValueError("invalid_opponent")
+    return value or None
+
+
+def valid_venue(value):
+    if value in (None, ""):
+        return None
+    if value not in ("home", "away"):
+        raise ValueError("invalid_venue")
+    return value
 
 
 def valid_match_time(value):
@@ -276,18 +305,20 @@ def valid_match_time(value):
     return value
 
 
-def add_match(c, athlete_id, match_date, match_time=None):
+def add_match(c, athlete_id, match_date, match_time=None, opponent=None, venue=None):
     from calendar_v2 import parse_day
     day = parse_day(match_date).isoformat()
     hour = valid_match_time(match_time)
+    rival = valid_opponent(opponent)
+    place = valid_venue(venue)
     if not c.execute("SELECT id FROM v2_athletes WHERE id=?", (athlete_id,)).fetchone():
         return None
     if c.execute("SELECT 1 FROM v2_match_events WHERE athlete_id=? AND match_date=?", (athlete_id, day)).fetchone():
         raise ValueError("duplicate_match")
     match_id = secrets.token_hex(16)
-    c.execute("INSERT INTO v2_match_events(id,athlete_id,match_date,created_at,match_time) VALUES(?,?,?,?,?)", (match_id, athlete_id, day, int(time.time()), hour))
+    c.execute("INSERT INTO v2_match_events(id,athlete_id,match_date,created_at,match_time,opponent,venue) VALUES(?,?,?,?,?,?,?)", (match_id, athlete_id, day, int(time.time()), hour, rival, place))
     c.commit()
-    return {"id": match_id, "match_date": day, "match_time": hour}
+    return {"id": match_id, "match_date": day, "match_time": hour, "opponent": rival, "venue": place}
 
 
 def delete_match(c, athlete_id, match_id):
@@ -298,19 +329,26 @@ def delete_match(c, athlete_id, match_id):
     return True
 
 
-def update_match(c, athlete_id, match_id, match_date, match_time=None):
+def update_match(c, athlete_id, match_id, match_date, match_time=None, opponent=_KEEP, venue=_KEEP):
+    """Opponent/venue are only changed when the caller sends them (absent keys keep the saved value)."""
     from calendar_v2 import parse_day
     day = parse_day(match_date).isoformat()
     hour = valid_match_time(match_time)
-    current = c.execute("SELECT id FROM v2_match_events WHERE athlete_id=? AND id=?", (athlete_id, match_id)).fetchone()
+    rival = _KEEP if opponent is _KEEP else valid_opponent(opponent)
+    place = _KEEP if venue is _KEEP else valid_venue(venue)
+    current = c.execute("SELECT id,opponent,venue FROM v2_match_events WHERE athlete_id=? AND id=?", (athlete_id, match_id)).fetchone()
     if not current:
         return None
+    if rival is _KEEP:
+        rival = current["opponent"]
+    if place is _KEEP:
+        place = current["venue"]
     duplicate = c.execute("SELECT id FROM v2_match_events WHERE athlete_id=? AND match_date=? AND id<>?", (athlete_id, day, match_id)).fetchone()
     if duplicate:
         raise ValueError("duplicate_match")
-    c.execute("UPDATE v2_match_events SET match_date=?,match_time=? WHERE id=? AND athlete_id=?", (day,hour,match_id,athlete_id))
+    c.execute("UPDATE v2_match_events SET match_date=?,match_time=?,opponent=?,venue=? WHERE id=? AND athlete_id=?", (day,hour,rival,place,match_id,athlete_id))
     c.commit()
-    return {"id": match_id, "match_date": day, "match_time": hour}
+    return {"id": match_id, "match_date": day, "match_time": hour, "opponent": rival, "venue": place}
 
 
 def update_athlete_weight(c, athlete_id, weight):
