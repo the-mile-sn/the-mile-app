@@ -14641,3 +14641,19 @@ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4)
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-monitoring-icon{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-height:34px!important;padding:0!important;border-radius:50%!important;display:inline-grid!important;place-items:center!important}
 /* Registo aberto a partir do Início: destaque suave. */
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring [data-monitoring-date].tm-monitoring-target{background:color-mix(in srgb,#3c4f6e 10%,transparent)!important}
+/* Telemóvel › Novo evento › «Vários dias»: a folha encolhe para uma barra em baixo (resumo dos
+   dias + Concluído) e o calendário fica livre para tocar. */
+html[data-admin-theme] body #calendar-multi-done{display:none}
+@media(max-width:680px){
+ html.tm-event-picking,html.tm-event-picking body{overflow:auto!important}
+ html.tm-event-picking[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form.is-open{
+  max-height:none;padding:12px 12px calc(12px + max(16px,env(safe-area-inset-bottom,0px)))!important;gap:8px!important;animation:none;
+  box-shadow:0 -10px 34px rgba(15,20,30,.22)!important;
+ }
+ html.tm-event-picking[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form.is-open>*:not(.calendar-event-field:has(#calendar-new-date)):not(#calendar-multi-done){display:none!important}
+ html.tm-event-picking[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form.is-open>#calendar-multi-done{
+  display:block!important;width:100%;height:46px;border:0;border-radius:999px;background:#3c4f6e;color:#fff;font:400 15px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer;
+ }
+ html.tm-event-picking[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #calendar-event-form.is-open>#calendar-multi-done{background:#4e6890}
+ html.tm-event-picking[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section:has(#calendar-event-form.is-open){padding-bottom:180px!important}
+}

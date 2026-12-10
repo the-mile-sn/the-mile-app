@@ -4395,6 +4395,7 @@ function calendarSetNewDate(value){const input=$("calendar-new-date");if(input.v
 $("calendar-new-date").value=isoDay(new Date());
 syncCalendarEventForm();
 $("calendar-multi-toggle")?.addEventListener("click",()=>calendarMultiSet(!calendarMulti.on));
+$("calendar-multi-summary")?.addEventListener("click",()=>{if(calendarMulti.on&&document.documentElement.classList.contains("tm-event-sheet-open"))calendarPickingSet(true);});
 $("calendar-new-kind").addEventListener("change",()=>{const sup=$("calendar-new-kind").value==="supplementation";const b=$("calendar-multi-toggle");if(b)b.hidden=sup;if(sup&&calendarMulti.on)calendarMultiSet(false);});
 let calendarEventToastTimer=null;
 function calendarEventToast(text){
@@ -4411,6 +4412,7 @@ function setMobileCalendarEventFormOpen(open){
  const form=$("calendar-event-form");form.classList.toggle("is-open",open);
  const sheet=open&&matchMedia("(max-width:680px)").matches;
  document.documentElement.classList.toggle("tm-event-sheet-open",sheet);
+ if(!sheet)document.documentElement.classList.remove("tm-event-picking");
  let backdrop=$("calendar-event-backdrop");
  if(!backdrop){backdrop=document.createElement("div");backdrop.id="calendar-event-backdrop";backdrop.hidden=true;backdrop.addEventListener("click",()=>setMobileCalendarEventFormOpen(false));document.body.append(backdrop);}
  backdrop.hidden=!sheet;
@@ -4454,6 +4456,22 @@ function calendarMultiSet(on){
  // Começa com o dia selecionado no calendário (se houver); os outros juntam-se tocando neles.
  if(on&&selectedCalendarDay)calendarMulti.dates.add(selectedCalendarDay);
  calendarMultiSync();
+ calendarPickingSet(on&&document.documentElement.classList.contains("tm-event-sheet-open"));
+}
+// Telemóvel (10/12/2026): com «Vários dias», a folha encolhe para uma barra em baixo e o
+// calendário fica livre para tocar nos dias (antes o toque fechava a folha).
+function calendarPickingSet(on){
+ const root=document.documentElement;on=!!on;
+ root.classList.toggle("tm-event-picking",on);
+ const backdrop=$("calendar-event-backdrop");
+ if(backdrop)backdrop.hidden=on||!root.classList.contains("tm-event-sheet-open");
+ let done=$("calendar-multi-done");
+ if(!done){
+  done=document.createElement("button");done.type="button";done.id="calendar-multi-done";done.className="calendar-multi-done";done.textContent="Concluído";
+  done.addEventListener("click",()=>calendarPickingSet(false));
+  $("calendar-event-form").append(done);
+ }
+ if(on)$("calendar-days")?.scrollIntoView({behavior:"smooth",block:"center"});
 }
 function calendarMultiToggleDate(date){
  if(calendarMulti.dates.has(date))calendarMulti.dates.delete(date);else calendarMulti.dates.add(date);
