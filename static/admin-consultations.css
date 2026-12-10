@@ -495,3 +495,10 @@ html[data-admin-theme="dark"] .tm-cf-matrix-row.is-event .tm-cf-matrix-name{colo
 .tm-cq-drawer.is-wide .tm-cq-form-care{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 20px}
 .tm-cq-drawer.is-wide .tm-cq-form-care h3{grid-column:1 / -1}
 .tm-cq-drawer.is-wide .tm-cq-form-care .tm-cq-care{flex-direction:column;gap:3px;margin:4px 0}
+.tm-cf-measure.is-empty .tm-cf-measure-value{color:var(--tm-ui-muted);font-weight:400}
+.tm-cf-freq{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;font-size:14px}
+.tm-cf-freq-dots{display:inline-flex;gap:4px}
+.tm-cf-freq-dots i{width:10px;height:10px;border-radius:50%;background:var(--tm-ui-subcard,rgba(127,127,127,.15))}
+.tm-cf-freq-dots i.is-on{background:#5f86ad}
+html[data-admin-theme="dark"] .tm-cf-freq-dots i.is-on{background:#7ea3c6}
+.tm-cf-training>.tm-cf-chips{margin-bottom:12px}

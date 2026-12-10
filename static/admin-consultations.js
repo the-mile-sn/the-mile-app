@@ -148,13 +148,14 @@
   if (!series.length) { card.append(el("p", "tm-cq-muted", "Ainda sem avaliações. A primeira é registada no passo Avaliação da consulta.")); return card; }
   const lastA = series[series.length - 1];
   head.append(el("span", "tm-cq-muted", series.length > 1 ? series.length + " avaliações · última a " + dayLabel(lastA.date) : "Avaliação de " + dayLabel(lastA.date)));
-  const rows = [["Peso", "weight_kg", "kg", 0], ["Massa gorda", "fat_pct", "%", -1], ["Massa muscular", "muscle_kg", "kg", 1], ["IMC", "bmi", "", 0], ["Perímetro da cintura", "waist_cm", "cm", -1]];
+  // Pedido da Raquel: peso, somatório de 8 pregas e IMM (índice de massa muscular).
+  const rows = [["Peso", "weight_kg", "kg", 0], ["Σ 8 pregas", "sum8", "mm", -1], ["IMM", "smi", "kg/m²", 1]];
   const table = el("div", "tm-cf-measures");
   for (const [label, key, unit, better] of rows) {
    const pts = series.filter(a => a[key] != null);
-   if (!pts.length) continue;
    const r = el("div", "tm-cf-measure");
    r.append(el("span", "tm-cf-measure-label", label));
+   if (!pts.length) { r.classList.add("is-empty"); r.append(el("strong", "tm-cf-measure-value", "—"), el("span", "tm-cf-delta", ""), el("span")); table.append(r); continue; }
    r.append(el("strong", "tm-cf-measure-value", fmt1(pts[pts.length - 1][key]) + (unit ? " " + unit : "")));
    const delta = el("span", "tm-cf-delta");
    if (pts.length > 1) {
@@ -169,17 +170,33 @@
   card.append(table);
   return card;
  }
+ // Treino: funciona para qualquer cliente — não treina, só desportos/frequência, texto livre, ou dias escritos.
+ const ACTIVITY_DAYS = {"Nunca (0 dias)": 0, "Às vezes (1–2 dias)": 2, "Frequentemente (3–4 dias)": 4, "Quase todos os dias (5–6 dias)": 6, "Todos os dias": 7};
  function trainingCard(t) {
   const card = el("section", "tm-cq-card tm-cf-training");
   const head = el("div", "tm-cf-card-head"); head.append(el("p", "tm-cf-label", "Treino"));
-  const meta = [t.level, t.activity].filter(Boolean).join(" · ");
+  const meta = [t.level, t.competes ? "Compete" : ""].filter(Boolean).join(" · ");
   if (meta) head.append(el("span", "tm-cq-muted", meta));
   card.append(head);
+  const none = !t.sports.length && !t.routine_text && (!t.activity || ACTIVITY_DAYS[t.activity] === 0);
+  if (none) { card.append(el("p", "tm-cq-muted", t.activity ? "Não pratica atividade física." : "Sem respostas sobre treino.")); return card; }
+  // Frequência: sempre visível e simples (7 bolinhas, as que treina pintadas).
+  if (t.activity) {
+   const f = el("div", "tm-cf-freq");
+   f.append(el("span", "tm-cf-freq-label", t.activity.replace(/\s*\(.*\)$/, "")));
+   const dots = el("span", "tm-cf-freq-dots"); dots.setAttribute("aria-hidden", "true");
+   const n = ACTIVITY_DAYS[t.activity] ?? 0;
+   for (let i = 0; i < 7; i++) dots.append(el("i", i < n ? "is-on" : ""));
+   f.append(dots, el("span", "tm-cq-muted", (t.activity.match(/\(([^)]*)\)/) || [, n === 7 ? "7 dias" : ""])[1] + (n ? " por semana" : "")));
+   card.append(f);
+  }
+  if (t.sports.length) { const chips = el("div", "tm-cf-chips"); for (const sp of t.sports) chips.append(chip(sp, "is-sport")); card.append(chips); }
+  // Grelha só quando a cliente escreveu os dias; senão o texto dela, curto.
   if (t.days) {
    const labels = [];
    for (const [k] of DAY_KEYS) for (const item of t.days[k]) if (!labels.includes(item)) labels.push(item);
    labels.sort((x, y) => (x === "Prova") - (y === "Prova"));
-   const grid = el("div", "tm-cf-matrix"); grid.setAttribute("role", "table"); grid.setAttribute("aria-label", "Semana de treino");
+   const grid = el("div", "tm-cf-matrix"); grid.setAttribute("role", "table"); grid.setAttribute("aria-label", "Semana de treino descrita pela cliente");
    const hr = el("div", "tm-cf-matrix-row is-head"); hr.setAttribute("role", "row");
    hr.append(el("span", "tm-cf-matrix-name"));
    for (const [, lab] of DAY_KEYS) hr.append(el("span", "tm-cf-matrix-day", lab.slice(0, 1)));
@@ -199,12 +216,7 @@
    }
    card.append(grid);
   } else if (t.routine_text) card.append(el("p", "tm-cf-routine", t.routine_text));
-  else card.append(el("p", "tm-cq-muted", "Sem descrição da semana de treino."));
-  const foot = [];
-  if (!t.days && t.sports.length) foot.push(t.sports.join(", "));
-  if (t.competes) foot.push("Compete");
-  if (t.devices) foot.push("Monitoriza com relógio/sensor");
-  if (foot.length) card.append(el("p", "tm-cf-foot", foot.join(" · ")));
+  if (t.devices) card.append(el("p", "tm-cf-foot", "Monitoriza com relógio/sensor"));
   return card;
  }
  function routineCard(r) {

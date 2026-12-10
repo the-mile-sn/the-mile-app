@@ -202,7 +202,8 @@ def client_view(c, client_id, today=None, org_id=ORG_ID):
     _, series = assessments.history(c, assessments.resolve_person(c, "c:" + client_id, org_id), org_id)
     trend = [{"date": a["assessed_on"], "weight_kg": a["measures"].get("weight_kg"),
               "fat_pct": a["results"].get("fat_pct"), "muscle_kg": a["results"].get("muscle_kg"),
-              "bmi": a["results"].get("bmi"), "waist_cm": a["measures"].get("waist")}
+              "bmi": a["results"].get("bmi"), "waist_cm": a["measures"].get("waist"),
+              "sum8": a["results"].get("sum8"), "smi": a["results"].get("smi")}
              for a in series]
     return {"profile": profile, "assessments": trend, "form": forms.for_client(c, client_id, org_id), "next": upcoming[0] if upcoming else None,
             "upcoming": upcoming, "history": history,
