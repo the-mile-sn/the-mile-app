@@ -18,7 +18,7 @@ function clearPlanningColorToast(){
 function showPlanningColorToast(){
  clearPlanningColorToast();
  const toast=$("planning-color-toast");if(!toast)return;
- toast.textContent="Alterações guardadas";
+ toast.textContent="Alterações guardadas";if(toast.dataset)toast.dataset.source="colors";
  const saved=$("planning-color-saved");if(saved)saved.textContent=toast.textContent;
  planningColorRefreshBar();
  planningColorToastTimer=window.setTimeout(clearPlanningColorToast,3000);
@@ -45,8 +45,10 @@ function planningColorPlaceBar(host=null){
 function planningColorRefreshBar(){
  const bar=$("planning-color-actions");if(!bar)return;
  const count=planningColorDraft.size,days=new Set([...planningColorDraft.values()].map(x=>x.date)).size;
- const desktopSaved=!!$("planning-color-saved")?.textContent&&window.matchMedia("(min-width:681px)").matches;
- bar.hidden=!count&&!planningColorSaving&&!desktopSaved;
+ // O próprio cartão confirma «Alterações guardadas» (computador e telemóvel).
+ const justSaved=!!$("planning-color-saved")?.textContent&&!count;
+ bar.hidden=!count&&!planningColorSaving&&!justSaved;
+ bar.classList?.toggle("is-saved",justSaved&&!planningColorSaving);
  $("planning-color-summary").textContent=planningColorSaving?"A guardar alterações…":"Alterações por guardar";
  $("planning-color-count").textContent=count+" "+(count===1?"alteração":"alterações")+" · "+days+" "+(days===1?"dia":"dias");
  $("planning-color-save").disabled=planningColorSaving||!count;
@@ -2526,7 +2528,7 @@ function daySectionHead(title,opts={}){
 function renderDaySupplements(date){
  const section=document.createElement("section");section.className="tm-day-supplementation";
  section.classList.add("tm-day-sec");
- section.append(daySectionHead("Suplementação",{note:"Alterações aplicadas apenas a este dia.",add:{label:"Adicionar suplemento",className:"tm-day-supplementation-add",onClick:()=>editDaySupplement(date,null)}}));
+ section.append(daySectionHead("Suplementação",{add:{label:"Adicionar suplemento",className:"tm-day-supplementation-add",onClick:()=>editDaySupplement(date,null)}}));
  const list=document.createElement("div");list.className="tm-day-supplementation-list";
  const names=new Set([...(calendarSupplementBase[date]||[]),...(calendarSupplementEffective[date]||[])].map(x=>x.name));
  for(const name of names){
@@ -2875,10 +2877,9 @@ function renderDayPreview(day,host){
    setMobileCalendarEventFormOpen(true);
    if(!matchMedia("(max-width:680px)").matches)$("calendar-event-form").scrollIntoView({behavior:"smooth",block:"center"});
   }}}));
-  if(dayEvents.length){const list=document.createElement("div");list.className="calendar-day-events-list";for(const ev of dayEvents)list.append(renderUnifiedEvent(ev));block.append(list);}
-  else{const empty=document.createElement("p");empty.className="tm-day-sec-empty";empty.textContent="Sem eventos neste dia.";block.append(empty);}
-  // O pré/pós-treino fica junto dos eventos que o originam.
-  if(periWrap)block.append(periWrap);
+  // Um só cartão em lista; o pré/pós-treino entra como linha logo a seguir aos eventos.
+  if(dayEvents.length){const list=document.createElement("div");list.className="calendar-day-events-list";for(const ev of dayEvents)list.append(renderUnifiedEvent(ev));if(periWrap)list.append(periWrap);block.append(list);}
+  else{const empty=document.createElement("p");empty.className="tm-day-sec-empty";empty.textContent="Sem eventos neste dia.";block.append(empty);if(periWrap)block.append(periWrap);}
   host.append(block);
  }
  host.append(suppSection);
@@ -4351,7 +4352,7 @@ $("calendar-new-kind").addEventListener("change",()=>{const sup=$("calendar-new-
 let calendarEventToastTimer=null;
 function calendarEventToast(text){
  const toast=$("planning-color-toast");if(!toast)return;
- window.clearTimeout(calendarEventToastTimer);toast.textContent=text;
+ window.clearTimeout(calendarEventToastTimer);toast.dataset.source="event";toast.textContent=text;
  calendarEventToastTimer=window.setTimeout(()=>{if(toast.textContent===text)toast.textContent="";},3000);
 }
 function setMobileCalendarEventFormOpen(open){

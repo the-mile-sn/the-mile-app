@@ -10,7 +10,8 @@
   home:svg('<path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>'),
   clients:svg('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3.2 3-5 5.5-5s4.7 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14c2.2.2 3.8 1.8 4.5 4.5"/>'),
   agenda:svg('<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>'),
-  nutrition:svg('<path d="M3.5 11.5h17a8.5 8.5 0 0 1-17 0z"/><path d="M8 20h8"/><path d="M12 11.5c0-3 1.6-5.2 4.6-6.2.3 3.1-1.3 5.4-4.6 6.2z"/><path d="M10.5 11.5C10 9.4 8.7 8 6.6 7.6c-.2 2 .8 3.4 2.4 3.9"/>'),
+  // Mesmo ícone de Consultas da barra lateral do computador.
+  nutrition:svg('<path d="M9 4H7.5C5.6 4 4 5.6 4 7.5v11C4 20.4 5.6 22 7.5 22h9c1.9 0 3.5-1.6 3.5-3.5v-11C20 5.6 18.4 4 16.5 4H15"/><path d="M9 4c0-1.1.9-2 2-2h2c1.1 0 2 .9 2 2s-.9 2-2 2h-2c-1.1 0-2-.9-2-2z"/><path d="m8.5 14 2 2 5-5"/>'),
   more:svg('<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>'),
   chev:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>'
  };
@@ -87,8 +88,8 @@
  }
  function build(){
   bar=document.createElement('nav');bar.className='tm-tabbar';bar.setAttribute('aria-label','Navegação principal');
-  const tabs=[['home','Início',()=>go('dashboard','/')],['clients','Clientes',()=>go('players','/?nav=players')],['agenda','Agenda',()=>go('appointments','/admin-appointments')],
-   ['nutrition','Nutrição',()=>{const item=NUTRITION[0];go(item[0],item[2])}],
+  const tabs=[['home','Início',()=>go('dashboard','/')],['clients','Clientes',()=>go('players','/?nav=players')],['nutrition','Nutrição',()=>{const item=NUTRITION[0];go(item[0],item[2])}],
+   ['agenda','Agenda',()=>go('appointments','/admin-appointments')],
    ['more','Mais',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='more'){closeSheet();return}openSheet(MORE.map(m=>[m[0],m[1],'',m[2]]).filter(m=>m[0]!=='teams'||linkFor('teams')||!document.getElementById('admin-workspace')),activeKey(),'more')}]];
   for(const [id,label,fn] of tabs){const b=document.createElement('button');b.type='button';b.dataset.tab=id;if(id==='more')b.classList.add('tm-tabbar-more');b.innerHTML=ICON[id]+'<span>'+label+'</span>';b.addEventListener('click',fn);bar.append(b)}
   document.body.append(bar);
