@@ -169,3 +169,23 @@ html[data-admin-theme="light"] #tm-chef-menu-review .tm-chef-activity-status[dat
 @media(prefers-reduced-motion:reduce){
  #tm-chef-menu-review :is(.tm-chef-activity-filter,.tm-chef-activity-chevron){transition:none}
 }
+
+/* Início (10/12/2026): cartão «Alterações do chef» — só aparece quando há algo por analisar. */
+#tm-db-chef-card[hidden]{display:none!important}
+#tm-db-chef-card .tm-db-chef-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+#tm-db-chef-card .tm-db-chef-head h3{margin:0}
+#tm-db-chef-card .tm-db-chef-count{flex:none;padding:3px 10px;border-radius:999px;background:rgba(214,120,40,.14);color:#a3561a;font:500 12px/1.3 "Inter Tight",-apple-system,sans-serif}
+html[data-admin-theme="dark"] #tm-db-chef-card .tm-db-chef-count{background:rgba(240,150,70,.18);color:#f2b27a}
+#tm-db-chef-card .tm-db-chef-list{display:flex;flex-direction:column}
+#tm-db-chef-card .tm-db-chef-row{
+ appearance:none;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;margin:0;padding:11px 2px;border:0;border-radius:0;
+ background:transparent;box-shadow:none;color:var(--tm-ui-text);text-align:left;cursor:pointer;font:inherit;
+}
+#tm-db-chef-card .tm-db-chef-row+.tm-db-chef-row{box-shadow:inset 0 .5px 0 var(--tm-ui-hairline,rgba(127,127,127,.22))}
+#tm-db-chef-card .tm-db-chef-row:hover .tm-db-chef-main strong{text-decoration:underline;text-underline-offset:3px}
+#tm-db-chef-card .tm-db-chef-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+#tm-db-chef-card .tm-db-chef-main strong{font:500 14px/1.25 "Inter Tight",-apple-system,sans-serif}
+#tm-db-chef-card .tm-db-chef-main span{font:400 13px/1.3 "Inter Tight",-apple-system,sans-serif;color:var(--tm-ui-text)}
+#tm-db-chef-card .tm-db-chef-main small{font:400 12px/1.3 "Inter Tight",-apple-system,sans-serif;color:var(--tm-ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tm-db-chef-card .tm-db-chef-when{flex:none;font:400 12px/1.3 "Inter Tight",-apple-system,sans-serif;color:var(--tm-ui-muted)}
+#tm-db-chef-card .tm-db-chef-more{margin:8px 2px 0;font:400 12px/1.3 "Inter Tight",-apple-system,sans-serif;color:var(--tm-ui-muted)}

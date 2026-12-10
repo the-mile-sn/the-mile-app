@@ -610,6 +610,7 @@
     activityHost.replaceChildren(node("p","tm-chef-muted","A carregar registos…"));
     const data=await api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(athleteId));
     if(revision!==activityRevision||$("athlete")?.value!==athleteId)return;
+    loadChefInbox().catch(()=>{});
     const all=data.activity||[];
     const pending=all.filter(pendingActivity).length;
     activityPending.hidden=pending===0;
@@ -643,6 +644,65 @@
     feedback.textContent="";
     loadActivity().catch(e=>feedback.textContent=noteMessage(e));
   });
+  // Início (10/12/2026): cartão «Alterações do chef» com tudo o que está por analisar,
+  // de todos os jogadores. Deixa de contar quando a alteração é analisada, aprovada ou rejeitada.
+  let inboxRevision=0;
+  function chefInboxCard(){
+    let card=$("tm-db-chef-card");
+    const host=$("tm-db-side-cards");
+    if(card||!host)return card;
+    card=node("section","tm-db-today-recent tm-db-chef-card");card.id="tm-db-chef-card";card.hidden=true;
+    card.setAttribute("aria-labelledby","tm-db-chef-title");
+    const head=node("div","tm-db-chef-head");
+    const title=node("h3","","Alterações do chef");title.id="tm-db-chef-title";
+    const count=node("span","tm-db-chef-count");count.id="tm-db-chef-count";
+    head.append(title,count);
+    const list=node("div","tm-db-chef-list");list.id="tm-db-chef-list";list.setAttribute("aria-live","polite");
+    card.append(head,list);host.prepend(card);
+    return card;
+  }
+  async function openChefReview(athleteId){
+    const select=$("athlete");
+    if(select&&select.value!==athleteId&&[...select.options].some(o=>o.value===athleteId)){
+      select.value=athleteId;select.dispatchEvent(new Event("change",{bubbles:true}));
+    }
+    window.tmOpenAdminPlanning?.();
+    if(typeof showBackofficeView==="function")await showBackofficeView("menus");
+    activityFilter="pending";
+    for(const b of review.querySelectorAll("[data-chef-activity-filter]"))b.setAttribute("aria-pressed",String(b.dataset.chefActivityFilter==="pending"));
+    review.open=true;
+    await loadActivity().catch(()=>{});
+    setTimeout(()=>review.scrollIntoView({behavior:"smooth",block:"start"}),250);
+  }
+  async function loadChefInbox(){
+    const card=chefInboxCard();if(!card)return;
+    const revision=++inboxRevision;
+    const data=await api("/api/v2/admin/chef-activity");
+    if(revision!==inboxRevision)return;
+    const pending=(data.activity||[]).filter(pendingActivity);
+    card.hidden=!pending.length;
+    $("tm-db-chef-count").textContent=pending.length?pending.length+" por analisar":"";
+    const list=$("tm-db-chef-list");list.replaceChildren();
+    for(const entry of pending.slice(0,6)){
+      const row=node("button","tm-db-chef-row");row.type="button";
+      const main=node("span","tm-db-chef-main");
+      main.append(node("strong","",entry.athlete_name||"Jogador"));
+      main.append(node("span","",(entry.meal==="lunch"?"Almoço":"Jantar")+" · "+activityDate(entry.menu_date)+" · "+activityTitle(entry)));
+      main.append(node("small","",activityDescription(entry)));
+      const when=node("span","tm-db-chef-when",activityCreatedDate(entry.created_at));
+      row.append(main,when);
+      row.setAttribute("aria-label",activityTitle(entry)+" para "+(entry.athlete_name||"jogador")+", "+activityDate(entry.menu_date)+". Abrir para analisar");
+      row.addEventListener("click",()=>openChefReview(entry.athlete_id).catch(()=>{}));
+      list.append(row);
+    }
+    if(pending.length>6)list.append(node("p","tm-db-chef-more","E mais "+(pending.length-6)+" no Planeamento › Menus."));
+  }
+  window.tmRefreshChefInbox=()=>loadChefInbox().catch(()=>{});
+  loadChefInbox().catch(()=>{});
+  $("tm-admin-nav-dashboard")?.addEventListener("click",()=>loadChefInbox().catch(()=>{}));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadChefInbox().catch(()=>{});});
+  const workspace=$("admin-workspace");
+  if(workspace)new MutationObserver(()=>{if(!workspace.hidden)loadChefInbox().catch(()=>{});}).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
   form.onsubmit=async event=>{
     event.preventDefault();
     const err=$("tm-chef-create-feedback");err.textContent="";
