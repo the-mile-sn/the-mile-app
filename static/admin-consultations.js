@@ -372,7 +372,7 @@
  async function viewConsultation(kind, bookingId) {
   try {
    const s = await api(`${API}/bookings/${kind}/${encodeURIComponent(bookingId)}`);
-   focus = {...s, step: "note"};
+   focus = {...s, step: firstStep(s)};
    renderFocus();
   } catch (e) { feedback(e.message, true); }
  }
@@ -386,10 +386,11 @@
  async function startConsultation(kind, bookingId) {
   try {
    const s = await api(`${API}/bookings/${kind}/${encodeURIComponent(bookingId)}/start`, {method: "POST", body: "{}"});
-   focus = {...s, step: s.booking.first_visit ? "anamnesis" : "note"};
+   focus = {...s, step: firstStep(s)};
    renderFocus();
   } catch (e) { feedback(e.message, true); }
  }
+ function firstStep(s) { return s.booking.first_visit ? "anamnesis" : "note"; }
  function setSaved(text) { const s = document.querySelector(".tm-cq-focus-saved"); if (s) s.textContent = text; }
  function queueSave(patch) {
   Object.assign(focus.pending || (focus.pending = {}), patch);
@@ -412,7 +413,9 @@
   const s = focus && focus.session;
   if (!s || s.status !== "open" || s.closed_at || focus.assessment) return false;
   return !(s.note_text || s.internal_note || s.plan_changes || (s.objectives || []).length ||
-   Object.keys(s.indicators || {}).length || s.next_weeks || s.next_action);
+   Object.keys(s.indicators || {}).length || s.next_weeks || s.next_action ||
+   Object.keys(s.review || {}).length || ((s.difficulties || {}).tags || []).length || (s.difficulties || {}).text ||
+   (s.materials || []).length || Object.keys(s.meal_notes || {}).length);
  }
  async function discardFocus(ask) {
   if (ask && !confirm("Descartar esta consulta? Apaga o que foi escrito nesta consulta (nota, avaliação e fecho) e a marcação volta ao estado normal.")) return;
@@ -427,65 +430,94 @@
    // Abriu só para ver e não escreveu nada: volta ao estado normal sozinha.
    if (!dirty && isEmptySession()) { await discardFocus(false); return; }
   }
+  document.querySelector(".tm-cq-notes-drawer")?.remove();
   const closingClient = focus && focus.booking ? focus.booking.client_id : null;
   clearTimeout(saveTimer); focus = null; dirty = false;
   $("tm-cq-focus").hidden = true; document.querySelector(".tm-cq-layout").hidden = false;
   const back = openClient || (closingClient || null);
   loadWorkspace().then(() => back ? selectClient(back, false) : showDirectory(false)).catch(() => {});
  }
+ function stepsFor(b) {
+  return b.first_visit ? [["anamnesis", "Anamnese"], ["assessment", "Avaliação"], ["close", "Plano e fecho"]]
+   : [["note", "Ponto de situação"], ["assessment", "Avaliação"], ["close", "Plano e fecho"]];
+ }
+ function pillBtn(text, cls, onClick) {
+  const b = el("button", "tm-cq-pillbtn" + (cls ? " " + cls : ""), text); b.type = "button";
+  if (onClick) b.addEventListener("click", onClick);
+  return b;
+ }
+ function teamTag() { return el("span", "tm-cq-tag", "Só a equipa vê"); }
  function renderFocus() {
   const host = $("tm-cq-focus"); host.replaceChildren(); host.hidden = false;
   document.querySelector(".tm-cq-layout").hidden = true;
   const b = focus.booking, s = focus.session, closed = s.status === "closed";
+  const steps = stepsFor(b);
+  if (!steps.some(([k]) => k === focus.step)) focus.step = steps[0][0];
   const bar = el("header", "tm-cq-focus-bar");
-  const exit = el("button", "tm-cq-ghost", "← Sair"); exit.type = "button"; exit.addEventListener("click", () => closeFocus(false));
+  const back = el("button", "tm-cq-back", "‹ Ficha"); back.type = "button"; back.addEventListener("click", () => closeFocus(false));
   const who = el("div", "tm-cq-focus-who");
   who.append(el("span", "tm-cq-avatar", initials(b.client_name)));
-  const t = el("div"); t.append(el("strong", "", b.client_name + " · " + (b.first_visit ? "primeira consulta" : "seguimento")),
+  const t = el("div"); t.append(el("strong", "", b.client_name + " · " + (b.first_visit ? "1.ª consulta" : "seguimento")),
    el("small", "tm-cq-muted", (b.date === (data && data.date) ? "Hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
   who.append(t);
   const stamp = s.edited_at ? "Fechada · editada a " + dayLabel(new Date(s.edited_at * 1000).toISOString().slice(0, 10)) : "Fechada";
-  bar.append(exit, who, el("span", "tm-cq-focus-saved tm-cq-muted", closed ? stamp : (s.closed_at ? "A corrigir · guardado" : "Guardado")));
-  if (closed) {
-   const edit = el("button", "tm-cq-ghost", "Editar"); edit.type = "button";
-   edit.title = "Reabrir esta consulta para corrigir ou completar";
-   edit.addEventListener("click", reopenFocus);
-   bar.append(edit);
-  }
-  if (!b.first_visit) {
-   const see = el("button", "tm-cq-ghost", "Anamnese"); see.type = "button";
-   see.title = "Consultar ou completar a anamnese do cliente";
-   see.addEventListener("click", () => openAnamnesis(b.client_id, b.client_name, false));
-   bar.append(see);
-  }
-  if (!closed && !s.closed_at) {
-   const drop = el("button", "tm-cq-ghost tm-cq-danger", "Descartar"); drop.type = "button";
-   drop.title = "Apaga o que foi escrito nesta consulta e volta ao estado normal";
-   drop.addEventListener("click", () => discardFocus(true));
-   bar.append(drop);
-  }
+  const tools = el("div", "tm-cq-focus-tools");
+  tools.append(el("span", "tm-cq-focus-saved tm-cq-muted", closed ? stamp : (s.closed_at ? "A corrigir · guardado" : "Guardado")));
+  if (closed) tools.append(pillBtn("Editar", "is-quiet", reopenFocus));
+  tools.append(pillBtn("Notas", "is-quiet", openNotes));
+  if (!b.first_visit) tools.append(pillBtn("Anamnese", "is-green", () => openAnamnesis(b.client_id, b.client_name, false)));
+  if (!closed && !s.closed_at) tools.append(pillBtn("Descartar", "is-quiet is-danger", () => discardFocus(true)));
+  bar.append(back, who, tools);
   host.append(bar);
 
-  const steps = [["note", "Nota", "Indicadores e notas"], ["assessment", "Avaliação", "Medições e cálculos"], ["close", "Fecho", "Plano, objetivos, próxima"]];
-  if (b.first_visit) steps.unshift(["anamnesis", "Anamnese", "Formulário e história"]);
-  const body = el("div", "tm-cq-focus-body");
-  const nav = el("nav", "tm-cq-steps"); nav.setAttribute("aria-label", "Passos da consulta");
-  steps.forEach(([key, label, hint], i) => {
-   const btn = el("button", "tm-cq-step" + (focus.step === key ? " is-active" : "")); btn.type = "button";
-   btn.append(el("span", "tm-cq-step-n", String(i + 1)));
-   const c = el("span"); c.append(el("strong", "", label), el("small", "", hint)); btn.append(c);
-   btn.addEventListener("click", async () => { await flush(); focus.step = key; renderFocus(); });
+  const nav = el("nav", "tm-cq-stepbar"); nav.setAttribute("aria-label", "Passos da consulta");
+  const current = steps.findIndex(([k]) => k === focus.step);
+  steps.forEach(([key, label], i) => {
+   if (i) nav.append(el("span", "tm-cq-stepbar-sep", "›"));
+   const btn = el("button", "tm-cq-stepbar-step" + (i === current ? " is-active" : i < current ? " is-done" : "")); btn.type = "button";
+   if (i === current) btn.setAttribute("aria-current", "step");
+   btn.append(el("span", "tm-cq-stepbar-n", i < current ? "✓" : String(i + 1)), el("span", "", label));
+   btn.addEventListener("click", async () => { await flush(); focus.step = key; renderFocus(); window.scrollTo(0, 0); });
    nav.append(btn);
   });
-  nav.append(el("p", "tm-cq-steps-hint", "Podes saltar entre passos quando quiseres. Tudo é guardado automaticamente."));
+  host.append(nav);
+  const activeStep = nav.querySelector(".is-active"); if (activeStep) nav.scrollLeft = Math.max(0, activeStep.offsetLeft - 16);
   const content = el("div", "tm-cq-focus-content");
+  const next = steps[current + 1];
   if (focus.step === "note") renderNote(content, closed);
   else if (focus.step === "close") renderClose(content, closed);
   else if (focus.step === "assessment") renderAssessment(content, closed);
   else if (focus.step === "anamnesis") renderAnamnesisStep(content);
-  else renderNote(content, closed);
-  body.append(nav, content);
-  host.append(body);
+  if (next) content.append(nextButton(next[1] + " ›", next[0]));
+  host.append(content);
+ }
+ // Notas da consulta: um só campo (note_text), à mão em qualquer passo pelo botão «Notas».
+ function notesCard(title, closed, rows) {
+  const s = focus.session;
+  const card = el("section", "tm-cq-card tm-cq-notes");
+  const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", title), teamTag());
+  const area = el("textarea", "tm-cq-textarea"); area.rows = rows || 6; area.value = s.note_text || ""; area.disabled = closed;
+  area.dataset.notes = "1"; area.setAttribute("aria-label", "Notas da consulta");
+  area.addEventListener("input", () => syncNotes(area));
+  card.append(h, area);
+  if (s.internal_note) card.append(el("p", "tm-cq-legacy-note", s.internal_note));
+  return card;
+ }
+ function syncNotes(from) {
+  for (const a of document.querySelectorAll("textarea[data-notes]")) if (a !== from) a.value = from.value;
+  queueSave({note_text: from.value});
+ }
+ function openNotes() {
+  const open = document.querySelector(".tm-cq-notes-drawer");
+  if (open) { open.remove(); return; }
+  const closed = focus.session.status === "closed";
+  const d = el("aside", "tm-cq-notes-drawer"); d.setAttribute("role", "dialog"); d.setAttribute("aria-label", "Notas da consulta");
+  const card = notesCard("Notas", closed, 12);
+  const x = el("button", "tm-cq-icon-btn", "×"); x.type = "button"; x.setAttribute("aria-label", "Fechar notas");
+  x.addEventListener("click", () => d.remove());
+  card.querySelector(".tm-cq-section-head").append(x);
+  d.append(card); document.body.append(d);
+  card.querySelector("textarea").focus();
  }
 
 
@@ -505,8 +537,11 @@
   return el("span", "tm-cq-pill", "Preenchida pela equipa");
  }
  // Editor da anamnese: as mesmas perguntas do formulário, sem obrigatórias; guarda sozinho.
- function anamnesisEditor(host, clientId, steps, initial, onSaved) {
+ // opts.nav (passo Anamnese da 1.ª consulta): secções agrupadas, navegação à esquerda com o que falta.
+ function anamnesisEditor(host, clientId, steps, initial, onSaved, opts = {}) {
   let a = JSON.parse(JSON.stringify(initial || {}));
+  const rows = new Map();
+  const counted = f => !f.other_of && !["check", "details"].includes(f.type);
   let timer = null;
   const saved = el("span", "tm-cq-muted tm-cq-an-saved", "");
   const save = () => {
@@ -520,7 +555,28 @@
     catch (e) { saved.textContent = "Não guardado"; feedback(e.message, true); }
    }, 800);
   };
-  const set = (id, v, rerender) => { if (anEmpty(v)) delete a[id]; else a[id] = v; save(); if (rerender) draw(); };
+  const set = (id, v, rerender) => {
+   if (anEmpty(v)) delete a[id]; else a[id] = v; save();
+   if (rerender) draw(); else { rows.get(id)?.classList.toggle("is-empty", anEmpty(a[id])); refreshNav(); }
+  };
+  function groups() {
+   const out = [];
+   for (const st of steps) {
+    if (!anVisible(st, a)) continue;
+    const last = out[out.length - 1];
+    if (last && last.title === st.title) last.steps.push(st); else out.push({title: st.title, steps: [st]});
+   }
+   return out;
+  }
+  const missingIn = g => g.steps.reduce((t, st) => t + st.fields.filter(f => counted(f) && anVisible(f, a) && anEmpty(a[f.id])).length, 0);
+  function refreshNav() {
+   if (!opts.nav) return;
+   const gs = groups();
+   for (const b of opts.nav.querySelectorAll("[data-group]")) {
+    const g = gs.find(x => x.title === b.dataset.group); const n = g ? missingIn(g) : 0;
+    const badge = b.querySelector(".tm-cq-an-count"); badge.textContent = n ? String(n) : "✓"; badge.classList.toggle("is-done", !n);
+   }
+  }
   const wrap = el("div", "tm-cq-an");
   const top = el("div", "tm-cq-an-top"); top.append(saved);
   const body = el("div", "tm-cq-an-body");
@@ -547,7 +603,8 @@
    return i;
   }
   function field(f) {
-   const row = el("div", "tm-cq-an-field" + (f.other_of ? " is-other" : ""));
+   const row = el("div", "tm-cq-an-field" + (f.other_of ? " is-other" : "") + (["freq", "meals", "details"].includes(f.type) ? " is-wide" : "") + (opts.nav && counted(f) && anEmpty(a[f.id]) ? " is-empty" : ""));
+   if (counted(f)) rows.set(f.id, row);
    row.append(el("label", "tm-cq-an-label", f.other_of ? "Outra:" : (f.short || f.label)));
    const v = a[f.id];
    const box = el("div", "tm-cq-an-value");
@@ -594,8 +651,22 @@
   }
   function draw() {
    const y = window.scrollY, active = document.activeElement;
-   body.replaceChildren();
-   steps.forEach((st, i) => {
+   body.replaceChildren(); rows.clear();
+   if (opts.nav) {
+    const gs = groups();
+    opts.nav.replaceChildren();
+    gs.forEach((g, gi) => {
+     const card = el("section", "tm-cq-card tm-cq-an-section"); card.id = "tm-an-" + gi;
+     card.append(el("h3", "", g.title));
+     for (const st of g.steps) for (const f of st.fields) if (!SKIP_IN_EDITOR.has(f.type) && anVisible(f, a)) card.append(field(f));
+     body.append(card);
+     const b = el("button", "tm-cq-an-navbtn"); b.type = "button"; b.dataset.group = g.title;
+     b.append(el("span", "", g.title), el("span", "tm-cq-an-count"));
+     b.addEventListener("click", () => card.scrollIntoView({behavior: "smooth", block: "start"}));
+     opts.nav.append(b);
+    });
+    refreshNav();
+   } else steps.forEach((st, i) => {
     if (!anVisible(st, a)) return;
     const card = el("section", "tm-cq-card tm-cq-an-section");
     const h = el("h3"); h.append(el("span", "tm-cq-muted", String(i + 1) + " "), st.title); card.append(h);
@@ -644,23 +715,25 @@
   try { const v = await api(`${API}/clients/${encodeURIComponent(clientId)}`); renderDetail(v); } catch (_) { /* mantém */ }
  }
  async function renderAnamnesisStep(host) {
-  const b = focus.booking;
-  host.append(el("h2", "", "Anamnese"));
-  const info = el("section", "tm-cq-card tm-cq-an-intro");
-  const line = el("div", "tm-cq-form-title"); line.append(el("strong", "", "Formulário pré-consulta"), anamnesisStatus(focus.form));
-  const copy = el("button", "tm-cq-ghost", focus.form ? "Copiar link" : "Criar e copiar link"); copy.type = "button";
-  copy.addEventListener("click", () => copyFormLink(b.client_id, copy));
-  const top = el("div", "tm-cq-section-head"); top.append(line, copy);
-  info.append(top, el("p", "tm-cq-muted", focus.form && focus.form.status === "submitted"
-   ? "Respostas do cliente. Completa ou corrige o que for preciso; fica registado que foi a equipa."
-   : "O cliente ainda não enviou o formulário. Podes preencher a anamnese aqui durante a consulta."));
-  host.append(info);
-  const slot = el("div"); host.append(slot);
+  const b = focus.booking, closed = focus.session.status === "closed";
+  const grid = el("div", "tm-cq-an-layout");
+  const side = el("aside", "tm-cq-an-side");
+  const top = el("div", "tm-cq-an-sidetop"); top.append(anamnesisStatus(focus.form));
+  if (!(focus.form && focus.form.status === "submitted")) {
+   const copy = pillBtn(focus.form ? "Copiar link" : "Criar link", "is-quiet is-small"); copy.addEventListener("click", () => copyFormLink(b.client_id, copy));
+   top.append(copy);
+  }
+  const nav = el("nav", "tm-cq-an-nav"); nav.setAttribute("aria-label", "Secções da anamnese");
+  side.append(top, nav);
+  const slot = el("div", "tm-cq-an-main");
+  const aside = el("aside", "tm-cq-stack tm-cq-an-aside");
+  aside.append(notesCard("Notas da consulta", closed, 8));
+  const care = careCard(); if (care) aside.append(care);
+  grid.append(side, slot, aside); host.append(grid);
   try {
    const data = await api(`${API}/clients/${encodeURIComponent(b.client_id)}/anamnesis`);
-   anamnesisEditor(slot, b.client_id, data.steps, data.form ? data.form.answers : {}, f => { focus.form = f; });
+   anamnesisEditor(slot, b.client_id, data.steps, data.form ? data.form.answers : {}, f => { focus.form = f; }, {nav});
   } catch (e) { slot.append(el("p", "tm-cq-empty", e.message)); }
-  host.append(nextButton("Seguir para a nota →", "note"));
  }
 
  /* ---------- formulário pré-consulta ---------- */
@@ -756,106 +829,252 @@
   host.append(el("p", "tm-cq-muted", "Passo"), el("h2", "", title));
   const card = el("section", "tm-cq-card"); card.append(el("p", "tm-cq-muted", text)); host.append(card);
  }
+ const DIFFICULTIES = [["time", "Falta de tempo"], ["night_hunger", "Fome à noite"], ["late_training", "Treinos ao fim do dia"],
+  ["travel", "Viagens"], ["weekends", "Fins de semana"], ["eating_out", "Refeições fora"], ["cooking", "Cozinhar"], ["cravings", "Vontade de doces"]];
+ const REVIEW = [["done", "Cumpriu"], ["partial", "Em parte"], ["no", "Não"]];
+ function careCard() {
+  const care = el("section", "tm-cq-card tm-cq-aside");
+  care.append(el("h3", "", "A ter em conta"));
+  const pills = el("div", "tm-cq-pills");
+  // Só o que pesa na consulta: saúde (alerta) e sono, tabaco e ciclo (atenção). Respostas «não» não aparecem.
+  const ALERT = ["Patologias", "Medicação", "Alergias", "Intolerâncias"], WARN = ["Sono", "Fuma", "Ciclo", "Pílula", "Sintomas no período"];
+  for (const item of careItems(focus.form)) {
+   const alert = ALERT.includes(item.label), warn = WARN.includes(item.label);
+   if (!alert && !warn) continue;
+   const value = String(item.value || "").trim();
+   if (!value || /^(n[ãa]o( sei| tenho| fumo)?|nenhum[a]?|nada|-)$/i.test(value)) continue;
+   const parts = alert ? value.split(/\s*[;·]\s*/).filter(Boolean).slice(0, 4) : [(item.label === "Sintomas no período" ? "" : item.label + " ") + value];
+   for (const part of parts) {
+    const p = el("span", "tm-cq-pill-tag" + (alert ? " is-alert" : " is-warn"), part.length > 48 ? part.slice(0, 46) + "…" : part); p.title = item.label + ": " + value; pills.append(p);
+   }
+  }
+  const notes = (focus.profile_notes || "").trim();
+  if (!pills.children.length && !notes) return null;
+  care.append(pills);
+  if (notes) care.append(el("p", "tm-cq-care-notes", notes));
+  return care;
+ }
+ function lastAssessmentCard() {
+  const p = focus.previous_assessment; if (!p) return null;
+  const card = el("section", "tm-cq-card tm-cq-aside");
+  card.append(el("h3", "", "Última avaliação · " + dayLabel(p.assessed_on)));
+  const r = p.results || {}, m = p.measures || {};
+  for (const [label, v, unit] of [["Peso", m.weight_kg, "kg"], ["Σ 8 pregas", r.sum8, "mm"], ["IMM", r.smi, "kg/m²"]]) {
+   if (v == null) continue;
+   const row = el("div", "tm-cq-kvline"); row.append(el("span", "", label), el("strong", "", num(v) + " " + unit)); card.append(row);
+  }
+  return card;
+ }
+ function planSummaryCard() {
+  const plan = focus.plan; if (!plan) return null;
+  const card = el("section", "tm-cq-card tm-cq-aside");
+  const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", "Plano atual"));
+  const a = el("a", "tm-cq-link", "Planos ↗"); a.href = "/?nav=create-plan"; a.target = "_blank"; a.rel = "noopener"; h.append(a);
+  card.append(h, el("p", "tm-cq-muted", plan.plan_type + (plan.published_at ? " · desde " + dayLabel(new Date(plan.published_at * 1000).toISOString().slice(0, 10)) : "")));
+  return card;
+ }
  function renderNote(host, closed) {
   const s = focus.session, prev = focus.previous;
-  host.append(el("h2", "", "Nota"));
   const grid = el("div", "tm-cq-note-grid");
   const main = el("div", "tm-cq-stack");
-  const card = el("section", "tm-cq-card");
-  const ch = el("div", "tm-cq-section-head"); ch.append(el("h3", "", "Como correu desde a última consulta"), el("span", "tm-cq-muted", "só a equipa vê"));
-  const area = el("textarea", "tm-cq-textarea"); area.rows = 7; area.value = s.note_text || ""; area.disabled = closed;
-  area.placeholder = "Adesão ao plano, treinos, sono, sintomas, o que mudou…";
-  area.addEventListener("input", () => queueSave({note_text: area.value}));
-  card.append(ch, area); main.append(card);
+  main.append(notesCard("Notas · como correu", closed));
+
+  if (prev && prev.objectives && prev.objectives.length) {
+   const review = {...(s.review || {})};
+   const card = el("section", "tm-cq-card");
+   const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", "Objetivos críticos"));
+   if (prev.closed_at) h.append(el("span", "tm-cq-muted", "da consulta de " + dayLabel(new Date(prev.closed_at * 1000).toISOString().slice(0, 10))));
+   card.append(h);
+   for (const text of prev.objectives) {
+    const row = el("div", "tm-cq-review-row"); row.append(el("span", "", text));
+    const seg = el("div", "tm-cq-review"); seg.setAttribute("role", "radiogroup"); seg.setAttribute("aria-label", text);
+    for (const [k, label] of REVIEW) {
+     const b = el("button", "is-" + k, label); b.type = "button"; b.disabled = closed; b.setAttribute("role", "radio");
+     b.setAttribute("aria-checked", String(review[text] === k));
+     b.addEventListener("click", () => {
+      if (review[text] === k) delete review[text]; else review[text] = k;
+      for (const x of seg.children) x.setAttribute("aria-checked", String(x === b && review[text] === k));
+      queueSave({review: {...review}});
+     });
+     seg.append(b);
+    }
+    row.append(seg); card.append(row);
+   }
+   main.append(card);
+  }
+
+  const dif = {tags: [...((s.difficulties || {}).tags || [])], text: (s.difficulties || {}).text || ""};
+  const dcard = el("section", "tm-cq-card");
+  dcard.append(el("h3", "", "Principais dificuldades"));
+  const chips = el("div", "tm-cq-pills");
+  for (const [k, label] of DIFFICULTIES) {
+   const b = el("button", "tm-cq-choice-pill", label); b.type = "button"; b.disabled = closed;
+   b.setAttribute("aria-pressed", String(dif.tags.includes(k)));
+   b.addEventListener("click", () => {
+    dif.tags = dif.tags.includes(k) ? dif.tags.filter(x => x !== k) : [...dif.tags, k];
+    b.setAttribute("aria-pressed", String(dif.tags.includes(k)));
+    queueSave({difficulties: {...dif}});
+   });
+   chips.append(b);
+  }
+  const other = el("input", "tm-cq-input tm-cq-input-pill"); other.value = dif.text; other.maxLength = 500; other.disabled = closed;
+  other.placeholder = "Outra"; other.setAttribute("aria-label", "Outra dificuldade");
+  other.addEventListener("input", () => { dif.text = other.value; queueSave({difficulties: {...dif}}); });
+  dcard.append(chips, other); main.append(dcard);
 
   const ind = el("section", "tm-cq-card");
-  const ih = el("div", "tm-cq-section-head"); ih.append(el("h3", "", "Indicadores"), el("span", "tm-cq-muted", "1 mau · 5 ótimo · o contorno mostra o valor anterior"));
-  ind.append(ih);
+  ind.append(el("h3", "", "Indicadores"));
+  const igrid = el("div", "tm-cq-ind-grid");
   const values = {...(s.indicators || {})}, before = (prev && prev.indicators) || {};
   for (const [key, label] of INDICATORS) {
-   const row = el("div", "tm-cq-ind");
-   row.append(el("span", "", label));
+   const cell = el("div", "tm-cq-ind");
+   const name = el("span", "tm-cq-ind-label", label);
+   const mark = () => name.classList.toggle("is-down", !!(values[key] && before[key] && values[key] < before[key]));
    const scale = el("div", "tm-cq-scale"); scale.setAttribute("role", "radiogroup"); scale.setAttribute("aria-label", label);
    for (let v = 1; v <= 5; v++) {
     const b = el("button", "tm-cq-scale-btn" + (values[key] === v ? " is-on" : "") + (before[key] === v ? " is-prev" : ""), String(v));
     b.type = "button"; b.disabled = closed; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", String(values[key] === v));
+    if (before[key] === v) b.title = "Consulta anterior";
     b.addEventListener("click", () => {
      values[key] = values[key] === v ? null : v;
      for (const x of scale.children) { const on = Number(x.textContent) === values[key]; x.classList.toggle("is-on", on); x.setAttribute("aria-checked", String(on)); }
-     trend.textContent = trendText(values[key], before[key]);
-     queueSave({indicators: Object.fromEntries(Object.entries(values).filter(([, x]) => x))});
+     mark(); queueSave({indicators: Object.fromEntries(Object.entries(values).filter(([, x]) => x))});
     });
     scale.append(b);
    }
-   const trend = el("span", "tm-cq-trend", trendText(values[key], before[key]));
-   row.append(scale, trend); ind.append(row);
+   mark(); cell.append(name, scale); igrid.append(cell);
   }
-  main.append(ind);
+  ind.append(igrid); main.append(ind);
 
   const aside = el("aside", "tm-cq-stack");
-  const care = el("section", "tm-cq-card tm-cq-aside");
-  care.append(el("h3", "", "A ter em conta"));
-  const notes = (focus.profile_notes || "").trim();
-  const fromForm = careItems(focus.form);
-  for (const item of fromForm) { const r = el("p", "tm-cq-care"); r.append(el("span", "tm-cq-muted", item.label), el("strong", "", item.value)); care.append(r); }
-  if (notes) { const r = el("p", "tm-cq-care"); r.append(el("span", "tm-cq-muted", "Notas do perfil"), el("strong", "", notes)); care.append(r); }
-  if (!fromForm.length && !notes) care.append(el("p", "tm-cq-muted", "Ainda sem anamnese. O que for preenchido (pelo cliente ou pela equipa) aparece aqui."));
-  aside.append(care);
-  if (prev && prev.objectives && prev.objectives.length) {
-   const o = el("section", "tm-cq-card tm-cq-aside"); o.append(el("h3", "", "Objetivos da consulta anterior"));
-   for (const x of prev.objectives) o.append(el("p", "tm-cq-check", x));
-   aside.append(o);
-  }
-  if (prev && prev.internal_note) {
-   const n = el("section", "tm-cq-card tm-cq-aside"); n.append(el("p", "tm-cq-muted", "Nota interna da última consulta"), el("p", "", "“" + prev.internal_note + "”"));
-   aside.append(n);
-  }
+  for (const c of [careCard(), lastAssessmentCard(), planSummaryCard()]) if (c) aside.append(c);
   grid.append(main, aside); host.append(grid);
-  host.append(nextButton("Seguir para a avaliação →", "assessment"));
- }
- function trendText(now, before) {
-  if (!now || !before) return before ? "antes " + before : "";
-  return now > before ? "↑ de " + before : now < before ? "↓ de " + before : "= " + before;
  }
  function nextButton(label, step) {
   const wrap = el("div", "tm-cq-actions");
   const b = el("button", "tm-cq-primary", label); b.type = "button";
-  b.addEventListener("click", async () => { await flush(); focus.step = step; renderFocus(); });
+  b.addEventListener("click", async () => { await flush(); focus.step = step; renderFocus(); window.scrollTo(0, 0); });
   wrap.append(b); return wrap;
  }
- function renderClose(host, closed) {
+ const OBJECTIVE_PRESETS = ["2 peças de fruta por dia", "Vegetais ao almoço e ao jantar", "Peixe 3× por semana",
+  "2 L de água por dia", "Proteína ao pequeno-almoço", "Lanche pré-treino"];
+ function planCard(closed) {
+  const s = focus.session, plan = focus.plan;
+  const card = el("section", "tm-cq-card tm-cq-plan");
+  const h = el("div", "tm-cq-section-head");
+  const t = el("div"); t.append(el("h3", "", "Plano atual"));
+  if (plan) t.append(el("p", "tm-cq-muted", plan.plan_type + (plan.published_at ? " · desde " + dayLabel(new Date(plan.published_at * 1000).toISOString().slice(0, 10)) : "")));
+  const open = el("a", "tm-cq-primary tm-cq-primary-sm", plan ? "Abrir em Planos ↗" : "Criar plano ↗"); open.href = "/?nav=create-plan"; open.target = "_blank"; open.rel = "noopener";
+  h.append(t, open); card.append(h);
+  if (!plan) return card;
+  const notes = {...(s.meal_notes || {})};
+  const list = el("div", "tm-cq-pmeals");
+  plan.meals.forEach((meal, mi) => {
+   const row = el("div", "tm-cq-pmeal" + (mi === 0 ? " is-open" : ""));
+   const head = el("div", "tm-cq-pmeal-head");
+   const toggle = el("button", "tm-cq-pmeal-toggle"); toggle.type = "button"; toggle.setAttribute("aria-expanded", String(mi === 0));
+   const titles = meal.options.map(o => o.title).join(" · ");
+   const name = el("span", "tm-cq-pmeal-name"); name.append(el("strong", "", meal.name), el("small", "", [meal.time, meal.options.length + (meal.options.length === 1 ? " opção" : " opções")].filter(Boolean).join(" · ")));
+   toggle.append(el("span", "tm-cq-pmeal-chev", "›"), name, el("span", "tm-cq-pmeal-opts", titles));
+   const note = el("input", "tm-cq-input tm-cq-input-pill"); note.value = notes[meal.key] || ""; note.maxLength = 300; note.disabled = closed;
+   note.placeholder = "Nota"; note.setAttribute("aria-label", "Nota para " + meal.name);
+   note.addEventListener("input", () => { if (note.value.trim()) notes[meal.key] = note.value; else delete notes[meal.key]; queueSave({meal_notes: {...notes}}); });
+   head.append(toggle, note);
+   const body = el("div", "tm-cq-pmeal-body");
+   let sel = 0;
+   const tabs = el("div", "tm-cq-option-tabs"); tabs.setAttribute("role", "tablist");
+   const foods = el("div", "tm-cq-foods");
+   const paint = () => {
+    for (const [k, b] of [...tabs.children].entries()) b.setAttribute("aria-selected", String(k === sel));
+    foods.replaceChildren();
+    const opt = meal.options[sel]; if (!opt) return;
+    for (const n of opt.notes || []) foods.append(el("p", "tm-cq-muted tm-cq-food-note", n));
+    for (const f of opt.foods) { const r = el("div", "tm-cq-food"); r.append(el("span", "", f.qty), el("span", "", f.label)); foods.append(r); }
+   };
+   meal.options.forEach((o, k) => { const b = el("button", "", o.title); b.type = "button"; b.setAttribute("role", "tab"); b.addEventListener("click", () => { sel = k; paint(); }); tabs.append(b); });
+   if (meal.options.length > 1) body.append(tabs);
+   body.append(foods); paint();
+   toggle.addEventListener("click", () => { const on = !row.classList.contains("is-open"); row.classList.toggle("is-open", on); toggle.setAttribute("aria-expanded", String(on)); });
+   row.append(head, body); list.append(row);
+  });
+  card.append(list);
+  return card;
+ }
+ function objectivesCard(closed) {
   const s = focus.session;
-  host.append(el("h2", "", "Fecho"));
-  const grid = el("div", "tm-cq-note-grid");
-  const main = el("div", "tm-cq-stack"), side = el("div", "tm-cq-stack");
-  const plan = el("section", "tm-cq-card");
-  const ph = el("div", "tm-cq-section-head"); ph.append(el("h3", "", "Alterações ao plano"), el("span", "tm-cq-muted", "só a equipa"));
-  const pa = el("textarea", "tm-cq-textarea"); pa.rows = 4; pa.value = s.plan_changes || ""; pa.disabled = closed;
-  pa.placeholder = "O que muda no plano alimentar e porquê.";
-  pa.addEventListener("input", () => queueSave({plan_changes: pa.value}));
-  plan.append(ph, pa); main.append(plan);
-
-  const obj = el("section", "tm-cq-card");
-  const oh = el("div", "tm-cq-section-head"); oh.append(el("h3", "", "Objetivos para o cliente"), el("span", "tm-cq-muted", "até 10"));
-  obj.append(oh);
   const items = [...(s.objectives || [])];
-  const list = el("div", "tm-cq-stack tm-cq-objectives");
+  const card = el("section", "tm-cq-card");
+  card.append(el("h3", "", "Objetivos críticos"));
+  const pills = el("div", "tm-cq-pills");
+  const save = () => queueSave({objectives: items.filter(Boolean)});
+  const draw = () => {
+   pills.replaceChildren();
+   for (const text of [...OBJECTIVE_PRESETS, ...items.filter(x => !OBJECTIVE_PRESETS.includes(x))]) {
+    const on = items.includes(text), custom = !OBJECTIVE_PRESETS.includes(text);
+    const b = el("button", "tm-cq-choice-pill is-green", (on ? "✓ " : "") + text); b.type = "button"; b.disabled = closed;
+    b.setAttribute("aria-pressed", String(on));
+    if (custom) b.title = "Remover";
+    b.addEventListener("click", () => {
+     if (on) items.splice(items.indexOf(text), 1); else if (items.length < 10) items.push(text);
+     draw(); save();
+    });
+    pills.append(b);
+   }
+  };
+  draw();
+  const add = el("input", "tm-cq-input tm-cq-input-pill"); add.placeholder = "+ Outro"; add.maxLength = 200; add.disabled = closed;
+  add.setAttribute("aria-label", "Novo objetivo");
+  add.addEventListener("keydown", e => {
+   if (e.key !== "Enter" || !add.value.trim()) return;
+   e.preventDefault();
+   const v = add.value.trim(); if (!items.includes(v) && items.length < 10) { items.push(v); draw(); save(); }
+   add.value = "";
+  });
+  card.append(pills, add);
+  return card;
+ }
+ function materialsCard(closed) {
+  const s = focus.session;
+  const items = (s.materials || []).map(x => ({...x}));
+  const card = el("section", "tm-cq-card");
+  card.append(el("h3", "", "Materiais a enviar"));
+  const list = el("div", "tm-cq-materials");
+  const save = () => queueSave({materials: items.filter(x => x.label.trim())});
   const draw = () => {
    list.replaceChildren();
-   items.forEach((text, i) => {
-    const row = el("div", "tm-cq-objective");
-    const input = el("input", "tm-cq-input"); input.value = text; input.maxLength = 200; input.disabled = closed;
-    input.addEventListener("input", () => { items[i] = input.value; queueSave({objectives: items.filter(Boolean)}); });
-    const rm = el("button", "tm-cq-icon-btn", "×"); rm.type = "button"; rm.disabled = closed; rm.setAttribute("aria-label", "Remover objetivo");
-    rm.addEventListener("click", () => { items.splice(i, 1); draw(); queueSave({objectives: items.filter(Boolean)}); });
-    row.append(input, rm); list.append(row);
+   items.forEach((m, k) => {
+    const row = el("div", "tm-cq-material");
+    const tick = el("button", "tm-cq-tick"); tick.type = "button"; tick.disabled = closed;
+    tick.setAttribute("aria-pressed", String(m.sent)); tick.setAttribute("aria-label", (m.sent ? "Enviado: " : "Por enviar: ") + m.label);
+    tick.addEventListener("click", () => { m.sent = !m.sent; draw(); save(); });
+    const rm = el("button", "tm-cq-icon-btn", "×"); rm.type = "button"; rm.disabled = closed; rm.setAttribute("aria-label", "Remover " + m.label);
+    rm.addEventListener("click", () => { items.splice(k, 1); draw(); save(); });
+    row.append(tick, el("span", "", m.label), rm); list.append(row);
    });
   };
   draw();
-  const add = el("button", "tm-cq-ghost tm-action-inline-add", "+ Adicionar objetivo"); add.type = "button"; add.disabled = closed;
-  add.addEventListener("click", () => { if (items.length >= 10) return; items.push(""); draw(); list.lastElementChild?.querySelector("input")?.focus(); });
-  obj.append(list, add); main.append(obj);
+  const add = el("input", "tm-cq-input tm-cq-input-pill"); add.placeholder = "+ Adicionar material"; add.maxLength = 120; add.disabled = closed;
+  add.setAttribute("aria-label", "Novo material");
+  add.addEventListener("keydown", e => {
+   if (e.key !== "Enter" || !add.value.trim() || items.length >= 20) return;
+   e.preventDefault(); items.push({label: add.value.trim(), sent: false}); add.value = ""; draw(); save();
+  });
+  card.append(list, add);
+  return card;
+ }
+ function renderClose(host, closed) {
+  const s = focus.session;
+  const grid = el("div", "tm-cq-note-grid is-close");
+  const main = el("div", "tm-cq-stack"), side = el("div", "tm-cq-stack");
+  main.append(planCard(closed));
+  const strat = el("section", "tm-cq-card");
+  strat.append(el("h3", "", "Estratégia discutida / a implementar"));
+  const pa = el("textarea", "tm-cq-textarea"); pa.rows = 4; pa.value = s.plan_changes || ""; pa.disabled = closed;
+  pa.setAttribute("aria-label", "Estratégia discutida");
+  pa.addEventListener("input", () => queueSave({plan_changes: pa.value}));
+  strat.append(pa); main.append(strat, objectivesCard(closed));
 
+  side.append(materialsCard(closed));
   const next = el("section", "tm-cq-card");
   next.append(el("h3", "", "Próxima consulta"));
   const seg = el("div", "tm-cq-segment is-inline");
@@ -865,15 +1084,15 @@
    b.addEventListener("click", () => { s.next_weeks = w; weekOffset = 0; for (const x of seg.children) x.setAttribute("aria-selected", String(x === b)); queueSave({next_weeks: w}); drawPlanner(); });
    seg.append(b);
   }
-  const how = el("div", "tm-cq-choices");
-  for (const [value, title, hint] of [["link", "Enviar link para marcar", "A cliente escolhe o dia e paga no site"], ["book", "Marcar já", "Escolher o dia e a hora agora"]]) {
-   const b = el("button", "tm-cq-choice" + (s.next_action === value ? " is-on" : "")); b.type = "button"; b.disabled = closed;
-   b.append(el("strong", "", title), el("small", "", hint));
-   b.addEventListener("click", () => { s.next_action = value; for (const x of how.children) x.classList.toggle("is-on", x === b); queueSave({next_action: value}); drawPlanner(); });
+  const how = el("div", "tm-cq-how");
+  for (const [value, title] of [["link", "Enviar link"], ["book", "Marcar já"]]) {
+   const b = el("button", "tm-cq-choice-pill" + (s.next_action === value ? " is-on" : ""), title); b.type = "button"; b.disabled = closed;
+   b.setAttribute("aria-pressed", String(s.next_action === value));
+   b.addEventListener("click", () => { s.next_action = value; for (const x of how.children) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", String(x === b)); } queueSave({next_action: value}); drawPlanner(); });
    how.append(b);
   }
   const planner = el("div", "tm-cq-planner");
-  next.append(el("p", "tm-cq-muted", "Daqui a"), seg, how, planner);
+  next.append(seg, how, planner);
   side.append(next);
   // «Marcar já»: vagas reais da nutricionista na semana sugerida; escolhe-se dia e hora aqui.
   let weekOffset = 0;
@@ -918,23 +1137,14 @@
     }
     grid.append(col);
    });
-   if (!any) planner.append(el("p", "tm-cq-muted", "Sem vagas nesta semana. Usa as setas para ver outras semanas."));
+   if (!any) planner.append(el("p", "tm-cq-muted", "Sem vagas nesta semana."));
   }
   drawPlanner();
 
-  const internal = el("section", "tm-cq-card");
-  const ih = el("div", "tm-cq-section-head"); ih.append(el("h3", "", "Nota interna para a próxima"), el("span", "tm-cq-muted", "só a equipa"));
-  const ia = el("textarea", "tm-cq-textarea"); ia.rows = 3; ia.value = s.internal_note || ""; ia.disabled = closed;
-  ia.placeholder = "Ex.: ver como correu o lanche pré-treino";
-  ia.addEventListener("input", () => queueSave({internal_note: ia.value}));
-  internal.append(ih, ia); side.append(internal);
-  grid.append(main, side); host.append(grid);
-
-  const actions = el("div", "tm-cq-actions");
-  if (closed) actions.append(el("p", "tm-cq-muted", "Consulta fechada. Fica só de leitura."));
+  side.append(notesCard("Notas da consulta", closed, 4));
+  if (closed) side.append(el("p", "tm-cq-closed-label", "Consulta fechada"));
   else {
-   actions.append(el("p", "tm-cq-muted", "Ao fechar, o registo fica bloqueado."));
-   const b = el("button", "tm-cq-primary", "Fechar consulta"); b.type = "button";
+   const b = el("button", "tm-cq-close-btn", "Fechar consulta"); b.type = "button";
    b.addEventListener("click", async () => {
     if (!confirm("Fechar esta consulta? Depois fica só de leitura.")) return;
     await flush();
@@ -944,29 +1154,40 @@
      closeFocus(true);
     } catch (e) { feedback(e.message, true); }
    });
-   actions.append(b);
+   side.append(b);
   }
-  host.append(actions);
+  grid.append(main, side); host.append(grid);
  }
 
 
  /* ---------- Avaliação ---------- */
  // Bonecos iguais aos da app dos jogadores (Progresso), desenhados a partir de metade e espelhados.
  const {FIELDS, figureFor, skinfoldMap, perimeterMap, skinfoldCategory, num} = window.TmBodyFigures;
+ function delta(now, before, lowerIsBetter) {
+  if (now == null || before == null || now === "" || before === "") return el("span", "tm-cq-delta");
+  const d = Math.round((now - before) * 10) / 10;
+  const cls = d === 0 || lowerIsBetter == null ? "" : (d < 0) === lowerIsBetter ? " is-good" : " is-up";
+  return el("span", "tm-cq-delta" + cls, (d > 0 ? "+" : d < 0 ? "−" : "±") + num(Math.abs(d)));
+ }
+ function fullFigure(title, svg) {
+  const scrim = el("div", "tm-cq-fullfig"); scrim.setAttribute("role", "dialog"); scrim.setAttribute("aria-label", title);
+  const box = el("div", "tm-cq-fullfig-box");
+  const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", title));
+  const x = el("button", "tm-cq-icon-btn", "×"); x.type = "button"; x.setAttribute("aria-label", "Fechar");
+  h.append(x); box.append(h, svg.cloneNode(true)); scrim.append(box);
+  const done = () => { scrim.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = e => { if (e.key === "Escape") done(); };
+  x.addEventListener("click", done); scrim.addEventListener("click", e => { if (e.target === scrim) done(); });
+  document.addEventListener("keydown", onKey); document.body.append(scrim); x.focus();
+ }
  function renderAssessment(host, closed) {
   const a = focus.assessment, prev = focus.previous_assessment, client = focus.client || {};
   const m = {...((a && a.measures) || {})};
   if (!m.height_cm && client.height_cm) m.height_cm = client.height_cm;
   let equation = (a && a.equation) || focus.default_equation || "peterson", version = a ? a.version : null, timer = null, busy = false, queued = false;
-  const before = (prev && prev.measures) || {};
-  const head = el("div", "tm-cq-section-head");
-  head.append(el("h2", "", "Avaliação"));
-  const eqWrap = el("label", "tm-cq-eq"); eqWrap.append(el("span", "tm-cq-muted", "Equação"));
-  const eqSel = el("select", "tm-cq-select"); eqSel.disabled = closed;
-  // Todas as equações aparecem; as que não se aplicam a esta pessoa ficam bloqueadas com o motivo.
-  for (const e of focus.equations || []) { const o = el("option", "", e.available === false ? e.label + " · " + e.reason : e.label); o.value = e.key; o.disabled = e.available === false; eqSel.append(o); }
-  eqSel.value = equation; eqWrap.append(eqSel); head.append(eqWrap);
-  host.append(head);
+  const before = (prev && prev.measures) || {}, prevR = (prev && prev.results) || {};
+  const tiles = el("div", "tm-cq-tiles");
+  host.append(tiles);
   const notice = el("p", "tm-cq-notice"); host.append(notice);
   // Pontos médios do braço e da coxa: medem-se uma vez, na 1.ª avaliação; depois ficam como dados.
   let points = null;
@@ -974,15 +1195,11 @@
   function drawPoints(editing) {
    pts.replaceChildren();
    const have = client.arm_point_cm && client.thigh_point_cm;
-   const ph = el("div", "tm-cq-section-head");
-   ph.append(el("h3", "", "Pontos de medição"), el("span", "tm-cq-muted", have && !editing ? "medidos uma vez · usados em todas as avaliações" : "medem-se na 1.ª avaliação"));
-   pts.append(ph);
-   if (have && !editing) {
-    const row = el("div", "tm-cq-points-row");
-    row.append(el("span", "", "Braço: ponto médio a " + num(client.arm_point_cm) + " cm"), el("span", "", "Coxa: ponto médio a " + num(client.thigh_point_cm) + " cm"));
-    if (!closed) { const ed = el("button", "tm-cq-ghost", "Alterar"); ed.type = "button"; ed.addEventListener("click", () => drawPoints(true)); row.append(ed); }
-    pts.append(row); return;
-   }
+   pts.hidden = !!(have && !editing);
+   pointsBtn.hidden = !(have && !editing);
+   pointsBtn.textContent = have ? "Pontos de medição · braço " + num(client.arm_point_cm) + " cm · coxa " + num(client.thigh_point_cm) + " cm" : "";
+   if (have && !editing) return;
+   pts.append(el("h3", "", "Pontos de medição"));
    const row = el("div", "tm-cq-points-row is-edit");
    for (const [key, label] of [["arm_point_cm", "Distância acrómio–olecrânio"], ["thigh_point_cm", "Distância da coxa (prega inguinal–rótula)"]]) {
     const box = el("label", "tm-cq-point");
@@ -1003,82 +1220,126 @@
    }
    pts.append(row);
   }
+  const pointsBtn = pillBtn("", "is-quiet", () => { if (!closed) drawPoints(true); });
   drawPoints(false);
   host.append(pts);
-  const grid = el("div", "tm-cq-assess-grid");
-  const reg = el("section", "tm-cq-card tm-cq-register");
-  reg.append(el("h3", "", "Registo"));
-  for (const [group, title] of [["basics", "Básicos"], ["skinfolds", "Pregas"], ["girths", "Perímetros"], ["girthsLeft", "Perímetros · lado esquerdo"]]) {
-   const gh = el("div", "tm-cq-reg-head"); gh.append(el("strong", "", title), el("span", "tm-cq-muted", prev ? "última · " + dayLabel(prev.assessed_on) : "última"));
-   reg.append(gh);
-   for (const [key, label, unit] of FIELDS[group]) {
-    const row = el("label", "tm-cq-reg-row");
-    row.append(el("span", "", label));
-    const input = el("input", "tm-cq-num"); input.type = "text"; input.inputMode = "decimal"; input.disabled = closed;
-    input.value = num(m[key]); input.setAttribute("aria-label", label + " (" + unit + ")");
-    input.addEventListener("input", () => {
-     const raw = input.value.replace(",", ".").trim();
-     const v = raw === "" ? null : Number(raw);
-     input.classList.toggle("is-invalid", raw !== "" && !Number.isFinite(v));
-     if (raw === "") delete m[key]; else if (Number.isFinite(v)) m[key] = v; else return;
-     drawVisuals(); schedule();
-    });
-    row.append(input, el("span", "tm-cq-muted tm-cq-unit", unit), el("span", "tm-cq-muted tm-cq-last", num(before[key])));
-    reg.append(row);
+
+  const grid = el("div", "tm-cq-assess3");
+  const colA = el("div", "tm-cq-stack"), colB = el("div", "tm-cq-stack"), colC = el("div", "tm-cq-stack");
+  const prevLabel = prev ? dayLabel(prev.assessed_on) : "";
+  const lower = {basics: k => k === "weight_kg" ? true : null, skinfolds: () => true, girths: () => null, girthsLeft: () => null};
+  function measureCard(groups, title) {
+   const card = el("section", "tm-cq-card tm-cq-measures");
+   card.append(el("h3", "", title));
+   const head = el("div", "tm-cq-mrow is-head"); head.append(el("span"), el("span", "", "Hoje"), el("span", "", prevLabel), el("span", "", prev ? "Δ" : ""));
+   card.append(head);
+   for (const group of groups) {
+    const box = el("div", "tm-cq-mgroup" + (group === "girthsLeft" ? " is-left" : ""));
+    if (group === "girthsLeft") box.append(el("p", "tm-cq-mgroup-title", "Lado esquerdo"));
+    for (const [key, label, unit] of FIELDS[group]) {
+     const row = el("label", "tm-cq-mrow");
+     const short = label.replace(/^Costas \(subescapular\)$/, "Subescapular").replace(/ \((crural|geminal)\)$/, "")
+      .replace(/ (direito|direita|esquerdo|esquerda)\b/, "").replace(/ \((alta|média|baixa)\)$/, " $1");
+     row.append(el("span", "tm-cq-mlabel", short));
+     const cell = el("span", "tm-cq-mcell");
+     const input = el("input", "tm-cq-num"); input.type = "text"; input.inputMode = "decimal"; input.disabled = closed;
+     input.value = num(m[key]); input.setAttribute("aria-label", label + " (" + unit + ")");
+     let d = delta(m[key], before[key], lower[group](key));
+     input.addEventListener("input", () => {
+      const raw = input.value.replace(",", ".").trim();
+      const v = raw === "" ? null : Number(raw);
+      input.classList.toggle("is-invalid", raw !== "" && !Number.isFinite(v));
+      if (raw === "") delete m[key]; else if (Number.isFinite(v)) m[key] = v; else return;
+      const nd = delta(m[key], before[key], lower[group](key)); d.replaceWith(nd); d = nd;
+      drawVisuals(); drawTiles(lastResults); schedule();
+     });
+     cell.append(input, el("span", "tm-cq-unit", unit));
+     row.append(cell, el("span", "tm-cq-last", num(before[key])), d);
+     box.append(row);
+    }
+    card.append(box);
    }
+   return card;
   }
-  const side = el("div", "tm-cq-stack");
-  const pregas = el("section", "tm-cq-card"), perim = el("section", "tm-cq-card");
-  const results = el("div", "tm-cq-results");
-  side.append(pregas, perim, results);
-  grid.append(reg, side); host.append(grid);
-  window.TmBodyFigures.advanceOnEnter(reg, "input.tm-cq-num"); // Enter passa à medição seguinte
+  colA.append(measureCard(["basics"], "Básicos"), measureCard(["skinfolds"], "Pregas"));
+  const perimCard = measureCard(["girths", "girthsLeft"], "Perímetros");
+  const leftBox = perimCard.querySelector(".tm-cq-mgroup.is-left");
+  const hasLeft = FIELDS.girthsLeft.some(([k]) => m[k] != null || before[k] != null);
+  leftBox.hidden = !hasLeft;
+  if (!hasLeft) {
+   const show = el("button", "tm-cq-link-btn", "Lado esquerdo ›"); show.type = "button";
+   show.addEventListener("click", () => { leftBox.hidden = false; show.remove(); leftBox.querySelector("input")?.focus(); });
+   perimCard.append(show);
+  }
+  colB.append(perimCard);
+  const pregas = el("section", "tm-cq-card tm-cq-figure"), perim = el("section", "tm-cq-card tm-cq-figure");
+  const results = el("section", "tm-cq-card tm-cq-results-list");
+  colC.append(pregas, perim, results);
+  grid.append(colA, colB, colC); host.append(grid);
+  const tools = el("div", "tm-cq-assess-tools");
+  const eqWrap = el("label", "tm-cq-eq"); eqWrap.append(el("span", "tm-cq-muted", "Equação"));
+  const eqSel = el("select", "tm-cq-select"); eqSel.disabled = closed;
+  // Todas as equações aparecem; as que não se aplicam a esta pessoa ficam bloqueadas com o motivo.
+  for (const e of focus.equations || []) { const o = el("option", "", e.available === false ? e.label + " · " + e.reason : e.label); o.value = e.key; o.disabled = e.available === false; eqSel.append(o); }
+  eqSel.value = equation; eqWrap.append(eqSel); tools.append(pointsBtn, eqWrap);
+  tiles.after(tools);
+  window.TmBodyFigures.advanceOnEnter(grid, "input.tm-cq-num"); // Enter passa à medição seguinte
   const fig = figureFor(client.sex);
+  const sumOf = src => FIELDS.skinfolds.every(([k]) => src[k]) ? FIELDS.skinfolds.reduce((t, [k]) => t + src[k], 0) : null;
+  function figureHead(card, title, svg) {
+   const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", title), pillBtn("Ecrã inteiro", "is-quiet is-small", () => fullFigure(title, svg)));
+   card.append(h, svg);
+  }
   function drawVisuals() {
-   const sum = FIELDS.skinfolds.every(([k]) => m[k]) ? FIELDS.skinfolds.reduce((t, [k]) => t + m[k], 0) : null;
-   const prevSum = FIELDS.skinfolds.every(([k]) => before[k]) ? FIELDS.skinfolds.reduce((t, [k]) => t + before[k], 0) : null;
-   pregas.replaceChildren(); const ph = el("div", "tm-cq-section-head"); ph.append(el("h3", "", "Pregas"), el("span", "tm-cq-muted", "como o cliente vê"));
+   const sum = sumOf(m), prevSum = sumOf(before);
    // Cores das pregas (pontos de corte) só para quem as tem ligadas (jogadores; ou ligadas na ficha).
    const sk = focus.skinfold || {}, cat = sk.colors && sum ? skinfoldCategory(sum, sk.cutoffs) : null;
-   const sumValue = el("span", "", sum ? num(sum) + " mm" : "—"); if (cat) { sumValue.style.color = cat.color; sumValue.title = cat.label; }
-   const foot = el("div", "tm-cq-sum"); foot.append(el("strong", "", "Soma de 8 pregas"), sumValue);
-   if (sum && prevSum) foot.append(el("small", sum <= prevSum ? "is-good" : "is-up", (sum <= prevSum ? "−" : "+") + num(Math.abs(sum - prevSum))));
-   pregas.append(ph, skinfoldMap(fig, m, cat ? cat.color : null, {labels: true}), foot);
+   pregas.replaceChildren();
+   figureHead(pregas, "Pregas", skinfoldMap(fig, m, cat ? cat.color : null, {labels: true}));
+   const sumValue = el("strong", "", sum ? num(sum) + " mm" : "— mm"); if (cat) { sumValue.style.color = cat.color; sumValue.title = cat.label; }
+   const foot = el("div", "tm-cq-kvline"); foot.append(el("span", "", "Σ 8 pregas"), sumValue);
+   if (sum && prevSum) foot.append(delta(sum, prevSum, true));
+   pregas.append(foot);
    if (cat) pregas.append(el("p", "tm-cq-muted", cat.label));
-   perim.replaceChildren(); const qh = el("div", "tm-cq-section-head"); qh.append(el("h3", "", "Perímetros")); perim.append(qh, perimeterMap(fig, m, {labels: true}));
+   perim.replaceChildren();
+   figureHead(perim, "Perímetros", perimeterMap(fig, m, {labels: true}));
+  }
+  let lastResults = a && a.results;
+  function drawTiles(r) {
+   tiles.replaceChildren();
+   const sum = sumOf(m) ?? (r && r.sum8);
+   const missing = FIELDS.skinfolds.filter(([k]) => !m[k]).length;
+   const tile = (label, value, unit, before, lowerIsBetter, sub) => {
+    const t = el("div", "tm-cq-tile"); t.append(el("span", "tm-cq-muted", label));
+    const v = el("strong", "", (value == null ? "—" : num(value)) + (unit ? " " + unit : "")); t.append(v);
+    if (value != null && before != null) t.append(delta(value, before, lowerIsBetter));
+    else if (sub) t.append(el("span", "tm-cq-muted tm-cq-tile-sub", sub));
+    return t;
+   };
+   tiles.append(
+    tile("Peso", m.weight_kg ?? null, "kg", before.weight_kg ?? null, true),
+    tile("Σ 8 pregas", sum ?? null, "mm", prevR.sum8 ?? null, true, missing && missing < 8 ? (missing === 1 ? "falta 1" : "faltam " + missing) : ""),
+    tile("IMM", r && r.smi != null ? r.smi : null, "kg/m²", prevR.smi ?? null, false),
+    tile("Massa gorda", r && r.fat_pct != null ? r.fat_pct : null, "%", prevR.fat_pct ?? null, true));
   }
   function drawResults(r) {
-   results.replaceChildren();
+   lastResults = r; drawTiles(r);
    const missing = (r && r.missing) || [];
    const names = {sex: "sexo", birth_date: "data de nascimento", height_cm: "altura"};
    notice.textContent = missing.length ? "Para os cálculos faltam no perfil: " + missing.map(x => names[x] || x).join(", ") + "."
     : (r && r.equation_blocked ? "A equação escolhida não se aplica a esta pessoa (" + r.equation_blocked + "). Escolhe outra." : "");
-   const prevR = (prev && prev.results) || {};
-   // Como na página 2 dos relatórios: valor atual, anterior e variação em %.
-   const card = (label, value, unit, before, sub) => {
-    const c = el("section", "tm-cq-card tm-cq-result"); c.append(el("p", "tm-cq-muted", label));
-    const v = el("strong", "", value == null ? "—" : num(value)); if (value != null && unit) v.append(el("small", "", " " + unit)); c.append(v);
-    if (before != null && value != null) {
-     const pct = before ? Math.round((value - before) / before * 100) : 0;
-     c.append(el("small", "tm-cq-delta", "antes " + num(before) + (unit ? " " + unit : "") + " · " + (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + "%"));
-    }
-    if (sub) c.append(el("small", "tm-cq-muted", sub));
-    return c;
-   };
+   notice.hidden = !notice.textContent;
+   results.replaceChildren(el("h3", "", "Resultados"));
    const cur = k => r ? (k.startsWith("c.") ? (r.corrected || {})[k.slice(2)] : r[k]) ?? null : null;
    const old = k => (k.startsWith("c.") ? (prevR.corrected || {})[k.slice(2)] : prevR[k]) ?? null;
-   const weight = m.weight_kg ?? null, weightBefore = before.weight_kg ?? null;
-   results.append(
-    card("Peso corporal", weight, "kg", weightBefore, ""),
-    card("Gordura corporal", cur("fat_pct"), "%", old("fat_pct"), r && r.fat_kg != null ? num(r.fat_kg) + " kg" : ""),
-    card("IMC", cur("bmi"), "", old("bmi"), ""),
-    card("Massa muscular", cur("muscle_kg"), "kg", old("muscle_kg"), "Lee"),
-    card("Índice de massa muscular", cur("smi"), "kg/m²", old("smi"), ""),
-    card("Músculo do braço", cur("c.arm"), "cm", old("c.arm"), "perímetro corrigido"),
-    card("Músculo da coxa", cur("c.thigh"), "cm", old("c.thigh"), "perímetro corrigido"),
-    card("Músculo do gémeo", cur("c.calf"), "cm", old("c.calf"), "perímetro corrigido"),
-    card("Soma de 8 pregas", cur("sum8"), "mm", old("sum8"), ""),
-    card("Soma de perímetros", cur("girth_sum"), "cm", old("girth_sum"), "braço + coxa + gémeo"));
+   for (const [label, key, unit, lowerIsBetter] of [["Massa gorda", "fat_kg", "kg", true], ["Massa muscular (Lee)", "muscle_kg", "kg", false],
+     ["IMC", "bmi", "", null], ["Músculo do braço", "c.arm", "cm", false], ["Músculo da coxa", "c.thigh", "cm", false],
+     ["Músculo do gémeo", "c.calf", "cm", false], ["Soma de perímetros", "girth_sum", "cm", null]]) {
+    const v = cur(key);
+    const row = el("div", "tm-cq-kvline"); row.append(el("span", "", label), el("strong", "", v == null ? "—" : num(v) + (unit ? " " + unit : "")));
+    if (v != null && old(key) != null) row.append(delta(v, old(key), lowerIsBetter));
+    results.append(row);
+   }
   }
   function schedule() { clearTimeout(timer); dirty = true; setSaved("Por guardar…"); timer = setTimeout(push, 700); }
   async function push() {
@@ -1094,7 +1355,6 @@
   }
   eqSel.addEventListener("change", () => { equation = eqSel.value; schedule(); });
   drawVisuals(); drawResults(a && a.results);
-  host.append(nextButton("Seguir para o fecho →", "close"));
  }
  /* ---------- arranque ---------- */
  for (const b of document.querySelectorAll(".tm-cd-filters [data-filter]")) b.addEventListener("click", () => { filter = b.dataset.filter; renderList(); });
