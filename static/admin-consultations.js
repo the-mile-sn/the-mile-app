@@ -108,75 +108,186 @@
   try { renderDetail(await api(API + "/clients/" + encodeURIComponent(id))); }
   catch (e) { host.replaceChildren(el("p", "tm-cq-empty", e.message)); }
  }
+ // Ficha da cliente (10/12/2026): tudo num olhar — alertas, objetivos, evolução, treino, rotina e consultas.
+ const DAY_KEYS = [["mon","Seg"],["tue","Ter"],["wed","Qua"],["thu","Qui"],["fri","Sex"],["sat","Sáb"],["sun","Dom"]];
+ const fmt1 = v => String(Math.round(v * 10) / 10).replace(".", ",");
+ function sparkline(values) {
+  const pts = values.filter(v => v != null && Number.isFinite(v));
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 160 34"); svg.setAttribute("class", "tm-cf-spark"); svg.setAttribute("aria-hidden", "true");
+  if (pts.length < 2) return svg;
+  const lo = Math.min(...pts), hi = Math.max(...pts), span = hi - lo || 1;
+  const line = document.createElementNS(ns, "polyline");
+  line.setAttribute("points", pts.map((v, i) => `${(i / (pts.length - 1) * 156 + 2).toFixed(1)},${(30 - (v - lo) / span * 26).toFixed(1)}`).join(" "));
+  svg.append(line);
+  const last = document.createElementNS(ns, "circle"); const lp = line.getAttribute("points").split(" ").pop().split(",");
+  last.setAttribute("cx", lp[0]); last.setAttribute("cy", lp[1]); last.setAttribute("r", "2.6"); svg.append(last);
+  return svg;
+ }
+ function metricCard(label, series, key, unit, lowerIsBetter) {
+  const card = el("section", "tm-cq-card tm-cf-metric");
+  card.append(el("p", "tm-cf-label", label));
+  const pts = series.filter(a => a[key] != null);
+  if (!pts.length) { card.append(el("strong", "tm-cf-value is-empty", "—"), el("small", "tm-cq-muted", "Sem avaliações")); return card; }
+  const last = pts[pts.length - 1], first = pts[0];
+  const value = el("strong", "tm-cf-value", fmt1(last[key]) + " " + unit);
+  if (pts.length > 1) {
+   const d = last[key] - first[key];
+   const good = d === 0 ? "" : (lowerIsBetter ? d < 0 : d > 0) ? " is-good" : " is-watch";
+   value.append(el("span", "tm-cf-delta" + good, (d > 0 ? "+" : d < 0 ? "−" : "") + fmt1(Math.abs(d))));
+  }
+  card.append(value, sparkline(pts.map(a => a[key])), el("small", "tm-cq-muted", pts.length > 1 ? "desde " + dayLabel(first.date) + " · " + pts.length + " avaliações" : "avaliação de " + dayLabel(last.date)));
+  return card;
+ }
+ function chip(text, cls, title) { const c = el("span", "tm-cf-chip" + (cls ? " " + cls : ""), text); if (title) c.title = title; return c; }
  function renderDetail(view) {
   const host = $("tm-cq-detail"); host.replaceChildren();
-  const p = view.profile;
-  const head = el("header", "tm-cq-person");
+  const p = view.profile, form = view.form, g = form && form.glance;
+  // Cabeçalho: quem é, próxima consulta e a ação principal.
+  const head = el("header", "tm-cq-person tm-cf-head");
   head.append(el("span", "tm-cq-avatar is-large", initials(p.name)));
   const who = el("div", "tm-cq-person-copy");
   who.append(el("h2", "", p.name));
-  const meta = [ageOf(p.birth_date), p.email, p.phone].filter(Boolean).join(" · ");
+  const meta = [ageOf(p.birth_date), p.phone, p.email].filter(Boolean).join(" · ");
   who.append(el("p", "tm-cq-muted", meta || "Sem dados de contacto"));
   head.append(who);
-  const profileLink = el("a", "tm-cq-ghost", "Acessos"); profileLink.href = "/?nav=players";
-  profileLink.title = "Dados pessoais e acessos (Clientes → Consultas)";
-  head.append(profileLink);
+  const next = view.next;
+  const side = el("div", "tm-cf-next");
+  if (next) {
+   const when = next.date === (data && data.date) ? "Hoje às " + next.start : longDay(next.date) + " · " + next.start;
+   const info = el("div", "tm-cf-next-copy"); info.append(el("small", "tm-cq-muted", next.first_visit ? "Primeira consulta" : "Próxima consulta"), el("strong", "", when));
+   const action = el("button", "tm-cq-primary", next.session_status === "open" ? "Continuar consulta" : "Começar consulta"); action.type = "button";
+   action.addEventListener("click", () => startConsultation(next.kind, next.booking_id));
+   side.append(info, action);
+  } else side.append(el("span", "tm-cq-muted", "Sem consulta marcada"));
+  const access = el("a", "tm-cq-ghost", "Acessos"); access.href = "/?nav=players"; access.title = "Dados pessoais e acessos (Clientes → Consultas)";
+  side.append(access);
+  head.append(side);
   host.append(head);
 
-  const next = view.next;
-  const hero = el("section", "tm-cq-card tm-cq-hero");
-  if (next) {
-   const left = el("div", "tm-cq-hero-copy");
-   const when = next.date === (data && data.date) ? "Hoje às " + next.start : longDay(next.date) + " às " + next.start;
-   left.append(el("p", "tm-cq-accent", when));
-   left.append(el("h3", "", next.service_name + " · " + (next.mode === "online" ? "online" : "presencial")));
-   const tags = el("div", "tm-cq-tags");
-   tags.append(el("span", "tm-cq-pill", next.professional_name));
-   if (next.kind === "shopify") tags.append(el("span", "tm-cq-pill is-positive", "Pago no site"));
-   left.append(tags);
-   const action = el("button", "tm-cq-primary", next.session_status === "open" ? "Continuar consulta" : "Começar consulta");
-   action.type = "button";
-   action.addEventListener("click", () => startConsultation(next.kind, next.booking_id));
-   const top = el("div", "tm-cq-hero-top"); top.append(left, action);
-   hero.append(top);
-  } else {
-   hero.append(el("p", "tm-cq-muted", "Sem consultas marcadas. As novas marcações aparecem aqui automaticamente."));
-  }
-  host.append(hero);
-  host.append(formCard(view.form, p.id));
-
-  const stats = el("div", "tm-cq-stats");
-  const last = view.history[0];
-  const stat = (label, value, sub) => { const s = el("section", "tm-cq-card tm-cq-stat"); s.append(el("p", "tm-cq-muted", label), el("strong", "", value)); if (sub) s.append(el("small", "tm-cq-muted", sub)); return s; };
-  const series = (view.assessments || []).filter(a => a.weight_kg || a.fat_pct);
-  const lastA = series[series.length - 1], firstA = series[0];
-  const fmt = v => String(Math.round(v * 10) / 10).replace(".", ",");
-  const diff = (k, u) => lastA && firstA && lastA !== firstA && lastA[k] != null && firstA[k] != null
-   ? (lastA[k] - firstA[k] > 0 ? "+" : lastA[k] - firstA[k] < 0 ? "−" : "") + fmt(Math.abs(lastA[k] - firstA[k])) + u + " desde a 1.ª avaliação" : (lastA ? "avaliação de " + dayLabel(lastA.date) : "sem avaliações");
-  stats.append(stat("Peso", lastA && lastA.weight_kg != null ? fmt(lastA.weight_kg) + " kg" : "—", diff("weight_kg", " kg")));
-  stats.append(stat("Massa gorda", lastA && lastA.fat_pct != null ? fmt(lastA.fat_pct) + " %" : "—", diff("fat_pct", " pontos")));
-  const objectives = last && last.objectives && last.objectives.length ? last.objectives.join(" · ") : "—";
-  stats.append(stat("Objetivos atuais", objectives, last ? "definidos no último fecho" : ""));
-  host.append(stats);
-
-  const path = el("section", "tm-cq-card tm-cq-path");
-  const ph = el("div", "tm-cq-section-head"); ph.append(el("h3", "", "Percurso"), el("span", "tm-cq-muted", view.closed + " consultas fechadas"));
-  path.append(ph);
-  if (!view.history.length) path.append(el("p", "tm-cq-muted", "O percurso aparece aqui à medida que as consultas são fechadas."));
-  for (const h of view.history) {
-   const row = el("article", "tm-cq-path-item");
-   row.append(el("p", "tm-cq-muted", dayLabel(h.date) + " · " + h.professional_name));
-   row.append(el("strong", "", h.service_name + " · " + (h.mode === "online" ? "online" : "presencial")));
-   if (h.note_text) row.append(el("p", "tm-cq-path-note", h.note_text.length > 260 ? h.note_text.slice(0, 260) + "…" : h.note_text));
-   if (h.objectives && h.objectives.length) {
-    const tags = el("div", "tm-cq-tags"); for (const o of h.objectives) tags.append(el("span", "tm-cq-pill", o)); row.append(tags);
+  // Alertas clínicos (sempre à vista).
+  if (g && g.alerts.length) {
+   const alerts = el("div", "tm-cf-alerts"); alerts.setAttribute("aria-label", "A ter em conta");
+   for (const a of g.alerts) {
+    const c = chip("", "is-" + (a.level === "high" ? "alert" : "watch"), a.detail ? a.label + ": " + a.detail : a.label);
+    c.append(el("b", "", a.label), document.createTextNode(a.detail ? " · " + (a.detail.length > 48 ? a.detail.slice(0, 46) + "…" : a.detail) : ""));
+    alerts.append(c);
    }
-   path.append(row);
+   host.append(alerts);
   }
+
+  // Objetivos e evolução.
+  const grid = el("div", "tm-cf-grid");
+  const goals = el("section", "tm-cq-card tm-cf-goals");
+  goals.append(el("p", "tm-cf-label", "Objetivos"));
+  const last = view.history[0];
+  const goalChips = el("div", "tm-cf-chips");
+  for (const t of (g && g.goals) || []) goalChips.append(chip(t));
+  if (!goalChips.childElementCount) goalChips.append(el("span", "tm-cq-muted", "Por definir na anamnese"));
+  goals.append(goalChips);
+  if (g && g.motivation != null) { const m = el("p", "tm-cf-line"); m.append(el("span", "tm-cq-muted", "Motivação "), el("strong", "", g.motivation + "/10")); goals.append(m); }
+  if (last && last.objectives && last.objectives.length) {
+   goals.append(el("p", "tm-cf-label is-sub", "Combinado na última consulta"));
+   const ul = el("ul", "tm-cf-list"); for (const o of last.objectives) ul.append(el("li", "", o)); goals.append(ul);
+  }
+  const series = view.assessments || [];
+  grid.append(goals, metricCard("Peso", series, "weight_kg", "kg", false), metricCard("Massa gorda", series, "fat_pct", "%", true));
+  host.append(grid);
+
+  // Treino e rotina.
+  if (g) {
+   const t = g.training, r = g.routine;
+   const train = el("section", "tm-cq-card tm-cf-training");
+   const th = el("div", "tm-cf-card-head"); th.append(el("p", "tm-cf-label", "Treino"));
+   const tags = el("div", "tm-cf-chips");
+   for (const s2 of t.sports) tags.append(chip(s2, "is-sport"));
+   if (t.level) tags.append(chip(t.level));
+   if (t.activity) tags.append(chip(t.activity));
+   if (t.competes) tags.append(chip("Compete", "is-event"));
+   th.append(tags); train.append(th);
+   if (t.days) {
+    const week = el("div", "tm-cf-week");
+    for (const [k, lab] of DAY_KEYS) {
+     const d = el("div", "tm-cf-day"); d.append(el("span", "tm-cf-day-name", lab));
+     for (const item of t.days[k]) d.append(el("span", "tm-cf-day-item" + (item === "Prova" ? " is-event" : ""), item));
+     if (!t.days[k].length) d.append(el("span", "tm-cf-day-rest", "—"));
+     week.append(d);
+    }
+    train.append(week);
+   } else if (t.routine_text) train.append(el("p", "tm-cf-routine", t.routine_text));
+   else train.append(el("p", "tm-cq-muted", "Sem descrição da semana de treino."));
+   if (t.devices) train.append(el("p", "tm-cf-foot", "Monitoriza com " + t.devices));
+   host.append(train);
+   const facts = [];
+   if (r.diet) facts.push(["tools-kitchen", r.diet]);
+   if (r.meals) facts.push(["clock", r.meals + (r.meals === 1 ? " refeição" : " refeições")]);
+   if (r.water) facts.push(["droplet", "Água " + r.water]);
+   if (r.coffee) facts.push(["coffee", r.coffee + " cafés"]);
+   if (r.alcohol) facts.push(["glass", "Álcool " + r.alcohol]);
+   if (r.supplements.length) facts.push(["pill", r.supplements.join(", ")]);
+   if (facts.length) {
+    const rt = el("section", "tm-cq-card tm-cf-routine-card");
+    rt.append(el("p", "tm-cf-label", "Rotina alimentar"));
+    const row = el("div", "tm-cf-facts"); for (const [, text] of facts) row.append(el("span", "tm-cf-fact", text));
+    rt.append(row);
+    if (r.disliked) rt.append(el("p", "tm-cf-foot", "Não gosta de: " + r.disliked));
+    host.append(rt);
+   }
+  }
+
+  // Anamnese: estado + acesso ao formulário completo.
+  const an = el("section", "tm-cq-card tm-cf-anamnesis");
+  const ah = el("div", "tm-cq-section-head");
+  const at = el("div", "tm-cq-form-title"); at.append(el("h3", "", "Anamnese"), anamnesisStatus(form));
+  const acts = el("div", "tm-cq-form-actions");
+  const copy = el("button", "tm-cq-ghost", form ? "Copiar link do formulário" : "Criar link do formulário"); copy.type = "button";
+  copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
+  const see = el("button", "tm-cq-ghost", form && form.has_answers ? "Ver anamnese completa" : "Preencher"); see.type = "button";
+  see.addEventListener("click", () => openAnamnesis(p.id, p.name, !(form && form.has_answers)));
+  acts.append(copy, see); ah.append(at, acts); an.append(ah);
+  if (!(form && form.has_answers)) an.append(el("p", "tm-cq-muted", "Envia o link do formulário à cliente ou preenche a anamnese aqui."));
+  host.append(an);
+
+  // Consultas: próximas e histórico (cada uma abre o registo).
+  const path = el("section", "tm-cq-card tm-cf-history");
+  const ph = el("div", "tm-cq-section-head"); ph.append(el("h3", "", "Consultas"), el("span", "tm-cq-muted", view.closed + (view.closed === 1 ? " fechada" : " fechadas")));
+  path.append(ph);
+  const row = (it, kind) => {
+   const b = el("button", "tm-cf-visit" + (kind === "next" ? " is-next" : "")); b.type = "button";
+   b.append(el("span", "tm-cf-visit-date", dayLabel(it.date)));
+   const c = el("span", "tm-cf-visit-copy");
+   const title = el("strong", "", (it.first_visit ? "Primeira consulta" : "Seguimento") + " · " + (it.mode === "online" ? "online" : "presencial"));
+   if (it.edited_at) title.append(el("small", "tm-cf-edited", "editada"));
+   if (kind === "next") title.append(el("small", "tm-cf-edited is-next", it.session_status === "open" ? "em curso" : "marcada"));
+   c.append(title);
+   const summary = kind === "next" ? (it.start + " · " + it.professional_name) : (it.note_text || (it.objectives || []).join(" · ") || it.plan_changes || "Sem notas");
+   c.append(el("span", "tm-cf-visit-note", summary.length > 140 ? summary.slice(0, 138) + "…" : summary));
+   b.append(c, el("span", "tm-cf-visit-go", "›"));
+   b.addEventListener("click", () => kind === "next" ? startConsultation(it.kind, it.booking_id) : viewConsultation(it.kind, it.booking_id));
+   return b;
+  };
+  for (const it of (view.upcoming || []).slice(0, 2)) path.append(row(it, "next"));
+  for (const h of view.history) path.append(row(h, "past"));
+  if (!view.history.length && !(view.upcoming || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
   host.append(path);
  }
 
  /* ---------- modo consulta ---------- */
+ // Abrir uma consulta já fechada: só leitura; «Editar» reabre-a para corrigir.
+ async function viewConsultation(kind, bookingId) {
+  try {
+   const s = await api(`${API}/bookings/${kind}/${encodeURIComponent(bookingId)}`);
+   focus = {...s, step: "note"};
+   renderFocus();
+  } catch (e) { feedback(e.message, true); }
+ }
+ async function reopenFocus() {
+  try {
+   await api(`${API}/sessions/${focus.session.id}/reopen`, {method: "POST", body: JSON.stringify({version: focus.session.version})});
+   const s = await api(`${API}/bookings/${focus.booking.kind}/${encodeURIComponent(focus.booking.booking_id)}`);
+   focus = {...s, step: focus.step}; renderFocus(); feedback("Consulta reaberta para corrigir. Fecha-a outra vez quando terminares.");
+  } catch (e) { feedback(e.message, true); }
+ }
  async function startConsultation(kind, bookingId) {
   try {
    const s = await api(`${API}/bookings/${kind}/${encodeURIComponent(bookingId)}/start`, {method: "POST", body: "{}"});
@@ -204,7 +315,7 @@
  }
  function isEmptySession() {
   const s = focus && focus.session;
-  if (!s || s.status !== "open" || focus.assessment) return false;
+  if (!s || s.status !== "open" || s.closed_at || focus.assessment) return false;
   return !(s.note_text || s.internal_note || s.plan_changes || (s.objectives || []).length ||
    Object.keys(s.indicators || {}).length || s.next_weeks || s.next_action);
  }
@@ -236,14 +347,21 @@
   const t = el("div"); t.append(el("strong", "", b.client_name + " · " + (b.first_visit ? "primeira consulta" : "seguimento")),
    el("small", "tm-cq-muted", (b.date === (data && data.date) ? "Hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
   who.append(t);
-  bar.append(exit, who, el("span", "tm-cq-focus-saved tm-cq-muted", closed ? "Fechada" : "Guardado"));
+  const stamp = s.edited_at ? "Fechada · editada a " + dayLabel(new Date(s.edited_at * 1000).toISOString().slice(0, 10)) : "Fechada";
+  bar.append(exit, who, el("span", "tm-cq-focus-saved tm-cq-muted", closed ? stamp : (s.closed_at ? "A corrigir · guardado" : "Guardado")));
+  if (closed) {
+   const edit = el("button", "tm-cq-ghost", "Editar"); edit.type = "button";
+   edit.title = "Reabrir esta consulta para corrigir ou completar";
+   edit.addEventListener("click", reopenFocus);
+   bar.append(edit);
+  }
   if (!b.first_visit) {
    const see = el("button", "tm-cq-ghost", "Anamnese"); see.type = "button";
    see.title = "Consultar ou completar a anamnese do cliente";
    see.addEventListener("click", () => openAnamnesis(b.client_id, b.client_name, false));
    bar.append(see);
   }
-  if (!closed) {
+  if (!closed && !s.closed_at) {
    const drop = el("button", "tm-cq-ghost tm-cq-danger", "Descartar"); drop.type = "button";
    drop.title = "Apaga o que foi escrito nesta consulta e volta ao estado normal";
    drop.addEventListener("click", () => discardFocus(true));

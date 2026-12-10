@@ -456,7 +456,7 @@ def for_client(c, client_id, org_id=ORG_ID):
     return {"status": row["status"], "link": _link(row["token"]), "submitted_at": row["submitted_at"],
             "updated_at": row["updated_at"], "answers": answers, "team_fields": team,
             "team_updated_at": row["team_updated_at"], "has_answers": bool(answers),
-            "sections": sections, "care": care(answers), "summary": summary(answers)}
+            "sections": sections, "care": care(answers), "summary": summary(answers), "glance": glance(answers)}
 
 
 def summary(answers):
@@ -516,6 +516,102 @@ def summary(answers):
     add("Suplementação", [item("Suplementos", sup_text), item("Jogos ou competições", v("athlete"))])
     add("Notas do cliente", [item("Notas", v("notes"))])
     return groups
+
+
+_DAY_PATTERNS = (("mon", r"\bseg|\b2\s*[ªa]"), ("tue", r"\bter|\b3\s*[ªa]"), ("wed", r"\bqua(?!nt)|\bquart|\bquant|\b4\s*[ªa]"),
+                 ("thu", r"\bqui|\b5\s*[ªa]"), ("fri", r"\bsex|\b6\s*[ªa]"), ("sat", r"\bs[áa]b"), ("sun", r"\bdom"))
+_EVENT_WORDS = re.compile(r"prova|jogo|competi|torneio|corrida oficial", re.I)
+
+
+def _routine_days(text):
+    """Lê «Natação: segundas, quartas…» linha a linha. Só devolve dias escritos pela cliente (nada inventado)."""
+    days = {k: [] for k, _ in _DAY_PATTERNS}
+    found = False
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if ":" in line:
+            label, rest = line.split(":", 1)
+        else:
+            label, rest = ("Prova" if _EVENT_WORDS.search(line) else ""), line
+        label = label.strip()[:24]
+        if not label:
+            continue
+        if _EVENT_WORDS.search(label):
+            label = "Prova"
+        low = rest.lower()
+        for key, pattern in _DAY_PATTERNS:
+            if re.search(pattern, low) and label not in days[key]:
+                days[key].append(label)
+                found = True
+    return days if found else None
+
+
+def glance(answers):
+    """Resumo visual da anamnese para a ficha: alertas, objetivos, treino e rotina (rótulos já prontos)."""
+    if not answers:
+        return None
+    rows = {}
+    for sec in readable(answers):
+        for r in sec["rows"]:
+            if r["type"] == "text":
+                rows[r["key"]] = r["value"]
+    def txt(key):
+        return (answers.get(key) or "").strip() if isinstance(answers.get(key), str) else ""
+    alerts = []
+    def alert(level, label, detail=""):
+        alerts.append({"level": level, "label": label, "detail": detail})
+    if txt("conditions"):
+        alert("high", "Patologias", txt("conditions"))
+    if txt("medication"):
+        alert("high", "Medicação", txt("medication"))
+    if txt("allergies"):
+        alert("high", "Alergias", txt("allergies"))
+    if txt("intolerances"):
+        alert("high", "Intolerâncias", txt("intolerances"))
+    free = " ".join(txt(k) for k in ("notes", "conditions", "cycle_symptoms")).lower()
+    if "menopaus" in free:
+        alert("medium", "Menopausa")
+    elif answers.get("cycle") == "absent":
+        alert("medium", "Amenorreia", rows.get("amenorrhea_since", ""))
+    try:
+        hours = int(answers.get("sleep_hours")) if answers.get("sleep_hours") not in (None, "") else None
+        quality = int(answers.get("sleep_quality")) if answers.get("sleep_quality") not in (None, "") else None
+    except (TypeError, ValueError):
+        hours = quality = None
+    if (hours is not None and hours < 7) or (quality is not None and quality <= 2):
+        alert("medium", "Sono", " · ".join(x for x in ((f"{hours} h" if hours is not None else ""), (f"{quality}/5" if quality is not None else "")) if x))
+    if answers.get("smoking") not in (None, "", "no"):
+        alert("medium", "Fuma", rows.get("smoking", ""))
+    goals = [("Outra: " + txt("goals_other")) if g == "other" and txt("goals_other") else _option_label("goals", g)
+             for g in (answers.get("goals") or [])]
+    sports = [txt("sports_other") or "Outro" if s == "other" else _option_label("sports", s) for s in (answers.get("sports") or [])]
+    devices = [d for d in (answers.get("devices") or []) if d != "none"]
+    training = {
+        "activity": rows.get("activity", ""),
+        "sports": sports,
+        "level": rows.get("sport_level", ""),
+        "competes": answers.get("athlete") == "yes",
+        "devices": rows.get("devices", "") if devices else "",
+        "routine_text": txt("weekly_routine"),
+        "days": _routine_days(txt("weekly_routine")),
+    }
+    meals = answers.get("meals") or {}
+    supplements = [s for s in (answers.get("supplements") or []) if s != "none"]
+    routine = {
+        "diet": _option_label("diet_pattern", answers.get("diet_pattern")).split(" (")[0] if answers.get("diet_pattern") else "",
+        "meals": len(meals),
+        "water": rows.get("water", ""),
+        "coffee": rows.get("coffee", ""),
+        "alcohol": rows.get("alcohol", ""),
+        "supplements": [(txt("supplements_other") or "Outro") if s == "other" else _option_label("supplements", s) for s in supplements],
+        "disliked": txt("disliked_foods"),
+    }
+    motivation = answers.get("motivation")
+    return {"alerts": alerts, "goals": goals,
+            "motivation": int(motivation) if str(motivation or "").isdigit() else None,
+            "training": training, "routine": routine}
 
 
 def anamnesis(c, client_id, org_id=ORG_ID):

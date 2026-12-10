@@ -300,3 +300,28 @@ class AnamnesisTests(ConsultFormsTests):
         self.assertEqual(self.admin.request(base, "PUT", {"answers": {"sex": "X"}})["status"], 400)
         profile = self.admin.request(f"/api/v2/admin/consult-clients/{self.client_id}")["body"]
         self.assertEqual(profile["sex"], "M")
+
+
+class GlanceTests(unittest.TestCase):
+    def test_alerts_training_days_and_routine(self):
+        import consult_forms_v2 as forms
+        g = forms.glance({"conditions": "Colesterol", "medication": "Fenofibrato", "notes": "Estou na menopausa",
+                          "sleep_hours": "5", "sleep_quality": "3", "goals": ["performance"], "motivation": "9",
+                          "weekly_routine": "Natação: segundas e sexta\nCorrida: terça\nProvas ao domingo",
+                          "sports": ["swimming"], "water": "1_2", "meals": {"lunch": {}}})
+        labels = [a["label"] for a in g["alerts"]]
+        self.assertEqual(labels, ["Patologias", "Medicação", "Menopausa", "Sono"])
+        days = g["training"]["days"]
+        self.assertEqual(days["mon"], ["Natação"])
+        self.assertEqual(days["tue"], ["Corrida"])
+        self.assertEqual(days["sun"], ["Prova"])
+        self.assertEqual(days["wed"], [])
+        self.assertEqual(g["motivation"], 9)
+        self.assertEqual(g["routine"]["meals"], 1)
+
+    def test_free_text_without_days_is_not_turned_into_a_week(self):
+        import consult_forms_v2 as forms
+        g = forms.glance({"weekly_routine": "Treino 4 vezes por semana, horários variáveis"})
+        self.assertIsNone(g["training"]["days"])
+        self.assertEqual(g["alerts"], [])
+        self.assertIsNone(forms.glance({}))
