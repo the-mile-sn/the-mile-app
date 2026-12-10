@@ -14,7 +14,7 @@
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=271">
  <link rel="stylesheet" href="/admin-appointments.css?v=57">
- <link rel="stylesheet" href="/admin-work.css?v=12">
+ <link rel="stylesheet" href="/admin-work.css?v=13">
 <link rel="stylesheet" href="/tm-search.css?v=8">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
 <link rel="stylesheet" href="/tm-nav.css?v=3">
@@ -415,6 +415,14 @@
         <div class="tm-ev-chips" id="tm-work-event-owners" role="group" aria-labelledby="tm-ev-owner"></div>
         <select id="tm-work-event-responsible" required hidden aria-hidden="true" tabindex="-1"></select>
        </section>
+       <section class="tm-ev-block" aria-labelledby="tm-ev-visibility">
+        <h3 class="tm-ev-label" id="tm-ev-visibility">Quem vê este evento</h3>
+        <div class="tm-ev-seg tm-ev-visibility" id="tm-work-event-visibility" role="radiogroup" aria-labelledby="tm-ev-visibility">
+         <button type="button" role="radio" data-visibility="private" aria-checked="false">Só eu</button>
+         <button type="button" role="radio" data-visibility="team" aria-checked="true">Toda a equipa</button>
+        </div>
+        <small class="tm-ev-hint" id="tm-work-event-visibility-hint">Toda a equipa vê o evento na agenda.</small>
+       </section>
        <section class="tm-ev-block" aria-labelledby="tm-work-event-blocks-label">
         <div class="tm-ev-label-row"><h3 class="tm-ev-label" id="tm-work-event-blocks-label">Bloquear a agenda de</h3><button type="button" class="tm-ev-link" id="tm-work-event-all">Toda a equipa</button></div>
         <div id="tm-work-event-blocks" class="tm-ev-chips tm-work-block-options" role="group" aria-labelledby="tm-work-event-blocks-label"></div>
@@ -437,9 +445,9 @@
  <script src="/admin-pro-colors.js?v=1" defer></script>
  <script src="/admin-appointments.js?v=17" defer></script>
  <script src="/admin-appointments-schedule.js?v=5" defer></script>
- <script src="/admin-appointments-bookings.js?v=41" defer></script>
+ <script src="/admin-appointments-bookings.js?v=42" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
- <script src="/admin-work.js?v=14" defer></script>
+ <script src="/admin-work.js?v=15" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script><script src="/admin-mobile-tabbar.js?v=13" defer></script>
 <script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=8" defer></script><script src="/tm-select.js?v=31" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-icon-buttons.js?v=4" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>

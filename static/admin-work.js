@@ -87,9 +87,23 @@
    description:$("tm-work-event-description").value,
    participants:$("tm-work-event-participants").value,
    responsible_id:$("tm-work-event-responsible").value,
-   block_professional_ids:[...document.querySelectorAll("#tm-work-event-blocks input:checked")].map(x=>x.value)
+   block_professional_ids:[...document.querySelectorAll("#tm-work-event-blocks input:checked")].map(x=>x.value),
+   visibility:eventVisibility()
   };
  }
+ // Quem vê o evento (10/12/2026): «Só eu» fica só na agenda de quem o marca (e do responsável).
+ // Num evento novo, repete a última escolha desta pessoa.
+ const VIS_KEY="tm-work-event-visibility";
+ function eventVisibility(){if(!$("tm-work-event-visibility"))return undefined;return document.querySelector('#tm-work-event-visibility [aria-checked="true"]')?.dataset.visibility||"team";}
+ function setVisibility(value){
+  for(const b of document.querySelectorAll("#tm-work-event-visibility [data-visibility]"))b.setAttribute("aria-checked",String(b.dataset.visibility===value));
+  const hint=$("tm-work-event-visibility-hint");
+  if(hint)hint.textContent=value==="private"?"Só tu (e o responsável, se for outra pessoa) vês este evento. Bloquear agendas continua a funcionar.":"Toda a equipa vê o evento na agenda.";
+ }
+ document.addEventListener("click",e=>{
+  const b=e.target.closest?.("#tm-work-event-visibility [data-visibility]");if(!b)return;
+  setVisibility(b.dataset.visibility);try{localStorage.setItem(VIS_KEY,b.dataset.visibility);}catch(_){}
+ });
  function fillBlocks(chosen){
   const box=$("tm-work-event-blocks");
   if(!box)return;
@@ -190,6 +204,8 @@
   $("tm-work-event-participants").value=item?.participants||"";
   $("tm-work-event-description").value=item?.description||"";
   fillResponsible($("tm-work-event-responsible"),item?.responsible_id);
+  let remembered="team";try{remembered=localStorage.getItem(VIS_KEY)==="private"?"private":"team";}catch(_){}
+  setVisibility(item?(item.visibility||"team"):remembered);
   // Reuniões bloqueiam a agenda de todos por defeito; pode desmarcar-se quem não vai.
   blocksTouched=false;
   // Novo evento: ninguém bloqueado por defeito (08/12/2026); escolhe-se quem bloquear.

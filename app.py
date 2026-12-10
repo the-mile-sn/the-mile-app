@@ -1192,7 +1192,7 @@ def application(env, start_response):
                     if path == '/api/v2/admin/work/events' and method == 'GET':
                         return respond(200, admin_work_v2.list_events(
                             c, (query.get('from') or [''])[0],
-                            (query.get('to') or [''])[0]))
+                            (query.get('to') or [''])[0], user['id']))
                     if path == '/api/v2/admin/work/events' and method == 'POST':
                         return respond(201, {'event': admin_work_v2.create_event(
                             c, read_json(env), user['id'])})
@@ -1202,7 +1202,7 @@ def application(env, start_response):
                         if method == 'PUT':
                             return respond(200, {'event': admin_work_v2.update_event(
                                 c, identifier, payload, user['id'])})
-                        return respond(200, admin_work_v2.delete_event(c, identifier, payload))
+                        return respond(200, admin_work_v2.delete_event(c, identifier, payload, user['id']))
                     if path == '/api/v2/admin/work/tasks' and method == 'GET':
                         return respond(200, admin_work_v2.list_tasks(
                             c, (query.get('status') or ['all'])[0],
