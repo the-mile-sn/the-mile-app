@@ -550,3 +550,14 @@ html[data-admin-theme="dark"] .tm-cd-tag.is-pending{background:color-mix(in srgb
 }
 @media(min-width:681px){.tm-cd-none{font-size:0}.tm-cd-none::after{content:"—";font-size:14px}}
 @media(max-width:680px){.tm-cd-row.is-head+.tm-cd-row::before{display:none}}
+/* Anamnese em pills no cabeçalho da ficha. */
+.tm-cf-anamnesis-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tm-cf-pill-btn{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 13px;border:0;border-radius:999px;background:color-mix(in srgb,#2f8f5b 12%,transparent);color:#256f48;font:500 13px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+.tm-cf-pill-btn small{font-weight:400;font-size:12.5px;opacity:.85}
+.tm-cf-pill-btn.is-pending{background:color-mix(in srgb,#c98a1b 14%,transparent);color:#8a5d10}
+.tm-cf-pill-btn.is-quiet{background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text);font-weight:400}
+.tm-cf-pill-btn:hover{filter:brightness(.97)}
+.tm-cf-pill-btn:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+html[data-admin-theme="dark"] .tm-cf-pill-btn{background:color-mix(in srgb,#55b583 18%,transparent);color:#bfe6cf}
+html[data-admin-theme="dark"] .tm-cf-pill-btn.is-pending{background:color-mix(in srgb,#e0a640 18%,transparent);color:#f1cf8e}
+html[data-admin-theme="dark"] .tm-cf-pill-btn.is-quiet{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}

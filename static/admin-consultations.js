@@ -281,6 +281,18 @@
   who.append(el("h2", "", p.name));
   const meta = [ageOf(p.birth_date), p.phone, p.email].filter(Boolean).join(" · ");
   who.append(el("p", "tm-cq-muted", meta || "Sem dados de contacto"));
+  // Anamnese em pills no cabeçalho (pedido da Raquel, 10/12/2026): estado + ver/preencher + link.
+  const an = el("div", "tm-cf-anamnesis-pills");
+  const filled = !!(form && form.has_answers);
+  const see = el("button", "tm-cf-pill-btn" + (filled ? "" : " is-pending"), filled ? "Anamnese" : "Anamnese por preencher"); see.type = "button";
+  if (filled) see.append(el("small", "", form.status === "submitted" ? " · pela cliente " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)) : " · pela equipa"));
+  see.title = filled ? "Ver anamnese completa" : "Preencher a anamnese aqui";
+  see.addEventListener("click", () => openAnamnesis(p.id, p.name, !filled));
+  const copy = el("button", "tm-cf-pill-btn is-quiet", form ? "Copiar link" : "Criar link"); copy.type = "button";
+  copy.title = "Link do formulário para enviar à cliente";
+  copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
+  an.append(see, copy);
+  who.append(an);
   head.append(who);
   const next = view.next;
   const side = el("div", "tm-cf-next");
@@ -330,19 +342,6 @@
    pair.append(trainingCard(g.training), routineCard(g.routine));
    host.append(pair);
   }
-
-  // Anamnese: estado + acesso ao formulário completo.
-  const an = el("section", "tm-cq-card tm-cf-anamnesis");
-  const ah = el("div", "tm-cq-section-head");
-  const at = el("div", "tm-cq-form-title"); at.append(el("h3", "", "Anamnese"), anamnesisStatus(form));
-  const acts = el("div", "tm-cq-form-actions");
-  const copy = el("button", "tm-cq-ghost", form ? "Copiar link do formulário" : "Criar link do formulário"); copy.type = "button";
-  copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
-  const see = el("button", "tm-cq-ghost", form && form.has_answers ? "Ver anamnese completa" : "Preencher"); see.type = "button";
-  see.addEventListener("click", () => openAnamnesis(p.id, p.name, !(form && form.has_answers)));
-  acts.append(copy, see); ah.append(at, acts); an.append(ah);
-  if (!(form && form.has_answers)) an.append(el("p", "tm-cq-muted", "Envia o link do formulário à cliente ou preenche a anamnese aqui."));
-  host.append(an);
 
   // Consultas: próximas e histórico (cada uma abre o registo).
   const path = el("section", "tm-cq-card tm-cf-history");
