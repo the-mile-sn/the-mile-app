@@ -344,6 +344,14 @@
   card.addEventListener("click",()=>{agendaState.detail=item.source+":"+item.id;paintFeed();});
   return card;
  }
+ // Em que coluna aparece um evento: quem ele bloqueia; sem bloqueios, todas — exceto um evento
+ // «Só eu», que fica só na coluna de quem o marcou (10/12/2026).
+ function eventInColumn(ev,pid){
+  const blocks=ev.block_professional_ids||[];
+  if(blocks.includes(pid))return true;
+  if(ev.visibility==="private")return ev.owner_professional_id?ev.owner_professional_id===pid:!blocks.length;
+  return !blocks.length;
+ }
  function agendaDetail(item){
   const box=make("div","tm-appt-detail");
   const back=make("button","tm-appt-detail-back","‹ "+agendaDateLabel(item.date));back.type="button";
@@ -499,7 +507,7 @@
  function eventCard(ev){
   const box=make("div","tm-appt-pop-body");
   box.append(popHead(ev.title,()=>{closeWeekPop();document.dispatchEvent(new CustomEvent("tm:work-edit-event",{detail:{id:ev.id}}));},"Editar evento"));
-  box.append(popLine("is-sub",(EVENT_KINDS[ev.kind]||"Evento")+(ev.responsible_name?" · "+ev.responsible_name:"")));
+  box.append(popLine("is-sub",(EVENT_KINDS[ev.kind]||"Evento")+(ev.responsible_name?" · "+ev.responsible_name:"")+(ev.visibility==="private"?" · só para ti":"")));
   box.append(popLine("",agendaDateLabel(ev.event_date)+" · "+ev.starts_at+"–"+ev.ends_at));
   const names=ev.block_professional_names||[];
   box.append(popLine(names.length?"":"is-muted",names.length?"Bloqueia a agenda de "+names.map(n=>n.split(" ")[0]).join(", "):"Não bloqueia agendas"));
@@ -545,7 +553,7 @@
   const dates=agendaState.dates,today=isoToday();
   const person=agendaState.person;
   const bookings=visibleAgenda().filter(x=>x.status!=="cancelled").map(x=>({kind:"b",item:x,date:x.date,s:wkMin(x.start),e:wkMin(x.end)}));
-  const events=agendaState.events.filter(ev=>!person||!(ev.block_professional_ids||[]).length||(ev.block_professional_ids||[]).includes(person))
+  const events=agendaState.events.filter(ev=>!person||eventInColumn(ev,person))
    .map(ev=>({kind:"e",item:ev,date:ev.event_date,s:wkMin(ev.starts_at),e:wkMin(ev.ends_at)}));
   const all=[...bookings,...events];
   // Dia inteiro (00:00–24:00); abre perto da hora atual ou às 08:00 (08/12/2026).
@@ -722,7 +730,7 @@
    const blocks=(s.blocks||[]).filter(b=>b.date===date).map(b=>[b.all_day?first:wkMin(b.start),b.all_day?last:wkMin(b.end),b.note||"Bloqueio"]);
    for(const [a,b,note] of blocks){const z=make("span","tm-appt-dg-block");z.style.top=y(a)+"px";z.style.height=(y(b)-y(a))+"px";z.title=note;z.append(make("small","",note));col.append(z);}
    const mine=bookings.filter(x=>x.professional_id===p.id).map(x=>({kind:"b",item:x,s:wkMin(x.start),e:wkMin(x.end)}));
-   const evs=events.filter(ev=>!(ev.block_professional_ids||[]).length||(ev.block_professional_ids||[]).includes(p.id)).map(ev=>({kind:"e",item:ev,s:wkMin(ev.starts_at),e:wkMin(ev.ends_at)}));
+   const evs=events.filter(ev=>eventInColumn(ev,p.id)).map(ev=>({kind:"e",item:ev,s:wkMin(ev.starts_at),e:wkMin(ev.ends_at)}));
    // Espaços livres (de 30 em 30 min, só no horário aberto): carregar abre a Nova marcação já preenchida.
    const busy=[...mine,...evs.filter(x=>(x.item.block_professional_ids||[]).includes(p.id)),...blocks.map(([a,b])=>({s:a,e:b}))];
    for(const [a,b] of open){

@@ -40,6 +40,28 @@ class InternalWorkStorageTests(unittest.TestCase):
         return {"title": "Preparar plano", "description": "Plano do cliente",
                 "due_date": "2026-11-25", "responsible_id": "a1", **extra}
 
+    def test_private_event_only_for_owner(self):
+        team = work.create_event(self.db, self.event(), "a1")
+        mine = work.create_event(self.db, self.event(title="Reunião só minha", visibility="private"), "a1")
+        self.assertEqual(team["visibility"], "team")
+        self.assertEqual(mine["visibility"], "private")
+        titles = lambda who: [e["title"] for e in work.list_events(self.db, "2026-11-25", "2026-11-25", who)["events"]]
+        self.assertIn("Reunião só minha", titles("a1"))
+        self.assertNotIn("Reunião só minha", titles("a2"))
+        self.assertIn("Reunião de equipa", titles("a2"))
+        with self.assertRaises(LookupError):
+            work.update_event(self.db, mine["id"], {**self.event(), "version": 1}, "a2")
+        with self.assertRaises(LookupError):
+            work.delete_event(self.db, mine["id"], {"version": 1}, "a2")
+        with self.assertRaises(ValueError):
+            work.create_event(self.db, self.event(visibility="secret"), "a1")
+        # Quem é responsável (mesmo que outra pessoa o tenha criado) também vê.
+        other = work.create_event(self.db, self.event(title="Para a B", responsible_id="a2", visibility="private"), "a1")
+        self.assertIn("Para a B", titles("a2"))
+        updated = work.update_event(self.db, mine["id"], {**self.event(title="Reunião só minha"), "version": 1}, "a1")
+        self.assertEqual(updated["visibility"], "private")
+        self.assertTrue(other["id"])
+
     def test_event_crud_no_booking_side_effects_and_versioning(self):
         created = work.create_event(self.db, self.event(), "a1")
         self.assertEqual(created["version"], 1)

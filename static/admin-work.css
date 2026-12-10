@@ -342,3 +342,7 @@ html[data-admin-theme="dark"] .tm-ev-conflict{background:rgba(226,160,63,.14);co
  .tm-ev-title{flex:1 1 100%}
 }
 #tm-work-event-heading:focus{outline:0}
+/* Quem vê o evento (10/12/2026). */
+.tm-ev-seg button[aria-checked="true"]{background:var(--tm-appt-fill-strong,#e7e7ec);color:var(--tm-ui-text)}
+.tm-ev-visibility{margin-bottom:6px;width:max-content;max-width:100%}
+@media(max-width:680px){#tm-work-event-visibility{grid-template-columns:repeat(2,minmax(0,1fr))}}

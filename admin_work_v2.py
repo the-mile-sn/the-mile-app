@@ -58,6 +58,25 @@ def initialize(c):
     );
     CREATE INDEX IF NOT EXISTS tm_tasks_due ON tm_admin_tasks(status,due_date);
     """)
+    # Eventos só na agenda de quem os marca (10/12/2026): coluna nova; os existentes continuam visíveis à equipa.
+    if "visibility" not in _columns(c, "tm_internal_events"):
+        c.execute("ALTER TABLE tm_internal_events ADD COLUMN visibility TEXT NOT NULL DEFAULT 'team'")
+
+
+def _columns(c, table):
+    if hasattr(c, "conn"):
+        rows = c.execute("SELECT column_name FROM information_schema.columns "
+                         "WHERE table_schema=current_schema() AND table_name=?", (table,)).fetchall()
+        return {r["column_name"] for r in rows}
+    return {r["name"] for r in c.execute("PRAGMA table_info(" + table + ")").fetchall()}
+
+
+VISIBILITIES = ("team", "private")
+
+
+def _visible_to(record, viewer):
+    """Um evento «só para mim» só aparece ao responsável e a quem o criou."""
+    return (record.get("visibility") or "team") != "private" or viewer in (record.get("responsible_id"), record.get("created_by"))
 
 
 def _day(value, field="date", optional=False):
@@ -228,14 +247,19 @@ def _task(c, identifier):
     return dict(row)
 
 
-def list_events(c, start, end):
+def list_events(c, start, end, viewer=None):
     first, last = _range(start, end)
+    # A agenda de consulta de quem é responsável (mesmo email): um evento privado só aparece nessa coluna.
+    owner = ("""(SELECT p.id FROM appt_professionals p WHERE p.org_id=? AND p.active=1
+           AND u.email IS NOT NULL AND lower(p.email)=lower(u.email) LIMIT 1)""", (_org(),)) \
+        if "email" in _columns(c, "users") else ("NULL", ())
     rows = c.execute("""
-      SELECT e.*,u.name AS responsible_name
+      SELECT e.*,u.name AS responsible_name,""" + owner[0] + """ AS owner_professional_id
       FROM tm_internal_events e LEFT JOIN users u ON u.id=e.responsible_id
       WHERE e.event_date>=? AND e.event_date<=?
+        AND (COALESCE(e.visibility,'team')<>'private' OR e.responsible_id=? OR e.created_by=?)
       ORDER BY e.event_date,e.starts_at,e.title LIMIT 600""",
-      (first, last)).fetchall()
+      (*owner[1], first, last, viewer or "", viewer or "")).fetchall()
     return {"events": [_agenda_details(c, dict(r)) for r in rows], "truncated": len(rows) == 600}
 
 
@@ -258,16 +282,24 @@ def _event_data(c, payload, actor):
     )
 
 
+def _visibility(payload, current="team"):
+    value = payload.get("visibility", current) if isinstance(payload, dict) else current
+    if value not in VISIBILITIES:
+        raise ValueError("invalid_visibility")
+    return value
+
+
 def create_event(c, payload, actor):
     data = _event_data(c, payload, actor)
+    visibility = _visibility(payload)
     blocked = _block_ids(c, payload) or []
     identifier, now = secrets.token_hex(16), int(time.time())
     c.execute("""
       INSERT INTO tm_internal_events
       (id,event_date,starts_at,ends_at,kind,title,description,participants,
-       responsible_id,created_by,updated_by,created_at,updated_at,version)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1)""",
-      (identifier, *data, actor, actor, now, now))
+       responsible_id,created_by,updated_by,created_at,updated_at,version,visibility)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)""",
+      (identifier, *data, actor, actor, now, now, visibility))
     _sync_blocks(c, identifier, blocked)
     return _event(c, identifier)
 
@@ -280,26 +312,31 @@ def _version(payload):
 
 def update_event(c, identifier, payload, actor):
     record = _event(c, identifier)
+    if not _visible_to(record, actor):
+        raise LookupError("event_not_found")
     if record["version"] != _version(payload):
         raise ValueError("stale_record")
     data = _event_data(c, payload, actor)
+    visibility = _visibility(payload, record.get("visibility") or "team")
     blocked = _block_ids(c, payload)
     if blocked is None:
         blocked = record["block_professional_ids"]
     changed = c.execute("""
       UPDATE tm_internal_events SET
       event_date=?,starts_at=?,ends_at=?,kind=?,title=?,description=?,
-      participants=?,responsible_id=?,updated_by=?,updated_at=?,
+      participants=?,responsible_id=?,updated_by=?,updated_at=?,visibility=?,
       version=version+1 WHERE id=? AND version=?""",
-      (*data, actor, int(time.time()), identifier, record["version"]))
+      (*data, actor, int(time.time()), visibility, identifier, record["version"]))
     if changed.rowcount != 1:
         raise ValueError("stale_record")
     _sync_blocks(c, identifier, blocked)
     return _event(c, identifier)
 
 
-def delete_event(c, identifier, payload):
+def delete_event(c, identifier, payload, actor=None):
     record = _event(c, identifier)
+    if actor is not None and not _visible_to(record, actor):
+        raise LookupError("event_not_found")
     if record["version"] != _version(payload):
         raise ValueError("stale_record")
     _clear_blocks(c, identifier)
