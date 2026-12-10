@@ -14012,8 +14012,6 @@ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #plannin
  html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring .monitoring-entry-form>label{min-width:0;flex:1 1 140px}
  html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring :is(.tm-weight-records,.tm-postmatch-matrix){display:block!important;overflow-x:auto!important}
 }
-@media(min-width:831px){html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring .tm-weight-chart-plot svg text{font-size:8px!important}}
-@media(max-width:830px){html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring .tm-weight-chart-plot svg text{font-size:20px!important}}
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring :is(.tm-weight-records,.tm-postmatch-matrix) td{text-align:left!important}
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3) #planning-forms-panel #profile-monitoring :is(.tm-weight-records,.tm-postmatch-matrix) :is(th:last-child,td.tm-clinical-row-actions){text-align:right!important}
 /* Formulários saem da barra lateral e do menu do telemóvel (vivem no Planeamento). */
@@ -14721,3 +14719,40 @@ html[data-admin-theme] #admin-login-panel .tm-admin-login-field input:is(:-webki
  transition:background-color 600000s 0s,color 600000s 0s;
 }
 html[data-admin-theme] #admin-login-panel .tm-admin-login-field input:autofill{background:transparent!important}
+
+html[data-admin-theme] #calendar-section .calendar-inline-peri{display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center;gap:8px 18px}
+/* Telemóvel (10/12/2026): edição de evento em linhas, campos a 16px (sem zoom no iOS),
+   cartões de pós-jogo separados, legenda da média no gráfico de peso e ações de peso afastadas. */
+html[data-admin-theme] #profile-monitoring .tm-weight-chart-legend{display:flex;align-items:center;gap:8px;margin:6px 0 0;font:400 12px/1.2 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-muted)}
+html[data-admin-theme] #profile-monitoring .tm-weight-legend-mean{display:inline-block;width:18px;height:0;border-top:1.5px dashed currentColor;opacity:.8}
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form :is(input,select,textarea){font-size:16px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor:not([hidden]){display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;gap:8px!important;padding:2px 0 14px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>*{width:auto!important;max-width:none!important;margin-left:0!important;margin-right:0!important;align-self:stretch!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-peri{justify-content:flex-start;padding:6px 4px 0}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>label:not(.calendar-peri-check),
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>.calendar-venue-field{
+  display:flex!important;flex:none!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+  min-height:52px;padding:0 16px!important;border-radius:16px!important;background:var(--tm-ui-field-on-subcard,var(--tm-ui-subcard))!important;
+  color:var(--tm-ui-muted)!important;font:400 14px/1.2 Inter Tight,-apple-system,sans-serif!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>label:not(.calendar-peri-check) :is(input,select){
+  flex:1 1 auto!important;width:auto!important;min-width:0!important;min-height:44px!important;text-align:right!important;text-align-last:right;
+  font:400 16px/1.2 Inter Tight,-apple-system,sans-serif!important;color:var(--tm-ui-text)!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>label :is(input[type=date],input[type=time])::-webkit-date-and-time-value{text-align:right}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>.calendar-venue-field .calendar-venue-label{margin:0!important;font-size:14px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor>.calendar-venue-field .calendar-venue-toggle{margin-right:-10px}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .calendar-inline-editor .calendar-event-actions{margin-top:6px}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-weight-records td.tm-is-empty:not(.tm-clinical-row-actions){display:none!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-weight-records td.tm-clinical-row-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:10px!important}
+}
+@media(max-width:680px){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-weight-records td.tm-clinical-row-actions{grid-row:1}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-weight-records tr:has(>td:nth-child(3):not(.tm-clinical-row-actions):not(.tm-is-empty)) td.tm-clinical-row-actions{grid-row:1 / span 2}
+}
+/* Pós-jogo: cada jogo no seu cartão (o contentor deixa de ter fundo). */
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-postmatch-cards{background:transparent!important;border-radius:0!important;box-shadow:none!important;padding:0!important;gap:12px!important;overflow:visible!important}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-postmatch-card{border-radius:20px!important;padding:16px 16px 18px!important}
+/* Sem contorno azul ao tocar nos campos do Novo evento (só aparece com teclado). */
+html:not([data-tm-keys])[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form>.calendar-event-field:focus-within{outline:none!important}
