@@ -14218,3 +14218,186 @@ html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-
  html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-undo{width:40px;padding:0!important;justify-content:center}
  html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access #profile-recipe-category-undo>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 }
+
+/* ===== Microciclo (09/12/2026, ronda 2) ===== */
+/* Formulário de evento: só aparece quando aberto (no telemóvel deixava de obedecer ao botão). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form:not(.is-open){display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-mobile-event-toggle[hidden]{display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-form-title{
+ order:-2;flex:1 1 100%;grid-column:1/-1!important;grid-row:auto!important;align-self:start;margin:0 0 2px!important;padding:0 48px 0 2px;color:var(--tm-ui-text);
+ font:500 16px/1.2 Inter Tight,-apple-system,sans-serif;letter-spacing:-.01em;
+}
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form .calendar-event-form-title{position:absolute!important;top:20px;left:16px;padding:0!important;margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-month-card .tm-calendar-event-subcard>#calendar-event-form{padding-top:60px!important}
+}
+/* «×»: mais pequeno, traço fino, destacado do fundo do formulário. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form>.calendar-event-close-wrap{position:absolute!important;top:12px!important;right:12px!important;width:34px!important;height:34px!important}
+html[data-admin-theme] body #calendar-event-close:not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):not(#tm-x7){
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;
+ background:var(--tm-ui-card,#fff)!important;color:var(--tm-ui-muted,#6b7280)!important;
+}
+html[data-admin-theme] body #calendar-event-close:not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):not(#tm-x7):hover{color:var(--tm-ui-text)!important}
+html[data-admin-theme] body #calendar-event-close:not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):not(#tm-x7)::before,
+html[data-admin-theme] body #calendar-event-close:not(#tm-x1):not(#tm-x2):not(#tm-x3):not(#tm-x4):not(#tm-x5):not(#tm-x6):not(#tm-x7)::after{width:13px!important;height:1.4px!important}
+/* «Adicionar»: mesmo azul, peso leve. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form #calendar-add-event{
+ font:400 14px/1 Inter Tight,-apple-system,sans-serif!important;letter-spacing:0!important;height:40px!important;min-height:40px!important;padding:0 22px!important;border-radius:999px!important;
+}
+/* Pré-treino / Pós-treino: pílulas de alternar em vez de caixas de seleção. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form #calendar-peri-flags{display:flex!important;flex-wrap:wrap;gap:8px!important;align-items:center}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:not([hidden]){
+ position:relative;display:inline-flex!important;align-items:center!important;gap:7px!important;height:36px!important;min-height:36px!important;
+ padding:0 14px 0 11px!important;margin:0!important;border:0!important;border-radius:999px!important;cursor:pointer;user-select:none;
+ background:var(--tm-ui-field-on-subcard,rgba(127,127,127,.12))!important;color:var(--tm-ui-muted)!important;
+ font:400 13px/1 Inter Tight,-apple-system,sans-serif!important;transition:background .15s,color .15s;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check input{
+ position:absolute!important;opacity:0!important;width:1px!important;height:1px!important;min-width:0!important;margin:0!important;pointer-events:none;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check::before{
+ content:"";flex:none;width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.4px solid currentColor;opacity:.7;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:has(input:checked){
+ background:color-mix(in srgb,#3c4f6e 14%,var(--tm-ui-card,#fff))!important;color:#2f4260!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:has(input:checked)::before{opacity:1;border:0;background:#3c4f6e}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:has(input:checked)::after{
+ content:"";position:absolute;left:17px;top:50%;width:4px;height:7.5px;margin-top:-5.5px;box-sizing:border-box;
+ border:solid #fff;border-width:0 1.6px 1.6px 0;transform:rotate(45deg);
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:has(input:checked){background:color-mix(in srgb,#6f8bb8 30%,var(--tm-ui-card))!important;color:#e6ecf5!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:has(input:checked)::before{background-color:#6f8bb8}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-peri-check:has(input:focus-visible){outline:2px solid #8aabc9;outline-offset:2px}
+/* Data: botão com a data por extenso + calendário próprio. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field{position:relative}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.is-picking{overflow:visible!important;z-index:5}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form input.calendar-date-native{
+ position:absolute!important;left:0!important;bottom:0!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0!important;pointer-events:none!important;flex:none!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-date-button{
+ flex:1 1 auto;min-width:0;height:32px;padding:0;margin:0;border:0;background:transparent;box-shadow:none;cursor:pointer;text-align:left;
+ color:var(--tm-ui-text);font:500 15px/1 Inter Tight,-apple-system,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field.is-multi .calendar-date-button{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop{
+ position:absolute;z-index:30;width:300px;max-width:calc(100vw - 32px);height:auto!important;min-height:0!important;box-sizing:border-box;padding:12px!important;border-radius:22px!important;overflow:visible!important;
+ background:var(--tm-glass-bg,rgba(255,255,255,.86));-webkit-backdrop-filter:var(--tm-glass-blur,blur(24px) saturate(180%));backdrop-filter:var(--tm-glass-blur,blur(24px) saturate(180%));
+ box-shadow:0 18px 50px rgba(15,20,30,.18),0 2px 6px rgba(15,20,30,.06);
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop[hidden]{display:none}
+html[data-admin-theme] #calendar-event-form .tm-datepop-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+html[data-admin-theme] #calendar-event-form .tm-datepop-head strong{font:500 15px/1 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-text)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop button{
+ appearance:none;border:0;box-shadow:none;cursor:pointer;color:var(--tm-ui-text);background:transparent;font:400 14px/1 Inter Tight,-apple-system,sans-serif;min-height:0;padding:0;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-nav{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--tm-ui-subcard,rgba(127,127,127,.1))}
+html[data-admin-theme] #calendar-event-form .tm-datepop-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;justify-items:center}
+html[data-admin-theme] #calendar-event-form .tm-datepop-wd{font:500 11px/28px Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day{width:36px;height:36px;border-radius:50%}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day:hover{background:var(--tm-ui-subcard,rgba(127,127,127,.12))}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-today{color:#3c4f6e;font-weight:600}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-today{color:#9db4d8}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-selected{background:#3c4f6e;color:#fff;font-weight:500}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-selected{background:#4e6890}
+html[data-admin-theme] #calendar-event-form .tm-datepop-foot{display:flex;justify-content:flex-end;margin:6px 0 0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-today{height:32px;padding:0 14px;border-radius:999px;background:var(--tm-ui-subcard,rgba(127,127,127,.1));font-size:13px}
+
+/* Telemóvel: o formulário abre como folha por cima da barra inferior; o botão de abrir sai. */
+#calendar-event-backdrop{position:fixed;inset:0;z-index:2147483040;background:rgba(10,14,22,.32);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#calendar-event-backdrop[hidden]{display:none}
+@media(max-width:680px){
+ html.tm-event-sheet-open,html.tm-event-sheet-open body{overflow:hidden}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form.is-open{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;z-index:2147483060!important;
+  max-height:88vh;overflow:auto;margin:0!important;box-sizing:border-box;
+  padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))!important;border-radius:26px 26px 0 0!important;
+  background:var(--tm-glass-bg,rgba(255,255,255,.9))!important;-webkit-backdrop-filter:var(--tm-glass-blur,blur(24px) saturate(180%));backdrop-filter:var(--tm-glass-blur,blur(24px) saturate(180%));
+  box-shadow:0 -12px 40px rgba(15,20,30,.18)!important;animation:tmSheetUp .22s ease-out;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-field:not([hidden]){background:var(--tm-ui-card,#fff)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .calendar-event-form-title{font-size:17px;margin-bottom:6px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form>.calendar-event-close-wrap{top:14px!important;right:14px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form #calendar-add-event{width:100%!important;height:46px!important;margin:6px 0 0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form.is-open .calendar-event-field{position:static!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop{top:auto;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;padding:14px 14px 12px;background:var(--tm-ui-card,#fff);-webkit-backdrop-filter:none;backdrop-filter:none}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day{width:40px;height:40px;font-size:15px}
+}
+@keyframes tmSheetUp{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+
+/* Barras de guardar (cores do microciclo, menus, receitas): Guardar verde, Retroceder vermelho,
+   cartão flutuante translúcido com mais sombra; o «Alterações guardadas» destaca-se. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-save,#save-menu-week,#profile-recipe-category-save):not(:disabled){
+ background:#2f8f5b!important;color:#fff!important;border:0!important;font-weight:500!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-save,#save-menu-week,#profile-recipe-category-save):not(:disabled):hover{background:#287c4e!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-undo,#undo-menu-week,#profile-recipe-category-undo):not(:disabled){
+ background:color-mix(in srgb,#d64545 12%,transparent)!important;color:#c03636!important;border:0!important;font-weight:500!important;
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-undo,#undo-menu-week,#profile-recipe-category-undo):not(:disabled){background:rgba(230,90,90,.18)!important;color:#ff8f8f!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-undo,#undo-menu-week,#profile-recipe-category-undo):not(:disabled):hover{background:color-mix(in srgb,#d64545 20%,transparent)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-actions:not([hidden]),#menu-actions:not([hidden]),#profile-recipe-access .tm-recipe-save-actions:is(.has-changes,.is-saved)){
+ background:rgba(255,255,255,.88)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;backdrop-filter:blur(28px) saturate(180%)!important;
+ box-shadow:0 22px 50px rgba(15,20,30,.20),0 6px 14px rgba(15,20,30,.08),0 0 0 .5px rgba(15,20,30,.05)!important;border:0!important;border-radius:22px!important;
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-actions:not([hidden]),#menu-actions:not([hidden]),#profile-recipe-access .tm-recipe-save-actions:is(.has-changes,.is-saved)){
+ background:rgba(40,40,45,.88)!important;box-shadow:0 22px 50px rgba(0,0,0,.55),0 6px 14px rgba(0,0,0,.3),0 0 0 .5px rgba(255,255,255,.06)!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-toast,#menu-toast):not(:empty){
+ background:rgba(255,255,255,.92)!important;-webkit-backdrop-filter:blur(28px) saturate(180%)!important;backdrop-filter:blur(28px) saturate(180%)!important;
+ box-shadow:0 22px 50px rgba(15,20,30,.22),0 6px 14px rgba(15,20,30,.08)!important;color:#23774a!important;font-weight:500!important;
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-toast,#menu-toast):not(:empty){background:rgba(40,40,45,.92)!important;color:#8fe0b0!important;box-shadow:0 22px 50px rgba(0,0,0,.6)!important}
+
+/* Separadores (Microciclos, Menus…; Planeamento, Consultas…) sem negrito. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#backoffice-nav button,.tm-tabbar-plan-switch button,.tm-tabbar-plan-switch a){font-weight:400!important}
+
+/* Detalhe do dia: mesma hierarquia em todas as secções — título fora do cartão, nota por baixo,
+   «+» redondo à direita. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-preview-heading>h3{font:500 20px/1.2 Inter Tight,-apple-system,sans-serif!important;letter-spacing:-.015em}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-head{
+ display:flex!important;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 10px!important;padding:0 2px!important;background:transparent!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-head.tm-day-sec-meals{margin-top:18px!important}
+html[data-admin-theme] #day-preview .tm-day-sec-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-title{margin:0!important;color:var(--tm-ui-text)!important;font:500 17px/1.2 Inter Tight,-apple-system,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-note{display:block;margin:0!important;color:var(--tm-ui-muted)!important;font:400 12px/1.35 Inter Tight,-apple-system,sans-serif!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-add{
+ flex:none;display:grid!important;place-items:center;width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:50%!important;background:#3c4f6e!important;color:#fff!important;box-shadow:none!important;cursor:pointer;font-size:0!important;
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-add{background:#4e6890!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-add:hover{filter:brightness(1.08)}
+/* As secções em si deixam de ser cartões: só o conteúdo é cartão. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview :is(.tm-day-supplementation,.calendar-day-events,.calendar-day-totals){
+ margin:0!important;padding:0!important;border:0!important;border-top:0!important;background:transparent!important;box-shadow:none!important;border-radius:0!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list{display:flex;flex-direction:column;gap:8px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list>*{background:var(--tm-ui-subcard,rgba(127,127,127,.08))!important;border-radius:16px!important}
+@media(max-width:680px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list>*{padding:12px 14px!important;box-sizing:border-box}}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-empty{margin:0!important;padding:14px 16px;border-radius:16px;background:var(--tm-ui-subcard,rgba(127,127,127,.08));color:var(--tm-ui-muted);font:400 14px/1.3 Inter Tight,-apple-system,sans-serif}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events>.tm-calendar-peri-wrap{margin:8px 0 0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-supplementation-list>p{margin:0!important;padding:14px 16px!important;border-radius:16px!important;color:var(--tm-ui-muted)!important;font:400 14px/1.3 Inter Tight,-apple-system,sans-serif!important}
+/* Computador: a barra de alterações do dia acompanha o scroll (fica colada ao fundo do ecrã). */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview>#planning-color-actions:not([hidden]){position:sticky!important;bottom:18px;z-index:25;padding:12px 14px 12px 20px!important;margin:16px 0 0!important}
+}
+/* Estado «Alterações guardadas»: pílula compacta e centrada, em vez de uma barra vazia. */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview>#planning-color-actions:has(#planning-color-saved:not(:empty)):has(#planning-color-save:disabled){
+  width:max-content!important;max-width:100%;margin:16px auto 0!important;padding:12px 22px!important;border-radius:999px!important;justify-content:center!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions:has(#planning-color-save:disabled) #planning-color-saved:not(:empty){font:500 14px/1.2 Inter Tight,-apple-system,sans-serif!important;color:#23774a!important;margin:0!important}
+ html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #planning-color-actions:has(#planning-color-save:disabled) #planning-color-saved:not(:empty){color:#8fe0b0!important}
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#backoffice-nav button,#backoffice-nav button[aria-current],#backoffice-nav button.active,#backoffice-nav button.is-active,.tm-tabbar-seg button,.tm-tabbar-seg button.is-active,.tm-tabbar-plan-switch,.tm-tabbar-plan-switch *){font-weight:400!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #admin-workspace #tm-admin-legacy #backoffice-nav button[aria-pressed]{font-weight:400!important}
+/* Botões das barras de guardar: mesma altura e alinhados. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(.tm-recipe-save-buttons,.tm-menu-action-buttons,.planning-color-action-buttons){display:flex!important;align-items:center!important;gap:8px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-save,#save-menu-week,#profile-recipe-category-save,#planning-color-undo,#undo-menu-week,#profile-recipe-category-undo){
+ display:inline-flex!important;align-items:center!important;justify-content:center;gap:7px;height:40px!important;min-height:40px!important;padding:0 18px!important;margin:0!important;border-radius:999px!important;box-sizing:border-box;line-height:1!important;font-size:14px!important;
+}
+/* Erros do formulário de evento ficam visíveis (antes eram escondidos). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form>#calendar-event-feedback:not(:empty){
+ display:block!important;flex:1 1 100%;grid-column:1/-1!important;order:9;margin:2px 0 0!important;padding:0 4px!important;background:transparent!important;color:#c03636!important;font:400 13px/1.35 Inter Tight,-apple-system,sans-serif!important;
+}
