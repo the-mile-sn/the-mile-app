@@ -14803,3 +14803,60 @@ html[data-admin-theme="dark"] #calendar-section .day-preview .calendar-day-class
 }
 @media(max-width:680px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-list:not([hidden]){left:0!important;right:auto!important}}
 html:not([data-tm-keys])[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-field:focus-within{outline:none!important;box-shadow:none!important}
+
+/* Novo evento (telemóvel, 10/12/2026): todas as linhas com o mesmo tipo de letra (rótulo 14, valor 16) e
+   hora do jogo alinhada como os outros campos (o iOS centrava-a e subia-a). */
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form>.calendar-event-field>label,
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form .tm-select-cap,
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form .calendar-venue-label{font:400 14px/1.2 Inter Tight,-apple-system,sans-serif!important;color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form :is(input:not([type=checkbox]),.calendar-date-button,.tm-select-trigger,.tm-select-value){font:400 16px/1.2 Inter Tight,-apple-system,sans-serif!important;color:var(--tm-ui-text)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form .tm-select-trigger .tm-select-cap{margin-right:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form input[type=time]{
+  -webkit-appearance:none!important;appearance:none!important;display:flex!important;align-items:center!important;
+  height:44px!important;min-height:44px!important;margin:0!important;padding:0!important;text-align:left!important;line-height:44px!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form .calendar-venue-toggle>button{font-size:15px!important}
+}
+
+/* Formulários (10/12/2026): registos de peso paginados, pós-jogo com mais respiro no computador. */
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-weight-records tr[hidden]{display:none!important}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-weight-show-more{
+ display:flex;align-items:center;justify-content:center;margin:12px auto 0;height:38px;padding:0 18px;border:0;border-radius:999px;
+ background:var(--tm-ui-subcard,rgba(127,127,127,.12));color:var(--tm-ui-text);font:400 14px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer;box-shadow:none;
+}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-weight-show-more:hover{background:var(--tm-ui-hover,rgba(127,127,127,.16))}
+html[data-admin-theme] #profile-monitoring :is(#monitoring-weight-status,#monitoring-game-status):empty{display:none}
+@media(min-width:681px){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-postmatch-card{padding:24px 28px 26px!important;border-radius:24px!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-postmatch-cards{gap:16px!important}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-block{margin-top:18px}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-meter{grid-template-columns:130px minmax(0,420px) 70px;justify-content:start;gap:16px}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-meter-value{text-align:left}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-postmatch-timeline{max-width:620px}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-postmatch-alert{display:inline-flex;max-width:100%}
+}
+/* Menus e receitas (telemóvel): barra de cima mais compacta. */
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-toolbar{gap:8px!important;margin-bottom:10px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel #menu-week{font:600 16px/1.2 Inter Tight,-apple-system,sans-serif!important;margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel :is(.tm-menu-view-toggle,.tm-menu-week-nav){height:36px!important;min-height:36px!important;padding:3px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel :is(.tm-menu-view-toggle,.tm-menu-week-nav)>button{height:30px!important;min-height:30px!important;font-size:14px!important;padding-top:0!important;padding-bottom:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-day-strip{padding:3px!important;border-radius:18px!important;margin-top:0!important;margin-bottom:12px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-day-chip{padding:5px 1px 6px!important;border-radius:14px!important;gap:1px!important;min-height:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-day-chip-name{font-size:13px!important;line-height:1.15!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-day-chip small{font-size:11px!important;line-height:1.1!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-day-chip-dots{margin-top:3px!important;gap:3px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel .tm-menu-day-chip-dots>.tm-menu-day-chip-bar{width:5px!important;height:5px!important}
+}
+/* Pós-jogo no computador largo: «Como se sentiu» + sintomas à esquerda, nutrição à direita. */
+@media(min-width:1100px){
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-postmatch-card{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;column-gap:48px;align-items:start}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-card>:is(.tm-postmatch-head,.tm-postmatch-alert,.tm-postmatch-missing,.tm-postmatch-details){grid-column:1 / -1}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-card>:is(.tm-postmatch-block:not(:has(.tm-postmatch-timeline)),.tm-postmatch-symptoms){grid-column:1}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-card>.tm-postmatch-block:has(.tm-postmatch-timeline){grid-column:2;grid-row:span 2}
+ html[data-admin-theme] #profile-monitoring .tm-postmatch-meter{grid-template-columns:120px minmax(0,1fr) 64px}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-postmatch-timeline{max-width:none}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-postmatch-alert{justify-self:start}
+}
