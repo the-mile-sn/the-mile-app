@@ -548,6 +548,12 @@ def _routine_days(text):
     return days if found else None
 
 
+def _short_name(text):
+    """«Bicarbonato de sódio (comercial) - 19 g 3 dias antes» → «Bicarbonato de sódio»."""
+    name = re.split(r"\s[-–—]\s|\(|,|;|:", text or "", maxsplit=1)[0].strip()
+    return name[:40] or "Outro"
+
+
 def glance(answers):
     """Resumo visual da anamnese para a ficha: alertas, objetivos, treino e rotina (rótulos já prontos)."""
     if not answers:
@@ -604,8 +610,9 @@ def glance(answers):
         "meals": len(meals),
         "water": rows.get("water", ""),
         "coffee": rows.get("coffee", ""),
-        "alcohol": rows.get("alcohol", ""),
-        "supplements": [(txt("supplements_other") or "Outro") if s == "other" else _option_label("supplements", s) for s in supplements],
+        "alcohol": (rows.get("alcohol", "") or "").replace(" copos/bebidas", ""),
+        # Só o nome do suplemento (o detalhe — dose, quando — fica na anamnese completa).
+        "supplements": [_short_name(txt("supplements_other") or "Outro") if s == "other" else _option_label("supplements", s) for s in supplements],
         "disliked": txt("disliked_foods"),
     }
     motivation = answers.get("motivation")
