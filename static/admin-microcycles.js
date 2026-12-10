@@ -1094,12 +1094,20 @@ async function deleteMonitoringGame(matchId,date){
 let monitoringRequestVersion=0;
 const monitoringDate=iso=>/^\d{4}-\d{2}-\d{2}$/.test(iso||"")?iso.slice(8,10)+"/"+iso.slice(5,7)+"/"+iso.slice(0,4):iso;
 const monitoringDecimal=n=>Number(n).toLocaleString("pt-PT",{maximumFractionDigits:2});
+// Formulários (10/12/2026): Editar/Eliminar passam a botões só de ícone (círculos comuns do backoffice).
+const MONITORING_ICONS={edit:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
+ delete:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+ chevron:'<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>'};
+function monitoringIconButton(kind,label,onClick){const b=document.createElement("button");b.type="button";b.className="tm-monitoring-icon";b.innerHTML=MONITORING_ICONS[kind];b.setAttribute("aria-label",label);b.title=label.split(" ")[0];b.addEventListener("click",onClick);return b;}
 function renderMonitoringWeightChart(rows){
  const female=monitoringFemale();
  const host=$("monitoring-weight-chart");host.replaceChildren();host.hidden=false;
  const dated=rows.filter(r=>/^\d{4}-\d{2}-\d{2}$/.test(r.weigh_date||"")&&Number.isFinite(Number(r.weight_kg))).slice().sort((a,b)=>a.weigh_date.localeCompare(b.weigh_date));
  const header=document.createElement("div");header.className="tm-weight-chart-head";
- const title=document.createElement("strong");title.textContent="Evolução do peso";
+ const title=document.createElement("div");title.className="tm-weight-chart-title";
+ const titleText=document.createElement("strong");titleText.textContent="Evolução do peso";title.append(titleText);
+ const refText=($("monitoring-reference")?.textContent||"").replace(/^Peso de referência:\s*/,"Referência ");
+ if(refText){const ref=document.createElement("small");ref.textContent=refText;title.append(ref);}
  const controls=document.createElement("div");controls.className="tm-weight-chart-controls";
  const period=document.createElement("select");period.id="monitoring-weight-period";period.setAttribute("aria-label","Período do gráfico de peso");
  for(const [value,label] of [["7","7 dias"],["15","15 dias"],["month","Mensal"]]){const option=document.createElement("option");option.value=value;option.textContent=label;period.append(option);}
@@ -1116,21 +1124,27 @@ function renderMonitoringWeightChart(rows){
   const localIso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
   const points=dated.filter(r=>period.value==="month"?r.weigh_date.startsWith(month.value):r.weigh_date>=localIso(cutoff)&&r.weigh_date<=localIso(end));
   if(!points.length){const p=document.createElement("p");p.className="hint";p.textContent="Sem pesagens registadas neste período.";plot.append(p);return;}
-  const W=760,H=250,left=46,right=24,top=34,bottom=40,ns="http://www.w3.org/2000/svg";
+  // Largura real do cartão (o texto fica com 11 px também no telemóvel) e cores por tema.
+  const narrow=matchMedia("(max-width:680px)").matches;
+  const W=Math.max(300,Math.round(plot.clientWidth||760)),H=narrow?210:250,left=44,right=16,top=28,bottom=36,ns="http://www.w3.org/2000/svg";
+  const dark=document.documentElement.dataset.adminTheme==="dark";
+  const C=dark?{grid:"#3d444d",label:"#a3afbb",mean:"#b5bec9",meanText:"#cbd4dd",line:"#8DAFC6",dotFill:"#1b2027",dot:"#a5c7de",guide:"#91a9bf",focus:"#dceefc"}
+             :{grid:"#e6e8ec",label:"#8a909a",mean:"#b9c0ca",meanText:"#6f7782",line:"#3c4f6e",dotFill:"#ffffff",dot:"#3c4f6e",guide:"#9aa7b8",focus:"#c9d4e3"};
+  const axis=n=>Number(n).toLocaleString("pt-PT",{minimumFractionDigits:1,maximumFractionDigits:1});
   const values=points.map(p=>Number(p.weight_kg)),min=Math.min(...values),max=Math.max(...values),span=Math.max(.5,max-min),lo=min-span*.22,hi=max+span*.22;
   const x=i=>left+(W-left-right)*(points.length===1?.5:i/(points.length-1));
   const y=value=>top+(hi-value)/(hi-lo)*(H-top-bottom);
   const svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("role","img");svg.setAttribute("aria-label","Evolução do peso em "+period.selectedOptions[0].textContent);
   const node=(name,attrs,text)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=String(text);return n;};
-  for(let i=0;i<=4;i++){const value=lo+(hi-lo)*i/4,cy=y(value);svg.append(node("line",{x1:left,y1:cy,x2:W-right,y2:cy,stroke:"#3d444d","stroke-dasharray":"3 5"}),node("text",{x:left-7,y:cy+4,"text-anchor":"end",fill:"#a3afbb","font-size":"11"},monitoringDecimal(value)));}
+  for(let i=0;i<=4;i++){const value=lo+(hi-lo)*i/4,cy=y(value);svg.append(node("line",{x1:left,y1:cy,x2:W-right,y2:cy,stroke:C.grid,"stroke-dasharray":"3 5"}),node("text",{x:left-7,y:cy+4,"text-anchor":"end",fill:C.label,"font-size":narrow?"10":"12"},axis(value)));}
   const average=values.reduce((a,b)=>a+b,0)/values.length,meanY=y(average);
-  svg.append(node("line",{x1:left,y1:meanY,x2:W-right,y2:meanY,stroke:"#b5bec9","stroke-dasharray":"6 6"}),node("text",{x:W-right-4,y:Math.max(top+11,meanY-8),"text-anchor":"end",fill:"#cbd4dd","font-size":"11"},"Média "+monitoringDecimal(average)+" kg"));
+  svg.append(node("line",{x1:left,y1:meanY,x2:W-right,y2:meanY,stroke:C.mean,"stroke-dasharray":"6 6"}),node("text",{x:W-right-4,y:Math.max(top+11,meanY-8),"text-anchor":"end",fill:C.meanText,"font-size":narrow?"10":"12"},"Média "+monitoringDecimal(average)+" kg"));
   const coords=points.map((p,i)=>({x:x(i),y:y(Number(p.weight_kg))}));
-  svg.append(node("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:"#8DAFC6","stroke-width":"2.6","stroke-linecap":"round","stroke-linejoin":"round"}));
-  for(const i of new Set([0,Math.floor((points.length-1)/2),points.length-1]))svg.append(node("text",{x:coords[i].x,y:H-12,"text-anchor":i===0?"start":i===points.length-1?"end":"middle",fill:"#a3afbb","font-size":"11"},monitoringDate(points[i].weigh_date)));
+  svg.append(node("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:C.line,"stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}));
+  for(const i of new Set([0,Math.floor((points.length-1)/2),points.length-1]))svg.append(node("text",{x:coords[i].x,y:H-12,"text-anchor":i===0?"start":i===points.length-1?"end":"middle",fill:C.label,"font-size":narrow?"10":"12"},monitoringDate(points[i].weigh_date).slice(0,5)));
   const tooltip=document.createElement("div");tooltip.className="tm-weight-point-tooltip";tooltip.hidden=true;
-  const guide=node("line",{x1:coords.at(-1).x,y1:top,x2:coords.at(-1).x,y2:H-bottom,stroke:"#91a9bf","stroke-dasharray":"4 5",opacity:0});
-  const focus=node("circle",{cx:coords.at(-1).x,cy:coords.at(-1).y,r:8,fill:"none",stroke:"#dceefc","stroke-width":2,opacity:0});
+  const guide=node("line",{x1:coords.at(-1).x,y1:top,x2:coords.at(-1).x,y2:H-bottom,stroke:C.guide,"stroke-dasharray":"4 5",opacity:0});
+  const focus=node("circle",{cx:coords.at(-1).x,cy:coords.at(-1).y,r:8,fill:"none",stroke:C.focus,"stroke-width":2,opacity:0});
   svg.append(guide,focus);
   let pinned=false;
   const showPoint=i=>{
@@ -1147,8 +1161,8 @@ function renderMonitoringWeightChart(rows){
    showPoint(i);
   };
   coords.forEach((p,i)=>{
-   const dot=node("circle",{cx:p.x,cy:p.y,r:4.5,fill:"#1b2027",stroke:"#a5c7de","stroke-width":"2.5",tabindex:"0",role:"button","aria-label":monitoringDate(points[i].weigh_date)+" · "+monitoringDecimal(points[i].weight_kg)+" kg"});
-   if(female&&monitoringMenstruationLabel(points[i].menstruating)==="Sim")svg.append(node("circle",{cx:p.x,cy:p.y+11,r:3.4,fill:"#d6a7bc",stroke:"#1b2027","stroke-width":"1.2","aria-hidden":"true"}));
+   const dot=node("circle",{cx:p.x,cy:p.y,r:3.6,fill:C.dotFill,stroke:C.dot,"stroke-width":"2",tabindex:"0",role:"button","aria-label":monitoringDate(points[i].weigh_date)+" · "+monitoringDecimal(points[i].weight_kg)+" kg"});
+   if(female&&monitoringMenstruationLabel(points[i].menstruating)==="Sim")svg.append(node("circle",{cx:p.x,cy:p.y+11,r:3.4,fill:"#d6a7bc",stroke:C.dotFill,"stroke-width":"1.2","aria-hidden":"true"}));
    dot.addEventListener("focus",()=>showPoint(i));
    dot.addEventListener("blur",()=>{if(!pinned){tooltip.hidden=true;guide.setAttribute("opacity",0);focus.setAttribute("opacity",0);}});
    dot.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();pinned=!pinned;showPoint(i);}});
@@ -1161,6 +1175,7 @@ function renderMonitoringWeightChart(rows){
   plot.append(svg,tooltip);
  };
  period.addEventListener("change",draw);month.addEventListener("change",draw);draw();
+ if(window.ResizeObserver){let w=plot.clientWidth;new ResizeObserver(()=>{if(Math.abs(plot.clientWidth-w)>40){w=plot.clientWidth;draw();}}).observe(plot);}
 }
 async function openMonitoring(kind){
  const athleteId=model?.athlete?.id;if(!athleteId)return;
@@ -1218,11 +1233,37 @@ async function openMonitoring(kind){
    const body=document.createElement("span");body.textContent=label;badge.append(icon,body);return badge;
   };
   const fmt=(value,key)=>value===undefined||value===null||value===""||Array.isArray(value)&&!value.length?"Não preenchido":Array.isArray(value)?value.map(v=>alternatives[v]||String(v)).join(", "):typeof value==="boolean"?(value?"Sim":"Não"):alternatives[value]||String(value)+(["feeling","effort"].includes(key)?"/10":"");
+  // Pós-jogo (10/12/2026): um cartão por jogo em vez da matriz larga (que cortava as ações).
+  // Cabeçalho com data e minutos, os quatro indicadores principais e as respostas todas em «Detalhes».
+  if(kind==="game"){
+   const cards=document.createElement("div");cards.className="tm-postmatch-matrix tm-postmatch-cards";
+   for(const record of rows){
+    const answers=(()=>{try{return JSON.parse(record.answers_json||"{}")}catch{return {};}})();
+    const card=document.createElement("article");card.className="tm-postmatch-card";card.dataset.monitoringDate=record.match_date;
+    const head=document.createElement("div");head.className="tm-postmatch-head";
+    const when=document.createElement("div");when.className="tm-postmatch-when";
+    const date=document.createElement("strong");date.textContent=monitoringDate(record.match_date);
+    const minutes=document.createElement("small");minutes.textContent=record.minutes==null?"Não jogou":record.minutes+" min";
+    when.append(date,minutes);
+    const actions=document.createElement("div");actions.className="tm-clinical-row-actions tm-postmatch-actions";
+    const panel=document.createElement("div");panel.className="tm-form-answer-grid tm-postmatch-details";panel.hidden=true;
+    for(const [key,label]of Object.entries(answerLabels)){const item=document.createElement("div");item.className="tm-form-answer-field";const small=document.createElement("small");small.textContent=label;item.append(small,visualValue(key,answers[key],fmt(answers[key],key)));panel.append(item);}
+    const details=monitoringIconButton("chevron","Ver respostas de "+monitoringDate(record.match_date),()=>{panel.hidden=!panel.hidden;details.setAttribute("aria-expanded",String(!panel.hidden));card.classList.toggle("is-open",!panel.hidden);});
+    details.classList.add("tm-postmatch-toggle");details.setAttribute("aria-expanded","false");
+    const edit=monitoringIconButton("edit","Editar resposta de "+monitoringDate(record.match_date),()=>{$("monitoring-game-form").hidden=false;$("monitoring-game-register").setAttribute("aria-expanded","true");$("monitoring-game-register").textContent="Fechar registo";$("monitoring-game-match").value=record.match_id;$("monitoring-game-minutes").value=record.minutes==null?"not_played":String(record.minutes);$("monitoring-game-cancel").hidden=false;$("monitoring-game-minutes").focus();});
+    const remove=monitoringIconButton("delete","Eliminar resposta de "+monitoringDate(record.match_date),()=>deleteMonitoringGame(record.match_id,record.match_date));
+    actions.append(details,edit,remove);head.append(when,actions);
+    const summary=document.createElement("div");summary.className="tm-postmatch-summary";
+    for(const key of ["feeling","effort","gi_level","game_symptoms"]){const chip=visualValue(key,answers[key],fmt(answers[key],key));chip.prepend(Object.assign(document.createElement("span"),{className:"tm-postmatch-chip-label",textContent:answerLabels[key]}));summary.append(chip);}
+    card.append(head,summary,panel);cards.append(card);
+   }
+   list.append(cards);return;
+  }
   for(const record of rows){
    const tr=document.createElement("tr"),answers=(()=>{try{return JSON.parse(record.answers_json||"{}")}catch{return {};}})();
    for(const [key] of fields){
     const td=document.createElement("td");const v=key==="match_date"?monitoringDate(record.match_date):key==="weigh_date"?monitoringDate(record.weigh_date):key==="minutes"?(record.minutes==null?"Não joguei":record.minutes+" min"):key==="weight_kg"?monitoringDecimal(record.weight_kg)+" kg":key==="menstruating"?monitoringMenstruationLabel(record.menstruating):fmt(answers[key],key);
-    const value=document.createElement("span");value.textContent=v;if(v==="Não preenchido")value.className="tm-unanswered";if(kind==="game"&&!["match_date","minutes"].includes(key))td.append(visualValue(key,answers[key],v));else td.append(value);tr.append(td);
+    const value=document.createElement("span");value.textContent=v;if(v==="Não preenchido")value.className="tm-unanswered";if(key==="menstruating"&&(v==="—"||v===""))td.classList.add("tm-is-empty");if(kind==="game"&&!["match_date","minutes"].includes(key))td.append(visualValue(key,answers[key],v));else td.append(value);tr.append(td);
    }
    const actions=document.createElement("td");actions.className="tm-clinical-row-actions";
    if(kind==="game"){
@@ -1234,8 +1275,9 @@ async function openMonitoring(kind){
     const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=()=>{$("monitoring-game-form").hidden=false;$("monitoring-game-register").setAttribute("aria-expanded","true");$("monitoring-game-register").textContent="Fechar registo";$("monitoring-game-match").value=record.match_id;$("monitoring-game-minutes").value=record.minutes==null?"not_played":String(record.minutes);$("monitoring-game-cancel").hidden=false;$("monitoring-game-minutes").focus();};
     const remove=document.createElement("button");remove.type="button";remove.textContent="Eliminar";remove.onclick=()=>deleteMonitoringGame(record.match_id,record.match_date);actions.append(edit,remove);tr.append(actions);body.append(tr,extra);
    }else{
-    const edit=document.createElement("button");edit.type="button";edit.textContent="Editar";edit.onclick=()=>{$("monitoring-weight-form").hidden=false;$("monitoring-weight-register").setAttribute("aria-expanded","true");$("monitoring-weight-register").textContent="Fechar registo";$("monitoring-weight-date").value=record.weigh_date;$("monitoring-weight-value").value=record.weight_kg;syncMonitoringMenstruation();$("monitoring-weight-menstruation").value=monitoringMenstruationValue(record.menstruating);$("monitoring-weight-cancel").hidden=false;};
-    const remove=document.createElement("button");remove.type="button";remove.textContent="Eliminar";remove.onclick=()=>deleteMonitoringWeight(record.weigh_date);
+    const edit=monitoringIconButton("edit","Editar registo de "+monitoringDate(record.weigh_date),()=>{$("monitoring-weight-form").hidden=false;$("monitoring-weight-register").setAttribute("aria-expanded","true");$("monitoring-weight-register").textContent="Fechar registo";$("monitoring-weight-date").value=record.weigh_date;$("monitoring-weight-value").value=record.weight_kg;syncMonitoringMenstruation();$("monitoring-weight-menstruation").value=monitoringMenstruationValue(record.menstruating);$("monitoring-weight-cancel").hidden=false;});
+    const remove=monitoringIconButton("delete","Eliminar registo de "+monitoringDate(record.weigh_date),()=>deleteMonitoringWeight(record.weigh_date));
+    tr.dataset.monitoringDate=record.weigh_date;
     actions.append(edit,remove);tr.append(actions);body.append(tr);
    }
   }
