@@ -1138,7 +1138,11 @@ function renderMonitoringWeightChart(rows){
   const node=(name,attrs,text)=>{const n=document.createElementNS(ns,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=String(text);return n;};
   for(let i=0;i<=4;i++){const value=lo+(hi-lo)*i/4,cy=y(value);svg.append(node("line",{x1:left,y1:cy,x2:W-right,y2:cy,stroke:C.grid,"stroke-dasharray":"3 5"}),node("text",{x:left-7,y:cy+4,"text-anchor":"end",fill:C.label,"font-size":narrow?"10":"12"},axis(value)));}
   const average=values.reduce((a,b)=>a+b,0)/values.length,meanY=y(average);
-  svg.append(node("line",{x1:left,y1:meanY,x2:W-right,y2:meanY,stroke:C.mean,"stroke-dasharray":"6 6"}),node("text",{x:W-right-4,y:Math.max(top+11,meanY-8),"text-anchor":"end",fill:C.meanText,"font-size":narrow?"10":"12"},"Média "+monitoringDecimal(average)+" kg"));
+  // A média passa para a legenda por baixo do gráfico: dentro do gráfico tapava a linha (10/12/2026).
+  svg.append(node("line",{x1:left,y1:meanY,x2:W-right,y2:meanY,stroke:C.mean,"stroke-dasharray":"6 6",class:"tm-weight-mean-line"}));
+  const legend=document.createElement("div");legend.className="tm-weight-chart-legend";
+  const swatch=document.createElement("span");swatch.className="tm-weight-legend-mean";swatch.setAttribute("aria-hidden","true");
+  legend.append(swatch,document.createTextNode("Média "+monitoringDecimal(average)+" kg"));
   const coords=points.map((p,i)=>({x:x(i),y:y(Number(p.weight_kg))}));
   svg.append(node("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:C.line,"stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}));
   for(const i of new Set([0,Math.floor((points.length-1)/2),points.length-1]))svg.append(node("text",{x:coords[i].x,y:H-12,"text-anchor":i===0?"start":i===points.length-1?"end":"middle",fill:C.label,"font-size":narrow?"10":"12"},monitoringDate(points[i].weigh_date).slice(0,5)));
@@ -1172,7 +1176,7 @@ function renderMonitoringWeightChart(rows){
   svg.addEventListener("pointermove",nearestAt);
   svg.addEventListener("pointerleave",()=>{if(!pinned){tooltip.hidden=true;guide.setAttribute("opacity",0);focus.setAttribute("opacity",0);}});
   svg.addEventListener("click",e=>{nearestAt(e);pinned=!pinned;});
-  plot.append(svg,tooltip);
+  plot.append(svg,tooltip,legend);
  };
  period.addEventListener("change",draw);month.addEventListener("change",draw);draw();
  if(window.ResizeObserver){let w=plot.clientWidth;new ResizeObserver(()=>{if(Math.abs(plot.clientWidth-w)>40){w=plot.clientWidth;draw();}}).observe(plot);}
@@ -4302,7 +4306,8 @@ function renderUnifiedEvent(ev){
  if(ev.kind==="match"||ev.kind==="training"){
   pre=periToggle("pre",ev.kind,ev.pre_override);
   post=periToggle("post",ev.kind,ev.post_override);
-  controls.append(pre.field,post.field);
+  const periRow=document.createElement("div");periRow.className="calendar-inline-peri";periRow.append(pre.field,post.field);
+  controls.append(periRow);
  }
  const actions=document.createElement("div");actions.className="calendar-event-actions";
  const save=document.createElement("button");save.type="submit";save.className="tm-action-primary";save.textContent="Guardar";
