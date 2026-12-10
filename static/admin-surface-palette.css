@@ -14533,3 +14533,5 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-toast[data-source="
  html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-name{font-size:13px!important}
 }
 @media(max-width:680px){html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-strip{gap:1px!important;padding:3px!important}html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-name{font-size:12.5px!important}}
+/* Anel de foco só com o teclado (data-tm-keys é posto por tm-icon-buttons.js ao usar o Tab). */
+html[data-admin-theme]:not([data-tm-keys]) body :is(button,[role="button"],summary,a,[tabindex]):focus{outline:none!important}
