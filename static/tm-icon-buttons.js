@@ -27,6 +27,8 @@
     el.__tmIb = el.outerHTML.length;
     var name = label(el);
     // Limpar pesquisa e fechar têm o seu próprio desenho.
+    // Botões escondidos de propósito (ex.: lápis de renomear refeição em Planos, tabindex=-1) não são tocados.
+    if (el.getAttribute('tabindex') === '-1' || /(^|\s)[\w-]*hidden\b/.test(typeof el.className === 'string' ? el.className : '')) name = '';
     if (/clear|close/i.test(el.className && el.className.baseVal === undefined ? el.className : '') || el.closest('.tm-search-own,[data-tm-search]')) name = '';
     var kind = !name || !iconOnly(el) ? '' : EDIT.test(name) ? 'edit' : DELETE.test(name) ? 'delete' : REMOVE.test(name) ? 'remove' : '';
     // Atributo em vez de classes: não mexe no className de que outros scripts e testes dependem.
