@@ -578,7 +578,8 @@ test("Meal colour draft spans dates, previews reset and persists only on Guardar
  await h.save();
  assert.deepEqual(h.requests.map(r=>r.body),[{date:monday.date,meal:"breakfast",color:null},{date:tuesday.date,meal:"lunch",color:"orange"}]);
  assert.ok(h.requests.every(r=>r.path==="/api/v2/athletes/athlete-a/calendar/meal-color"));
- assert.equal(h.elements["planning-color-actions"].hidden,true);
+ // O cartão fica visível a confirmar «Alterações guardadas» até o aviso expirar.
+ assert.equal(h.elements["planning-color-actions"].hidden,false);h.expireToast();assert.equal(h.elements["planning-color-actions"].hidden,true);
 });
 test("Meal colour undo, original selection and cancelled exit never write",()=>{
  const h=planningDraftHarness(),day={date:"2026-12-07",classification:"Geral"};
@@ -752,7 +753,8 @@ test("Colour save refreshes the same admin session and retries a pre-write CSRF 
  await h.save();
  assert.equal(reads,2);assert.equal(writes,2);
  assert.equal(h.pending(day.date,"breakfast"),undefined);
- assert.equal(h.elements["planning-color-actions"].hidden,true);
+ // O cartão fica visível a confirmar «Alterações guardadas» até o aviso expirar.
+ assert.equal(h.elements["planning-color-actions"].hidden,false);h.expireToast();assert.equal(h.elements["planning-color-actions"].hidden,true);
 });
 
 test("Changed, expired or repeatedly rejected admin sessions retain colour drafts",async()=>{
@@ -820,13 +822,13 @@ test("Mobile monthly tiles shorten the fallback label and increase horizontal in
  assert.match(css,/#planning-color-toast\{\s*position:fixed/);
 });
 
-test("Desktop confirmation replaces the action buttons for three seconds; mobile retains its toast",async()=>{
+test("The action card itself confirms the save for three seconds on desktop and mobile",async()=>{
  for(const desktop of [true,false]){
   const h=planningDraftHarness(desktop),day={date:"2026-12-07"};
   h.stage(day,"breakfast","orange");await h.save();
   assert.equal(h.elements["planning-color-saved"].textContent,"Alterações guardadas");
   assert.equal(h.elements["planning-color-toast"].textContent,"Alterações guardadas");
-  assert.equal(h.elements["planning-color-actions"].hidden,!desktop);
+  assert.equal(h.elements["planning-color-actions"].hidden,false);
   assert.equal(h.elements["planning-color-save"].disabled,true);
   assert.equal(h.elements["planning-color-undo"].disabled,true);
   h.expireToast();

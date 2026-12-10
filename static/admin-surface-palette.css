@@ -14401,3 +14401,55 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(#planning-color-save,
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form>#calendar-event-feedback:not(:empty){
  display:block!important;flex:1 1 100%;grid-column:1/-1!important;order:9;margin:2px 0 0!important;padding:0 4px!important;background:transparent!important;color:#c03636!important;font:400 13px/1.35 Inter Tight,-apple-system,sans-serif!important;
 }
+
+/* ===== Microciclo (10/12/2026) ===== */
+/* Folha «Novo evento»: mais folga por baixo por causa dos cantos arredondados do iPhone. */
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-section #calendar-event-form.is-open{padding-bottom:max(40px,calc(24px + env(safe-area-inset-bottom,0px)))!important}
+}
+/* Cartão de alterações: uma linha em pílula, sem negrito; o título fica só para leitores de ecrã. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions:not([hidden]){border-radius:999px!important;align-items:center!important;gap:12px!important;min-height:0!important;padding:8px 8px 8px 22px!important;transition:opacity .25s ease,transform .25s ease}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions #planning-color-summary{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions #planning-color-count{display:block!important;margin:0!important;color:var(--tm-ui-text)!important;font:400 15px/1.2 Inter Tight,-apple-system,sans-serif!important;opacity:1!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions #planning-color-count::after{content:" por guardar";color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions .planning-color-action-copy{min-width:0;display:flex!important;align-items:center!important}
+/* Guardado: o mesmo cartão vira «✓ Alterações guardadas» e desaparece. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved:not([hidden]){
+ justify-content:center!important;padding:12px 22px!important;width:max-content!important;max-width:calc(100% - 32px);
+ animation:tmSavedOut 3s ease forwards;
+}
+@media(max-width:680px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved:not([hidden]){left:50%!important;right:auto!important;transform:translateX(-50%)}}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved :is(.planning-color-action-copy,.planning-color-action-buttons,#planning-color-feedback){display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved #planning-color-saved:not(:empty){
+ display:inline-flex!important;align-items:center;gap:8px;min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;
+ color:#23774a!important;font:500 15px/1.2 Inter Tight,-apple-system,sans-serif!important;animation:tmSavedIn .3s ease;
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved #planning-color-saved:not(:empty){color:#8fe0b0!important}
+@keyframes tmSavedIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes tmSavedOut{0%,80%{opacity:1}100%{opacity:0}}
+/* O aviso separado deixa de aparecer para as cores (o cartão já confirma); continua para eventos. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-toast[data-source="colors"]{display:none!important}
+
+/* Detalhe do dia: eventos e suplementos sem cartões — linhas diretamente no painel, com separadores finos. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview :is(.calendar-day-events-list,.tm-day-supplementation-list){
+ display:flex!important;flex-direction:column;gap:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview :is(.calendar-day-events-list,.tm-day-supplementation-list)>*{
+ margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:14px 2px!important;box-sizing:border-box;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview :is(.calendar-day-events-list,.tm-day-supplementation-list)>*+*{box-shadow:inset 0 .5px 0 var(--tm-ui-hairline,rgba(127,127,127,.22))!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list>.tm-calendar-peri-wrap{padding:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list>.tm-calendar-peri-wrap>*{margin:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list>.tm-calendar-peri-wrap summary{padding:14px 2px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .calendar-day-events-list .calendar-unified-heading{display:flex!important;align-items:center!important;gap:12px;padding:0!important;margin:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-empty,html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-supplementation-list>p{background:transparent!important;padding:6px 2px!important;border-radius:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #day-preview .tm-day-sec-head{margin-bottom:4px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions:not([hidden]):not(.is-saved){flex-direction:row!important;flex-wrap:nowrap!important;justify-content:space-between!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions .planning-color-action-buttons{flex:none!important;width:auto!important;margin:0!important}
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions #planning-color-count::after{content:none}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions:not([hidden]):not(.is-saved){padding:7px 7px 7px 20px!important}
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved #planning-color-saved:not(:empty)::before{
+ content:"";flex:none;width:6px;height:11px;margin:0 6px -1px 2px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translateY(-3px);
+}
