@@ -143,6 +143,35 @@ class ConsultSessionsTests(unittest.TestCase):
         closed = self.req(f"/sessions/{sid}/assessment", "PUT", {"measures": measures, "version": again["body"]["assessment"]["version"]})
         self.assertEqual(closed["status"], 409)
 
+    def test_phase3_fields_review_difficulties_materials_meal_notes(self):
+        self.req()  # a lista liga a marcação à cliente
+        started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]
+        sid, version = started["session"]["id"], started["session"]["version"]
+        self.assertIsNone(started["plan"])  # sem perfil de app ligado não há plano
+        self.assertEqual(started["session"]["review"], {})
+        self.assertEqual(started["session"]["materials"], [])
+        bad = [{"version": version, "review": {"Fruta": "maybe"}},
+               {"version": version, "review": ["Fruta"]},
+               {"version": version, "difficulties": {"tags": ["sleepy"]}},
+               {"version": version, "difficulties": {"other": 1}},
+               {"version": version, "materials": [{"label": "Guia", "sent": "yes"}]},
+               {"version": version, "materials": [{"label": "x"}] * 21},
+               {"version": version, "meal_notes": {"": "x"}},
+               {"version": version, "meal_notes": {"0:Almoço": "x" * 301}}]
+        for payload in bad:
+            self.assertEqual(self.req(f"/sessions/{sid}", "PUT", payload)["status"], 400, payload)
+        ok = self.req(f"/sessions/{sid}", "PUT", {
+            "version": version, "review": {"Comer fruta": "done", "Peixe 3x": "partial"},
+            "difficulties": {"tags": ["travel", "time"], "text": "Jantares fora"},
+            "materials": [{"label": "Guia de lanches", "sent": True}, {"label": " ", "sent": False}],
+            "meal_notes": {"0:Pequeno-almoço": "Banana nos dias de treino", "1:Almoço": ""}})
+        self.assertEqual(ok["status"], 200, ok)
+        s = self.req(f"/bookings/manual/{self.booking}")["body"]["session"]
+        self.assertEqual(s["review"], {"Comer fruta": "done", "Peixe 3x": "partial"})
+        self.assertEqual(s["difficulties"], {"tags": ["time", "travel"], "text": "Jantares fora"})
+        self.assertEqual(s["materials"], [{"label": "Guia de lanches", "sent": True}])
+        self.assertEqual(s["meal_notes"], {"0:Pequeno-almoço": "Banana nos dias de treino"})
+
     def test_open_session_can_be_discarded(self):
         self.req()
         started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]["session"]
@@ -167,6 +196,35 @@ class ConsultSessionsTests(unittest.TestCase):
             self.assertEqual(self.req()["status"], 404)
             self.assertEqual(self.admin.request("/admin-consultas")["status"], 404)
 
+
+
+class CurrentPlanTests(unittest.TestCase):
+    def test_latest_published_plan_summary(self):
+        import json, sqlite3
+        import consult_sessions_v2 as cs
+        c = sqlite3.connect(":memory:"); c.row_factory = sqlite3.Row
+        c.executescript("""CREATE TABLE consult_clients(id TEXT, org_id TEXT, athlete_id TEXT);
+            CREATE TABLE v2_food_plan_editor_publications(draft_id TEXT, athlete_id TEXT, plan_type TEXT,
+                snapshot_json TEXT, published_at INTEGER, state TEXT);
+            CREATE TABLE v2_food_library(id TEXT, display_name TEXT);""")
+        c.execute("INSERT INTO consult_clients VALUES('c1','org','a1'),('c2','org',NULL)")
+        c.execute("INSERT INTO v2_food_library VALUES('f1','Flocos de aveia')")
+        old = {"meals": [{"name": "Antigo", "options": [{"foods": []}]}]}
+        new = {"meals": [{"name": "Pequeno-almoço", "options": [
+            {"title": "Papas", "foods": [{"id": "f1", "grams": 60}, {"display_name": "Banana", "display_quantity": "1 peça"}]},
+            {"foods": [{"id": "f1", "grams": 40, "alternative_to": 0}]}]}]}
+        c.execute("INSERT INTO v2_food_plan_editor_publications VALUES('d0','a1','Plano geral',?,10,'published')", (json.dumps(old),))
+        c.execute("INSERT INTO v2_food_plan_editor_publications VALUES('d1','a1','Plano geral',?,20,'published')", (json.dumps(new),))
+        self.assertIsNone(cs.current_plan(c, "c2", "org"))
+        plan = cs.current_plan(c, "c1", "org")
+        self.assertEqual(plan["draft_id"], "d1")
+        meal = plan["meals"][0]
+        self.assertEqual(meal["key"], "0:Pequeno-almoço")
+        self.assertEqual(meal["options"][0]["title"], "Papas")
+        self.assertEqual(meal["options"][0]["foods"], [{"qty": "60 g", "label": "Flocos de aveia"},
+                                                       {"qty": "1 peça", "label": "Banana"}])
+        self.assertEqual(meal["options"][1]["title"], "Opção 2")
+        self.assertEqual(meal["options"][1]["foods"][0]["label"], "Ou Flocos de aveia")
 
 if __name__ == "__main__":
     unittest.main()

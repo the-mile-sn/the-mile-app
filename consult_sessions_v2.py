@@ -16,6 +16,10 @@ import body_assessments_v2 as assessments
 import consult_forms_v2 as forms
 
 INDICATORS = ("adherence", "energy", "sleep", "digestion", "hunger", "hydration")
+REVIEW = ("done", "partial", "no")
+DIFFICULTIES = ("time", "night_hunger", "late_training", "travel", "weekends", "eating_out", "cooking", "cravings")
+JSON_FIELDS = {"review_json": "review", "difficulties_json": "difficulties",
+               "materials_json": "materials", "meal_notes_json": "meal_notes"}
 NEXT_ACTIONS = ("", "link", "book")
 TEXT_LIMIT = 6000
 
@@ -52,6 +56,13 @@ def initialize(c):
     # Consulta reaberta para corrigir depois de fechada (10/12/2026): só uma coluna nova e vazia.
     if "edited_at" not in _columns(c, "consult_sessions"):
         c.execute("ALTER TABLE consult_sessions ADD COLUMN edited_at BIGINT")
+    # Fase 3 (10/12/2026): ponto de situação dos objetivos, dificuldades, materiais e notas por
+    # refeição do plano. Colunas novas, vazias por omissão; nada do que existe muda.
+    have = _columns(c, "consult_sessions")
+    for col, default in (("review_json", "'{}'"), ("difficulties_json", "'{}'"),
+                         ("materials_json", "'[]'"), ("meal_notes_json", "'{}'")):
+        if col not in have:
+            c.execute(f"ALTER TABLE consult_sessions ADD COLUMN {col} TEXT NOT NULL DEFAULT {default}")
 
 
 def _columns(c, table):
@@ -177,6 +188,9 @@ def _public(s):
     data = dict(s)
     data["indicators"] = json.loads(data.pop("indicators_json") or "{}")
     data["objectives"] = json.loads(data.pop("objectives_json") or "[]")
+    for col, key in JSON_FIELDS.items():
+        empty = "[]" if key == "materials" else "{}"
+        data[key] = json.loads(data.pop(col, None) or empty)
     return data
 
 
@@ -265,7 +279,68 @@ def session(c, kind, booking_id, org_id=ORG_ID):
             # Cores da soma das 8 pregas (pontos de corte da pessoa), só se estiverem ligadas para ela.
             "skinfold": {"colors": person["skinfold_colors"], "cutoffs": person["cutoffs"]},
             "equations": body.equations_for(basics.get("sex"), age),
-            "form": forms.for_client(c, b["client_id"], org_id)}
+            "form": forms.for_client(c, b["client_id"], org_id),
+            "plan": _safe_plan(c, b["client_id"], org_id)}
+
+
+def _safe_plan(c, client_id, org_id):
+    # O plano é só contexto: se algo falhar a ler, a consulta abre na mesma.
+    try:
+        return current_plan(c, client_id, org_id)
+    except Exception:
+        return None
+
+
+def _food_names(c, ids):
+    names = {}
+    for fid in ids:
+        row = c.execute("SELECT display_name FROM v2_food_library WHERE id=?", (fid,)).fetchone()
+        if row:
+            names[fid] = row["display_name"]
+    return names
+
+
+def current_plan(c, client_id, org_id=ORG_ID):
+    """Plano publicado mais recente da cliente (só leitura), se tiver perfil de app ligado.
+    Resumo por refeição e opção, com alimentos e quantidades como em Planos."""
+    row = c.execute("SELECT athlete_id FROM consult_clients WHERE org_id=? AND id=?",
+                    (org_id, client_id)).fetchone()
+    aid = row["athlete_id"] if row and "athlete_id" in row.keys() else None
+    if not aid:
+        return None
+    pubs = c.execute("""SELECT draft_id,plan_type,snapshot_json,published_at FROM v2_food_plan_editor_publications
+        WHERE athlete_id=? ORDER BY published_at DESC""", (aid,)).fetchall()
+    for pub in pubs:
+        try:
+            plan = json.loads(pub["snapshot_json"])
+        except (TypeError, ValueError):
+            continue
+        meals = plan.get("meals") if isinstance(plan, dict) else None
+        if not isinstance(meals, list) or not meals:
+            continue
+        ids = {f.get("id") for m in meals for o in (m.get("options") or []) for f in (o.get("foods") or [])
+               if isinstance(f, dict) and f.get("id")}
+        names = _food_names(c, ids)
+        out = []
+        for mi, meal in enumerate(meals):
+            name = str(meal.get("name") or "Refeição")
+            options = []
+            for oi, opt in enumerate(meal.get("options") or []):
+                foods = []
+                for f in opt.get("foods") or []:
+                    if not isinstance(f, dict):
+                        continue
+                    qty = f.get("display_quantity") or (("%g g" % f["grams"]) if f.get("grams") is not None else "")
+                    label = f.get("display_name") or f.get("label") or names.get(f.get("id")) or "Alimento"
+                    if f.get("alternative_to") is not None:
+                        label = "Ou " + label
+                    foods.append({"qty": qty, "label": label})
+                options.append({"title": str(opt.get("title") or "Opção " + str(oi + 1)), "foods": foods,
+                                "notes": [str(n) for n in (opt.get("notes") or []) if isinstance(n, str)]})
+            out.append({"key": f"{mi}:{name}"[:80], "name": name, "time": str(meal.get("time") or ""), "options": options})
+        return {"draft_id": pub["draft_id"], "plan_type": pub["plan_type"],
+                "published_at": pub["published_at"] or None, "meals": out}
+    return None
 
 
 def _text(value, field, limit=TEXT_LIMIT):
@@ -309,6 +384,48 @@ def save(c, session_id, payload, actor, org_id=ORG_ID, now=None):
             raise ValueError("invalid_objectives")
         items = [_text(x, "objectives", 200) for x in raw]
         fields["objectives_json"] = json.dumps([x for x in items if x], ensure_ascii=False)
+    if "review" in payload:
+        raw = payload["review"]
+        if not isinstance(raw, dict) or len(raw) > 10:
+            raise ValueError("invalid_review")
+        for key, value in raw.items():
+            _text(key, "review", 200)
+            if value not in REVIEW:
+                raise ValueError("invalid_review")
+        fields["review_json"] = json.dumps(raw, ensure_ascii=False, sort_keys=True)
+    if "difficulties" in payload:
+        raw = payload["difficulties"]
+        if not isinstance(raw, dict) or set(raw) - {"tags", "text"}:
+            raise ValueError("invalid_difficulties")
+        tags = raw.get("tags") or []
+        if not isinstance(tags, list) or any(t not in DIFFICULTIES for t in tags):
+            raise ValueError("invalid_difficulties")
+        clean = {"tags": [t for t in DIFFICULTIES if t in tags], "text": _text(raw.get("text"), "difficulties", 500)}
+        fields["difficulties_json"] = json.dumps(clean, ensure_ascii=False)
+    if "materials" in payload:
+        raw = payload["materials"]
+        if not isinstance(raw, list) or len(raw) > 20:
+            raise ValueError("invalid_materials")
+        clean = []
+        for item in raw:
+            if not isinstance(item, dict) or type(item.get("sent", False)) is not bool:
+                raise ValueError("invalid_materials")
+            label = _text(item.get("label"), "materials", 120)
+            if label:
+                clean.append({"label": label, "sent": item.get("sent", False)})
+        fields["materials_json"] = json.dumps(clean, ensure_ascii=False)
+    if "meal_notes" in payload:
+        raw = payload["meal_notes"]
+        if not isinstance(raw, dict) or len(raw) > 20:
+            raise ValueError("invalid_meal_notes")
+        clean = {}
+        for key, value in raw.items():
+            if not isinstance(key, str) or not 1 <= len(key) <= 80:
+                raise ValueError("invalid_meal_notes")
+            text = _text(value, "meal_notes", 300)
+            if text:
+                clean[key] = text
+        fields["meal_notes_json"] = json.dumps(clean, ensure_ascii=False, sort_keys=True)
     if "next_weeks" in payload:
         weeks = payload["next_weeks"]
         if weeks is not None and (type(weeks) is not int or not 1 <= weeks <= 26):
