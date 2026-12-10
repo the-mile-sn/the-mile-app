@@ -258,7 +258,7 @@ def executions(c, athlete_id, start, end):
     return list(latest.values())
 
 
-def activity(c, athlete_id=None, limit=80):
+def activity(c, athlete_id=None, limit=80, chef_only=False):
     if not isinstance(limit,int) or not 1<=limit<=200:
         raise ValueError("invalid_limit")
     if athlete_id:
@@ -267,6 +267,9 @@ def activity(c, athlete_id=None, limit=80):
     else:
         where_a,where_e="",""
         params_a,params_e=[limit],[limit]
+    if chef_only:
+        # Só o que o chef fez: as edições da equipa (estado «recorded») ficam de fora.
+        where_a=(where_a+" AND " if where_a else "WHERE ")+"u.role='chef'"
     menu=[dict(row) for row in c.execute("""SELECT h.*, u.name AS actor_name,
         a.name AS athlete_name FROM v2_chef_menu_audit h
         JOIN users u ON u.id=h.actor_id
