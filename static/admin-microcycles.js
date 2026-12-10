@@ -2796,7 +2796,16 @@ function renderDayPreview(day,host){
  for(const [index,item] of choices.entries()){
   const option=document.createElement("button");option.type="button";option.className="calendar-day-classification-option";
   option.id=menu.id+"-"+index;option.setAttribute("role","option");
-  option.setAttribute("aria-selected",String(index===activeIndex));option.textContent=item.label;
+  option.setAttribute("aria-selected",String(index===activeIndex));
+  // Rótulo + visto na opção em uso; «Automático» com o valor calculado por baixo (10/12/2026).
+  const optionLabel=document.createElement("span");optionLabel.className="calendar-day-classification-option-label";
+  if(item.classification===null){
+   option.classList.add("is-auto");
+   optionLabel.textContent="Automático";
+   const hint=document.createElement("small");hint.textContent="Calculado: "+(day.automatic_classification||"Geral");optionLabel.append(hint);
+  }else optionLabel.textContent=item.label;
+  option.append(optionLabel);
+  if(item.classification===(day.classification_override??null)){option.classList.add("is-current");const tick=document.createElement("span");tick.className="calendar-day-classification-check";tick.setAttribute("aria-hidden","true");tick.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';option.append(tick);}
   option.addEventListener("click",()=>choose(item.classification));
   buttons.push(option);menu.append(option);
  }
