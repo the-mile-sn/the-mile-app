@@ -14535,3 +14535,8 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-toast[data-source="
 @media(max-width:680px){html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-strip{gap:1px!important;padding:3px!important}html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-name{font-size:12.5px!important}}
 /* Anel de foco só com o teclado (data-tm-keys é posto por tm-icon-buttons.js ao usar o Tab). */
 html[data-admin-theme]:not([data-tm-keys]) body :is(button,[role="button"],summary,a,[tabindex]):focus{outline:none!important}
+/* Menus › computador: o cartão de alterações afasta-se da grelha (estava colado aos menus). */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel #menu-actions:not([hidden]){margin-top:22px!important;bottom:16px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menus-panel #menu-actions.is-saved:not([hidden]){margin:22px auto 0!important}
+}
