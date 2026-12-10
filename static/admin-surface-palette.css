@@ -14453,3 +14453,83 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions .
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #planning-color-actions.is-saved #planning-color-saved:not(:empty)::before{
  content:"";flex:none;width:6px;height:11px;margin:0 6px -1px 2px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translateY(-3px);
 }
+
+/* ===== 10/12/2026 · ronda 2 ===== */
+/* Sem contorno azul ao clicar: zonas e contentores focáveis não mostram anel; campos em pílula
+   só mostram o anel quando se navega com o teclado. */
+html[data-admin-theme] body :is(div,section,article,main,aside,nav,ul,ol,li,table,tbody,tr,td,form,fieldset,label,span,p,h1,h2,h3,h4)[tabindex]:focus:not(:focus-visible),
+html[data-admin-theme] body :is([role="region"],[role="tablist"],[role="listbox"],[role="grid"],[role="dialog"],dialog):focus:not(:focus-visible){outline:none!important;box-shadow:none}
+html[data-admin-theme] body #menu-weekly:focus{outline:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) :is(.calendar-event-field,.tm-two-line-select,.tm-food-filter-field):focus-within:not(:has(:focus-visible)){outline:none!important}
+
+/* Botões de editar / eliminar / remover (marcados por tm-icon-buttons.js): círculos iguais em todo o backoffice. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib:not(#ib1){
+ display:inline-grid!important;place-items:center!important;flex:none!important;box-sizing:border-box!important;
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;max-width:34px!important;max-height:34px!important;
+ padding:0!important;margin-block:0!important;border:0!important;outline-offset:2px;border-radius:50%!important;box-shadow:none!important;
+ background:var(--tm-ui-subcard,rgba(127,127,127,.12))!important;color:var(--tm-ui-text,#1d2129)!important;
+ font:400 18px/1 Inter Tight,-apple-system,sans-serif!important;cursor:pointer;transition:background .15s ease,color .15s ease,transform .1s ease;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib:not(#ib1) :is(svg,img){width:17px!important;height:17px!important;min-width:0!important;margin:0!important;flex:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib:not(#ib1) svg{stroke-width:1.6}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib:not(#ib1):hover{background:color-mix(in srgb,var(--tm-ui-text,#1d2129) 12%,transparent)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib:not(#ib1):active{transform:scale(.94)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib.tm-ib-remove:not(#ib1){color:var(--tm-ui-muted,#6b7280)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib.tm-ib-delete:not(#ib1){background:rgba(214,69,69,.10)!important;color:#c03636!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib.tm-ib-delete:not(#ib1):hover{background:rgba(214,69,69,.18)!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib.tm-ib-delete:not(#ib1){background:rgba(230,90,90,.16)!important;color:#ff8f8f!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) .tm-ib:not(#ib1):disabled{opacity:.4;cursor:default}
+
+/* Menus › vista Dia: os 7 dias numa faixa segmentada (como «Semana / Dia»); cores em pontinhos. */
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-strip{
+ display:flex!important;gap:4px!important;padding:4px;margin:0 0 16px!important;border-radius:999px;background:var(--tm-ui-subcard,rgba(127,127,127,.1));overflow-x:auto;scrollbar-width:none;
+}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-strip::-webkit-scrollbar{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip{
+ flex:1 0 auto;min-width:84px;align-items:center!important;gap:2px!important;padding:8px 10px 7px!important;border-radius:999px!important;
+ background:transparent!important;color:var(--tm-ui-text)!important;text-align:center!important;box-shadow:none!important;transition:background .15s ease;
+}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip:hover{background:color-mix(in srgb,var(--tm-ui-card,#fff) 55%,transparent)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-name{font:500 14px/1.15 Inter Tight,-apple-system,sans-serif!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip small{font:400 12px/1.1 Inter Tight,-apple-system,sans-serif!important;margin:0!important;color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-dots{display:flex;gap:4px;justify-content:center;margin-top:4px}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-dots>.tm-menu-day-chip-bar{width:7px!important;height:7px!important;border-radius:50%!important;flex:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-bar[data-color="empty"]{background:transparent!important;box-shadow:inset 0 0 0 1.2px var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip[aria-selected="true"]{background:var(--tm-ui-card,#fff)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 3px rgba(15,20,30,.08)!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip[aria-selected="true"]{background:rgba(255,255,255,.12)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip[aria-selected="true"] small{color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip.is-today .tm-menu-day-chip-name{color:#3c4f6e!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip.is-today .tm-menu-day-chip-name{color:#9db4d8!important}
+
+/* Menus › cartão de alterações igual ao do Microciclo: uma linha em pílula, sem negrito;
+   ao guardar mostra «✓ Alterações guardadas» e desaparece. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions:not([hidden]){
+ display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;
+ padding:8px 8px 8px 22px!important;border-radius:999px!important;min-height:0!important;transition:opacity .25s ease;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions #menu-action-summary{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions .tm-menu-action-copy{display:flex!important;align-items:center!important;min-width:0;margin:0!important;padding:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions #menu-action-count{display:block!important;margin:0!important;color:var(--tm-ui-text)!important;font:400 15px/1.2 Inter Tight,-apple-system,sans-serif!important;opacity:1!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions #menu-action-count::after{content:" por guardar";color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions .tm-menu-action-buttons{flex:none!important;width:auto!important;margin:0!important;display:flex!important;gap:8px!important;align-items:center!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions.is-saved:not([hidden]){justify-content:center!important;padding:12px 22px!important;width:max-content!important;max-width:calc(100% - 32px);margin-inline:auto!important;animation:tmSavedOut 3s ease forwards}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions.is-saved :is(.tm-menu-action-copy,.tm-menu-action-buttons,#menu-save-feedback,#menu-save-error){display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions.is-saved #menu-saved:not(:empty){
+ display:inline-flex!important;align-items:center;gap:8px;min-height:0!important;margin:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;
+ color:#23774a!important;font:500 15px/1.2 Inter Tight,-apple-system,sans-serif!important;animation:tmSavedIn .3s ease;
+}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #menu-actions.is-saved #menu-saved:not(:empty){color:#8fe0b0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions.is-saved #menu-saved:not(:empty)::before{
+ content:"";flex:none;width:6px;height:11px;margin:0 6px -1px 2px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:rotate(45deg) translateY(-3px);
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-toast[data-source="saved"]{display:none!important}
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions #menu-action-count::after{content:none}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions:not([hidden]):not(.is-saved){padding:7px 7px 7px 20px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #menu-actions.is-saved:not([hidden]){left:50%!important;right:auto!important;transform:translateX(-50%)}
+}
+@media(max-width:680px){
+ html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip{flex:1 1 0!important;min-width:46px!important;padding:8px 2px 7px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-name{font-size:13px!important}
+}
+@media(max-width:680px){html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-strip{gap:1px!important;padding:3px!important}html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-menu-day-chip-name{font-size:12.5px!important}}

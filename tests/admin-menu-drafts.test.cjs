@@ -57,7 +57,7 @@ test("Guardar is the only write: one batch includes deletion and selected dish I
   assert.equal(editor.saved.has(date+"|lunch"),false);
   assert.equal(editor.saved.get(date+"|dinner").dish_id,"dish-a");
   assert.equal(h.nodes["menu-saved"].textContent,"Alterações guardadas");
-  assert.equal(h.nodes["menu-actions"].hidden,!desktop);
+  assert.equal(h.nodes["menu-actions"].hidden,false);
   h.expire();
   assert.equal(h.nodes["menu-saved"].textContent,"");
   assert.equal(h.nodes["menu-actions"].hidden,true);
