@@ -1607,12 +1607,15 @@ function clearMenuSaved(){
 }
 function showMenuSaved(){
  clearMenuSaved();$("menu-saved").textContent="Alterações guardadas";$("menu-toast").textContent="Alterações guardadas";
+ const toast=$("menu-toast");if(toast?.dataset)toast.dataset.source="saved";
  refreshMenuActions();menuSavedTimer=window.setTimeout(()=>{clearMenuSaved();refreshMenuActions();},3000);
 }
 function refreshMenuActions(){
  const editor=menuEditor,bar=$("menu-actions"),count=editor?.draft.size||0,saving=!!editor?.saving;
- const saved=!!$("menu-saved").textContent&&window.matchMedia("(min-width:681px)").matches;
+ // Tal como nas cores: o próprio cartão confirma «Alterações guardadas» (computador e telemóvel).
+ const saved=!!$("menu-saved").textContent&&!count;
  bar.hidden=!count&&!saving&&!saved;
+ bar.classList?.toggle("is-saved",saved&&!saving);
  $("menu-action-summary").textContent=saving?"A guardar alterações…":"Alterações por guardar";
  const days=new Set([...(editor?.draft.keys()||[])].map(key=>key.split("|")[0])).size;
  $("menu-action-count").textContent=count+" "+(count===1?"alteração":"alterações")+" · "+days+" "+(days===1?"dia":"dias");
@@ -1624,7 +1627,7 @@ function renderMenuEditor(){
  const editor=menuEditor;if(!menuCurrent(editor))return;
  const root=$("menu-grid"),weekly=$("menu-weekly"),scroll=weekly.scrollLeft;
  root.replaceChildren();
- // Vista Dia: faixa com os 7 dias (barra de cima almoço, de baixo jantar) e só o dia escolhido.
+ // Vista Dia: faixa segmentada com os 7 dias (pontinhos: almoço, jantar) e só o dia escolhido.
  const weekDates=[...Array(7)].map((_,i)=>{const d=new Date(editor.start);d.setDate(d.getDate()+i);return isoDay(d);});
  if(!weekDates.includes(menuSelectedDay))menuSelectedDay=weekDates.includes(isoDay(new Date()))?isoDay(new Date()):weekDates[0];
  const strip=document.createElement("div");strip.className="tm-menu-day-strip";strip.setAttribute("role","tablist");strip.setAttribute("aria-label","Dias da semana");
@@ -1636,12 +1639,14 @@ function renderMenuEditor(){
   const wd=document.createElement("span");wd.className="tm-menu-day-chip-name";wd.textContent=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]+" "+d.getDate();
   const md=document.createElement("small");md.textContent=calendarDay?.needs_review?"Rever":calendarDay?.classification||"Por definir";
   if(!calendarDay?.classification&&!calendarDay?.needs_review)b.classList.add("is-undefined");
-  b.append(wd,md);
+  // Cores do almoço e do jantar em pontinhos, como no calendário do Microciclo.
+  const dots=document.createElement("span");dots.className="tm-menu-day-chip-dots";dots.setAttribute("aria-hidden","true");
+  b.append(wd,md,dots);
   for(const meal of ["lunch","dinner"]){
    const bar=document.createElement("i");bar.className="tm-menu-day-chip-bar";
    const item=menuEntry(editor,date,meal),color=effectiveMenuMealColor(date,classification,meal,editor.calendarData);
    bar.dataset.color=item?(color||"none"):"empty";if(editor.draft.has(menuKey(date,meal)))bar.classList.add("is-pending");
-   b.append(bar);
+   dots.append(bar);
   }
   b.setAttribute("aria-label",d.toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"})+" · "+md.textContent);
   b.addEventListener("click",()=>{menuSelectedDay=date;renderMenuEditor();});

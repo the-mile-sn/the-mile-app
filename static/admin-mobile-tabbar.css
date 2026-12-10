@@ -215,3 +215,28 @@ html body .tm-i18n-library-link[id^="tm-i18n-library-"]{display:none!important}
  /* Avaliações: «+ Nova» com a altura da pesquisa ao lado. */
  html body #admin-workspace:not(#z1):not(#z2):not(#z3) .tm-as-new{height:36px!important;min-height:36px!important;padding-top:0!important;padding-bottom:0!important;align-self:center}
 }
+
+/* Barra inferior (10/12/2026): pílula de vidro a flutuar, com o separador ativo numa pílula clara. */
+@media(max-width:830px){
+ html.tm-tabbar-on body .tm-tabbar:not([hidden]):not(#t1){
+  left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));height:64px;padding:6px;align-items:stretch;gap:2px;
+  border-radius:999px;box-shadow:var(--tm-glass-shadow),0 0 0 .5px rgba(120,125,135,.14);
+ }
+ html.tm-tabbar-on body .tm-tabbar:not(#t1) button{justify-content:center;gap:3px;padding:0;border-radius:999px;font-weight:400;transition:background .18s ease,color .18s ease}
+ html.tm-tabbar-on body .tm-tabbar:not(#t1) button svg{width:23px;height:23px}
+ html.tm-tabbar-on body .tm-tabbar:not(#t1) button.is-active{background:var(--tm-glass-selected);font-weight:500}
+ html.tm-tabbar-on body .tm-tabbar:not(#t1) button.is-active svg{stroke-width:1.75}
+ html.tm-tabbar-on body .tm-tabbar:not(#t1) [data-tab="more"][data-tm-badge]::after{top:8px}
+}
+/* Menus: o cartão de alterações também fica acima da barra de baixo (antes ficava por trás dela). */
+@media(max-width:680px){
+ html.tm-tabbar-on[data-admin-theme] #admin-workspace #menus-panel:has(#menu-actions:not([hidden])){padding-bottom:calc(170px + env(safe-area-inset-bottom,0px))!important}
+ html.tm-tabbar-on[data-admin-theme] body #admin-workspace #menus-panel #menu-actions:not([hidden]):not(#t1){
+  position:fixed!important;inset:auto 12px calc(94px + env(safe-area-inset-bottom,0px)) 12px!important;z-index:2147482990!important;margin:0!important;
+ }
+ html.tm-tabbar-on[data-admin-theme] body #admin-workspace #menus-panel #menu-actions.is-saved:not([hidden]):not(#t1){left:50%!important;right:auto!important;transform:translateX(-50%)}
+}
+@media(max-width:680px){
+ html.tm-tabbar-on[data-admin-theme] body #admin-workspace #menus-panel #undo-menu-week:not(#t1){font-size:0!important;width:40px!important;min-width:40px!important;padding:0!important;gap:0!important}
+ html.tm-tabbar-on[data-admin-theme] body #admin-workspace #menus-panel #menu-action-count:not(#t1){white-space:nowrap;font-size:14px!important}
+}
