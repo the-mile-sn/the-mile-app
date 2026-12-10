@@ -1,6 +1,6 @@
 /*
  * The Mile — botões só de ícone para editar / eliminar / remover (10/12/2026).
- * Marca-os com classes comuns para terem o mesmo aspeto em todo o backoffice:
+ * Marca-os com o atributo data-tm-ib (edit | delete | remove) para terem o mesmo aspeto em todo o backoffice:
  * círculos de 34 px, sem contorno; o lápis em cinzento suave, o lixo em vermelho ténue.
  * Só toca em botões sem texto visível (ícone ou «×») cujo nome acessível começa por
  * Editar, Eliminar, Apagar, Remover ou Excluir. O estilo está em admin-surface-palette.css.
@@ -29,10 +29,9 @@
     // Limpar pesquisa e fechar têm o seu próprio desenho.
     if (/clear|close/i.test(el.className && el.className.baseVal === undefined ? el.className : '') || el.closest('.tm-search-own,[data-tm-search]')) name = '';
     var kind = !name || !iconOnly(el) ? '' : EDIT.test(name) ? 'edit' : DELETE.test(name) ? 'delete' : REMOVE.test(name) ? 'remove' : '';
-    el.classList.toggle('tm-ib', !!kind);
-    el.classList.toggle('tm-ib-edit', kind === 'edit');
-    el.classList.toggle('tm-ib-delete', kind === 'delete');
-    el.classList.toggle('tm-ib-remove', kind === 'remove');
+    // Atributo em vez de classes: não mexe no className de que outros scripts e testes dependem.
+    if (kind) { if (el.getAttribute('data-tm-ib') !== kind) el.setAttribute('data-tm-ib', kind); }
+    else if (el.hasAttribute('data-tm-ib')) el.removeAttribute('data-tm-ib');
   }
   function scan(root) {
     if (!root || !root.querySelectorAll) return;
