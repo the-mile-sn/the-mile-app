@@ -282,6 +282,24 @@ def activity(c, athlete_id=None, limit=80):
     return sorted(menu+done,key=lambda e:(e["created_at"],e["id"]),reverse=True)[:limit]
 
 
+def pending_menu(c, limit=200):
+    """Alterações de menu ainda por analisar, de todos os jogadores (aviso no Início).
+
+    Independente do histórico recente: uma alteração antiga continua a contar até
+    ser analisada, aprovada ou rejeitada.
+    """
+    if not isinstance(limit,int) or not 1<=limit<=500:
+        raise ValueError("invalid_limit")
+    rows=[dict(row) for row in c.execute("""SELECT h.*, u.name AS actor_name,
+        a.name AS athlete_name FROM v2_chef_menu_audit h
+        JOIN users u ON u.id=h.actor_id
+        JOIN v2_athletes a ON a.id=h.athlete_id
+        WHERE h.status IN ('pending_review','pending_validation')
+        ORDER BY h.created_at DESC,h.id DESC LIMIT ?""",(limit,)).fetchall()]
+    for item in rows: item["event_type"]="menu"
+    return rows
+
+
 def review(c, audit_id, admin_id, decision, approved_dish_id=None):
     if decision not in ("reviewed","rejected","approved"):
         raise ValueError("invalid_review")

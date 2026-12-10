@@ -3572,6 +3572,8 @@ def application(env, start_response):
                 if aid is not None and not c.execute(
                     "SELECT id FROM v2_athletes WHERE id=?",(aid,)).fetchone():
                     raise Problem(404,'athlete_not_found')
+                if aid is None and (q.get('pending') or [''])[0]=='1':
+                    return respond(200,{'activity':chef_collaboration_v2.pending_menu(c,200)})
                 return respond(200,{'activity':chef_collaboration_v2.activity(c,aid,100)})
             if path == '/api/v2/admin/chef-reviews' and method == 'POST':
                 if not user: raise Problem(401,'unauthorized')

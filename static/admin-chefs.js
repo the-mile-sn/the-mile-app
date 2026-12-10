@@ -648,12 +648,16 @@
   // número do que está por analisar, de todos os jogadores. Abre uma gaveta com a lista; cada
   // alteração deixa de contar quando é analisada, aprovada ou rejeitada.
   let inboxRevision=0;
+  // Abre como as Mensagens: no computador ocupa a coluna da direita do Início (no lugar dos
+  // cartões); no telemóvel abre em ecrã inteiro. Só um dos dois fica aberto de cada vez.
+  const chefDesktop=window.matchMedia("(min-width:1121px)");
   function chefInboxUI(){
     let button=$("tm-db-chef-open");
-    const tools=document.querySelector("#tm-dashboard .tm-db-home-tools"),dashboard=$("tm-dashboard");
-    if(button||!tools||!dashboard)return button;
+    const tools=document.querySelector("#tm-dashboard .tm-db-home-tools"),side=document.querySelector("#tm-dashboard .tm-db-today-side");
+    if(button||!tools||!side)return button;
     button=node("button","tm-db-home-icon tm-db-chef-open");button.type="button";button.id="tm-db-chef-open";
-    button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-controls","tm-db-chef-drawer");button.setAttribute("aria-label","Alterações do chef");button.title="Alterações do chef";
+    button.setAttribute("aria-haspopup","dialog");button.setAttribute("aria-controls","tm-db-chef-drawer");button.setAttribute("aria-expanded","false");
+    button.setAttribute("aria-label","Alterações do chef");button.title="Alterações do chef";
     const hat=review.querySelector(".tm-menu-accordion-title svg");
     if(hat){const icon=hat.cloneNode(true);icon.removeAttribute("width");icon.removeAttribute("height");button.append(icon);}
     const badge=node("span","tm-db-home-unread tm-db-chef-badge");badge.id="tm-db-chef-badge";badge.hidden=true;button.append(badge);
@@ -661,20 +665,35 @@
     const drawer=document.createElement("dialog");drawer.id="tm-db-chef-drawer";drawer.className="tm-db-today-chat tm-db-home-drawer tm-db-chef-drawer";
     drawer.setAttribute("aria-labelledby","tm-db-chef-title");
     const head=node("div","tm-db-drawer-header");
-    const title=node("h3","","Alterações do chef");title.id="tm-db-chef-title";
-    const close=node("button","","×");close.type="button";close.setAttribute("aria-label","Fechar alterações do chef");
-    close.addEventListener("click",()=>drawer.close());
+    const title=node("h3","","Alterações do chef");title.id="tm-db-chef-title";title.tabIndex=-1;title.autofocus=true;
+    const close=node("button","tm-db-chef-close");close.type="button";close.setAttribute("aria-label","Fechar alterações do chef");
+    close.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
     head.append(title,close);
     const count=node("p","tm-db-chef-count");count.id="tm-db-chef-count";
     const list=node("div","tm-db-chef-list");list.id="tm-db-chef-list";list.setAttribute("aria-live","polite");
-    drawer.append(head,count,list);dashboard.append(drawer);
-    drawer.addEventListener("click",e=>{if(e.target===drawer)drawer.close();});
-    drawer.addEventListener("close",()=>{button.setAttribute("aria-expanded","false");});
-    button.addEventListener("click",()=>{
-      if(drawer.open){drawer.close();return;}
-      drawer.showModal();button.setAttribute("aria-expanded","true");
+    drawer.append(head,count,list);side.append(drawer);
+    const sideCards=$("tm-db-side-cards");
+    const setOpen=open=>{
+      side.classList.toggle("is-chef-open",open&&chefDesktop.matches);
+      if(sideCards)sideCards.inert=open&&chefDesktop.matches;
+      button.setAttribute("aria-expanded",String(open));
+    };
+    const closeDrawer=()=>{if(drawer.open)drawer.close();setOpen(false);};
+    const openDrawer=()=>{
+      const chat=$("tm-db-chat-drawer");if(chat?.open)$("tm-db-chat-close")?.click();
+      if(chefDesktop.matches)drawer.show();else drawer.showModal();
+      setOpen(true);title.focus({preventScroll:true});
       loadChefInbox().catch(()=>{});
-    });
+    };
+    close.addEventListener("click",closeDrawer);
+    drawer.addEventListener("close",()=>setOpen(false));
+    drawer.addEventListener("cancel",e=>{e.preventDefault();closeDrawer();});
+    drawer.addEventListener("click",e=>{if(!chefDesktop.matches&&e.target===drawer)closeDrawer();});
+    chefDesktop.addEventListener("change",closeDrawer);
+    button.addEventListener("click",()=>drawer.open?closeDrawer():openDrawer());
+    // Abrir as Mensagens fecha esta lista (e vice-versa).
+    $("tm-db-chat-open")?.addEventListener("click",()=>{if(drawer.open)closeDrawer();},true);
+    window.tmCloseChefInbox=closeDrawer;
     return button;
   }
   async function openChefReview(athleteId){
@@ -693,7 +712,8 @@
   async function loadChefInbox(){
     const button=chefInboxUI();if(!button)return;
     const revision=++inboxRevision;
-    const data=await api("/api/v2/admin/chef-activity");
+    // Só o que está por analisar, sem o limite do histórico recente.
+    const data=await api("/api/v2/admin/chef-activity?pending=1");
     if(revision!==inboxRevision)return;
     const pending=(data.activity||[]).filter(pendingActivity);
     const badge=$("tm-db-chef-badge");
@@ -710,7 +730,7 @@
       const when=node("span","tm-db-chef-when",activityCreatedDate(entry.created_at));
       row.append(main,when);
       row.setAttribute("aria-label",activityTitle(entry)+" para "+(entry.athlete_name||"jogador")+", "+activityDate(entry.menu_date)+". Abrir para analisar");
-      row.addEventListener("click",()=>{$("tm-db-chef-drawer")?.close();openChefReview(entry.athlete_id).catch(()=>{});});
+      row.addEventListener("click",()=>{window.tmCloseChefInbox?.();openChefReview(entry.athlete_id).catch(()=>{});});
       list.append(row);
     }
   }

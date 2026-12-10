@@ -45,6 +45,11 @@
     queued = true;
     requestAnimationFrame(function () { queued = false; scan(document.body); });
   }
+  // Anel de foco só com o teclado: com o rato ou o dedo, o «×» e outros botões não ficam
+  // marcados (alguns navegadores, como o Safari, mostram o anel ao abrir uma janela).
+  var root = document.documentElement;
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab') root.setAttribute('data-tm-keys', ''); }, true);
+  document.addEventListener('pointerdown', function () { root.removeAttribute('data-tm-keys'); }, true);
   function start() {
     scan(document.body);
     new MutationObserver(schedule).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-label', 'title'] });
