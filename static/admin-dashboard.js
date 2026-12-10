@@ -213,7 +213,7 @@
     if(token!==clinicalToken)return;
     if(recordDate){
      const content=$("monitoring-"+selectedKind+"-content");
-     const entry=Array.from(content?.querySelectorAll(".monitoring-entry")||[]).find(row=>row.dataset.monitoringDate===recordDate);
+     const entry=Array.from(content?.querySelectorAll("[data-monitoring-date]")||[]).find(row=>row.dataset.monitoringDate===recordDate);
      if(entry){entry.classList.add("tm-monitoring-target");entry.scrollIntoView({behavior:"smooth",block:"center"});deepLinked=true;}
     }
    }
@@ -236,7 +236,7 @@
   if(recordDate){
    const kind=monitoringKind==="game"?"game":"weight";
    if(typeof openMonitoring==="function")await openMonitoring(kind);
-   const entry=Array.from($("monitoring-"+kind+"-content")?.querySelectorAll(".monitoring-entry")||[]).find(row=>row.dataset.monitoringDate===recordDate);
+   const entry=Array.from($("monitoring-"+kind+"-content")?.querySelectorAll("[data-monitoring-date]")||[]).find(row=>row.dataset.monitoringDate===recordDate);
    if(entry){entry.classList.add("tm-monitoring-target");entry.scrollIntoView({behavior:"smooth",block:"center"});}
   }
  }
