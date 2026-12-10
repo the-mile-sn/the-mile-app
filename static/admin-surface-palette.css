@@ -14714,3 +14714,10 @@ html[data-admin-theme] #profile-monitoring .tm-postmatch-alert-dot{margin-top:5p
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form #calendar-new-venue-wrap:not([hidden]){display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form #calendar-new-venue-wrap .calendar-venue-label{margin:0;font-size:14px;text-align:left}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-event-form #calendar-new-venue-wrap .calendar-venue-toggle{margin-right:-8px}
+/* Início de sessão: o preenchimento automático do iOS/Chrome não pinta os campos de amarelo (10/12/2026). */
+html[data-admin-theme] #admin-login-panel .tm-admin-login-field input:is(:-webkit-autofill,:-webkit-autofill:hover,:-webkit-autofill:focus){
+ -webkit-box-shadow:0 0 0 60px var(--tm-ui-subcard) inset!important;box-shadow:0 0 0 60px var(--tm-ui-subcard) inset!important;
+ -webkit-text-fill-color:var(--tm-ui-text)!important;caret-color:var(--tm-ui-text);
+ transition:background-color 600000s 0s,color 600000s 0s;
+}
+html[data-admin-theme] #admin-login-panel .tm-admin-login-field input:autofill{background:transparent!important}
