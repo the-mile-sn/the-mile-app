@@ -109,7 +109,9 @@
  }
  function refresh(){
   if(!bar)return;
-  const on=mq.matches;document.documentElement.classList.toggle('tm-tabbar-on',on);
+  // No ecrã de início de sessão não há navegação (10/12/2026).
+  const login=document.getElementById('admin-login-panel');
+  const on=mq.matches&&!(login&&!login.hidden);document.documentElement.classList.toggle('tm-tabbar-on',on);
   bar.hidden=!on;if(!on){nutri.hidden=true;head.hidden=true;if(planBtn)planBtn.hidden=true;for(const el of document.querySelectorAll('.tm-tabbar-proxied'))el.classList.remove('tm-tabbar-proxied');closeSheet();return}
   const key=activeKey(),tab=TAB_OF[key]||'home';
   for(const b of bar.querySelectorAll('button'))b.classList.toggle('is-active',b.dataset.tab===tab);
@@ -164,6 +166,8 @@
   // Atalhos que chegam depois (ex.: traduzir) também entram no cabeçalho.
   const ws=document.getElementById('admin-workspace');let wt=0;
   if(ws)new MutationObserver(muts=>{if(!mq.matches)return;if(!muts.some(m=>[...m.addedNodes].some(n=>n.nodeType===1&&(n.matches?.('.tm-i18n-library-link,.tm-action-new')||n.querySelector?.('.tm-i18n-library-link,.tm-action-new')))))return;clearTimeout(wt);wt=setTimeout(refresh,150)}).observe(ws,{childList:true,subtree:true});
+  const loginPanel=document.getElementById('admin-login-panel');
+  if(loginPanel)new MutationObserver(refresh).observe(loginPanel,{attributes:true,attributeFilter:['hidden']});
   mq.addEventListener?.('change',refresh);window.addEventListener('popstate',refresh);
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0);

@@ -1177,6 +1177,71 @@ function renderMonitoringWeightChart(rows){
  period.addEventListener("change",draw);month.addEventListener("change",draw);draw();
  if(window.ResizeObserver){let w=plot.clientWidth;new ResizeObserver(()=>{if(Math.abs(plot.clientWidth-w)>40){w=plot.clientWidth;draw();}}).observe(plot);}
 }
+// Pós-jogo (10/12/2026): leitura rápida de cada jogo — alertas, «Como se sentiu», sintomas,
+// linha de nutrição e respostas em falta. Só leitura; as respostas continuam iguais às da app.
+function postMatchMissing(value){return value===undefined||value===null||value===""||(Array.isArray(value)&&!value.length);}
+function postMatchContext(record){
+ const rival=String(record.opponent||"").trim(),venue={home:"Casa",away:"Fora"}[record.venue]||"";
+ return [rival?"vs. "+rival:"",venue].filter(Boolean).join(" · ");
+}
+function postMatchOverview(answers,names,openDetails){
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const out=[];
+ const feeling=Number(answers.feeling),effort=Number(answers.effort),gi=answers.gi_level;
+ const gameSym=(answers.game_symptoms||[]).filter(v=>v!=="none"),giSym=["mild","moderate","severe"].includes(gi)?(answers.gi_symptoms||[]):[];
+ // Alertas
+ const alerts=[];
+ if(gameSym.includes("injury"))alerts.push("Lesão reportada");
+ if(gameSym.includes("weakness_dizziness"))alerts.push("Fraqueza/tonturas");
+ if(gi==="severe")alerts.push("Desconforto gastrointestinal intenso");else if(gi==="moderate")alerts.push("Desconforto gastrointestinal moderado");
+ if(Number.isFinite(feeling)&&answers.feeling!=null&&feeling<=3)alerts.push("Bem-estar baixo ("+feeling+"/10)");
+ if(Number.isFinite(effort)&&answers.effort!=null&&effort>=9)alerts.push("Esforço muito elevado ("+effort+"/10)");
+ if(answers.recovery_shake===false)alerts.push("Sem recovery");
+ if(alerts.length){const a=el("p","tm-postmatch-alert");a.append(el("span","tm-postmatch-alert-dot"),el("span","",alerts.join(" · ")));a.setAttribute("role","note");out.push(a);}
+ // Como se sentiu
+ const feel=el("section","tm-postmatch-block");feel.append(el("h4","tm-postmatch-block-title","Como se sentiu"));
+ const bar=(label,value,tone)=>{
+  const row=el("div","tm-postmatch-meter");row.append(el("span","tm-postmatch-meter-label",label));
+  const track=el("span","tm-postmatch-track");track.setAttribute("role","img");
+  if(value==null){row.classList.add("is-missing");track.setAttribute("aria-label",label+": sem resposta");row.append(track,el("span","tm-postmatch-meter-value","—"));return row;}
+  const fill=el("span","tm-postmatch-fill tm-tone-"+tone);fill.style.width=Math.max(4,Math.min(100,value*10))+"%";track.append(fill);
+  track.setAttribute("aria-label",label+": "+value+" em 10");row.append(track,el("span","tm-postmatch-meter-value",value+"/10"));return row;
+ };
+ const fv=answers.feeling==null?null:feeling,ev=answers.effort==null?null:effort;
+ feel.append(bar("Bem-estar",fv,fv>=7?"good":fv>=4?"warn":"bad"),bar("Esforço",ev,ev<=6?"good":ev<=8?"warn":"bad"));
+ const giRow=el("div","tm-postmatch-meter tm-postmatch-gi");giRow.append(el("span","tm-postmatch-meter-label","Gastrointestinal"));
+ const steps=el("span","tm-postmatch-steps");const levels=["none","mild","moderate","severe"],at=levels.indexOf(gi);
+ steps.setAttribute("role","img");steps.setAttribute("aria-label","Gastrointestinal: "+(at<0?"sem resposta":names[gi]));
+ levels.forEach((level,i)=>{const step=el("span","tm-postmatch-step");if(at>=0&&i<=at)step.classList.add("is-on","tm-tone-"+(at===0?"good":at===1?"warn":"bad"));steps.append(step);});
+ if(at<0)giRow.classList.add("is-missing");
+ giRow.append(steps,el("span","tm-postmatch-meter-value",at<0?"—":names[gi]));feel.append(giRow);out.push(feel);
+ // Sintomas
+ const sym=el("div","tm-postmatch-symptoms");
+ const present=[...gameSym,...giSym.filter(v=>!gameSym.includes(v))];
+ if(present.length)for(const v of present)sym.append(el("span","tm-postmatch-pill is-bad",names[v]||v));
+ else if(postMatchMissing(answers.game_symptoms))sym.append(el("span","tm-postmatch-pill is-muted","Sintomas sem resposta"));
+ else sym.append(el("span","tm-postmatch-pill is-good","Sem sintomas"));
+ out.push(sym);
+ // Linha de nutrição
+ const line=el("section","tm-postmatch-block");line.append(el("h4","tm-postmatch-block-title","Nutrição"));
+ const list=el("ol","tm-postmatch-timeline");
+ for(const [key,label] of [["food_pre","Refeição pré\u2011jogo"],["caffeine_pre","Cafeína pré\u2011jogo"],["food_during","Durante o jogo"],["caffeine_half","Cafeína intervalo"],["recovery_shake","Recovery"]]){
+  const v=answers[key],text=typeof v==="string";
+  const state=postMatchMissing(v)?"none":v===false?"no":"yes";
+  const item=el("li","tm-postmatch-stop is-"+state);
+  const mark=el("span","tm-postmatch-mark",state==="yes"?"✓":state==="no"?"✗":"—");mark.setAttribute("aria-hidden","true");
+  item.append(mark,el("span","tm-postmatch-stop-label",label));
+  if(text&&v.trim())item.title=v.trim();
+  item.setAttribute("aria-label",label+": "+(state==="yes"?(text?v.trim():"sim"):state==="no"?"não":"sem resposta"));
+  list.append(item);
+ }
+ line.append(list);out.push(line);
+ // Perguntas sem resposta
+ const keys=["feeling","effort","gi_level","game_symptoms","food_pre","food_between","food_during","caffeine_pre","caffeine_half","nitrates_pre","recovery_shake",...(["mild","moderate","severe"].includes(gi)?["gi_symptoms"]:[])];
+ const missing=keys.filter(k=>postMatchMissing(answers[k])).length;
+ if(missing){const p=el("p","tm-postmatch-missing");p.append(document.createTextNode((missing===1?"1 pergunta sem resposta":missing+" perguntas sem resposta")+" · "));const b=el("button","tm-postmatch-missing-link","ver");b.type="button";b.addEventListener("click",openDetails);p.append(b);out.push(p);}
+ return out;
+}
 async function openMonitoring(kind){
  const athleteId=model?.athlete?.id;if(!athleteId)return;
  const version=++monitoringRequestVersion;
@@ -1207,7 +1272,7 @@ async function openMonitoring(kind){
   const head=document.createElement("tr");for(const [,label]of fields){const th=document.createElement("th");th.textContent=label;head.append(th);}const th=document.createElement("th");th.textContent="Ações";head.append(th);const thead=document.createElement("thead");thead.append(head);table.append(thead);
   const body=document.createElement("tbody");
   const answerLabels={feeling:"Bem-estar",effort:"Esforço",gi_level:"Gastrointestinal",gi_symptoms:"Sintomas gastrointestinais",game_symptoms:"Sintomas durante o jogo",food_pre:"Refeição pré-jogo",food_between:"Entre refeição e jogo",food_during:"Durante o jogo",caffeine_pre:"Cafeína pré-jogo",caffeine_half:"Cafeína ao intervalo",nitrates_pre:"Nitratos",recovery_shake:"Recovery"};
-  const alternatives={none:"Nenhum",mild:"Ligeiro",moderate:"Moderado",severe:"Intenso",cramps:"Cãibras",muscle_pain:"Dores musculares",injury:"Lesão",weakness_dizziness:"Fraqueza/tonturas"};
+  const alternatives={none:"Nenhum",mild:"Ligeiro",moderate:"Moderado",severe:"Intenso",cramps:"Cãibras",muscle_pain:"Dores musculares",injury:"Lesão",weakness_dizziness:"Fraqueza/tonturas",other:"Outro",nausea:"Náuseas",abdominal_pain:"Dor abdominal",bloating:"Inchaço abdominal",reflux:"Refluxo/azia",urgency:"Urgência/diarreia",vomiting:"Vómitos"};
   const visualTone=(key,value)=>{
    if(value===undefined||value===null||value===""||(Array.isArray(value)&&!value.length))return "missing";
    if(key==="feeling"){const n=Number(value);return n>=7?"positive":n>=4?"caution":"negative";}
@@ -1244,18 +1309,21 @@ async function openMonitoring(kind){
     const when=document.createElement("div");when.className="tm-postmatch-when";
     const date=document.createElement("strong");date.textContent=monitoringDate(record.match_date);
     const minutes=document.createElement("small");minutes.textContent=record.minutes==null?"Não jogou":record.minutes+" min";
-    when.append(date,minutes);
+    when.append(date);
+    const context=postMatchContext(record);
+    if(context){const rival=document.createElement("span");rival.className="tm-postmatch-rival";rival.textContent=context;when.append(rival);}
+    when.append(minutes);
     const actions=document.createElement("div");actions.className="tm-clinical-row-actions tm-postmatch-actions";
     const panel=document.createElement("div");panel.className="tm-form-answer-grid tm-postmatch-details";panel.hidden=true;
-    for(const [key,label]of Object.entries(answerLabels)){const item=document.createElement("div");item.className="tm-form-answer-field";const small=document.createElement("small");small.textContent=label;item.append(small,visualValue(key,answers[key],fmt(answers[key],key)));panel.append(item);}
+    for(const [key,label]of Object.entries(answerLabels)){if(key==="gi_symptoms"&&!["mild","moderate","severe"].includes(answers.gi_level))continue;const item=document.createElement("div");item.className="tm-form-answer-field";if(postMatchMissing(answers[key]))item.classList.add("tm-unanswered-field");const small=document.createElement("small");small.textContent=label;item.append(small,visualValue(key,answers[key],fmt(answers[key],key)));panel.append(item);}
     const details=monitoringIconButton("chevron","Ver respostas de "+monitoringDate(record.match_date),()=>{panel.hidden=!panel.hidden;details.setAttribute("aria-expanded",String(!panel.hidden));card.classList.toggle("is-open",!panel.hidden);});
     details.classList.add("tm-postmatch-toggle");details.setAttribute("aria-expanded","false");
     const edit=monitoringIconButton("edit","Editar resposta de "+monitoringDate(record.match_date),()=>{$("monitoring-game-form").hidden=false;$("monitoring-game-register").setAttribute("aria-expanded","true");$("monitoring-game-register").textContent="Fechar registo";$("monitoring-game-match").value=record.match_id;$("monitoring-game-minutes").value=record.minutes==null?"not_played":String(record.minutes);$("monitoring-game-cancel").hidden=false;$("monitoring-game-minutes").focus();});
     const remove=monitoringIconButton("delete","Eliminar resposta de "+monitoringDate(record.match_date),()=>deleteMonitoringGame(record.match_id,record.match_date));
     actions.append(details,edit,remove);head.append(when,actions);
-    const summary=document.createElement("div");summary.className="tm-postmatch-summary";
-    for(const key of ["feeling","effort","gi_level","game_symptoms"]){const chip=visualValue(key,answers[key],fmt(answers[key],key));chip.prepend(Object.assign(document.createElement("span"),{className:"tm-postmatch-chip-label",textContent:answerLabels[key]}));summary.append(chip);}
-    card.append(head,summary,panel);cards.append(card);
+    card.append(head);
+    if(record.minutes!=null)card.append(...postMatchOverview(answers,alternatives,()=>{if(panel.hidden)details.click();panel.querySelector(".tm-unanswered-field")?.scrollIntoView({block:"nearest",behavior:"smooth"});}));
+    card.append(panel);cards.append(card);
    }
    list.append(cards);return;
   }
@@ -3178,7 +3246,7 @@ async function loadCalendar(){
   calendarCombinedEvents=[
     ...(data.matches||[]).map(m=>({
       id:m.id,kind:"match",event_date:m.match_date,session:!m.match_time||m.match_time<"15:00"?"morning":"afternoon",
-      title:"Jogo",match_time:m.match_time||"",
+      title:"Jogo",match_time:m.match_time||"",opponent:m.opponent||"",venue:m.venue||"",
       pre_override:(data.match_peri_overrides||[]).find(x=>x.match_id===m.id&&x.phase==="pre")?.state||"auto",
       post_override:(data.match_peri_overrides||[]).find(x=>x.match_id===m.id&&x.phase==="post")?.state||"auto"
     })),
@@ -3256,7 +3324,7 @@ async function loadCalendar(){
   const combined=calendarCombinedEvents=[
     ...(data.matches||[]).map(m=>({
       id:m.id,kind:"match",event_date:m.match_date,session:!m.match_time||m.match_time<"15:00"?"morning":"afternoon",
-      title:"Jogo",match_time:m.match_time||"",
+      title:"Jogo",match_time:m.match_time||"",opponent:m.opponent||"",venue:m.venue||"",
       pre_override:(data.match_peri_overrides||[]).find(x=>x.match_id===m.id&&x.phase==="pre")?.state||"auto",
       post_override:(data.match_peri_overrides||[]).find(x=>x.match_id===m.id&&x.phase==="post")?.state||"auto"
     })),
@@ -4187,13 +4255,26 @@ function planningTrashIcon(){
 function planningChevronUpIcon(){
  return '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 14.5 12 9l5.5 5.5"/></svg>';
 }
+// Casa / Fora: duas pills que se podem desmarcar (o campo é opcional).
+function calendarVenueValue(root){return root.querySelector('[data-venue][aria-checked="true"]')?.dataset.venue||null;}
+function calendarVenueSet(root,value){for(const b of root.querySelectorAll("[data-venue]"))b.setAttribute("aria-checked",String(b.dataset.venue===value));}
+function calendarVenueBind(root){
+ root.addEventListener("click",e=>{const b=e.target.closest("[data-venue]");if(!b)return;calendarVenueSet(root,b.getAttribute("aria-checked")==="true"?null:b.dataset.venue);});
+}
+function calendarVenueToggle(value){
+ const wrap=document.createElement("div");wrap.className="calendar-venue-field";
+ const label=document.createElement("span");label.className="calendar-venue-label";label.textContent="Casa / Fora";
+ const group=document.createElement("div");group.className="calendar-venue-toggle";group.setAttribute("role","radiogroup");group.setAttribute("aria-label","Casa ou fora");
+ for(const [v,t] of [["home","Casa"],["away","Fora"]]){const b=document.createElement("button");b.type="button";b.setAttribute("role","radio");b.dataset.venue=v;b.textContent=t;group.append(b);}
+ wrap.append(label,group);calendarVenueSet(wrap,value);calendarVenueBind(wrap);return wrap;
+}
 function renderUnifiedEvent(ev){
  const card=document.createElement("section");card.className="calendar-unified-event";
  const heading=document.createElement("div");heading.className="calendar-unified-heading";
  const identity=document.createElement("div");identity.className="calendar-event-identity";
  const title=document.createElement("strong");title.textContent=CALENDAR_EVENT_NAMES[ev.kind]||ev.title;
  title.className="calendar-event-kind calendar-event-kind--"+(["match","training","off","travel"].includes(ev.kind)?ev.kind:"other");
- const detail=ev.kind==="match"?(ev.match_time||"Jogo"):ev.kind==="off"?"Dia inteiro":ev.session==="morning"?"Manhã":"Tarde";
+ const detail=ev.kind==="match"?[ev.match_time||"Jogo",postMatchContext(ev)].filter(Boolean).join(" · "):ev.kind==="off"?"Dia inteiro":ev.session==="morning"?"Manhã":"Tarde";
  const dateLabel=document.createElement("span");dateLabel.textContent=calendarEventLabel(ev.event_date,detail);
  identity.append(title,dateLabel);heading.append(identity);
  const edit=document.createElement("button");edit.type="button";edit.className="calendar-event-edit";edit.innerHTML=planningEditIcon();
@@ -4209,7 +4290,10 @@ function renderUnifiedEvent(ev){
  const period=dayPartSelect(ev.session,"Período");
  const timeWrap=document.createElement("label");timeWrap.textContent="Hora do jogo";
  const time=document.createElement("input");time.type="time";time.value=ev.match_time||"";timeWrap.append(time);
- if(ev.kind==="match")controls.append(timeWrap);else if(ev.kind!=="off")controls.append(period.field);
+ const rivalWrap=document.createElement("label");rivalWrap.textContent="Adversário";
+ const rival=document.createElement("input");rival.maxLength=80;rival.autocomplete="off";rival.placeholder="Opcional";rival.value=ev.opponent||"";rivalWrap.append(rival);
+ const venueWrap=calendarVenueToggle(ev.venue);
+ if(ev.kind==="match")controls.append(timeWrap,rivalWrap,venueWrap);else if(ev.kind!=="off")controls.append(period.field);
  if(ev.kind==="travel"){
   const label=document.createElement("label");label.textContent="Descrição";
   const text=document.createElement("input");text.value=ev.title;text.maxLength=100;text.required=true;label.append(text);controls.append(label);
@@ -4227,7 +4311,7 @@ function renderUnifiedEvent(ev){
  const right=document.createElement("div");right.className="calendar-event-actions-right";right.append(cancel,save);
  actions.append(remove,right);controls.append(actions);
  const reset=()=>{
-  date.value=ev.event_date;time.value=ev.match_time||"";period.select.value=ev.session;
+  date.value=ev.event_date;time.value=ev.match_time||"";period.select.value=ev.session;rival.value=ev.opponent||"";calendarVenueSet(venueWrap,ev.venue);
   if(ev.kind==="travel")controls.querySelector('input[maxlength="100"]').value=ev.title;
   if(pre){pre.checkbox.checked=ev.pre_override!=="off";post.checkbox.checked=ev.post_override!=="off";}
  };
@@ -4246,7 +4330,7 @@ function renderUnifiedEvent(ev){
   e.preventDefault();save.disabled=true;
   try{
    if(ev.kind==="match"){
-    await request(matchBase()+"/matches/"+encodeURIComponent(ev.id),{method:"PUT",body:JSON.stringify({match_date:date.value,match_time:time.value||null})});
+    await request(matchBase()+"/matches/"+encodeURIComponent(ev.id),{method:"PUT",body:JSON.stringify({match_date:date.value,match_time:time.value||null,opponent:rival.value.trim()||null,venue:calendarVenueValue(venueWrap)})});
     await saveMatchPeri(ev.id,pre.checkbox.checked,post.checkbox.checked);
    }else{
     await request(calendarEventEndpoint()+"/"+encodeURIComponent(ev.id),{method:"PUT",body:JSON.stringify({
@@ -4282,6 +4366,7 @@ function syncCalendarEventForm(){
  $("calendar-supp-options").hidden=kind!=="supplementation";
  $("calendar-new-session").closest("div").hidden=game||kind==="supplementation"||kind==="off";
  $("calendar-new-time-wrap").hidden=!game;
+ $("calendar-new-opponent-wrap").hidden=!game;$("calendar-new-venue-wrap").hidden=!game;
  $("calendar-new-title-wrap").hidden=kind!=="travel";
  $("calendar-pre-wrap").hidden=!(game||training);
  $("calendar-post-wrap").hidden=!(game||training);
@@ -4477,6 +4562,7 @@ function calendarMultiToggleDate(date){
  if(calendarMulti.dates.has(date))calendarMulti.dates.delete(date);else calendarMulti.dates.add(date);
  calendarMultiSync();
 }
+calendarVenueBind($("calendar-new-venue-wrap"));
 $("calendar-event-form").addEventListener("submit",async e=>{
  e.preventDefault();
  if(!model)return;
@@ -4493,7 +4579,7 @@ $("calendar-event-form").addEventListener("submit",async e=>{
    await saveCalendarSupplements(date);
   }else if(kind==="match"){
    const response=await request(matchBase()+"/matches",{method:"POST",
-     body:JSON.stringify({match_date:date,match_time:$("calendar-new-time").value||null})});
+     body:JSON.stringify({match_date:date,match_time:$("calendar-new-time").value||null,opponent:$("calendar-new-opponent").value.trim()||null,venue:calendarVenueValue($("calendar-new-venue-wrap"))})});
    await saveMatchPeri(response.match.id,$("calendar-new-pre").checked,$("calendar-new-post").checked);
   }else{
    await request(calendarEventEndpoint(),{method:"POST",body:JSON.stringify({
@@ -4508,6 +4594,7 @@ $("calendar-event-form").addEventListener("submit",async e=>{
   const date=dates[0];
   feedback.textContent=kind==="supplementation"?"Suplementação do dia atualizada.":done>1?done+" eventos adicionados ao calendário.":"Evento adicionado ao calendário.";
   if(multi)calendarMultiSet(false);
+  if(kind==="match"){$("calendar-new-opponent").value="";calendarVenueSet($("calendar-new-venue-wrap"),null);}
   const [year,month]=date.split("-").map(Number);calendarMonth=new Date(year,month-1,1);
   if(planningCalendarView==="week")planningCalendarWeek=isoDay(weekStart(new Date(date+"T12:00:00")));
   await loadCalendar();

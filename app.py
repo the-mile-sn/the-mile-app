@@ -2434,13 +2434,13 @@ def application(env, start_response):
                 weights=[dict(row) for row in c.execute(
                     "SELECT weigh_date,weight_kg,menstruating FROM v2_daily_weighins WHERE athlete_id=? ORDER BY weigh_date DESC LIMIT 100",(aid,)).fetchall()]
                 games=[dict(row) for row in c.execute(
-                    """SELECT r.id,r.match_id,m.match_date,r.minutes,r.scenario,r.answers_json,r.created_at,r.updated_at
+                    """SELECT r.id,r.match_id,m.match_date,m.opponent,m.venue,r.minutes,r.scenario,r.answers_json,r.created_at,r.updated_at
                        FROM v2_post_match_responses r JOIN v2_match_events m
                        ON m.id=r.match_id AND m.athlete_id=r.athlete_id
                        WHERE r.athlete_id=? ORDER BY m.match_date DESC LIMIT 100""",(aid,)).fetchall()]
                 from datetime import date as monitoring_date
                 reference=monitoring_v2.reference_weight(c,aid,monitoring_date.today().isoformat())
-                matches=[dict(row) for row in c.execute("SELECT id,match_date FROM v2_match_events WHERE athlete_id=? ORDER BY match_date DESC",(aid,)).fetchall()]
+                matches=[dict(row) for row in c.execute("SELECT id,match_date,opponent,venue FROM v2_match_events WHERE athlete_id=? ORDER BY match_date DESC",(aid,)).fetchall()]
                 return respond(200,{"weights":weights,"games":games,"matches":matches,"weight_reference":reference})
             if path.startswith('/api/v2/athletes/') and path.endswith('/reference-weights') and method == 'GET':
                 if not user: raise Problem(401,'unauthorized')
@@ -2729,7 +2729,7 @@ def application(env, start_response):
                 end = (query.get('end') or [''])[0]
                 try:
                     from calendar_v2 import classify_range
-                    matches = microcycles_v2.list_matches(c, aid)
+                    matches = microcycles_v2.list_matches(c, aid, with_context=True)
                     days = calendar_v2.effective_days(c,aid,classify_range(start, end, [m['match_date'] for m in matches]))
                 except ValueError:
                     raise Problem(400, 'invalid_calendar_range')
@@ -3351,13 +3351,13 @@ def application(env, start_response):
                 admin(user)
                 aid = path.split('/')[4]
                 if method == 'GET':
-                    return respond(200, {'matches': microcycles_v2.list_matches(c, aid)})
+                    return respond(200, {'matches': microcycles_v2.list_matches(c, aid, with_context=True)})
                 if method == 'POST':
                     body = read_json(env)
                     try:
                         if c.execute("SELECT 1 FROM v2_calendar_events WHERE athlete_id=? AND event_date=? AND kind='off'", (aid,body.get('match_date'))).fetchone():
                             raise Problem(409,'day_has_off_event')
-                        match = microcycles_v2.add_match(c, aid, body.get('match_date'), body.get('match_time'))
+                        match = microcycles_v2.add_match(c, aid, body.get('match_date'), body.get('match_time'), body.get('opponent'), body.get('venue'))
                     except ValueError:
                         raise Problem(400, 'invalid_or_duplicate_match')
                     if match is None:
@@ -3374,7 +3374,9 @@ def application(env, start_response):
                 try:
                     if c.execute("SELECT 1 FROM v2_calendar_events WHERE athlete_id=? AND event_date=? AND kind='off'", (parts[4],body.get('match_date'))).fetchone():
                         raise Problem(409,'day_has_off_event')
-                    match = microcycles_v2.update_match(c, parts[4], parts[6], body.get('match_date'), body.get('match_time'))
+                    match = microcycles_v2.update_match(c, parts[4], parts[6], body.get('match_date'), body.get('match_time'),
+                                                         body['opponent'] if 'opponent' in body else microcycles_v2._KEEP,
+                                                         body['venue'] if 'venue' in body else microcycles_v2._KEEP)
                 except ValueError:
                     raise Problem(400, 'invalid_or_duplicate_match')
                 if match is None:
