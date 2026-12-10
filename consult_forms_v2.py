@@ -607,7 +607,8 @@ def glance(answers):
     supplements = [s for s in (answers.get("supplements") or []) if s != "none"]
     routine = {
         "diet": _option_label("diet_pattern", answers.get("diet_pattern")).split(" (")[0] if answers.get("diet_pattern") else "",
-        "meals": len(meals),
+        # Refeições do diário alimentar que a cliente (ou a equipa) marcou ou preencheu — as mesmas que a anamnese mostra.
+        "meals": sum(1 for m in meals.values() if isinstance(m, dict) and (m.get("on") or m.get("time") or m.get("text") or m.get("qty"))),
         "water": rows.get("water", ""),
         "coffee": rows.get("coffee", ""),
         "alcohol": (rows.get("alcohol", "") or "").replace(" copos/bebidas", ""),

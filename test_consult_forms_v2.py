@@ -308,7 +308,7 @@ class GlanceTests(unittest.TestCase):
         g = forms.glance({"conditions": "Colesterol", "medication": "Fenofibrato", "notes": "Estou na menopausa",
                           "sleep_hours": "5", "sleep_quality": "3", "goals": ["performance"], "motivation": "9",
                           "weekly_routine": "Natação: segundas e sexta\nCorrida: terça\nProvas ao domingo",
-                          "sports": ["swimming"], "water": "1_2", "meals": {"lunch": {}}})
+                          "sports": ["swimming"], "water": "1_2", "meals": {"lunch": {"on": True}}})
         labels = [a["label"] for a in g["alerts"]]
         self.assertEqual(labels, ["Patologias", "Medicação", "Menopausa", "Sono"])
         days = g["training"]["days"]
@@ -318,6 +318,8 @@ class GlanceTests(unittest.TestCase):
         self.assertEqual(days["wed"], [])
         self.assertEqual(g["motivation"], 9)
         self.assertEqual(g["routine"]["meals"], 1)
+        g2 = forms.glance({"meals": {"lunch": {"on": True}, "dinner": {"text": "Peixe"}, "supper": {"on": False}}})
+        self.assertEqual(g2["routine"]["meals"], 2)
 
     def test_free_text_without_days_is_not_turned_into_a_week(self):
         import consult_forms_v2 as forms
