@@ -232,6 +232,9 @@ class ChefAccountApiTests(unittest.TestCase):
         log=self.admin.request("/api/v2/admin/chef-activity")["body"]["activity"]
         waiting=next(e for e in log if e["action"]=="dish_proposal")
         self.assertEqual(waiting["status"],"pending_validation")
+        pending=self.admin.request("/api/v2/admin/chef-activity?pending=1")["body"]["activity"]
+        self.assertIn(waiting["id"],[e["id"] for e in pending])
+        self.assertTrue(all(e["status"] in ("pending_review","pending_validation") for e in pending))
         self.assertEqual(self.admin.request("/api/v2/admin/chef-reviews","POST",{
             "id":waiting["id"],"decision":"approved","dish_id":"missing"})["status"],400)
         with app.connect() as c:
@@ -243,6 +246,8 @@ class ChefAccountApiTests(unittest.TestCase):
         self.assertEqual(approved["status"],200,approved)
         after=chef.request("/api/v2/chef/menus?start="+day+"&end="+day)["body"]["menus"]
         self.assertEqual(after[0]["value"],"Pescada no forno")
+        pending=self.admin.request("/api/v2/admin/chef-activity?pending=1")["body"]["activity"]
+        self.assertNotIn(waiting["id"],[e["id"] for e in pending])
         self.assertEqual(self.admin.request("/api/v2/admin/chef-reviews","POST",{
             "id":waiting["id"],"decision":"approved","dish_id":"dish-2222"})["status"],400)
 

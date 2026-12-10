@@ -693,7 +693,8 @@
   async function loadChefInbox(){
     const button=chefInboxUI();if(!button)return;
     const revision=++inboxRevision;
-    const data=await api("/api/v2/admin/chef-activity");
+    // Só o que está por analisar, sem o limite do histórico recente.
+    const data=await api("/api/v2/admin/chef-activity?pending=1");
     if(revision!==inboxRevision)return;
     const pending=(data.activity||[]).filter(pendingActivity);
     const badge=$("tm-db-chef-badge");
