@@ -1270,7 +1270,7 @@ async function openMonitoring(kind){
    renderMonitoringWeightChart(rows);
   }
   if(!rows.length){info.textContent=kind==="weight"?"Ainda não existem registos de peso.":"Ainda não existem respostas pós-jogo.";return;}
-  info.textContent=rows.length+" registo(s)";
+  info.textContent="";
   const table=document.createElement("table");table.className=kind==="game"?"tm-postmatch-matrix":"tm-weight-records";
   const fields=kind==="game"?[["match_date","Data"],["minutes","Minutos"],["feeling","Bem-estar"],["effort","Esforço"],["gi_level","Gastrointestinal"],["game_symptoms","Sintomas"],["food_pre","Pré-jogo"],["food_during","Durante o jogo"],["caffeine_pre","Cafeína pré-jogo"],["caffeine_half","Cafeína ao intervalo"],["recovery_shake","Recovery"]]:[["weigh_date","Data"],["weight_kg","Peso em jejum"],...(monitoringFemale()?[["menstruating","Menstruação"]]:[])];
   const head=document.createElement("tr");for(const [,label]of fields){const th=document.createElement("th");th.textContent=label;head.append(th);}const th=document.createElement("th");th.textContent="Ações";head.append(th);const thead=document.createElement("thead");thead.append(head);table.append(thead);
@@ -1331,7 +1331,9 @@ async function openMonitoring(kind){
    }
    list.append(cards);return;
   }
-  for(const record of rows){
+  // Peso: mostra os 10 registos mais recentes e o resto com «Mostrar mais» (10/12/2026).
+  const WEIGHT_PAGE=10;
+  for(const [rowIndex,record] of rows.entries()){
    const tr=document.createElement("tr"),answers=(()=>{try{return JSON.parse(record.answers_json||"{}")}catch{return {};}})();
    for(const [key] of fields){
     const td=document.createElement("td");const v=key==="match_date"?monitoringDate(record.match_date):key==="weigh_date"?monitoringDate(record.weigh_date):key==="minutes"?(record.minutes==null?"Não joguei":record.minutes+" min"):key==="weight_kg"?monitoringDecimal(record.weight_kg)+" kg":key==="menstruating"?monitoringMenstruationLabel(record.menstruating):fmt(answers[key],key);
@@ -1350,10 +1352,18 @@ async function openMonitoring(kind){
     const edit=monitoringIconButton("edit","Editar registo de "+monitoringDate(record.weigh_date),()=>{$("monitoring-weight-form").hidden=false;$("monitoring-weight-register").setAttribute("aria-expanded","true");$("monitoring-weight-register").textContent="Fechar registo";$("monitoring-weight-date").value=record.weigh_date;$("monitoring-weight-value").value=record.weight_kg;syncMonitoringMenstruation();$("monitoring-weight-menstruation").value=monitoringMenstruationValue(record.menstruating);$("monitoring-weight-cancel").hidden=false;});
     const remove=monitoringIconButton("delete","Eliminar registo de "+monitoringDate(record.weigh_date),()=>deleteMonitoringWeight(record.weigh_date));
     tr.dataset.monitoringDate=record.weigh_date;
+    if(kind==="weight"&&rowIndex>=WEIGHT_PAGE){tr.hidden=true;tr.classList.add("tm-weight-more-row");}
     actions.append(edit,remove);tr.append(actions);body.append(tr);
    }
   }
   table.append(body);const overflow=document.createElement("div");overflow.className="tm-form-table-scroll";overflow.append(table);list.append(overflow);
+  if(kind==="weight"&&rows.length>WEIGHT_PAGE){
+   const more=document.createElement("button");more.type="button";more.className="tm-weight-show-more";
+   const label=()=>{const left=body.querySelectorAll("tr.tm-weight-more-row[hidden]").length;more.textContent=left?"Mostrar mais ("+left+")":"Mostrar menos";};
+   more.addEventListener("click",()=>{const hiddenRows=[...body.querySelectorAll("tr.tm-weight-more-row[hidden]")];
+    if(hiddenRows.length){hiddenRows.slice(0,20).forEach(r=>r.hidden=false);}else{body.querySelectorAll("tr.tm-weight-more-row").forEach(r=>r.hidden=true);overflow.scrollIntoView({block:"nearest"});}label();});
+   label();list.append(more);
+  }
  }catch(e){if(version===monitoringRequestVersion)info.textContent="Não foi possível carregar os registos."; }
 }
 for(const kind of ["weight","game"]){
