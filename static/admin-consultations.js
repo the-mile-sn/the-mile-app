@@ -454,11 +454,12 @@
   const steps = stepsFor(b);
   if (!steps.some(([k]) => k === focus.step)) focus.step = steps[0][0];
   const bar = el("header", "tm-cq-focus-bar");
-  const back = el("button", "tm-cq-back", "‹ Ficha"); back.type = "button"; back.addEventListener("click", () => closeFocus(false));
+  const back = el("button", "tm-cq-back", "‹"); back.type = "button"; back.setAttribute("aria-label", "Voltar à ficha"); back.title = "Ficha";
+  back.addEventListener("click", () => closeFocus(false));
   const who = el("div", "tm-cq-focus-who");
   who.append(el("span", "tm-cq-avatar", initials(b.client_name)));
-  const t = el("div"); t.append(el("strong", "", b.client_name + " · " + (b.first_visit ? "1.ª consulta" : "seguimento")),
-   el("small", "tm-cq-muted", (b.date === (data && data.date) ? "Hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
+  const t = el("div"); t.append(el("strong", "", b.client_name),
+   el("small", "tm-cq-muted", (b.first_visit ? "1.ª consulta" : "Seguimento") + " · " + (b.date === (data && data.date) ? "hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
   who.append(t);
   const stamp = s.edited_at ? "Fechada · editada a " + dayLabel(new Date(s.edited_at * 1000).toISOString().slice(0, 10)) : "Fechada";
   const tools = el("div", "tm-cq-focus-tools");
@@ -467,20 +468,19 @@
   tools.append(pillBtn("Notas", "is-quiet", openNotes));
   if (!b.first_visit) tools.append(pillBtn("Anamnese", "is-green", () => openAnamnesis(b.client_id, b.client_name, false)));
   if (!closed && !s.closed_at) tools.append(pillBtn("Descartar", "is-quiet is-danger", () => discardFocus(true)));
-  bar.append(back, who, tools);
+  bar.append(back, who);
   host.append(bar);
 
   const nav = el("nav", "tm-cq-stepbar"); nav.setAttribute("aria-label", "Passos da consulta");
   const current = steps.findIndex(([k]) => k === focus.step);
   steps.forEach(([key, label], i) => {
-   if (i) nav.append(el("span", "tm-cq-stepbar-sep", "›"));
    const btn = el("button", "tm-cq-stepbar-step" + (i === current ? " is-active" : i < current ? " is-done" : "")); btn.type = "button";
    if (i === current) btn.setAttribute("aria-current", "step");
    btn.append(el("span", "tm-cq-stepbar-n", i < current ? "✓" : String(i + 1)), el("span", "", label));
    btn.addEventListener("click", async () => { await flush(); focus.step = key; renderFocus(); window.scrollTo(0, 0); });
    nav.append(btn);
   });
-  host.append(nav);
+  bar.append(nav, tools);
   const activeStep = nav.querySelector(".is-active"); if (activeStep) nav.scrollLeft = Math.max(0, activeStep.offsetLeft - 16);
   const content = el("div", "tm-cq-focus-content");
   const next = steps[current + 1];
