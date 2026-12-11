@@ -865,12 +865,15 @@
   }
   return card;
  }
+ const planDate = p => { const t = p.updated_at || p.published_at; return t ? dayLabel(new Date(t * 1000).toISOString().slice(0, 10)) : ""; };
+ const planLine = p => [p.published ? "publicado" : "não publicado", planDate(p) && "guardado a " + planDate(p)].filter(Boolean).join(" · ");
  function planSummaryCard() {
-  const plan = focus.plan; if (!plan) return null;
+  const plans = focus.plans || []; if (!plans.length) return null;
   const card = el("section", "tm-cq-card tm-cq-aside");
-  const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", "Plano atual"));
+  const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", plans.length > 1 ? "Planos" : "Plano atual"));
   const a = el("a", "tm-cq-link", "Planos ↗"); a.href = "/?nav=create-plan"; a.target = "_blank"; a.rel = "noopener"; h.append(a);
-  card.append(h, el("p", "tm-cq-muted", plan.plan_type + (plan.published_at ? " · desde " + dayLabel(new Date(plan.published_at * 1000).toISOString().slice(0, 10)) : "")));
+  card.append(h);
+  for (const p of plans) card.append(el("p", "tm-cq-muted tm-cq-plan-line", p.plan_type + " · " + planLine(p)));
   return card;
  }
  function renderNote(host, closed) {
@@ -959,26 +962,37 @@
  const OBJECTIVE_PRESETS = ["2 peças de fruta por dia", "Vegetais ao almoço e ao jantar", "Peixe 3× por semana",
   "2 L de água por dia", "Proteína ao pequeno-almoço", "Lanche pré-treino"];
  function planCard(closed) {
-  const s = focus.session, plan = focus.plan;
+  const s = focus.session, plans = focus.plans || [];
+  let pick = Math.min(focus.planPick || 0, Math.max(plans.length - 1, 0)), plan = plans[pick];
   const card = el("section", "tm-cq-card tm-cq-plan");
   const h = el("div", "tm-cq-section-head");
-  const t = el("div"); t.append(el("h3", "", "Plano atual"));
-  if (plan) t.append(el("p", "tm-cq-muted", plan.plan_type + (plan.published_at ? " · desde " + dayLabel(new Date(plan.published_at * 1000).toISOString().slice(0, 10)) : "")));
+  const t = el("div"); t.append(el("h3", "", plans.length > 1 ? "Planos" : "Plano atual"));
+  if (plan) t.append(el("p", "tm-cq-muted", (plans.length > 1 ? "" : plan.plan_type + " · ") + planLine(plan)));
   const open = el("a", "tm-cq-primary tm-cq-primary-sm", plan ? "Abrir em Planos ↗" : "Criar plano ↗"); open.href = "/?nav=create-plan"; open.target = "_blank"; open.rel = "noopener";
   h.append(t, open); card.append(h);
   if (!plan) return card;
+  if (plans.length > 1) {
+   const tabs = el("div", "tm-cq-option-tabs tm-cq-plan-tabs"); tabs.setAttribute("role", "tablist");
+   plans.forEach((p, k) => {
+    const b = el("button", "", p.plan_type); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(k === pick));
+    b.addEventListener("click", () => { focus.planPick = k; card.replaceWith(planCard(closed)); });
+    tabs.append(b);
+   });
+   card.append(tabs);
+  }
   const notes = {...(s.meal_notes || {})};
   const list = el("div", "tm-cq-pmeals");
   plan.meals.forEach((meal, mi) => {
+   const nk = (plan.plan_type + "|" + meal.key).slice(0, 80);
    const row = el("div", "tm-cq-pmeal" + (mi === 0 ? " is-open" : ""));
    const head = el("div", "tm-cq-pmeal-head");
    const toggle = el("button", "tm-cq-pmeal-toggle"); toggle.type = "button"; toggle.setAttribute("aria-expanded", String(mi === 0));
    const titles = meal.options.map(o => o.title).join(" · ");
    const name = el("span", "tm-cq-pmeal-name"); name.append(el("strong", "", meal.name), el("small", "", [meal.time, meal.options.length + (meal.options.length === 1 ? " opção" : " opções")].filter(Boolean).join(" · ")));
    toggle.append(el("span", "tm-cq-pmeal-chev", "›"), name, el("span", "tm-cq-pmeal-opts", titles));
-   const note = el("input", "tm-cq-input tm-cq-input-pill"); note.value = notes[meal.key] || ""; note.maxLength = 300; note.disabled = closed;
+   const note = el("input", "tm-cq-input tm-cq-input-pill"); note.value = notes[nk] || ""; note.maxLength = 300; note.disabled = closed;
    note.placeholder = "Nota"; note.setAttribute("aria-label", "Nota para " + meal.name);
-   note.addEventListener("input", () => { if (note.value.trim()) notes[meal.key] = note.value; else delete notes[meal.key]; queueSave({meal_notes: {...notes}}); });
+   note.addEventListener("input", () => { if (note.value.trim()) notes[nk] = note.value; else delete notes[nk]; queueSave({meal_notes: {...notes}}); });
    head.append(toggle, note);
    const body = el("div", "tm-cq-pmeal-body");
    let sel = 0;

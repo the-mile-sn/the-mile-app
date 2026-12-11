@@ -280,15 +280,15 @@ def session(c, kind, booking_id, org_id=ORG_ID):
             "skinfold": {"colors": person["skinfold_colors"], "cutoffs": person["cutoffs"]},
             "equations": body.equations_for(basics.get("sex"), age),
             "form": forms.for_client(c, b["client_id"], org_id),
-            "plan": _safe_plan(c, b["client_id"], org_id)}
+            "plans": _safe_plans(c, b["client_id"], org_id)}
 
 
-def _safe_plan(c, client_id, org_id):
-    # O plano é só contexto: se algo falhar a ler, a consulta abre na mesma.
+def _safe_plans(c, client_id, org_id):
+    # Os planos são só contexto: se algo falhar a ler, a consulta abre na mesma.
     try:
-        return current_plan(c, client_id, org_id)
+        return client_plans(c, client_id, org_id)
     except Exception:
-        return None
+        return []
 
 
 def _food_names(c, ids):
@@ -300,47 +300,83 @@ def _food_names(c, ids):
     return names
 
 
-def current_plan(c, client_id, org_id=ORG_ID):
-    """Plano publicado mais recente da cliente (só leitura), se tiver perfil de app ligado.
-    Resumo por refeição e opção, com alimentos e quantidades como em Planos."""
+def _plan_meals(c, plan):
+    meals = plan.get("meals") if isinstance(plan, dict) else None
+    if not isinstance(meals, list) or not meals:
+        return None
+    ids = {f.get("id") for m in meals if isinstance(m, dict) for o in (m.get("options") or []) if isinstance(o, dict)
+           for f in (o.get("foods") or []) if isinstance(f, dict) and f.get("id")}
+    names = _food_names(c, ids)
+    out = []
+    for mi, meal in enumerate(meals):
+        if not isinstance(meal, dict):
+            continue
+        name = str(meal.get("name") or "Refeição")
+        options = []
+        for oi, opt in enumerate(meal.get("options") or []):
+            if not isinstance(opt, dict):
+                continue
+            foods = []
+            for f in opt.get("foods") or []:
+                if not isinstance(f, dict):
+                    continue
+                qty = f.get("display_quantity") or (("%g g" % f["grams"]) if f.get("grams") is not None else "")
+                label = f.get("display_name") or f.get("label") or names.get(f.get("id")) or "Alimento"
+                if f.get("alternative_to") is not None:
+                    label = "Ou " + label
+                foods.append({"qty": qty, "label": label})
+            options.append({"title": str(opt.get("title") or "Opção " + str(oi + 1)), "foods": foods,
+                            "notes": [str(n) for n in (opt.get("notes") or []) if isinstance(n, str)]})
+        out.append({"key": f"{mi}:{name}"[:80], "name": name, "time": str(meal.get("time") or ""), "options": options})
+    return out
+
+
+def client_plans(c, client_id, org_id=ORG_ID):
+    """Planos da cliente em Planos (só leitura), do mais recente para o mais antigo.
+    Usa a versão guardada de cada plano (a mesma que sai no PDF), publicada ou não."""
     row = c.execute("SELECT athlete_id FROM consult_clients WHERE org_id=? AND id=?",
                     (org_id, client_id)).fetchone()
     aid = row["athlete_id"] if row and "athlete_id" in row.keys() else None
     if not aid:
-        return None
-    pubs = c.execute("""SELECT draft_id,plan_type,snapshot_json,published_at FROM v2_food_plan_editor_publications
-        WHERE athlete_id=? ORDER BY published_at DESC""", (aid,)).fetchall()
-    for pub in pubs:
+        return []
+    users = {str(r["user_id"]) for r in c.execute("SELECT user_id FROM v2_player_links WHERE athlete_id=?", (aid,)).fetchall()}
+    pubs = {r["draft_id"]: r for r in c.execute("""SELECT draft_id,plan_type,snapshot_json,published_at,state
+        FROM v2_food_plan_editor_publications WHERE athlete_id=?""", (aid,)).fetchall()}
+    found = []
+    for d in c.execute("SELECT id,content,updated_at FROM v2_food_plan_drafts ORDER BY updated_at DESC").fetchall():
         try:
-            plan = json.loads(pub["snapshot_json"])
+            plan = json.loads(d["content"])
         except (TypeError, ValueError):
             continue
-        meals = plan.get("meals") if isinstance(plan, dict) else None
-        if not isinstance(meals, list) or not meals:
+        if not isinstance(plan, dict):
             continue
-        ids = {f.get("id") for m in meals for o in (m.get("options") or []) for f in (o.get("foods") or [])
-               if isinstance(f, dict) and f.get("id")}
-        names = _food_names(c, ids)
-        out = []
-        for mi, meal in enumerate(meals):
-            name = str(meal.get("name") or "Refeição")
-            options = []
-            for oi, opt in enumerate(meal.get("options") or []):
-                foods = []
-                for f in opt.get("foods") or []:
-                    if not isinstance(f, dict):
-                        continue
-                    qty = f.get("display_quantity") or (("%g g" % f["grams"]) if f.get("grams") is not None else "")
-                    label = f.get("display_name") or f.get("label") or names.get(f.get("id")) or "Alimento"
-                    if f.get("alternative_to") is not None:
-                        label = "Ou " + label
-                    foods.append({"qty": qty, "label": label})
-                options.append({"title": str(opt.get("title") or "Opção " + str(oi + 1)), "foods": foods,
-                                "notes": [str(n) for n in (opt.get("notes") or []) if isinstance(n, str)]})
-            out.append({"key": f"{mi}:{name}"[:80], "name": name, "time": str(meal.get("time") or ""), "options": options})
-        return {"draft_id": pub["draft_id"], "plan_type": pub["plan_type"],
-                "published_at": pub["published_at"] or None, "meals": out}
-    return None
+        owner = str(plan.get("athlete_id") or "")
+        if owner != str(aid) and not (not owner and str(plan.get("player_id") or "") in users):
+            continue
+        found.append((d["id"], plan, d["updated_at"]))
+    seen = {x[0] for x in found}
+    for draft_id, pub in pubs.items():
+        if draft_id in seen:
+            continue
+        try:
+            found.append((draft_id, json.loads(pub["snapshot_json"]), pub["published_at"] or 0))
+        except (TypeError, ValueError):
+            continue
+    out = []
+    for draft_id, plan, updated in sorted(found, key=lambda x: x[2] or 0, reverse=True):
+        meals = _plan_meals(c, plan)
+        if not meals:
+            continue
+        pub = pubs.get(draft_id)
+        out.append({"draft_id": draft_id, "plan_type": str(plan.get("plan_type") or (pub["plan_type"] if pub else "") or "Plano"),
+                    "updated_at": updated or None, "published_at": (pub["published_at"] or None) if pub else None,
+                    "published": bool(pub), "meals": meals})
+    return out
+
+
+def current_plan(c, client_id, org_id=ORG_ID):
+    plans = client_plans(c, client_id, org_id)
+    return plans[0] if plans else None
 
 
 def _text(value, field, limit=TEXT_LIMIT):
