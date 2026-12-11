@@ -500,7 +500,8 @@
   area.dataset.notes = "1"; area.setAttribute("aria-label", "Notas da consulta");
   area.addEventListener("input", () => syncNotes(area));
   card.append(h, area);
-  if (s.internal_note) card.append(el("p", "tm-cq-legacy-note", s.internal_note));
+  // Nota interna (campo antigo do fecho, antes da fase 3): continua visível, identificada.
+  if (s.internal_note) { const legacy = el("div", "tm-cq-legacy-note"); legacy.append(el("span", "tm-cq-legacy-label", "Nota interna"), el("span", "", s.internal_note)); card.append(legacy); }
   return card;
  }
  function syncNotes(from) {
