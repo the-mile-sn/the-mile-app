@@ -9,7 +9,7 @@ def overview(c, today, access_is_valid):
     rows = c.execute("""
         SELECT a.id, a.name, a.weight_kg AS profile_weight,
                l.user_id, u.username, u.active, u.role,
-               (u.photo IS NOT NULL) AS has_photo, a.followup_renewal_date
+               (u.photo IS NOT NULL) AS has_photo, a.followup_renewal_date, a.service_mode
           FROM v2_athletes a
           LEFT JOIN v2_player_links l ON l.athlete_id=a.id
           LEFT JOIN users u ON u.id=l.user_id AND u.role='player'
@@ -71,6 +71,7 @@ def overview(c, today, access_is_valid):
             "user_id": row["user_id"],
             "has_photo": bool(row["has_photo"]),
             "access_status": access,
+            "service_mode": "consulta" if row["service_mode"] in ("consulta", "wellness") else "acompanhamento",
             "profile_weight": row["profile_weight"],
             "renewal_date": row["followup_renewal_date"],
             "next_match": next_matches.get(row["id"]),

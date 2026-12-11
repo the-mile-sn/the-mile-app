@@ -1283,7 +1283,9 @@ function ensurePlanningOnlyView(){
   const body=$("tm-players-body");body.replaceChildren();
   const term=playerSearchInput.value,filter=$("tm-players-access").value;
   playerSearchClear.hidden=!term;
-  const items=playersData.filter(p=>(filter==="all"||p.access_status===filter)&&(selectedPlayerId!==null?p.id===selectedPlayerId:matchesPlayerSearch(p,term)));
+  // «Tipo de conta»: Acompanhamentos mostra só quem está em acompanhamento; Todos mostra também quem está em Consulta.
+  const clientType=window.tmClientsCurrentType?.()||"all";
+  const items=playersData.filter(p=>(filter==="all"||p.access_status===filter)&&(clientType!=="acompanhamento"||p.service_mode!=="consulta")&&(selectedPlayerId!==null?p.id===selectedPlayerId:matchesPlayerSearch(p,term)));
   for(const p of items){
    const card=el("article","tm-player-card");card.setAttribute("role","listitem");
    // Show a genuine press state on touch (including iOS Safari). This does not
@@ -1303,10 +1305,11 @@ function ensurePlanningOnlyView(){
     const img=el("img");img.src="/api/players/"+encodeURIComponent(p.user_id)+"/photo?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);
    }
    const person=el("span","tm-p-identity");person.append(el("strong","",p.name),el("small","",p.username?"@"+p.username:"Conta ainda não criada"));
-   person.append(el("span","tm-client-type-pill tm-client-type-pill-mobile","Acompanhamento"));
+   const isConsult=p.service_mode==="consulta",typeLabel=isConsult?"Consulta":"Acompanhamento",typeClass=isConsult?"tm-client-type-consulta":"tm-client-type-acompanhamento";
+   person.append(el("span","tm-client-type-pill tm-client-type-pill-mobile "+typeClass,typeLabel));
    link.append(avatar,person);link.addEventListener("click",()=>openPlayerProfile(p.id));identity.append(link);
    const clientType=el("div","tm-client-type-cell");
-   clientType.append(el("span","tm-client-type-pill tm-client-type-acompanhamento","Acompanhamento"));
+   clientType.append(el("span","tm-client-type-pill "+typeClass,typeLabel));
    const status=el("div","tm-player-card-status");
    status.append(el("span","tm-p-status tm-p-"+p.access_status,playerStatus[p.access_status]||"—"));
    const renewal=el("div","tm-player-card-renewal");
@@ -1328,7 +1331,7 @@ function ensurePlanningOnlyView(){
    body.append(card);
   }
   if(!items.length&&window.tmClientsCurrentType?.()!=="all")
-    body.append(el("p","tm-p-empty","Nenhum acompanhamento corresponde aos filtros."));
+    body.append(el("p","tm-p-empty","Nenhum cliente corresponde aos filtros."));
  }
  async function loadPlayers(){
   const data=await request("/api/v2/admin/players-overview?scope="+playerScope());

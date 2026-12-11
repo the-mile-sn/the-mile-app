@@ -279,7 +279,8 @@
     const render = data => {
       body.replaceChildren();
       const app = data.app || {};
-      if (app.athlete_id) {
+      // Perfil com login: mostra o estado. Perfil sem login (criado com a cliente): pode receber acesso.
+      if (app.athlete_id && app.username) {
         const status = el("div", "tm-cc-pills");
         status.append(pill(app.access_active ? "Acesso ativo" : "Sem acesso", app.access_active ? "ok" : "warn"));
         if (app.service_mode === "acompanhamento") status.append(pill("Em acompanhamento"));
@@ -292,7 +293,12 @@
         body.append(open);
         return;
       }
-      body.append(el("p", "tm-cc-muted", "Este cliente ainda não tem acesso à app. Quando o ativares, a app fica disponível enquanto houver uma próxima consulta agendada."));
+      body.append(el("p", "tm-cc-muted", "Sem acesso à app."));
+      if (app.athlete_id) {
+        const open = el("button", "tm-cc-secondary", "Abrir perfil"); open.type = "button";
+        open.addEventListener("click", () => window.tmOpenPlayerProfile?.(app.athlete_id));
+        body.append(open);
+      }
       if (archived) return;
       for (const cand of data.candidates || []) {
         const row = el("div", "tm-cc-queue-row");
