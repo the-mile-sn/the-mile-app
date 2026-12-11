@@ -473,6 +473,7 @@ function ensurePlanningOnlyView(){
   $("tm-players-enter-app").hidden=!(playerAccess?.active&&playerDetails?.user_id);
   $("tm-players-password-toggle").hidden=!playerAccess;
   if(playerAccess){accessToggle.querySelector(".tm-access-action-text").textContent=playerAccess.active?"Bloquear acesso":"Reativar acesso";accessToggle.classList.toggle("is-unblocking",!playerAccess.active);}
+  window.tmProfileLayout?.(profileState());
  }
  async function loadPlayerAccess(aid,token){
   accessFeedback.textContent="";accessToggle.hidden=true;$("tm-players-enter-app").hidden=true;$("tm-players-password-toggle").hidden=true;resetPasswordForm();playerAccess=null;
@@ -772,22 +773,52 @@ function ensurePlanningOnlyView(){
   photoControl.closest(".tm-player-photo-control").hidden=!playerProfileEditing;
   photoControl.disabled=!accountId;
   $("tm-players-profile-title").textContent=athlete.name;
-  host.style.cssText="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:18px 0";
-  for(const [caption,key,type] of profileFields){
-   const wrapper=el("label","profile-info-card");wrapper.style.cssText="display:flex;flex-direction:column;gap:8px;padding:15px;border:1px solid #36363c;border-radius:12px;min-width:0";
-   wrapper.append(el("small","",caption));
-   if(!playerProfileEditing){
-    const v=athlete[key];wrapper.append(el("strong","",v==null||v===""?"Por preencher":key==="sex"?(v==="F"?"Feminino":v==="M"?"Masculino":"Por definir"):key==="ethnicity"?(ETHNICITY_LABELS[v]||ETHNICITY_LABELS.none):String(v)+(key==="weight_kg"?" kg":key==="height_cm"?" cm":"")));
-   }else{
-    const field=type==="textarea"?el("textarea"):type==="sex"||type==="ethnicity"||type==="position"||type==="followup"?el("select"):el("input");
-    if(type==="sex"){for(const [v,t] of [["","Por definir"],["F","Feminino"],["M","Masculino"]]){const o=el("option","",t);o.value=v;field.append(o);}}
-    else if(type==="ethnicity"){for(const [v,t] of Object.entries(ETHNICITY_LABELS)){const o=el("option","",t);o.value=v;field.append(o);}}
-    else if(type==="position"){for(const [v,t] of [["","Por definir"],["GR","Guarda-redes"],["DC","Defesa central"],["DL","Defesa lateral"],["MED","Médio"],["AV","Avançado"]]){const o=el("option","",t);o.value=v;field.append(o);}}
-    else if(type==="followup"){for(const v of ["","Pro","Elite"]){const o=el("option","",v||"Por definir");o.value=v;field.append(o);}}
-    else if(type!=="textarea"){field.type=type;if(type==="number"){field.min=key==="weight_kg"?"20":"0";field.max=key==="weight_kg"?"250":key==="arm_point"?"100":key==="thigh_point"?"150":"230";field.step="0.1";}}
-    field.value=athlete[key]??(key==="ethnicity"?"none":"");field.dataset.playerProfileField=key;field.style.width="100%";wrapper.append(field);
+  // Ficha por grupos (11/12/2026). Os pontos braço/coxa editam-se em Avaliações:
+  // ficam fora da vista, mas continuam no formulário (escondidos) para nunca se
+  // perderem ao guardar. Em Consulta, o grupo Acompanhamento só aparece a editar.
+  host.removeAttribute("style");
+  const isConsulta=athlete.service_mode==="consulta";
+  const age=d=>{if(!d)return "";const b=new Date(d+"T00:00:00"),n=new Date();let y=n.getFullYear()-b.getFullYear();if(n.getMonth()<b.getMonth()||(n.getMonth()===b.getMonth()&&n.getDate()<b.getDate()))y--;return y>=0&&y<130?" · "+y+" anos":"";};
+  const shownValue=(key,v)=>v==null||v===""?"Por preencher":key==="sex"?(v==="F"?"Feminino":v==="M"?"Masculino":"Por definir"):key==="ethnicity"?(ETHNICITY_LABELS[v]||ETHNICITY_LABELS.none):key==="birth_date"?new Date(v+"T00:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"short",year:"numeric"}).replace(/\./g,"")+age(v):key==="followup_renewal_date"?new Date(v+"T00:00:00").toLocaleDateString("pt-PT",{day:"numeric",month:"short",year:"numeric"}).replace(/\./g,""):key==="field_position"?({GR:"Guarda-redes",DC:"Defesa central",DL:"Defesa lateral",MED:"Médio",AV:"Avançado"}[v]||String(v)):String(v)+(key==="weight_kg"?" kg":key==="height_cm"?" cm":"");
+  const groups=[
+   ["Dados pessoais",["name","sex","birth_date"],true],
+   ["Medidas de base",["height_cm","weight_kg","ethnicity"],true],
+   ["Acompanhamento",["followup_plan","followup_renewal_date","field_position"],!isConsulta||playerProfileEditing],
+   ["Notas internas",["profile_notes"],true]
+  ];
+  const labels={name:"Nome",sex:"Sexo",birth_date:"Data de nascimento",height_cm:"Altura (cm)",weight_kg:"Peso de referência (kg)",ethnicity:"Etnia",followup_plan:"Plano de acompanhamento",followup_renewal_date:"Renovação",field_position:"Posição em campo",profile_notes:"Notas internas"};
+  const viewLabels={height_cm:"Altura",weight_kg:"Peso de referência"};
+  const byKey=Object.fromEntries(profileFields.map(f=>[f[1],f]));
+  for(const [title,keys,visible] of groups){
+   const group=el("section","tm-pf-group"+(keys[0]==="profile_notes"?" tm-pf-notes":""));group.hidden=!visible;
+   const head=el("div","tm-pf-group-head");head.append(el("h5","tm-pf-group-title",title));
+   if(keys[0]==="profile_notes")head.append(el("span","tm-pf-chip","Só a equipa vê"));
+   const grid=el("div","tm-pf-grid");group.append(head,grid);
+   for(const key of keys){
+    const [,,type]=byKey[key];
+    const wrapper=el("label","profile-info-card tm-pf-field");
+    if(key!=="profile_notes")wrapper.append(el("small","",playerProfileEditing?labels[key]:(viewLabels[key]||labels[key])));
+    if(!playerProfileEditing){
+     wrapper.append(el(key==="profile_notes"?"p":"strong",key==="profile_notes"?"tm-pf-note":"",key==="profile_notes"&&!athlete[key]?"Sem notas.":shownValue(key,athlete[key])));
+    }else{
+     const field=type==="textarea"?el("textarea"):type==="sex"||type==="ethnicity"||type==="position"||type==="followup"?el("select"):el("input");
+     if(type==="sex"){for(const [v,t] of [["","Por definir"],["F","Feminino"],["M","Masculino"]]){const o=el("option","",t);o.value=v;field.append(o);}}
+     else if(type==="ethnicity"){for(const [v,t] of Object.entries(ETHNICITY_LABELS)){const o=el("option","",t);o.value=v;field.append(o);}}
+     else if(type==="position"){for(const [v,t] of [["","Por definir"],["GR","Guarda-redes"],["DC","Defesa central"],["DL","Defesa lateral"],["MED","Médio"],["AV","Avançado"]]){const o=el("option","",t);o.value=v;field.append(o);}}
+     else if(type==="followup"){for(const v of ["","Pro","Elite"]){const o=el("option","",v||"Por definir");o.value=v;field.append(o);}}
+     else if(type!=="textarea"){field.type=type;if(type==="number"){field.min=key==="weight_kg"?"20":"0";field.max=key==="weight_kg"?"250":"230";field.step="0.1";}}
+     field.value=athlete[key]??(key==="ethnicity"?"none":"");field.dataset.playerProfileField=key;field.style.width="100%";
+     if(key==="profile_notes")field.setAttribute("aria-label","Notas internas");
+     wrapper.append(field);
+    }
+    grid.append(wrapper);
    }
-   host.append(wrapper);
+   host.append(group);
+  }
+  if(playerProfileEditing){
+   for(const key of ["arm_point","thigh_point"]){
+    const keep=el("input");keep.type="hidden";keep.value=athlete[key]??"";keep.dataset.playerProfileField=key;host.append(keep);
+   }
   }
 
   // Account settings use the existing profile GET/PUT contract. The two
@@ -971,10 +1002,10 @@ function ensurePlanningOnlyView(){
   const saveType=el("button","tm-player-settings-save","Guardar tipo de cliente");saveType.type="button";
   const typeFeedback=el("p","tm-player-settings-feedback");
   typeFeedback.setAttribute("role","status");typeFeedback.setAttribute("aria-live","polite");
-  const consultLink=el("button","tm-player-settings-cancel","Abrir perfil de Consulta");consultLink.type="button";
+  const consultLink=el("button","tm-player-settings-cancel tm-pf-consult-link","Abrir perfil de Consulta");consultLink.type="button";
   consultLink.addEventListener("click",()=>{const cid=playerDetails?.consult_client_id;if(cid)window.tmOpenConsultClient?.(cid);});
   // Marcar consulta: usa (ou cria) o perfil de Consulta e abre o Agendamento já ligado a ele.
-  const bookConsult=el("button","tm-player-settings-cancel","Marcar consulta");bookConsult.type="button";
+  const bookConsult=el("button","tm-player-settings-cancel tm-pf-book","Marcar consulta");bookConsult.type="button";
   bookConsult.addEventListener("click",async()=>{
    if(!playerProfile)return;
    bookConsult.disabled=true;typeFeedback.textContent="";
@@ -1075,7 +1106,10 @@ function ensurePlanningOnlyView(){
   $("tm-players-profile-edit").hidden=playerProfileEditing;
   $("tm-players-profile-save").hidden=!playerProfileEditing;
   $("tm-players-profile-cancel").hidden=!playerProfileEditing;
+  window.tmProfileLayout?.(profileState());
  }
+ // Estado só de leitura para a disposição da ficha (admin-profile.js).
+ function profileState(){return {athlete:playerProfile?{...playerProfile,...(playerDetails||{})}:null,access:playerAccess,editing:playerProfileEditing};}
  function closePlayerProfile(){
   ++profileLoadToken;
   profileNav.hidden=true;playersHeader.hidden=false;
