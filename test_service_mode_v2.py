@@ -85,12 +85,16 @@ class AdminClientTypeTests(unittest.TestCase):
         self.assertEqual(created['status'], 201, created)
         cid = created['body']['id']
         state = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app')['body']
-        self.assertIsNone(state['app']['athlete_id'])
+        # Quem está em Clientes tem perfil logo (Planos, Avaliações…), mas sem acesso à app.
+        profile_id = state['app']['athlete_id']
+        self.assertTrue(profile_id)
+        self.assertIsNone(state['app']['username'])
         bad = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'joanaconsulta', 'password': 'curta', 'weight_kg': 60})
         self.assertEqual(bad['status'], 400)
         made = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'joanaconsulta', 'password': 'password-secure-123', 'weight_kg': '60,5'})
         self.assertEqual(made['status'], 201, made)
         app_state = made['body']['app']
+        self.assertEqual(app_state['athlete_id'], profile_id)  # o acesso usa o mesmo perfil, sem duplicar
         self.assertEqual(app_state['username'], 'joanaconsulta')
         self.assertEqual(app_state['service_mode'], 'consulta')
         with app.connect() as c:
@@ -128,6 +132,40 @@ class AdminClientTypeTests(unittest.TestCase):
         other = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Rui Gonçalves'})['body']['id']
         self.assertEqual(self.admin.request('/api/v2/admin/consult-clients/'+other+'/app')['body']['candidates'], [])
         self.assertEqual(self.admin.request('/api/v2/admin/consult-clients/'+other+'/app-link', 'POST', {'athlete_id': aid})['status'], 409)
+
+    def test_profiles_merge_and_backfill_only_for_real_clients(self):
+        # Por confirmar: sem perfil até ser confirmada.
+        with app.connect() as c:
+            import consult_clients_v2
+            pending = consult_clients_v2.create(c, {"name": "Marcação Agenda"}, "system", status="pending")
+            c.commit()
+        self.assertIsNone(self.admin.request('/api/v2/admin/consult-clients/'+pending+'/app')['body']['app']['athlete_id'])
+        prof = self.admin.request('/api/v2/admin/consult-clients/'+pending)['body']
+        ok = self.admin.request('/api/v2/admin/consult-clients/'+pending+'/confirm', 'POST', {'version': prof['version']})
+        self.assertEqual(ok['status'], 200, ok)
+        after = self.admin.request('/api/v2/admin/consult-clients/'+pending)['body']
+        self.assertEqual(after['version'], ok['body']['version'])  # versão devolvida já conta com o perfil
+        self.assertTrue(self.admin.request('/api/v2/admin/consult-clients/'+pending+'/app')['body']['app']['athlete_id'])
+        # Juntar: se só a origem tem perfil, passa para o destino.
+        with app.connect() as c:
+            target = consult_clients_v2.create(c, {"name": "Destino Junta"}, "system", status="pending")
+            c.commit()
+        src_profile = self.admin.request('/api/v2/admin/consult-clients/'+pending+'/app')['body']['app']['athlete_id']
+        moved = self.admin.request('/api/v2/admin/consult-clients/'+pending+'/merge', 'POST', {'target_id': target})
+        self.assertEqual(moved['status'], 200, moved)
+        self.assertEqual(self.admin.request('/api/v2/admin/consult-clients/'+target+'/app')['body']['app']['athlete_id'], src_profile)
+        # Arranque: só clientes confirmadas com consultas ganham perfil.
+        with app.connect() as c:
+            c.execute("UPDATE consult_clients SET athlete_id=NULL")
+            used = consult_clients_v2.create(c, {"name": "Com Consulta"}, "system")
+            unused = consult_clients_v2.create(c, {"name": "Só Agenda"}, "system")
+            c.execute("INSERT INTO consult_sessions(id,org_id,client_id,booking_kind,booking_id,created_at,updated_at) VALUES('s1',?,?,'manual','b1',1,1)",
+                      (consult_clients_v2.ORG_ID, used))
+            result = consult_app_link_v2.backfill_profiles(c)
+            rows = {r['name']: r['athlete_id'] for r in c.execute("SELECT name,athlete_id FROM consult_clients")}
+        self.assertEqual(result['created'], 1)
+        self.assertTrue(rows['Com Consulta'])
+        self.assertIsNone(rows['Só Agenda'])
 
     def test_ui_contract(self):
         dashboard = pathlib.Path("static/admin-dashboard.js").read_text()

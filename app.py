@@ -326,6 +326,7 @@ def initialize():
             consult_sessions_v2.initialize(c)
             consult_forms_v2.initialize(c)
             consult_app_link_v2.initialize(c)
+            consult_app_link_v2.backfill_profiles(c)
         meal_option_selection_v2.initialize(c)
         recipe_library_v2.initialize(c)
         plan_import_v2.initialize(c)
@@ -1751,7 +1752,9 @@ def application(env, start_response):
                         return respond(200, consult_clients_v2.list_clients(
                             c, (query.get('q') or [''])[0], (query.get('status') or ['active'])[0]))
                     if not parts and method == 'POST':
-                        return respond(201, {'id': consult_clients_v2.create(c, read_json(env), user['id'])})
+                        new_id = consult_clients_v2.create(c, read_json(env), user['id'])
+                        consult_app_link_v2.ensure_profile(c, new_id, user['id'])  # quem está em Clientes está em tudo
+                        return respond(201, {'id': new_id})
                     if parts == ['unassigned'] and method == 'GET':
                         consult_clients_v2.sync(c)
                         return respond(200, consult_clients_v2.unassigned(c))
@@ -1768,7 +1771,10 @@ def application(env, start_response):
                     if len(parts) == 2 and parts[1] in ('confirm', 'archive') and method == 'POST':
                         body = read_json(env)
                         status = 'confirmed' if parts[1] == 'confirm' else 'archived'
-                        return respond(200, {'version': consult_clients_v2.set_status(c, parts[0], status, body.get('version'), user['id'])})
+                        version = consult_clients_v2.set_status(c, parts[0], status, body.get('version'), user['id'])
+                        if status == 'confirmed' and consult_app_link_v2.ensure_profile(c, parts[0], user['id']) == 'created':
+                            version += 1
+                        return respond(200, {'version': version})
                     # Acesso à app de um cliente de Consulta (só quando a equipa ativa).
                     if len(parts) == 2 and parts[1] == 'app' and method == 'GET':
                         return respond(200, {'app': consult_app_link_v2.app_status(c, parts[0]),
@@ -1790,7 +1796,9 @@ def application(env, start_response):
                         return respond(200, {'app': status})
                     if len(parts) == 2 and parts[1] == 'merge' and method == 'POST':
                         body = read_json(env)
-                        return respond(200, {'moved': consult_clients_v2.merge(c, parts[0], body.get('target_id'), user['id'])})
+                        moved = consult_clients_v2.merge(c, parts[0], body.get('target_id'), user['id'])
+                        consult_app_link_v2.move_profile_on_merge(c, parts[0], body.get('target_id'))
+                        return respond(200, {'moved': moved})
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:

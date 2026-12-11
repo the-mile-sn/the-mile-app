@@ -86,7 +86,7 @@ def app_status(c, client_id, org_id=ORG_ID, today=None):
 def candidates(c, client_id, org_id=ORG_ID):
     """Perfis de app que podem ser a mesma pessoa (mesmo nome). Só propostas."""
     row = clients._row(c, client_id, org_id)
-    if row["athlete_id"]:
+    if row["athlete_id"] and not _replaceable(c, row["athlete_id"]):
         return []
     target = _norm(row["name"])
     if not target:
@@ -105,17 +105,113 @@ def candidates(c, client_id, org_id=ORG_ID):
     return out[:10]
 
 
+def _new_profile(c, row):
+    """Perfil (v2_athletes) sem login, em modo consulta, a partir dos dados da cliente."""
+    name = " ".join(str(row["name"] or "").split())[:120]
+    if len(name) < 2:
+        raise ValueError("invalid_athlete_name")
+    weight = row["weight_kg"] if row["weight_kg"] and 20 <= float(row["weight_kg"]) <= 250 else None
+    height = row["height_cm"] if row["height_cm"] and 50 <= float(row["height_cm"]) <= 250 else None
+    athlete_id = secrets.token_hex(16)
+    c.execute("INSERT INTO v2_athletes(id,name,created_at,weight_kg) VALUES(?,?,?,?)",
+              (athlete_id, name, int(time.time()), weight))
+    for classification in microcycles_v2.TYPES:
+        c.execute("INSERT INTO v2_microcycle_rows(athlete_id,classification,configured) VALUES(?,?,0)",
+                  (athlete_id, classification))
+    c.execute("UPDATE v2_athletes SET service_mode='consulta',height_cm=?,ethnicity=? WHERE id=?",
+              (height, row["ethnicity"] or "none", athlete_id))
+    return athlete_id
+
+
+def ensure_profile(c, client_id, actor, org_id=ORG_ID, now=None):
+    """Quem está em Clientes existe em tudo o resto (Planos, Avaliações…): cada cliente confirmada
+    tem um perfil, sem login nem acesso à app. Não cria se a cliente já tem perfil, se ainda está
+    «por confirmar», se está arquivada, ou se já existe alguém com o mesmo nome (fica para ligar à mão).
+    Devolve "created", "linked_already", "skipped" ou "candidates"."""
+    row = clients._row(c, client_id, org_id)
+    if row["athlete_id"]:
+        return "linked_already"
+    if row["status"] != "confirmed" or row["merged_into"]:
+        return "skipped"
+    if candidates(c, client_id, org_id):
+        return "candidates"
+    athlete_id = _new_profile(c, row)
+    now = now or int(time.time())
+    c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "
+              "WHERE org_id=? AND id=?", (athlete_id, actor, now, org_id, client_id))
+    clients._audit(c, org_id, client_id, actor, "profile_created", {"athlete_id": athlete_id}, now)
+    _join_assessments(c, client_id, athlete_id, org_id)
+    return "created"
+
+
+def backfill_profiles(c, org_id=ORG_ID):
+    """No arranque: perfil para as clientes confirmadas com pelo menos uma consulta e sem perfil. Idempotente."""
+    created, by_hand = 0, []
+    # Só quem já teve consulta no backoffice: marcações feitas para ocupar a agenda não geram perfis.
+    for row in c.execute("""SELECT id,name FROM consult_clients WHERE org_id=? AND status='confirmed'
+            AND merged_into IS NULL AND (athlete_id IS NULL OR athlete_id='')
+            AND EXISTS (SELECT 1 FROM consult_sessions s WHERE s.org_id=consult_clients.org_id AND s.client_id=consult_clients.id)
+            ORDER BY name""", (org_id,)).fetchall():
+        result = ensure_profile(c, row["id"], "system", org_id)
+        if result == "created":
+            created += 1
+        elif result == "candidates":
+            by_hand.append(row["name"])
+    if created or by_hand:
+        print(f"[clientes] perfis criados: {created}; por ligar à mão (mesmo nome): {len(by_hand)}"
+              + (" — " + "; ".join(by_hand) if by_hand else ""), flush=True)
+    return {"created": created, "by_hand": by_hand}
+
+
+def move_profile_on_merge(c, source_id, target_id, org_id=ORG_ID):
+    """Ao juntar clientes: se só a origem tinha perfil, o perfil passa para o destino."""
+    src = clients._row(c, source_id, org_id)
+    dst = clients._row(c, target_id, org_id)
+    if src["athlete_id"] and not dst["athlete_id"]:
+        c.execute("UPDATE consult_clients SET athlete_id=NULL WHERE org_id=? AND id=?", (org_id, source_id))
+        c.execute("UPDATE consult_clients SET athlete_id=? WHERE org_id=? AND id=?", (src["athlete_id"], org_id, target_id))
+
+
+def _replaceable(c, athlete_id):
+    if c.execute("SELECT 1 FROM v2_player_links WHERE athlete_id=?", (athlete_id,)).fetchone():
+        return False
+    import body_assessments_v2
+    tables = body_assessments_v2._tables(c)
+    if "v2_food_plan_editor_publications" in tables and c.execute(
+            "SELECT 1 FROM v2_food_plan_editor_publications WHERE athlete_id=?", (athlete_id,)).fetchone():
+        return False
+    like = '%"athlete_id": "' + athlete_id + '"%'
+    like2 = '%"athlete_id":"' + athlete_id + '"%'
+    if "v2_food_plan_drafts" in tables and c.execute(
+            "SELECT 1 FROM v2_food_plan_drafts WHERE content LIKE ? OR content LIKE ?", (like, like2)).fetchone():
+        return False
+    return True
+
+
 def link(c, client_id, athlete_id, actor, org_id=ORG_ID, now=None):
     """Liga um perfil de app existente a este cliente de Consulta (por decisão da equipa)."""
     row = clients._row(c, client_id, org_id)
     if row["status"] == "archived" or row["merged_into"]:
         raise ValueError("client_archived")
-    if row["athlete_id"]:
-        raise ValueError("already_linked")
     _athlete(c, athlete_id)
     if linked_client_id(c, athlete_id, org_id):
         raise ValueError("athlete_already_linked")
     now = now or int(time.time())
+    previous = row["athlete_id"]
+    if previous:
+        # Só se troca o perfil criado automaticamente com a cliente enquanto ainda não é usado
+        # (sem login nem planos). Assim ligar à pessoa certa nunca deixa um duplicado.
+        if not _replaceable(c, previous):
+            raise ValueError("already_linked")
+        c.execute("UPDATE v2_athletes SET archived_at=? WHERE id=?", (now, previous))
+        import body_assessments_v2
+        if "body_assessments" in body_assessments_v2._tables(c):
+            # As avaliações da cliente passam para o perfil certo (o _join_assessments abaixo volta a ligá-las).
+            c.execute("UPDATE body_assessments SET athlete_id=NULL,legacy_id=NULL WHERE athlete_id=? AND consult_client_id=?",
+                      (previous, client_id))
+            if "v2_body_assessments" in body_assessments_v2._tables(c):
+                c.execute("DELETE FROM v2_body_assessments WHERE athlete_id=?", (previous,))
+        clients._audit(c, org_id, client_id, actor, "profile_replaced", {"from": previous, "to": athlete_id}, now)
     c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "
               "WHERE org_id=? AND id=?", (athlete_id, actor, now, org_id, client_id))
     c.execute("UPDATE v2_athletes SET service_mode='consulta' WHERE id=?", (athlete_id,))
@@ -129,7 +225,8 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
     row = clients._row(c, client_id, org_id)
     if row["status"] == "archived" or row["merged_into"]:
         raise ValueError("client_archived")
-    if row["athlete_id"]:
+    existing = row["athlete_id"]
+    if existing and c.execute("SELECT 1 FROM v2_player_links WHERE athlete_id=?", (existing,)).fetchone():
         raise ValueError("already_linked")
     if not isinstance(payload, dict):
         raise ValueError("invalid_payload")
@@ -145,7 +242,20 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
         raise ValueError("username_exists")
     # Peso inicial: o dos dados pessoais do cliente (formulário/equipa); o do pedido só se faltar.
     weight = row["weight_kg"] if row["weight_kg"] else payload.get("weight_kg")
-    athlete = microcycles_v2.create_athlete(c, row["name"], commit=False, weight_kg=weight)
+    # Perfil sem login (criado com a cliente): o acesso usa esse mesmo perfil, sem duplicar a pessoa.
+    if existing:
+        athlete = {"id": existing}
+        if not c.execute("SELECT weight_kg FROM v2_athletes WHERE id=?", (existing,)).fetchone()["weight_kg"]:
+            # Mesmas regras do peso inicial de um perfil novo.
+            try:
+                w = float(str(weight).replace(",", "."))
+            except (TypeError, ValueError):
+                raise ValueError("invalid_initial_weight")
+            if not 20 <= w <= 250:
+                raise ValueError("invalid_initial_weight")
+            c.execute("UPDATE v2_athletes SET weight_kg=? WHERE id=?", (w, existing))
+    else:
+        athlete = microcycles_v2.create_athlete(c, row["name"], commit=False, weight_kg=weight)
     now = now or int(time.time())
     uid = secrets.token_hex(16)
     email = "v2-" + uid + "@accounts.internal.invalid"  # nunca usado para entrar

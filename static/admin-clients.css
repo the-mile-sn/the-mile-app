@@ -744,3 +744,4 @@ html[data-admin-theme] #tm-players-page #tm-players-filter-panel[hidden]{
    de layout com display:grid!important sobrepunham-se a [hidden]). 09/12/2026 */
 html[data-admin-theme] #tm-players-page #tm-chef-accounts .tm-chef-account[hidden]{display:none!important}
 
+html[data-admin-theme] #tm-players-page .tm-client-type-pill.tm-client-type-consulta,html[data-admin-theme] #tm-players-page .tm-p-identity .tm-client-type-pill-mobile.tm-client-type-consulta{--tm-type-ink:var(--tm-client-consulta-ink)}
