@@ -279,5 +279,28 @@ class CurrentPlanTests(unittest.TestCase):
         self.assertEqual(meal["options"][1]["title"], "Opção 2")
         self.assertEqual(meal["options"][1]["foods"][0]["label"], "Ou Flocos de aveia")
 
+
+class MergeInternalNotesTests(unittest.TestCase):
+    def test_internal_note_moves_to_notes_once_with_backup(self):
+        import sqlite3
+        import consult_sessions_v2 as cs
+        c = sqlite3.connect(":memory:"); c.row_factory = sqlite3.Row
+        c.execute("CREATE TABLE consult_sessions(id TEXT, note_text TEXT, internal_note TEXT, version INTEGER)")
+        c.executemany("INSERT INTO consult_sessions VALUES(?,?,?,?)", [
+            ("a", "Correu bem.", "Pedi análises.", 3), ("b", "", "Só interna", 1), ("c", "Sem nota interna", "", 2)])
+        cs._merge_internal_notes(c)
+        rows = {r["id"]: dict(r) for r in c.execute("SELECT * FROM consult_sessions")}
+        self.assertEqual(rows["a"], {"id": "a", "note_text": "Correu bem.\n\nPedi análises.", "internal_note": "", "version": 4})
+        self.assertEqual(rows["b"]["note_text"], "Só interna")
+        self.assertEqual(rows["c"], {"id": "c", "note_text": "Sem nota interna", "internal_note": "", "version": 2})
+        backup = {r["session_id"]: dict(r) for r in c.execute("SELECT * FROM consult_internal_note_backup")}
+        self.assertEqual(set(backup), {"a", "b"})
+        self.assertEqual((backup["a"]["internal_note"], backup["a"]["note_text_before"], backup["a"]["version_before"]),
+                         ("Pedi análises.", "Correu bem.", 3))
+        # Correr outra vez não repete nada.
+        c.execute("UPDATE consult_sessions SET internal_note='nova' WHERE id='a'")
+        cs._merge_internal_notes(c)
+        self.assertEqual(c.execute("SELECT note_text FROM consult_sessions WHERE id='a'").fetchone()[0], "Correu bem.\n\nPedi análises.")
+
 if __name__ == "__main__":
     unittest.main()

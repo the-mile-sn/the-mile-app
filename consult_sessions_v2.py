@@ -58,6 +58,7 @@ def initialize(c):
         c.execute("ALTER TABLE consult_sessions ADD COLUMN edited_at BIGINT")
     # Fase 3 (10/12/2026): ponto de situação dos objetivos, dificuldades, materiais e notas por
     # refeição do plano. Colunas novas, vazias por omissão; nada do que existe muda.
+    _merge_internal_notes(c)
     # Notas da consulta aplicadas em Planos (visto): tabela à parte, não mexe na versão da sessão.
     c.execute("""CREATE TABLE IF NOT EXISTS consult_plan_applied (
         session_id TEXT NOT NULL, item_key TEXT NOT NULL, applied_at BIGINT NOT NULL, applied_by TEXT,
@@ -287,6 +288,30 @@ def session(c, kind, booking_id, org_id=ORG_ID):
             "plans": _safe_plans(c, b["client_id"], org_id),
             "plan_athlete_id": _athlete_for(c, b["client_id"], org_id),
             "applied": _applied(c, row["id"]) if row else {}}
+
+
+def _merge_internal_notes(c):
+    """Fase 3: as Notas da consulta passaram a ser um só campo. A «Nota interna» antiga de cada
+    consulta passa para o fim das Notas (linha em branco a separar). O texto original fica guardado
+    em consult_internal_note_backup para se poder repor. Corre uma vez por consulta."""
+    c.execute("""CREATE TABLE IF NOT EXISTS consult_internal_note_backup (
+        session_id TEXT PRIMARY KEY, internal_note TEXT NOT NULL, note_text_before TEXT NOT NULL,
+        version_before INTEGER NOT NULL, merged_at BIGINT NOT NULL)""")
+    rows = c.execute("""SELECT id,note_text,internal_note,version FROM consult_sessions
+        WHERE internal_note IS NOT NULL AND internal_note <> ''
+        AND id NOT IN (SELECT session_id FROM consult_internal_note_backup)""").fetchall()
+    now = int(time.time())
+    for r in rows:
+        before = r["note_text"] or ""
+        note = r["internal_note"].strip()
+        merged = (before.rstrip() + "\n\n" + note) if before.strip() else note
+        c.execute("""INSERT INTO consult_internal_note_backup(session_id,internal_note,note_text_before,version_before,merged_at)
+            VALUES (?,?,?,?,?)""", (r["id"], r["internal_note"], before, r["version"], now))
+        # A versão sobe para que uma consulta aberta noutro separador não grave por cima sem recarregar.
+        c.execute("UPDATE consult_sessions SET note_text=?, internal_note='', version=version+1 WHERE id=?",
+                  (merged, r["id"]))
+    if rows:
+        print(f"[consultas] Nota interna junta às Notas em {len(rows)} consulta(s); cópia em consult_internal_note_backup", flush=True)
 
 
 def _athlete_for(c, client_id, org_id):
