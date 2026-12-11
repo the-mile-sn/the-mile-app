@@ -973,7 +973,7 @@
   // «Editar plano» abre o plano escolhido em Planos (separador novo); sem plano, começa um para esta pessoa.
   const open = el("a", "tm-cq-primary tm-cq-primary-sm", plan ? "Editar plano ↗" : "Criar plano ↗");
   open.href = plan ? "/?nav=create-plan&plan=" + encodeURIComponent(plan.draft_id)
-   : focus.plan_athlete_id ? "/?nav=create-plan&newfor=" + encodeURIComponent(focus.plan_athlete_id) : "/?nav=create-plan";
+   : "/?nav=create-plan&newfor=" + encodeURIComponent(focus.plan_athlete_id || "-");
   open.target = "_blank"; open.rel = "noopener";
   open.addEventListener("click", () => { flush(); });
   h.append(t, open); card.append(h);

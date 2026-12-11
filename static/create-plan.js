@@ -1303,7 +1303,8 @@ async function openPlanDeepLink(){
   else status("Este plano já não existe.");
   return;
  }
- const owner=players.find(p=>p.athlete_id===String(forAthlete));
+ // Sem perfil associado («-»): abre na mesma o editor com um plano novo; a pessoa escolhe-se no editor.
+ const owner=forAthlete==="-"?null:players.find(p=>p.athlete_id===String(forAthlete));
  newPlan();
  if(owner){plan.player_id=owner.user_id||"";plan.athlete_id=owner.athlete_id;plan.player_name=owner.name;}
  syncPlanSelectors();showEntry("editor");ensurePlanReference();
