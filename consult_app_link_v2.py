@@ -145,12 +145,11 @@ def ensure_profile(c, client_id, actor, org_id=ORG_ID, now=None):
 
 
 def backfill_profiles(c, org_id=ORG_ID):
-    """No arranque: perfil para as clientes confirmadas com pelo menos uma consulta e sem perfil. Idempotente."""
+    """No arranque: perfil para as clientes confirmadas que ainda não têm. Idempotente."""
     created, by_hand = 0, []
-    # Só quem já teve consulta no backoffice: marcações feitas para ocupar a agenda não geram perfis.
+    # Todas as clientes confirmadas (as «por confirmar» só quando forem confirmadas).
     for row in c.execute("""SELECT id,name FROM consult_clients WHERE org_id=? AND status='confirmed'
             AND merged_into IS NULL AND (athlete_id IS NULL OR athlete_id='')
-            AND EXISTS (SELECT 1 FROM consult_sessions s WHERE s.org_id=consult_clients.org_id AND s.client_id=consult_clients.id)
             ORDER BY name""", (org_id,)).fetchall():
         result = ensure_profile(c, row["id"], "system", org_id)
         if result == "created":

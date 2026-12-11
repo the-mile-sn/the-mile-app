@@ -86,10 +86,11 @@
     const isProfile=detailVisible();
     if(heading)heading.hidden=isProfile;
     panel.hidden=isProfile;
-    list.hidden=isProfile||type==="consulta";
+    // Consultas: os mesmos cartões de pessoas; a triagem (por confirmar, por associar) fica à parte, por baixo.
+    list.hidden=isProfile;
     teamList.hidden=isProfile||type!=="teams";teamFilter.hidden=isProfile||type!=="teams";
     if(!isProfile&&type==="teams"&&!page.hidden)loadTeamClients();
-    players.hidden=isProfile||(type!=="all"&&type!=="acompanhamento");
+    players.hidden=isProfile||(type!=="all"&&type!=="acompanhamento"&&type!=="consulta");
     chefsList.hidden=isProfile||(type!=="all"&&type!=="chef");
     archive.hidden=isProfile||(type!=="all"&&type!=="acompanhamento"&&type!=="chef");
     const archivedPlayers=document.getElementById("tm-players-archived-list");
@@ -98,6 +99,7 @@
     if(archivedPlayersFeedback)archivedPlayersFeedback.hidden=type==="chef";
     window.tmSyncArchivedChefVisibility?.();
     consultations.hidden=isProfile||type!=="consulta";
+    consultations.classList.toggle("is-triage",type==="consulta");
     chefsPanel.hidden=isProfile||type!=="chef";
     // Actual Chef accounts appear within the same list of cards; management stays in Clientes.
     if(!isProfile&&!page.hidden&&(type==="all"||type==="chef")) {
