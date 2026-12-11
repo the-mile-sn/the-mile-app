@@ -1285,7 +1285,7 @@ function ensurePlanningOnlyView(){
   playerSearchClear.hidden=!term;
   // «Tipo de conta»: Acompanhamentos mostra só quem está em acompanhamento; Todos mostra também quem está em Consulta.
   const clientType=window.tmClientsCurrentType?.()||"all";
-  const items=playersData.filter(p=>(filter==="all"||p.access_status===filter)&&(clientType!=="acompanhamento"||p.service_mode!=="consulta")&&(selectedPlayerId!==null?p.id===selectedPlayerId:matchesPlayerSearch(p,term)));
+  const items=playersData.filter(p=>(filter==="all"||p.access_status===filter)&&(clientType!=="acompanhamento"||p.service_mode!=="consulta")&&(clientType!=="consulta"||p.service_mode==="consulta")&&(selectedPlayerId!==null?p.id===selectedPlayerId:matchesPlayerSearch(p,term)));
   for(const p of items){
    const card=el("article","tm-player-card");card.setAttribute("role","listitem");
    // Show a genuine press state on touch (including iOS Safari). This does not

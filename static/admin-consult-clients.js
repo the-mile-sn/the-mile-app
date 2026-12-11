@@ -6,7 +6,8 @@
   if (!panel) return;
   const API = "/api/v2/admin/consult-clients";
   const MONTHS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
-  let csrf = "", professionals = [], clients = [], state = {q: "", status: "active", open: null};
+  // Em Clientes › Consultas as pessoas aparecem nos cartões comuns; aqui fica só a triagem.
+  let csrf = "", professionals = [], clients = [], state = {q: "", status: "pending", open: null};
   let loading = false, ready = false;
 
   async function api(path, options = {}) {
@@ -46,10 +47,10 @@
     panel.classList.add("tm-cc-ready");
     const head = el("div", "tm-cc-head");
     const title = el("div", "tm-cc-title");
-    title.append(el("h2", "", "Consultas"), el("p", "tm-cc-sub", "Perfis de quem faz consultas. As marcações pagas no site ligam-se sozinhas pelo email."));
+    title.append(el("h2", "", "Por confirmar"));
     const tools = el("div", "tm-cc-tools");
     const filter = el("div", "tm-cc-segment"); filter.setAttribute("role", "group"); filter.setAttribute("aria-label", "Estado");
-    for (const [v, l] of [["active", "Ativos"], ["pending", "Por confirmar"], ["archived", "Arquivados"]]) {
+    for (const [v, l] of [["pending", "Por confirmar"], ["archived", "Arquivados"]]) {
       const b = el("button", v === state.status ? "is-on" : "", l); b.type = "button"; b.dataset.value = v; b.setAttribute("aria-pressed", String(v === state.status));
       b.addEventListener("click", () => { state.status = v; load(); }); filter.append(b);
     }
@@ -65,7 +66,7 @@
     // Espera que a página Clientes termine de abrir antes de escolher o tipo.
     await new Promise(resolve => setTimeout(resolve, 0));
     window.tmSelectClientType?.("consulta");
-    state.open = id; state.status = "active";
+    state.open = id;
     await load();
     panel.scrollIntoView({behavior: "smooth", block: "start"});
   };
@@ -92,7 +93,7 @@
 
   function renderList(data) {
     const list = panel.querySelector(".tm-cc-list"); list.replaceChildren();
-    if (!clients.length) { list.append(el("p", "tm-cc-empty", state.q ? "Sem resultados." : "Ainda não há clientes de consulta neste estado.")); return; }
+    if (!clients.length) { list.append(el("p", "tm-cc-empty", state.q ? "Sem resultados." : state.status === "pending" ? "Nada por confirmar." : "Sem arquivados.")); return; }
     for (const c of clients) {
       const card = el("button", "tm-cc-card"); card.type = "button";
       const avatar = el("span", "tm-cc-avatar", (c.name || "?").split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase());
@@ -368,7 +369,7 @@
   window.tmOpenConsultCreate = () => { const go = () => openCreate(); if (ready) go(); else load().then(go); };
   // Carrega quando o painel fica visível (filtro "Consultas" em Clientes).
   const observer = new MutationObserver(() => {
-    if (accessWrap) accessWrap.style.visibility = panel.hidden ? "" : "hidden";
+    // O «Estado» filtra os cartões de pessoas também em Consultas: fica sempre visível.
     if (!panel.hidden) { state.q = globalSearch?.value || ""; load(); }
   });
   observer.observe(panel, {attributes: true, attributeFilter: ["hidden"]});

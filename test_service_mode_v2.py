@@ -154,18 +154,16 @@ class AdminClientTypeTests(unittest.TestCase):
         moved = self.admin.request('/api/v2/admin/consult-clients/'+pending+'/merge', 'POST', {'target_id': target})
         self.assertEqual(moved['status'], 200, moved)
         self.assertEqual(self.admin.request('/api/v2/admin/consult-clients/'+target+'/app')['body']['app']['athlete_id'], src_profile)
-        # Arranque: só clientes confirmadas com consultas ganham perfil.
+        # Arranque: todas as confirmadas ganham perfil; as «por confirmar» não.
         with app.connect() as c:
             c.execute("UPDATE consult_clients SET athlete_id=NULL")
-            used = consult_clients_v2.create(c, {"name": "Com Consulta"}, "system")
-            unused = consult_clients_v2.create(c, {"name": "Só Agenda"}, "system")
-            c.execute("INSERT INTO consult_sessions(id,org_id,client_id,booking_kind,booking_id,created_at,updated_at) VALUES('s1',?,?,'manual','b1',1,1)",
-                      (consult_clients_v2.ORG_ID, used))
+            consult_clients_v2.create(c, {"name": "Confirmada Nova"}, "system")
+            consult_clients_v2.create(c, {"name": "Ainda Pendente"}, "system", status="pending")
             result = consult_app_link_v2.backfill_profiles(c)
-            rows = {r['name']: r['athlete_id'] for r in c.execute("SELECT name,athlete_id FROM consult_clients")}
-        self.assertEqual(result['created'], 1)
-        self.assertTrue(rows['Com Consulta'])
-        self.assertIsNone(rows['Só Agenda'])
+            rows = {r['name']: r['athlete_id'] for r in c.execute("SELECT name,athlete_id FROM consult_clients WHERE merged_into IS NULL")}
+        self.assertTrue(rows['Confirmada Nova'])
+        self.assertIsNone(rows['Ainda Pendente'])
+        self.assertGreaterEqual(result['created'], 1)
 
     def test_ui_contract(self):
         dashboard = pathlib.Path("static/admin-dashboard.js").read_text()
