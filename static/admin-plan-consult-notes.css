@@ -1,0 +1,52 @@
+/* Planos: notas da consulta (pill, «1 nota» por refeição e painel lateral) */
+.tm-pcn-pill{display:inline-flex;align-items:center;gap:8px;height:40px;margin-left:auto;margin-right:10px;padding:0 16px;border:0;border-radius:999px;background:color-mix(in srgb,#3c4f6e 12%,var(--tm-ui-card,#fff));color:var(--tm-ui-text,#1d1d1f);font:500 14px/1 "Inter Tight",-apple-system,sans-serif;cursor:pointer;white-space:nowrap}
+.tm-pcn-pill.is-open{background:var(--tm-action-main-bg,#3c4f6e);color:var(--tm-action-main-fg,#fff)}
+.tm-pcn-count{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1d1d1f);font-size:12px;font-weight:400}
+.tm-pcn-pill.is-open .tm-pcn-count{background:rgba(255,255,255,.2);color:inherit}
+.plan-editor-heading .tm-pcn-pill{margin-left:auto}
+.tm-pcn-badge{display:inline-flex;align-items:center;height:24px;margin-left:10px;padding:0 10px;border:0;border-radius:999px;background:color-mix(in srgb,#3c4f6e 12%,var(--tm-ui-card,#fff));color:var(--tm-ui-text,#2f4260);font:400 12px/1 "Inter Tight",-apple-system,sans-serif;cursor:pointer;vertical-align:middle;white-space:nowrap}
+.tm-pcn-badge.is-applied{background:color-mix(in srgb,#2f8f5b 15%,var(--tm-ui-card,#fff));color:#256f48}
+html[data-admin-theme="dark"] .tm-pcn-badge.is-applied{color:#bfe6cf}
+.tm-pcn-panel{position:fixed;top:16px;right:16px;bottom:16px;z-index:80;width:min(400px,calc(100vw - 32px));overflow:auto;display:flex;flex-direction:column;gap:18px;padding:22px 24px;border-radius:22px;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1d1d1f);box-shadow:0 24px 60px rgba(15,20,30,.22);font-family:"Inter Tight",-apple-system,sans-serif;box-sizing:border-box}
+.tm-pcn-head{display:flex;align-items:center;gap:10px}
+.tm-pcn-head strong{font-size:17px;font-weight:500}
+.tm-pcn-muted{font-size:13px;color:var(--tm-ui-muted,#6e6e73)}
+.tm-pcn-close{margin-left:auto;width:32px;height:32px;flex:0 0 32px;border:0;border-radius:50%;background:var(--tm-ui-subcard,#f0f0f3);color:inherit;font-size:18px;cursor:pointer}
+.tm-pcn-section h4{margin:0 0 4px;font-size:13px;font-weight:400;color:var(--tm-ui-muted,#6e6e73)}
+.tm-pcn-item{position:relative;display:flex;align-items:flex-start;gap:12px;padding:12px 0}
+.tm-pcn-item+.tm-pcn-item::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--tm-ui-divider,#ececf0)}
+.tm-pcn-text{display:flex;flex-direction:column;gap:3px;font-size:14px;line-height:1.45;min-width:0}
+.tm-pcn-label{font-size:12px;color:var(--tm-ui-muted,#6e6e73)}
+.tm-pcn-item.is-applied .tm-pcn-text>span:last-child{color:var(--tm-ui-muted,#8e8e93);text-decoration:line-through}
+.tm-pcn-check{position:relative;width:22px;height:22px;flex:0 0 22px;margin-top:1px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:inset 0 0 0 1.5px var(--tm-ui-muted,#a1a1a6);cursor:pointer}
+.tm-pcn-check[aria-pressed="true"]{background:#2f8f5b;box-shadow:none}
+.tm-pcn-check[aria-pressed="true"]::after{content:"✓";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:12px}
+.tm-pcn-check:focus-visible,.tm-pcn-pill:focus-visible,.tm-pcn-badge:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+.tm-pcn-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tm-pcn-goal{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:999px;background:color-mix(in srgb,#2f8f5b 14%,var(--tm-ui-card,#fff));color:#256f48;font-size:13px}
+html[data-admin-theme="dark"] .tm-pcn-goal{color:#bfe6cf}
+.tm-pcn-link{font-size:13px;color:var(--tm-ui-muted,#6e6e73);text-decoration:none}
+.tm-pcn-link:hover{color:var(--tm-ui-text,#1d1d1f)}
+@media (max-width:620px){
+ .tm-pcn-pill{height:36px;padding:0 12px;font-size:13px;margin-right:6px}
+ .tm-pcn-panel{top:auto;left:8px;right:8px;bottom:8px;width:auto;max-height:78vh}
+}
+/* O editor de Planos estiliza todos os botões (contorno, cantos): aqui ficam sempre pills limpas. */
+html body .tm-pcn-pill,html body .tm-pcn-badge,html body .tm-pcn-check,html body .tm-pcn-close{border:0!important;outline:0;box-shadow:none;min-height:0;min-width:0;text-transform:none;letter-spacing:0}
+html body .tm-pcn-pill,html body .tm-pcn-badge{border-radius:999px!important;width:auto}
+html body .tm-pcn-check,html body .tm-pcn-close{border-radius:50%!important}
+html body .tm-pcn-check{box-shadow:inset 0 0 0 1.5px var(--tm-ui-muted,#a1a1a6)}
+html body .tm-pcn-check[aria-pressed="true"]{box-shadow:none}
+html body .tm-pcn-badge{height:24px!important;padding:0 10px!important;font-size:12px!important;font-weight:400!important}
+html body .tm-pcn-pill{height:40px!important;padding:0 16px!important}
+/* Cores fixas: dentro de Planos as variáveis de superfície não são as mesmas do resto do backoffice. */
+html body .tm-pcn-pill,html body .tm-pcn-badge{min-height:0!important;background:#e6ebf2!important;color:#2f4260!important}
+html body .tm-pcn-pill.is-open{background:#3c4f6e!important;color:#fff!important}
+html body .tm-pcn-badge.is-applied{background:#e1f1e7!important;color:#256f48!important}
+html body .tm-pcn-check,html body .tm-pcn-close{min-height:0!important}
+html body .tm-pcn-check{background:transparent!important}
+html body .tm-pcn-check[aria-pressed="true"]{background:#2f8f5b!important}
+html body .tm-pcn-close{background:var(--tm-ui-subcard,#f0f0f3)!important}
+html[data-admin-theme="dark"] body .tm-pcn-pill,html[data-admin-theme="dark"] body .tm-pcn-badge{background:rgba(138,171,201,.18)!important;color:#d5e0ec!important}
+html[data-admin-theme="dark"] body .tm-pcn-pill.is-open{background:#8aabc9!important;color:#10151d!important}
+html[data-admin-theme="dark"] body .tm-pcn-badge.is-applied{background:rgba(85,181,131,.2)!important;color:#bfe6cf!important}

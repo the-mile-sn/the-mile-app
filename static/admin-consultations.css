@@ -786,3 +786,9 @@ html[data-admin-theme="dark"] .tm-cq-an-count{color:#f1cf8e}
 #tm-cq-focus textarea:focus,#tm-cq-focus input:focus,.tm-cq-notes-drawer textarea:focus{outline:0;box-shadow:none;background:color-mix(in srgb,var(--tm-ui-subcard) 70%,var(--tm-ui-card))}
 .tm-cq-plan-tabs{margin:0 0 6px}
 #tm-cq-focus .tm-cq-plan-line{margin:2px 0 0;font-size:13px}
+.tm-cq-tag.is-green{background:color-mix(in srgb,#2f8f5b 14%,transparent);color:#256f48}
+html[data-admin-theme="dark"] .tm-cq-tag.is-green{color:#bfe6cf}
+.tm-cq-pmeal.is-applied .tm-cq-pmeal-head input{text-decoration:line-through;color:var(--tm-ui-muted)}
+.tm-cq-pmeal.is-applied .tm-cq-pmeal-head{position:relative}
+.tm-cq-pmeal.is-applied .tm-cq-pmeal-head::after{content:"✓";position:absolute;right:12px;top:50%;transform:translateY(-50%);width:20px;height:20px;border-radius:50%;background:#2f8f5b;color:#fff;display:grid;place-items:center;font-size:11px;pointer-events:none}
+#tm-cq-focus .tm-cq-pmeal.is-applied .tm-cq-pmeal-head input{padding-right:40px}

@@ -2271,7 +2271,11 @@ function ensurePlanningOnlyView(){
   else if(target==="recipe-library")window.tmOpenAdminRecipeLibrary?.();
   else if(target==="visual-portions")window.tmOpenAdminFoodLibrary?.("portions");
   else if(target==="nutrition-supplements")window.tmOpenAdminFoodLibrary?.("supplements");
-  else button.click();window.history.replaceState(null,"",window.location.pathname);return true};
+  else button.click();
+  // Mantém só a ligação a um plano vinda das Consultas (?plan= / ?newfor=); Planos limpa-a depois de a abrir.
+  const keep=new URLSearchParams();const src=new URLSearchParams(window.location.search);
+  if(target==="create-plan")for(const k of ["plan","newfor"])if(src.get(k))keep.set(k,src.get(k));
+  window.history.replaceState(null,"",window.location.pathname+(keep.toString()?"?"+keep.toString():""));return true};
  if(open())return;
  const observer=new MutationObserver(()=>{if(open())observer.disconnect()});
  if(workspace)observer.observe(workspace,{attributes:true,attributeFilter:["hidden"]});

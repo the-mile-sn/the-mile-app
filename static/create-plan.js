@@ -1292,6 +1292,22 @@ setInterval(()=>{
 },4000);
 // On the main Backoffice, initialize only on entry, preserving editor state between tabs.
 let planModuleInitialized=false,planModuleActivation=null;
+// Ligação vinda das Consultas: ?plan=<id> abre o plano; ?newfor=<perfil> começa um plano novo para essa pessoa.
+async function openPlanDeepLink(){
+ const q=new URLSearchParams(location.search),id=q.get("plan"),forAthlete=q.get("newfor");
+ if(!id&&!forAthlete)return;
+ q.delete("plan");q.delete("newfor");
+ history.replaceState(history.state,"",location.pathname+(q.toString()?"?"+q.toString():"")+location.hash);
+ if(id){
+  if(draftIndex.some(d=>String(d.id)===String(id)))await openPlanPreview(id,null);
+  else status("Este plano já não existe.");
+  return;
+ }
+ const owner=players.find(p=>p.athlete_id===String(forAthlete));
+ newPlan();
+ if(owner){plan.player_id=owner.user_id||"";plan.athlete_id=owner.athlete_id;plan.player_name=owner.name;}
+ syncPlanSelectors();showEntry("editor");ensurePlanReference();
+}
 async function activatePlanModule(){
  if(planModuleActivation)return planModuleActivation;
  planModuleActivation=(async()=>{
@@ -1304,7 +1320,7 @@ async function activatePlanModule(){
   if(selected&&players.some(p=>p.id===selected))$("plan-player").value=selected;
    refreshSelectDisplays();
   await loadDrafts();
-  if(!planModuleInitialized){addMeal("Pequeno almoço");showEntry("entry");status("Biblioteca carregada: "+foods.length+" alimentos.");planModuleInitialized=true;}
+  if(!planModuleInitialized){addMeal("Pequeno almoço");showEntry("entry");status("Biblioteca carregada: "+foods.length+" alimentos.");planModuleInitialized=true;await openPlanDeepLink();}
   else if(!$("plan-editor").hidden){if(!planIsDirty())draw();else syncPlanSelectors();}
  })().finally(()=>{planModuleActivation=null});
  return planModuleActivation;
@@ -1312,6 +1328,8 @@ async function activatePlanModule(){
 if(nativeRoot){
  window.tmEnsureAdminPlans=activatePlanModule;
  // Read-only identity for independent translation review.
+ // Contexto só de leitura para as notas da consulta (admin-plan-consult-notes.js).
+ window.tmPlanConsultContext=()=>({id:String(plan.id||""),athlete_id:String(plan.athlete_id||""),plan_type:String(plan.plan_type||""),meals:(plan.meals||[]).map(m=>String(m.name||"")),mode:!$("plan-preview").hidden?"preview":!$("plan-editor").hidden?"editor":"other"});
  window.tmCurrentPlanTranslationDraft=()=>!$("plan-editor").hidden&&plan.id&&!saveBusy&&!publishBusy?String(plan.id):"";
  window.tmPlanCanLeave=()=>{
   if(saveBusy||publishBusy){alert("Existe uma operação de guardar ou publicar em curso. Aguarda a conclusão antes de mudar de secção.");return false;}
