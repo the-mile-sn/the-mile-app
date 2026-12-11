@@ -468,7 +468,8 @@
   tools.append(pillBtn("Notas", "is-quiet", openNotes));
   if (!b.first_visit) tools.append(pillBtn("Anamnese", "is-green", () => openAnamnesis(b.client_id, b.client_name, false)));
   if (!closed && !s.closed_at) tools.append(pillBtn("Descartar", "is-quiet is-danger", () => discardFocus(true)));
-  bar.append(back, who);
+  const head = el("div", "tm-cq-focus-head"); head.append(back, who);
+  bar.append(head);
   host.append(bar);
 
   const nav = el("nav", "tm-cq-stepbar"); nav.setAttribute("aria-label", "Passos da consulta");

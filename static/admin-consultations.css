@@ -838,3 +838,20 @@ html.tm-tabbar-on #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions{right:16px;bo
 #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .tm-cq-primary{background:rgba(60,79,110,.62);color:#fff;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:0 10px 30px rgba(15,20,30,.18),inset 0 1px 0 rgba(255,255,255,.22)}
 #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .tm-cq-primary:hover{background:rgba(60,79,110,.82)}
 html[data-admin-theme="dark"] #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .tm-cq-primary{background:rgba(138,171,201,.38);color:#fff}
+/* Cabeçalho: bloco cliente (voltar + nome) | passos | ações */
+#tm-cq-focus .tm-cq-focus-bar{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)}
+#tm-cq-focus .tm-cq-focus-head{display:flex;align-items:center;gap:14px;min-width:0}
+@media (max-width:1180px){
+ #tm-cq-focus .tm-cq-focus-bar{grid-template-columns:minmax(0,1fr) auto}
+ #tm-cq-focus .tm-cq-stepbar{grid-column:1 / -1;grid-row:2;justify-self:start}
+}
+/* Telemóvel: só os passos ficam presos ao topo; o botão seguinte volta ao fim da página, a toda a largura. */
+@media (max-width:620px){
+ #tm-cq-focus .tm-cq-focus-bar{display:contents}
+ #tm-cq-focus .tm-cq-focus-tools{order:0;justify-self:auto;width:100%}
+ #tm-cq-focus .tm-cq-stepbar{position:sticky;top:8px;z-index:30;align-self:stretch;justify-self:auto;background:color-mix(in srgb,var(--tm-ui-subcard) 78%,transparent);-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);box-shadow:0 6px 20px rgba(15,20,30,.08)}
+ #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions,html.tm-tabbar-on #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions{position:static;right:auto;bottom:auto;pointer-events:auto;margin-top:6px}
+ #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .tm-cq-primary{flex:1;justify-content:center;background:var(--tm-action-main-bg,#3c4f6e);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+ #tm-cq-focus{padding-bottom:24px}
+}
+@media (max-width:620px){#tm-cq-focus .tm-cq-stepbar-step{padding:0 10px;font-size:13px;gap:6px}}
