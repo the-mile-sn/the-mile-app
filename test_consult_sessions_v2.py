@@ -172,6 +172,28 @@ class ConsultSessionsTests(unittest.TestCase):
         self.assertEqual(s["materials"], [{"label": "Guia de lanches", "sent": True}])
         self.assertEqual(s["meal_notes"], {"0:Pequeno-almoço": "Banana nos dias de treino"})
 
+    def test_plan_notes_and_applied_marks(self):
+        self.req()
+        started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]
+        sid, version = started["session"]["id"], started["session"]["version"]
+        self.assertIsNone(started["plan_athlete_id"])
+        self.assertEqual(started["applied"], {})
+        r = self.req(f"/sessions/{sid}", "PUT", {"version": version,
+            "plan_changes": "- Acrescentar ceia nos dias de treino\n\nReduzir hidratos ao jantar",
+            "meal_notes": {"Plano geral|0:Pequeno-almoço": "Banana nos dias de natação", "Plano Peri-treino|0:Pré-treino": "x"},
+            "objectives": ["Peixe 3× por semana"]})
+        self.assertEqual(r["status"], 200, r)
+        # sem perfil ligado não há notas em Planos
+        self.assertIsNone(self.req("/plan-notes?athlete_id=a1&plan_type=Plano%20geral")["body"]["notes"])
+        self.assertEqual(self.req(f"/sessions/{sid}/applied", "POST", {"key": "x:bad", "applied": True})["status"], 400)
+        self.assertEqual(self.req(f"/sessions/{sid}/applied", "POST", {"key": "m:Plano geral|0:Pequeno-almoço", "applied": "yes"})["status"], 400)
+        self.assertEqual(self.req("/sessions/nope/applied", "POST", {"key": "s:Reduzir", "applied": True})["status"], 404)
+        ok = self.req(f"/sessions/{sid}/applied", "POST", {"key": "s:Reduzir hidratos ao jantar", "applied": True})
+        self.assertEqual(ok["body"]["applied"], {"s:Reduzir hidratos ao jantar": True})
+        self.assertEqual(self.req(f"/bookings/manual/{self.booking}")["body"]["applied"], {"s:Reduzir hidratos ao jantar": True})
+        off = self.req(f"/sessions/{sid}/applied", "POST", {"key": "s:Reduzir hidratos ao jantar", "applied": False})
+        self.assertEqual(off["body"]["applied"], {})
+
     def test_open_session_can_be_discarded(self):
         self.req()
         started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]["session"]

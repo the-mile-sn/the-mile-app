@@ -58,6 +58,10 @@ def initialize(c):
         c.execute("ALTER TABLE consult_sessions ADD COLUMN edited_at BIGINT")
     # Fase 3 (10/12/2026): ponto de situação dos objetivos, dificuldades, materiais e notas por
     # refeição do plano. Colunas novas, vazias por omissão; nada do que existe muda.
+    # Notas da consulta aplicadas em Planos (visto): tabela à parte, não mexe na versão da sessão.
+    c.execute("""CREATE TABLE IF NOT EXISTS consult_plan_applied (
+        session_id TEXT NOT NULL, item_key TEXT NOT NULL, applied_at BIGINT NOT NULL, applied_by TEXT,
+        PRIMARY KEY(session_id, item_key))""")
     have = _columns(c, "consult_sessions")
     for col, default in (("review_json", "'{}'"), ("difficulties_json", "'{}'"),
                          ("materials_json", "'[]'"), ("meal_notes_json", "'{}'")):
@@ -280,7 +284,78 @@ def session(c, kind, booking_id, org_id=ORG_ID):
             "skinfold": {"colors": person["skinfold_colors"], "cutoffs": person["cutoffs"]},
             "equations": body.equations_for(basics.get("sex"), age),
             "form": forms.for_client(c, b["client_id"], org_id),
-            "plans": _safe_plans(c, b["client_id"], org_id)}
+            "plans": _safe_plans(c, b["client_id"], org_id),
+            "plan_athlete_id": _athlete_for(c, b["client_id"], org_id),
+            "applied": _applied(c, row["id"]) if row else {}}
+
+
+def _athlete_for(c, client_id, org_id):
+    row = c.execute("SELECT athlete_id FROM consult_clients WHERE org_id=? AND id=?", (org_id, client_id)).fetchone()
+    return (row["athlete_id"] if row and "athlete_id" in row.keys() else None) or None
+
+
+def _applied(c, session_id):
+    return {r["item_key"]: True for r in c.execute(
+        "SELECT item_key FROM consult_plan_applied WHERE session_id=?", (session_id,)).fetchall()}
+
+
+def _strategy_items(text):
+    items = []
+    for line in str(text or "").splitlines():
+        line = line.strip().lstrip("-•*· ").strip()
+        if line:
+            items.append({"key": ("s:" + line)[:200], "text": line})
+    return items
+
+
+def plan_notes(c, athlete_id, plan_type, org_id=ORG_ID):
+    """Notas da consulta mais recente da cliente ligada a este perfil, para ver em Planos.
+    Só as que interessam ao plano: estratégia (uma linha por ponto), notas por refeição deste plano e objetivos."""
+    if not athlete_id:
+        return None
+    clients = [r["id"] for r in c.execute("SELECT id FROM consult_clients WHERE org_id=? AND athlete_id=?",
+                                          (org_id, athlete_id)).fetchall()]
+    if not clients:
+        return None
+    marks = ",".join("?" * len(clients))
+    rows = c.execute(f"""SELECT * FROM consult_sessions WHERE org_id=? AND client_id IN ({marks})
+        ORDER BY COALESCE(closed_at, updated_at) DESC""", (org_id, *clients)).fetchall()
+    prefix = str(plan_type or "") + "|"
+    for row in rows:
+        data = _public(row)
+        meals = [{"key": "m:" + k, "meal_key": k[len(prefix):], "meal": k[len(prefix):].split(":", 1)[-1], "text": v}
+                 for k, v in sorted((data.get("meal_notes") or {}).items(), key=lambda kv: kv[0]) if k.startswith(prefix)]
+        strategy = _strategy_items(data.get("plan_changes"))
+        if not (meals or strategy or data.get("objectives")):
+            continue
+        booking = c.execute("""SELECT b.day,p.name AS professional_name FROM appt_bookings b
+            JOIN appt_professionals p ON p.org_id=b.org_id AND p.id=b.professional_id
+            WHERE b.org_id=? AND b.id=?""", (org_id, row["booking_id"])).fetchone() if row["booking_kind"] == "manual" else \
+            c.execute("""SELECT h.day,p.name AS professional_name FROM appt_checkout_holds h
+            JOIN appt_professionals p ON p.org_id=h.org_id AND p.id=h.professional_id
+            WHERE h.org_id=? AND h.id=?""", (org_id, row["booking_id"])).fetchone()
+        return {"session_id": row["id"], "client_id": row["client_id"], "status": row["status"],
+                "date": booking["day"] if booking else None,
+                "professional_name": booking["professional_name"] if booking else "",
+                "booking": {"kind": row["booking_kind"], "id": row["booking_id"]},
+                "strategy": strategy, "meals": meals, "objectives": data.get("objectives") or [],
+                "applied": _applied(c, row["id"])}
+    return None
+
+
+def set_applied(c, session_id, key, applied, user_id=None, org_id=ORG_ID):
+    row = c.execute("SELECT id FROM consult_sessions WHERE org_id=? AND id=?", (org_id, session_id)).fetchone()
+    if not row:
+        raise LookupError("session_not_found")
+    if not isinstance(key, str) or not 3 <= len(key) <= 200 or key[:2] not in ("s:", "m:"):
+        raise ValueError("invalid_key")
+    if type(applied) is not bool:
+        raise ValueError("invalid_applied")
+    c.execute("DELETE FROM consult_plan_applied WHERE session_id=? AND item_key=?", (session_id, key))
+    if applied:
+        c.execute("INSERT INTO consult_plan_applied(session_id,item_key,applied_at,applied_by) VALUES (?,?,?,?)",
+                  (session_id, key, int(time.time()), user_id))
+    return _applied(c, session_id)
 
 
 def _safe_plans(c, client_id, org_id):
@@ -540,5 +615,6 @@ def discard(c, session_id, org_id=ORG_ID):
     linked = c.execute("SELECT id FROM body_assessments WHERE consult_session_id=?", (session_id,)).fetchone()
     if linked:
         assessments.delete(c, linked["id"], org_id)
+    c.execute("DELETE FROM consult_plan_applied WHERE session_id=?", (session_id,))
     c.execute("DELETE FROM consult_sessions WHERE org_id=? AND id=? AND status='open'", (org_id, session_id))
     return {"ok": True}

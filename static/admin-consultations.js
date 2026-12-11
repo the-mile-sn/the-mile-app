@@ -968,7 +968,12 @@
   const h = el("div", "tm-cq-section-head");
   const t = el("div"); t.append(el("h3", "", plans.length > 1 ? "Planos" : "Plano atual"));
   if (plan) t.append(el("p", "tm-cq-muted", (plans.length > 1 ? "" : plan.plan_type + " · ") + planLine(plan)));
-  const open = el("a", "tm-cq-primary tm-cq-primary-sm", plan ? "Abrir em Planos ↗" : "Criar plano ↗"); open.href = "/?nav=create-plan"; open.target = "_blank"; open.rel = "noopener";
+  // «Editar plano» abre o plano escolhido em Planos (separador novo); sem plano, começa um para esta pessoa.
+  const open = el("a", "tm-cq-primary tm-cq-primary-sm", plan ? "Editar plano ↗" : "Criar plano ↗");
+  open.href = plan ? "/?nav=create-plan&plan=" + encodeURIComponent(plan.draft_id)
+   : focus.plan_athlete_id ? "/?nav=create-plan&newfor=" + encodeURIComponent(focus.plan_athlete_id) : "/?nav=create-plan";
+  open.target = "_blank"; open.rel = "noopener";
+  open.addEventListener("click", () => { flush(); });
   h.append(t, open); card.append(h);
   if (!plan) return card;
   if (plans.length > 1) {
@@ -993,6 +998,8 @@
    const note = el("input", "tm-cq-input tm-cq-input-pill"); note.value = notes[nk] || ""; note.maxLength = 300; note.disabled = closed;
    note.placeholder = "Nota"; note.setAttribute("aria-label", "Nota para " + meal.name);
    note.addEventListener("input", () => { if (note.value.trim()) notes[nk] = note.value; else delete notes[nk]; queueSave({meal_notes: {...notes}}); });
+   const applied = !!(focus.applied || {})["m:" + nk];
+   if (applied) { row.classList.add("is-applied"); note.title = "Aplicado em Planos"; }
    head.append(toggle, note);
    const body = el("div", "tm-cq-pmeal-body");
    let sel = 0;
@@ -1082,7 +1089,11 @@
   const main = el("div", "tm-cq-stack"), side = el("div", "tm-cq-stack");
   main.append(planCard(closed));
   const strat = el("section", "tm-cq-card");
-  strat.append(el("h3", "", "Estratégia discutida / a implementar"));
+  const sh = el("div", "tm-cq-section-head"); sh.append(el("h3", "", "Estratégia discutida / a implementar"));
+  const lines = (s.plan_changes || "").split(/\n/).map(x => x.trim().replace(/^[-•*·]\s*/, "").trim()).filter(Boolean);
+  const done = lines.filter(x => (focus.applied || {})[("s:" + x).slice(0, 200)]).length;
+  if (done) sh.append(el("span", "tm-cq-tag is-green", done + "/" + lines.length + " aplicadas em Planos"));
+  strat.append(sh);
   const pa = el("textarea", "tm-cq-textarea"); pa.rows = 4; pa.value = s.plan_changes || ""; pa.disabled = closed;
   pa.setAttribute("aria-label", "Estratégia discutida");
   pa.addEventListener("input", () => queueSave({plan_changes: pa.value}));
