@@ -169,3 +169,5 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-ar
 
 /* «+ Novo cliente» é da lista: não aparece dentro da ficha. */
 html[data-admin-theme] #tm-players-page:has(#tm-players-profile:not([hidden])) #tm-players-new{display:none!important}
+/* Telemóvel: o «+» do cabeçalho (Novo cliente) também só na lista. */
+html:has(#tm-players-page:not([hidden]) #tm-players-profile:not([hidden])) .tm-tabbar-add[aria-label="Novo cliente"]{display:none!important}
