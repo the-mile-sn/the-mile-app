@@ -3484,8 +3484,10 @@ def application(env, start_response):
                         or not isinstance(password,str) or not 12<=len(password)<=256
                         or language not in ('pt','en') or not isinstance(athlete_id,str)):
                         raise Problem(400,'invalid_chef')
-                    athlete=c.execute("SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
+                    athlete=c.execute("SELECT id,service_mode FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
                     if not athlete: raise Problem(404,'athlete_not_found')
+                    # Chefs só cozinham para clientes de Acompanhamento.
+                    if microcycles_v2.normalize_service_mode(athlete['service_mode'])!='acompanhamento': raise Problem(409,'athlete_not_acompanhamento')
                     if c.execute("SELECT id FROM users WHERE username=?",(username,)).fetchone():
                         raise Problem(409,'username_exists')
                     uid=secrets.token_hex(16)
@@ -3544,6 +3546,24 @@ def application(env, start_response):
                     c.commit()
                     return respond(200,{'ok':True,'archived':False,'active':False})
                 raise Problem(404,'not_found')
+            if path.startswith('/api/v2/admin/chefs/') and path.endswith('/athlete') and method=='PUT':
+                # Ficha de Chef: «Cozinha para» é uma só pessoa; «Trocar» muda a associação.
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                parts=path.strip('/').split('/')
+                if len(parts)!=6: raise Problem(404,'not_found')
+                body=read_json(env)
+                athlete_id=body.get('athlete_id') if isinstance(body,dict) else None
+                if not isinstance(athlete_id,str) or not athlete_id: raise Problem(400,'invalid_athlete')
+                if not c.execute("""SELECT u.id FROM users u JOIN v2_chef_links l ON l.user_id=u.id
+                    WHERE u.id=? AND u.role='chef' AND l.archived_at IS NULL""",(parts[4],)).fetchone():
+                    raise Problem(404,'chef_not_found')
+                athlete=c.execute("SELECT id,name,service_mode FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
+                if not athlete: raise Problem(404,'athlete_not_found')
+                if microcycles_v2.normalize_service_mode(athlete['service_mode'])!='acompanhamento': raise Problem(409,'athlete_not_acompanhamento')
+                c.execute("UPDATE v2_chef_links SET athlete_id=?,linked_at=? WHERE user_id=?",(athlete_id,int(time.time()),parts[4]))
+                c.commit()
+                return respond(200,{'chef':{'id':parts[4],'athlete_id':athlete_id,'athlete_name':athlete['name']}})
             if path.startswith('/api/v2/admin/chefs/') and path.endswith('/password-reset'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)

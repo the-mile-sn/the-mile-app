@@ -199,6 +199,26 @@ class AdminClientTypeTests(unittest.TestCase):
         refused = self.admin.request('/api/v2/athletes/'+other+'/profile', 'PUT', {'name': 'Sem Consulta', 'profile_notes': '', 'birth_date': '1990-01-01'})
         self.assertEqual(refused['status'], 409, refused)
 
+    def test_chef_cooks_for_one_person_and_can_switch(self):
+        rui = self.athlete('Rui Chef', 'ruichef')
+        ana = self.athlete('Ana Chef', 'anachef')
+        made = self.admin.request('/api/v2/admin/chefs', 'POST', {'name': 'Chef Troca', 'username': 'cheftroca', 'password': 'password-secure-123', 'athlete_id': rui, 'language': 'pt'})
+        self.assertEqual(made['status'], 201, made)
+        chef = made['body']['chef']['id']
+        swap = self.admin.request('/api/v2/admin/chefs/'+chef+'/athlete', 'PUT', {'athlete_id': ana})
+        self.assertEqual(swap['status'], 200, swap)
+        self.assertEqual(swap['body']['chef']['athlete_name'], 'Ana Chef')
+        listed = [x for x in self.admin.request('/api/v2/admin/chefs')['body']['chefs'] if x['id'] == chef][0]
+        self.assertEqual(listed['athlete_id'], ana)
+        self.assertEqual(self.admin.request('/api/v2/admin/chefs/'+chef+'/athlete', 'PUT', {'athlete_id': 'nao-existe'})['status'], 404)
+        self.assertEqual(self.admin.request('/api/v2/admin/chefs/'+chef+'/athlete', 'PUT', {})['status'], 400)
+        # Só Acompanhamento: uma cliente de Consulta não pode receber um chef.
+        consulta = self.athlete('Cliente Consulta Chef', 'consultachef')
+        self.assertEqual(self.admin.request('/api/v2/athletes/'+consulta+'/profile', 'PUT', {'name': 'Cliente Consulta Chef', 'profile_notes': '', 'service_mode': 'consulta'})['status'], 200)
+        self.assertEqual(self.admin.request('/api/v2/admin/chefs/'+chef+'/athlete', 'PUT', {'athlete_id': consulta})['status'], 409)
+        refused = self.admin.request('/api/v2/admin/chefs', 'POST', {'name': 'Chef Consulta', 'username': 'chefconsulta', 'password': 'password-secure-123', 'athlete_id': consulta, 'language': 'pt'})
+        self.assertEqual((refused['status'], refused['body'].get('error')), (409, 'athlete_not_acompanhamento'))
+
     def test_ui_contract(self):
         dashboard = pathlib.Path("static/admin-dashboard.js").read_text()
         consult = pathlib.Path("static/admin-consult-clients.js").read_text()
