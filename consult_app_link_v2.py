@@ -311,3 +311,37 @@ def _join_assessments(c, client_id, athlete_id, org_id):
     import body_assessments_v2
     if "body_assessments" in body_assessments_v2._tables(c):
         body_assessments_v2.attach_athlete(c, client_id, athlete_id, org_id)
+
+
+# ---------- ficha única (12/12/2026) ----------
+
+SHARED_FIELDS = ("name", "sex", "birth_date", "height_cm", "weight_kg", "ethnicity")
+CONSULT_FIELDS = ("full_name", "email", "phone", "guardian_name", "guardian_relation",
+                  "guardian_email", "guardian_phone", "notes", "active_professional_id")
+
+
+def consult_for_athlete(c, athlete_id, org_id=ORG_ID):
+    return c.execute("SELECT * FROM consult_clients WHERE org_id=? AND athlete_id=? "
+                     "AND status!='archived'", (org_id, athlete_id)).fetchone()
+
+
+def sync_from_profile(c, athlete_id, shared, consult, actor, org_id=ORG_ID):
+    """O que se guarda na ficha de Clientes passa para a ficha de Consulta ligada
+    (mesma pessoa). ``shared``: campos comuns; ``consult``: campos só da Consulta."""
+    row = consult_for_athlete(c, athlete_id, org_id)
+    if not row:
+        return None
+    payload = {}
+    for k, v in (shared or {}).items():
+        if k not in SHARED_FIELDS or (k == "weight_kg" and v is None):
+            continue  # sem peso na ficha: mantém o da Consulta
+        try:
+            clients._clean(c, {k: v}, org_id, partial=True)
+        except ValueError:
+            continue  # valor que a Consulta não aceita: não bloqueia a gravação da ficha
+        payload[k] = v
+    if isinstance(consult, dict):
+        payload.update({k: v for k, v in consult.items() if k in CONSULT_FIELDS})
+    payload["version"] = row["version"]
+    clients.update(c, row["id"], payload, actor, org_id)
+    return row["id"]

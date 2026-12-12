@@ -165,6 +165,40 @@ class AdminClientTypeTests(unittest.TestCase):
         self.assertIsNone(rows['Ainda Pendente'])
         self.assertGreaterEqual(result['created'], 1)
 
+    def test_one_ficha_saves_consult_data_both_ways(self):
+        """Ficha única: a ficha de Clientes guarda os dados da Consulta ligada e vice-versa."""
+        created = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Ficha Unica', 'sex': 'F', 'height_cm': 160})
+        self.assertEqual(created['status'], 201, created)
+        cid = created['body']['id']
+        aid = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app')['body']['app']['athlete_id']
+        base = '/api/v2/athletes/'+aid+'/profile'
+        # Sem login: o nascimento e o sexo vêm da ficha de Consulta.
+        details = self.admin.request(base)['body']['details']
+        self.assertEqual(details['consult_client_id'], cid)
+        self.assertEqual(details['sex'], 'F')
+        saved = self.admin.request(base, 'PUT', {'name': 'Ficha Unica', 'sex': 'F', 'weight_kg': 59, 'height_cm': 161, 'profile_notes': '',
+            'birth_date': '1992-03-04', 'consult': {'email': 'ficha@example.pt', 'guardian_name': 'Mãe Ficha', 'phone': '910000000'}})
+        self.assertEqual(saved['status'], 200, saved)
+        client = self.admin.request('/api/v2/admin/consult-clients/'+cid)['body']
+        self.assertEqual((client['email'], client['guardian_name'], client['phone']), ('ficha@example.pt', 'Mãe Ficha', '910000000'))
+        self.assertEqual((client['birth_date'], client['height_cm'], client['weight_kg']), ('1992-03-04', 161, 59))
+        self.assertEqual(self.admin.request(base)['body']['details']['birth_date'], '1992-03-04')
+        # Email inválido: não grava nada.
+        bad = self.admin.request(base, 'PUT', {'name': 'Ficha Unica', 'profile_notes': '', 'consult': {'email': 'nao-e-email'}})
+        self.assertEqual(bad['status'], 400, bad)
+        # A ficha de Consulta muda nome, sexo e altura: o perfil acompanha.
+        upd = self.admin.request('/api/v2/admin/consult-clients/'+cid, 'PUT', {'version': client['version'], 'name': 'Ficha Unica Nova', 'height_cm': 162})
+        self.assertEqual(upd['status'], 200, upd)
+        with app.connect() as c:
+            row = c.execute("SELECT name,height_cm FROM v2_athletes WHERE id=?", (aid,)).fetchone()
+        self.assertEqual((row['name'], row['height_cm']), ('Ficha Unica Nova', 162))
+        # Sem Consulta ligada: o nascimento continua a pedir login, como antes.
+        other = self.athlete('Sem Consulta', 'semconsulta')
+        with app.connect() as c:
+            c.execute("DELETE FROM v2_player_links WHERE athlete_id=?", (other,)); c.commit()
+        refused = self.admin.request('/api/v2/athletes/'+other+'/profile', 'PUT', {'name': 'Sem Consulta', 'profile_notes': '', 'birth_date': '1990-01-01'})
+        self.assertEqual(refused['status'], 409, refused)
+
     def test_ui_contract(self):
         dashboard = pathlib.Path("static/admin-dashboard.js").read_text()
         consult = pathlib.Path("static/admin-consult-clients.js").read_text()

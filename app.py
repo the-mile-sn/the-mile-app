@@ -546,6 +546,16 @@ def activation(c, user_id):
     return BASE_URL + '/?activate=' + quote(token)
 
 
+def _consult_fallback(c, athlete_id, linked):
+    """Sem login, o nascimento e o sexo vivem na ficha de Consulta ligada."""
+    if linked:
+        return {}
+    row = consult_app_link_v2.consult_for_athlete(c, athlete_id)
+    if not row:
+        return {}
+    return {'birth_date': row['birth_date'], 'sex': row['sex'] or None}
+
+
 def parse_photo(value):
     if not isinstance(value, str) or not value.startswith('data:image/'):
         raise Problem(400, 'photo')
@@ -3190,7 +3200,7 @@ def application(env, start_response):
                 details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode,ethnicity FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
                 if details is None: raise Problem(404,'not_found')
                 if method=='GET':
-                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id)}})
+                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id),**_consult_fallback(c,athlete_id,linked)}})
                 body=read_json(env)
                 # Omitted by older Planning profile forms: preserve the saved preference.
                 selection_enabled=body.get('meal_option_selection_enabled',bool(details['meal_option_selection_enabled']))
@@ -3222,7 +3232,9 @@ def application(env, start_response):
                 photo_bytes=photo_mime=None
                 if photo is not None and photo!='':
                     photo_bytes,photo_mime=parse_photo(photo)
-                if (birth is not None or photo is not None) and linked is None: raise Problem(409,'player_account_not_linked')
+                consult_row=consult_app_link_v2.consult_for_athlete(c,athlete_id)
+                # Sem login, o nascimento fica na ficha de Consulta ligada (a mesma pessoa).
+                if (photo is not None or (birth is not None and not consult_row)) and linked is None: raise Problem(409,'player_account_not_linked')
                 current=c.execute('SELECT field_position,arm_point,thigh_point FROM v2_athletes WHERE id=?',(athlete_id,)).fetchone()
                 try:
                     athlete=microcycles_v2.update_athlete_profile(c,athlete_id,body.get('name'),body.get('weight_kg'),body.get('height_cm'),body.get('profile_notes',''),body.get('sex'),body.get('field_position', current['field_position']),body.get('arm_point', current['arm_point']),body.get('thigh_point', current['thigh_point']),commit=False)
@@ -3232,6 +3244,11 @@ def application(env, start_response):
                 c.execute("UPDATE consult_clients SET ethnicity=? WHERE athlete_id=?",(ethnicity,athlete_id))
                 # Passar a Consulta liga (ou cria) o perfil de Consulta desta pessoa.
                 consult_client_id=consult_app_link_v2.ensure_for_athlete(c,athlete_id,user['id']) if service_mode=='consulta' else consult_app_link_v2.linked_client_id(c,athlete_id)
+                # Ficha única: dados comuns e (se vierem) os da Consulta passam para a ficha de Consulta.
+                shared={'name':athlete['name'],'sex':athlete['sex'] or '','height_cm':athlete['height_cm'],'weight_kg':athlete['weight_kg'],'ethnicity':ethnicity}
+                if 'birth_date' in body: shared['birth_date']=birth
+                try: consult_app_link_v2.sync_from_profile(c,athlete_id,shared,body.get('consult'),user['id'])
+                except ValueError as exc: raise Problem(409 if str(exc)=='stale_client' else 400,str(exc))
                 if linked:
                     if birth is not None:c.execute("UPDATE users SET birth_date=? WHERE id=? AND role='player'",(birth,linked['id']))
                     if photo_bytes is not None:c.execute("UPDATE users SET photo=?,photo_mime=? WHERE id=? AND role='player'",(photo_bytes,photo_mime,linked['id']))
