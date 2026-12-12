@@ -466,7 +466,7 @@ function ensurePlanningOnlyView(){
  if(plansPage)new MutationObserver(syncPlansTheme).observe(document.documentElement,{attributes:true,attributeFilter:["data-admin-theme"]});
  const chooseSettings=$("tm-admin-nav-settings");if(chooseSettings)chooseSettings.addEventListener("click",()=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;navActive(chooseSettings);if(typeof loadAdminAccounts==="function")loadAdminAccounts().catch(()=>{});});
  const chooseAccount=$("tm-admin-nav-account");if(chooseAccount)chooseAccount.addEventListener("click",()=>{closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=false;navActive(chooseAccount);});
- let playerProfile=null,playerProfileEditing=false,profileLoadToken=0,playerAccess=null,playerDetails=null,playerPhotoData=null;
+ let playerProfile=null,playerProfileEditing=false,profileLoadToken=0,playerAccess=null,playerDetails=null,playerPhotoData=null,playerAccessReady=false;
  const accessToggle=$("tm-players-access-toggle"),accessFeedback=$("tm-players-access-feedback");
  function paintPlayerAccess(){
   accessToggle.hidden=!playerAccess;
@@ -480,8 +480,8 @@ function ensurePlanningOnlyView(){
   try{
    const data=await request("/api/v2/athletes/"+encodeURIComponent(aid)+"/access");
    if(token!==profileLoadToken||profilePanel.hidden)return;
-   playerAccess=data.access;paintPlayerAccess();
-  }catch(e){if(token===profileLoadToken&&!profilePanel.hidden)accessFeedback.textContent="Não foi possível consultar o acesso: "+e.message;}
+   playerAccess=data.access;playerAccessReady=true;paintPlayerAccess();
+  }catch(e){if(token===profileLoadToken&&!profilePanel.hidden){accessFeedback.textContent="Não foi possível consultar o acesso: "+e.message;playerAccessReady=true;window.tmProfileLayout?.(profileState());}}
  }
  accessToggle.addEventListener("click",async()=>{
   if(!playerProfile||!playerAccess)return;
@@ -1110,7 +1110,7 @@ function ensurePlanningOnlyView(){
  }
  // Estado só de leitura para a disposição da ficha (admin-profile.js).
  window.tmProfileState=()=>profileState();
- function profileState(){return {athlete:playerProfile?{...playerProfile,...(playerDetails||{})}:null,access:playerAccess,editing:playerProfileEditing};}
+ function profileState(){return {athlete:playerProfile?{...playerProfile,...(playerDetails||{})}:null,access:playerAccess,accessReady:playerAccessReady,editing:playerProfileEditing};}
  function closePlayerProfile(){
   ++profileLoadToken;
   profileNav.hidden=true;playersHeader.hidden=false;
@@ -1122,7 +1122,9 @@ function ensurePlanningOnlyView(){
   const token=++profileLoadToken;
   playersHeader.hidden=true;profileNav.hidden=false;
   if(dashboardReturn)dashboardReturn.hidden=true;
-  playersTable.hidden=true;profilePanel.hidden=false;playerProfileEditing=false;playerLoadingPhotoEditing=false;stagedLoadingPhoto=null;playerDetails=null;playerPhotoData=null;
+  // Ficha nova: fica escondida até ter os dados (sem mostrar a ficha anterior nem passos intermédios).
+  window.tmProfileLoading?.();
+  playersTable.hidden=true;profilePanel.hidden=false;playerProfileEditing=false;playerLoadingPhotoEditing=false;stagedLoadingPhoto=null;playerDetails=null;playerPhotoData=null;playerAccess=null;playerAccessReady=false;
   $("tm-player-loading-photo-feedback").textContent="";
   window.scrollTo({top:0,behavior:"smooth"});
   $("tm-players-profile-title").textContent="A carregar perfil…";$("tm-players-profile-fields").replaceChildren();

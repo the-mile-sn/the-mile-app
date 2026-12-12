@@ -64,13 +64,28 @@
     return built;
   }
 
+  // Sem «piscar» (12/12/2026): a estrutura nova monta-se logo ao carregar a página, e a
+  // ficha fica escondida enquanto carrega; aparece quando tem dados, acesso e Consulta.
+  let revealTimer = 0;
+  const reveal = () => { clearTimeout(revealTimer); panel.classList.remove("tm-pf-loading"); };
+  window.tmProfileLoading = () => {
+    build();
+    cache = null; // dados da Consulta sempre atuais ao abrir
+    panel.classList.add("tm-pf-loading");
+    clearTimeout(revealTimer);
+    revealTimer = setTimeout(reveal, 2500); // nunca fica escondida por um pedido lento
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => build());
+  else build();
+
   // Muda só o texto do rótulo, mantendo o ícone e o handler do botão.
   const setText = (button, text) => { const span = button?.querySelector("span"); if (span && span.textContent !== text) span.textContent = text; };
 
   window.tmProfileLayout = state => {
     const b = build();
     if (!b || !state?.athlete) return;
-    paintConsulta(b, state);
+    const consultReady = paintConsulta(b, state);
+    if (state.accessReady && consultReady !== false) requestAnimationFrame(reveal);
     const a = state.athlete, access = state.access;
     const consulta = a.service_mode === "consulta";
     panel.classList.toggle("is-consulta", consulta);
@@ -175,14 +190,15 @@
     const host = $("tm-players-profile-fields");
     const consultLink = b.sections.querySelector(".tm-pf-consult-link");
     if (consultLink) consultLink.hidden = true; // tudo passa a estar nesta ficha
-    if (!cid) { b.consultBox.replaceChildren(); b.manageExtra.replaceChildren(); return; }
-    if (cache?.id === cid) { paint(b, state, cache, host); return; }
-    if (pending === cid) return;
+    if (!cid) { b.consultBox.replaceChildren(); b.manageExtra.replaceChildren(); return true; }
+    if (cache?.id === cid) { if (!cache.failed) paint(b, state, cache, host); return true; }
+    if (pending === cid) return false;
     pending = cid;
     Promise.all([api(`${API}/${encodeURIComponent(cid)}`), professionals ? null : api("/api/v2/admin/appointments/catalog").catch(() => ({}))])
       .then(([c, cat]) => { if (cat) professionals = cat.professionals || []; cache = c; })
       .catch(() => { cache = null; })
-      .finally(() => { pending = null; if (cache && window.tmProfileState?.().athlete?.consult_client_id === cid) window.tmProfileLayout(window.tmProfileState()); });
+      .finally(() => { pending = null; const st = window.tmProfileState?.(); if (st?.athlete?.consult_client_id === cid) { if (!cache) cache = {id: cid, failed: true}; window.tmProfileLayout(st); } });
+    return false;
   }
 
   function paint(b, state, c, host) {
