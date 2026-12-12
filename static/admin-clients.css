@@ -65,10 +65,10 @@ html[data-admin-theme] #tm-players-page #tm-players-filter-panel .tm-players-sea
  background:var(--tm-ui-subcard)!important;
 }
 :root,html[data-admin-theme="dark"]{
- --tm-client-acomp-ink:#a4c9fc;--tm-client-chef-ink:#cfb2f3;--tm-client-consulta-ink:#aab4c2;
+ --tm-client-acomp-ink:#a4c9fc;--tm-client-chef-ink:#cfb2f3;--tm-client-consulta-ink:#f2a6c4;
 }
 html[data-admin-theme="light"]{
- --tm-client-acomp-ink:#265c9d;--tm-client-chef-ink:#75409c;--tm-client-consulta-ink:#607082;
+ --tm-client-acomp-ink:#265c9d;--tm-client-chef-ink:#75409c;--tm-client-consulta-ink:#b23d6e;
 }
 /* Standard informational pill: 26px, Regular 400/11px, 7% fill and 12% outline. */
 html[data-admin-theme] #tm-players-page .tm-client-type-pill{

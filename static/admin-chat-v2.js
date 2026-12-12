@@ -136,13 +136,19 @@
    for(const item of data.pending.slice(0,12))pendingList.append(conversationRow(item,true));
    list.append(pendingList);
   }
-  list.hidden=false;placeholder.hidden=true;trigger.hidden=false;
+  list.hidden=false;placeholder.hidden=true;trigger.hidden=false;remember(true);
   const count=[...recent,...(data.pending||[])].reduce((n,item)=>n+Math.max(0,Number(item.unread_count)||0),0);
   badge.hidden=count===0;badge.textContent=count>99?"99+":String(count);
   trigger.setAttribute("aria-label",count?"Mensagens · "+count+" por ler":"Mensagens");
  }
+ // O botão aparece logo (como o do chef) quando o chat já respondeu antes neste navegador;
+ // só se esconde se a API disser que o chat não está disponível.
+ const KNOWN="tm-admin-chat-on";
+ const known=()=>{try{return localStorage.getItem(KNOWN)==="1";}catch(_e){return false;}};
+ const remember=on=>{try{on?localStorage.setItem(KNOWN,"1"):localStorage.removeItem(KNOWN);}catch(_e){}};
  async function refresh(){
   if(!active()||disabled)return;
+  if(known())trigger.hidden=false;
   if(loading){refreshQueued=true;return;}
   loading=true;
   try{
@@ -152,7 +158,7 @@
    if(scope===(window.tmDashboardClientScope?.()||"mine"))paint(data);
    else refreshQueued=true;
   }catch(error){
-   if(error.status===404){disabled=true;trigger.hidden=true;list.hidden=true;placeholder.hidden=false;}
+   if(error.status===404){disabled=true;remember(false);trigger.hidden=true;list.hidden=true;placeholder.hidden=false;}
    else if(error.status===401||error.status===403){
     trigger.hidden=true;list.hidden=true;placeholder.hidden=false;
    }else if(!list.hidden){inboxFeedback.textContent="Não foi possível atualizar o chat.";}

@@ -21,7 +21,7 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-chip{
  background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font:400 12px/1 var(--pf-font);white-space:nowrap;
 }
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-acomp{--ink:var(--tm-client-acomp-ink)}
-html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-consulta{--ink:var(--tm-client-chef-ink)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-consulta{--ink:var(--tm-client-consulta-ink)}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-ok{--ink:#2f8f5b}
 html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-ok{--ink:#7fd1a3}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-warn{--ink:#a86b12}
@@ -145,7 +145,7 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-care-team{margin:0!important;padding:0!important;background:none!important;border:0!important}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-permissions-heading{display:none!important}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-language-default-body{padding:0!important;background:none!important;margin:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team :is(select){border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;min-height:38px;padding:0 14px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team :is(select){border:0!important;border-radius:999px!important;background-color:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-manage-actions{display:flex;flex-wrap:wrap;gap:8px}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-archive:not([hidden]){
  display:inline-flex!important;align-items:center;height:38px!important;padding:0 16px!important;border:0!important;border-radius:999px!important;
@@ -274,3 +274,28 @@ html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-chef-profile-section[h
 /* «+ Novo cliente» também não aparece dentro da ficha de Chef. */
 html[data-admin-theme] #tm-players-page:has(#tm-clients-chef-profile:not([hidden])) #tm-players-new{display:none!important}
 html:has(#tm-players-page:not([hidden]) #tm-clients-chef-profile:not([hidden])) .tm-tabbar-add[aria-label="Novo cliente"]{display:none!important}
+
+/* Listas de escolha (12/12/2026): pílulas no nosso estilo, sem o aspeto do sistema. */
+html[data-admin-theme] #tm-players-page :is(#tm-players-profile.tm-pf,#tm-clients-chef-profile.tm-cf) select{
+ -webkit-appearance:none!important;appearance:none!important;box-sizing:border-box!important;
+ min-height:40px!important;height:40px!important;padding:0 40px 0 16px!important;border:0!important;border-radius:999px!important;
+ background-color:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;outline:0;
+ font:400 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;cursor:pointer;
+ /* Seta em CSS (a política de segurança não permite imagens data:). */
+ background-image:linear-gradient(45deg,transparent 50%,var(--tm-ui-muted) 50%),linear-gradient(135deg,var(--tm-ui-muted) 50%,transparent 50%)!important;
+ background-repeat:no-repeat!important;background-position:calc(100% - 21px) 52%,calc(100% - 16px) 52%!important;background-size:5px 5px,5px 5px!important;
+}
+html[data-admin-theme] #tm-players-page :is(#tm-players-profile.tm-pf,#tm-clients-chef-profile.tm-cf) select:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--tm-ui-text) 25%,transparent)!important}
+/* Dentro dos campos (modo editar) o fundo é o do cartão, para se distinguir do campo. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-field select{background-color:var(--tm-ui-card)!important;height:36px!important;min-height:36px!important;border-radius:10px!important}
+/* Equipa: rótulos discretos e listas a toda a largura. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team select{width:100%!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team :is(label,small,p){font-size:12px;color:var(--tm-ui-muted)}
+/* Botões das listas (Juntar, Trocar…): pílulas iguais às restantes. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-merge select{flex:1;min-width:0}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-merge .tm-pf-btn{height:40px!important;padding:0 18px!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-merge .tm-pf-btn:not(:disabled){background:#3b4a63!important;color:#fff!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team button:not([hidden]){
+ display:inline-flex!important;align-items:center;height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;
+ background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 13px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important
+}

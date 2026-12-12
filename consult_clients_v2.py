@@ -621,7 +621,55 @@ def get_client(c, client_id, org_id=ORG_ID, today=None):
     data = _public(row, _summary(bookings, today))
     data["bookings"] = bookings
     data["events"] = events
+    reason, manual = delete_check(c, client_id, org_id)
+    data["can_delete"] = reason is None
+    data["delete_blocked_by"] = reason
+    data["delete_removes_bookings"] = len(manual)
     return data
+
+
+# ---------- eliminar de vez (12/12/2026) ----------
+# Só para registos sem dados (enganos, testes, contactos só da agenda). Quem tem
+# consultas, formulário, avaliações, perfil ou marcações pagas é arquivado.
+
+def delete_check(c, client_id, org_id=ORG_ID):
+    """Devolve (motivo, ids das marcações do backoffice a apagar). motivo None = pode."""
+    import body_assessments_v2
+    row = _row(c, client_id, org_id)
+    tables = body_assessments_v2._tables(c)
+    if row["status"] == "confirmed" or row["athlete_id"]:
+        return "client_confirmed", []
+    if c.execute("SELECT 1 FROM consult_clients WHERE org_id=? AND merged_into=?",
+                 (org_id, client_id)).fetchone():
+        return "client_has_merges", []
+    links = c.execute("""SELECT booking_kind,booking_id FROM consult_client_bookings
+        WHERE org_id=? AND client_id=?""", (org_id, client_id)).fetchall()
+    if any(l["booking_kind"] == "shopify" for l in links):
+        return "client_has_paid_bookings", []
+    if "consult_sessions" in tables and c.execute(
+            "SELECT 1 FROM consult_sessions WHERE org_id=? AND client_id=?", (org_id, client_id)).fetchone():
+        return "client_has_consultations", []
+    if "consult_forms" in tables and c.execute(
+            "SELECT 1 FROM consult_forms WHERE org_id=? AND client_id=? AND status='submitted'",
+            (org_id, client_id)).fetchone():
+        return "client_has_form", []
+    if "body_assessments" in tables and c.execute(
+            "SELECT 1 FROM body_assessments WHERE consult_client_id=?", (client_id,)).fetchone():
+        return "client_has_assessments", []
+    return None, [l["booking_id"] for l in links]
+
+
+def purge(c, client_id, org_id=ORG_ID):
+    """Apaga o registo (as marcações do backoffice já foram apagadas antes)."""
+    import body_assessments_v2
+    reason, _ids = delete_check(c, client_id, org_id)
+    if reason:
+        raise ValueError(reason)
+    if "consult_forms" in body_assessments_v2._tables(c):
+        c.execute("DELETE FROM consult_forms WHERE org_id=? AND client_id=?", (org_id, client_id))
+    c.execute("DELETE FROM consult_client_bookings WHERE org_id=? AND client_id=?", (org_id, client_id))
+    c.execute("DELETE FROM consult_client_audit WHERE org_id=? AND client_id=?", (org_id, client_id))
+    c.execute("DELETE FROM consult_clients WHERE org_id=? AND id=?", (org_id, client_id))
 
 
 def unassigned(c, org_id=ORG_ID):
