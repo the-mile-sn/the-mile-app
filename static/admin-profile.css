@@ -299,3 +299,7 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team bu
  display:inline-flex!important;align-items:center;height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;
  background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 13px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important
 }
+
+/* A carregar: sem mostrar a ficha anterior nem passos intermédios; entra suavemente. */
+html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-body,.tm-pf-meta,.tm-pf-head-actions,#tm-players-profile-photo){transition:opacity .16s ease}
+html[data-admin-theme] #tm-players-profile.tm-pf.tm-pf-loading :is(.tm-pf-body,.tm-pf-meta,.tm-pf-head-actions,#tm-players-profile-photo){opacity:0;pointer-events:none;transition:none}
