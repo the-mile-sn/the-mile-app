@@ -233,8 +233,8 @@
         const left = el("div", "tm-pf-booking-copy");
         left.append(el("strong", "", `${fmtDay(bk.day)} · ${fmtTime(bk.start_minute)}`),
           el("span", "", [bk.service_name, bk.mode === "online" ? "Online" : "Presencial", bk.professional_name].filter(Boolean).join(" · ")));
-        const tag = bk.status === "cancelled" ? "Cancelada" : bk.day >= today ? "Próxima" : (bk.kind === "shopify" ? "Paga no site" : "Marcada no backoffice");
-        row.append(left, el("span", "tm-pf-pill" + (bk.status === "cancelled" ? " is-muted" : bk.day >= today ? " is-ok" : ""), tag));
+        const tag = bk.status === "cancelled" ? "Cancelada" : bk.no_show ? "Faltou" : bk.day >= today ? "Próxima" : (bk.kind === "shopify" ? "Paga no site" : "Marcada no backoffice");
+        row.append(left, el("span", "tm-pf-pill" + (bk.status === "cancelled" ? " is-muted" : bk.no_show ? " is-missed" : bk.day >= today ? " is-ok" : ""), tag));
         list.append(row);
       }
       if (!list.childElementCount) list.append(el("p", "tm-pf-empty", "Sem consultas."));

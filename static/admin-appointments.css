@@ -1370,3 +1370,10 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 /* Nome na agenda (12/12/2026). */
 .tm-appt-name-input{width:100%;box-sizing:border-box;min-height:44px;resize:none}
 .tm-appt-detail-name{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+/* Faltas (12/12/2026): só indicação; a marcação continua na agenda. */
+.tm-appt-state.is-no-show{background:#f6e3ea;color:#8e2f55}
+html[data-admin-theme="dark"] .tm-appt-state.is-no-show{background:#3a1f2a;color:#f0a9c4}
+:is(.tm-appt-wk-item,.tm-appt-calendar-event).is-no-show{opacity:.6}
+:is(.tm-appt-wk-item,.tm-appt-calendar-event).is-no-show :is(.tm-appt-wk-title,strong){text-decoration:line-through;text-decoration-thickness:1px}
+.tm-appt-calendar-event.is-no-show{text-decoration:line-through;text-decoration-thickness:1px}
+.tm-appt-missed{font-style:italic}

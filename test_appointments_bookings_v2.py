@@ -111,6 +111,36 @@ class ManualBookingsTests(unittest.TestCase):
         with appmod.connect() as c:
             self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_names WHERE booking_id=?",(bid,)).fetchone())
 
+    def test_no_show_is_an_indication_and_reschedule_keeps_history(self):
+        bid=self.book()["body"]["id"]
+        url="/bookings/"+bid+"/no-show"
+        # Marcação futura: ainda não pode ter falta.
+        self.assertEqual(self.req(url,"POST",{"source":"manual","no_show":True})["status"],409)
+        today=datetime.now(ZoneInfo("Europe/Lisbon")).date().isoformat()
+        import app as appmod
+        with appmod.connect() as c:
+            c.execute("UPDATE appt_bookings SET day=? WHERE id=?",(today,bid)); c.commit()
+        self.assertEqual(self.req("/bookings/"+bid+"/confirmation","POST",{"source":"manual","confirmed":True})["status"],200)
+        ok=self.req(url,"POST",{"source":"manual","no_show":True})
+        self.assertEqual(ok["status"],200,ok)
+        item=self.req("/bookings?from="+today+"&to="+today)["body"]["bookings"][0]
+        self.assertTrue(item["no_show"]); self.assertTrue(item["confirmed"])  # mesmo confirmada
+        self.assertEqual(self.req(url,"POST",{"source":"manual","no_show":True})["status"],200)  # repetir não duplica
+        self.req(url,"POST",{"source":"manual","no_show":False})
+        self.assertFalse(self.req("/bookings?from="+today+"&to="+today)["body"]["bookings"][0]["no_show"])
+        self.req(url,"POST",{"source":"manual","no_show":True})
+        # Reagendar continua possível; a falta fica no histórico da marcação.
+        with appmod.connect() as c:
+            c.execute("UPDATE appt_bookings SET day=? WHERE id=?",(self.day,bid)); c.commit()
+        moved=self.query()["body"]["bookings"][0]
+        self.assertFalse(moved["no_show"])
+        self.assertEqual(moved["missed"],[{"day":today,"start_minute":540}])
+        for bad in ({"source":"manual","no_show":"sim"},{"source":"outra","no_show":True},{"source":"manual","no_show":True,"x":1}):
+            self.assertEqual(self.req(url,"POST",bad)["status"],400)
+        self.assertEqual(self.req("/bookings/"+bid,"DELETE",{})["status"],200)
+        with appmod.connect() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_no_shows WHERE booking_id=?",(bid,)).fetchone())
+
     def test_backoffice_any_professional_and_outside_hours(self):
         other=self.req("/professionals","POST",{"name":"Sem Este Serviço","email":"",
             "active":True,"presencial_enabled":True,"online_enabled":True,

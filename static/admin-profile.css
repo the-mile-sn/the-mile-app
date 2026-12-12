@@ -303,3 +303,5 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team bu
 /* A carregar: sem mostrar a ficha anterior nem passos intermédios; entra suavemente. */
 html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-body,.tm-pf-meta,.tm-pf-head-actions,#tm-players-profile-photo){transition:opacity .16s ease}
 html[data-admin-theme] #tm-players-profile.tm-pf.tm-pf-loading :is(.tm-pf-body,.tm-pf-meta,.tm-pf-head-actions,#tm-players-profile-photo){opacity:0;pointer-events:none;transition:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-missed{--ink:#a3335f}
+html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-missed{--ink:#f0a9c4}
