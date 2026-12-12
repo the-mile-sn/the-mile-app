@@ -59,3 +59,39 @@
 .tm-cc-more .tm-cc-queue-row{flex-wrap:nowrap}
 .tm-cc-more .tm-cc-queue-row select{flex:1 1 auto;width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 .tm-cc-more .tm-cc-queue-row button{flex:none}
+/* Clientes › Consultas (12/12/2026): «Por confirmar» com o mesmo desenho dos cartões de Clientes. */
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.tm-cc-ready.is-triage{
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:8px 0 0!important;max-width:none!important;gap:12px!important;
+}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-head{align-items:center;padding:0 4px}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage h2{font:500 18px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;letter-spacing:-.01em}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-segment{border-radius:999px;background:var(--tm-ui-card)}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-segment button{border-radius:999px;font-weight:400}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-segment button.is-on{background:var(--tm-ui-subcard)}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-list{gap:10px}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card{
+ display:grid;grid-template-columns:minmax(150px,1.1fr) auto minmax(0,3fr) auto;gap:16px;align-items:center;
+ min-height:92px;padding:16px 20px;border-radius:22px;background:var(--tm-ui-card);filter:none;
+}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card:hover{background:var(--tm-ui-card);box-shadow:0 1px 0 rgba(0,0,0,.03),0 6px 18px rgba(0,0,0,.05)}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-avatar{width:44px;height:44px;font-size:15px;background:var(--tm-ui-subcard)}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card-top strong{font:500 15px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-meta{font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card-side{font-size:12px;color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border:0;border-radius:999px;font:400 11px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+/* Marcações por associar: cartão próprio, listas e botões em pílula. */
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-queue{border-radius:22px;padding:16px 20px;background:color-mix(in srgb,#c48a2c 10%,var(--tm-ui-card))}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-queue summary{font-weight:400;color:#a86b12}
+html[data-admin-theme="dark"] #tm-players-page #tm-clients-consultations-panel .tm-cc-queue summary{color:#e7b56a}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-queue-row select{border-radius:999px;-webkit-appearance:none;appearance:none;padding:0 36px 0 14px;background-color:var(--tm-ui-card);
+ background-image:linear-gradient(45deg,transparent 50%,var(--tm-ui-muted) 50%),linear-gradient(135deg,var(--tm-ui-muted) 50%,transparent 50%);background-repeat:no-repeat;background-position:calc(100% - 19px) 52%,calc(100% - 14px) 52%;background-size:5px 5px,5px 5px}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel :is(.tm-cc-primary,.tm-cc-secondary,.tm-cc-danger){border-radius:999px;font-weight:400}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-delete{margin-top:4px}
+@media(max-width:760px){
+ html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"state state" "avatar main";row-gap:10px}
+ html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card-state{grid-area:state}
+ html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-avatar{grid-area:avatar}
+ html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel.is-triage .tm-cc-card-main{grid-area:main}
+}
+html[data-admin-theme] #tm-players-page #tm-clients-consultations-panel .tm-cc-delete{background:color-mix(in srgb,#c2414f 12%,transparent)!important;color:#b0333f!important}
+html[data-admin-theme="dark"] #tm-players-page #tm-clients-consultations-panel .tm-cc-delete{color:#f09aa3!important}

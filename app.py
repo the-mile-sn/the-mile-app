@@ -1818,6 +1818,24 @@ def application(env, start_response):
                             if str(exc) in ('already_linked', 'athlete_already_linked'): raise Problem(409, str(exc))
                             raise
                         return respond(200, {'app': status})
+                    if len(parts) == 1 and method == 'DELETE':
+                        # Eliminar de vez: só registos sem dados (os outros arquivam-se).
+                        # As marcações do backoffice ligadas (só da agenda) são apagadas também.
+                        body = read_json(env)
+                        row = consult_clients_v2._row(c, parts[0], consult_clients_v2.ORG_ID)
+                        if not isinstance(body, dict) or body.get('version') != row['version']:
+                            raise ValueError('stale_client')
+                        reason, manual_ids = consult_clients_v2.delete_check(c, parts[0])
+                        if reason: raise ValueError(reason)
+                        try:
+                            for booking_id in manual_ids:
+                                appointments_bookings_v2.delete(c, booking_id, user['id'])
+                            consult_clients_v2.purge(c, parts[0])
+                            c.commit()
+                        except Exception:
+                            c.rollback()
+                            raise
+                        return respond(200, {'deleted': parts[0], 'bookings_deleted': len(manual_ids)})
                     if len(parts) == 2 and parts[1] == 'merge' and method == 'POST':
                         body = read_json(env)
                         moved = consult_clients_v2.merge(c, parts[0], body.get('target_id'), user['id'])

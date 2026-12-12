@@ -31,6 +31,9 @@
     invalid_birth_date: "Confirma a data de nascimento.", invalid_height_cm: "A altura deve estar entre 50 e 250 cm.",
     invalid_arm_point_cm: "Confirma o ponto do braço (cm).", invalid_thigh_point_cm: "Confirma o ponto da coxa (cm).",
     invalid_professional: "Escolhe uma nutricionista válida.", invalid_merge: "Não é possível juntar estes perfis.",
+    client_has_consultations: "Tem consultas registadas: arquiva em vez de eliminar.", client_has_paid_bookings: "Tem marcações pagas no site: arquiva em vez de eliminar.",
+    client_has_form: "Tem o formulário preenchido: arquiva em vez de eliminar.", client_has_assessments: "Tem avaliações: arquiva em vez de eliminar.",
+    client_confirmed: "Cliente confirmada: arquiva em vez de eliminar.", client_has_merges: "Recebeu outro perfil: arquiva em vez de eliminar.",
     booking_not_found: "A marcação deixou de existir.",
   };
 
@@ -96,18 +99,19 @@
     if (!clients.length) { list.append(el("p", "tm-cc-empty", state.q ? "Sem resultados." : state.status === "pending" ? "Nada por confirmar." : "Sem arquivados.")); return; }
     for (const c of clients) {
       const card = el("button", "tm-cc-card"); card.type = "button";
+      // Mesmo desenho dos cartões de Clientes: estado na 1.ª coluna, pessoa, resumo à direita.
+      const state = el("span", "tm-cc-card-state");
+      state.append(c.status === "archived" ? pill("Arquivado") : pill("Por confirmar", "warn"));
       const avatar = el("span", "tm-cc-avatar", (c.name || "?").split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase());
       const main = el("span", "tm-cc-card-main");
       const top = el("span", "tm-cc-card-top"); top.append(el("strong", "", c.name));
-      if (c.status === "pending") top.append(pill("Por confirmar", "warn"));
-      if (c.status === "archived") top.append(pill("Arquivado"));
       const meta = el("span", "tm-cc-meta", [c.email, c.phone].filter(Boolean).join(" · ") || "Sem contacto");
       main.append(top, meta);
       const side = el("span", "tm-cc-card-side");
       if (c.next_booking) side.append(el("span", "", "Próxima: " + fmtDay(c.next_booking.day) + " · " + fmtTime(c.next_booking.start_minute)));
       else if (c.last_booking) side.append(el("span", "", "Última: " + fmtDay(c.last_booking.day)));
       side.append(el("span", "tm-cc-muted", `${c.bookings_count} ${c.bookings_count === 1 ? "consulta" : "consultas"}${c.active_professional_id ? " · " + profName(c.active_professional_id) : ""}`));
-      card.append(avatar, main, side);
+      card.append(state, avatar, main, side);
       card.addEventListener("click", () => openClient(c.id));
       list.append(card);
     }
@@ -256,6 +260,19 @@
         catch (e) { feedback(e.message, true); }
       });
       more.append(arch);
+    }
+    // Eliminar de vez (12/12/2026): só registos sem dados, como contactos que só existem na agenda.
+    if (c.can_delete) {
+      const del = el("button", "tm-cc-danger tm-cc-delete", "Eliminar de vez"); del.type = "button";
+      del.addEventListener("click", async () => {
+        const n = c.delete_removes_bookings || 0;
+        const extra = n ? ` As ${n === 1 ? "marcação do backoffice ligada também é apagada" : n + " marcações do backoffice ligadas também são apagadas"}.` : "";
+        if (!confirm(`Eliminar de vez ${c.name}? Não se pode recuperar.${extra}`)) return;
+        del.disabled = true;
+        try { await api(`${API}/${id}`, {method: "DELETE", body: JSON.stringify({version: c.version})}); state.open = null; panel.classList.remove("is-detail"); detail.replaceChildren(); feedback("Eliminado."); load(); }
+        catch (e) { feedback(e.message, true); del.disabled = false; }
+      });
+      more.append(del);
     }
     const hist = el("details", "tm-cc-history"); hist.append(el("summary", "", "Histórico de alterações"));
     const LABEL = {app_linked: "Ligado ao perfil da app", app_access_created: "Acesso à app criado", created: "Perfil criado", updated: "Dados alterados", status: "Estado alterado", merged_into: "Junto a outro perfil", merged_from: "Recebeu outro perfil", booking_linked: "Marcação associada"};

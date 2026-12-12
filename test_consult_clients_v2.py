@@ -148,6 +148,39 @@ class ConsultClientsTests(unittest.TestCase):
         tomorrow = (today + timedelta(days=1)).isoformat()
         self.assertEqual(self.req("/birthdays?date=" + tomorrow)["body"]["birthdays"], [])
 
+    def test_delete_only_clients_without_data_and_their_agenda_bookings(self):
+        self.book("09:00", "so.agenda@example.pt", "So Agenda")
+        self.book("10:00", "so.agenda@example.pt", "So Agenda")
+        cid = self.req()["body"]["clients"][0]["id"]
+        detail = self.req("/" + cid)["body"]
+        self.assertTrue(detail["can_delete"])
+        self.assertEqual(detail["delete_removes_bookings"], 2)
+        stale = self.req("/" + cid, "DELETE", {"version": detail["version"] + 1})
+        self.assertEqual(stale["status"], 409, stale)
+        gone = self.req("/" + cid, "DELETE", {"version": detail["version"]})
+        self.assertEqual((gone["status"], gone["body"]["bookings_deleted"]), (200, 2), gone)
+        self.assertEqual(self.req("/" + cid)["status"], 404)
+        self.assertEqual(self.req()["body"]["clients"], [])  # as marcações saíram: não volta a ser criado
+        listed = self.admin.request(self.appt + "/bookings?from=" + self.day + "&to=" + self.day)["body"]["bookings"]
+        self.assertEqual(listed, [])
+        # Com consulta registada: não se elimina (arquiva-se).
+        b = self.book("11:00", "com.consulta@example.pt", "Com Consulta")
+        cid2 = self.req()["body"]["clients"][0]["id"]
+        import app as appmod
+        with appmod.connect() as c:
+            c.execute("""INSERT INTO consult_sessions(id,org_id,client_id,booking_kind,booking_id,created_at,updated_at)
+                VALUES('sx',?,?,'manual',?,1,1)""", (fixtures.app.ORG_ID if hasattr(fixtures.app, "ORG_ID") else __import__("appointments_catalog_v2").ORG_ID, cid2, b))
+            c.commit()
+        d2 = self.req("/" + cid2)["body"]
+        self.assertFalse(d2["can_delete"])
+        self.assertEqual(d2["delete_blocked_by"], "client_has_consultations")
+        refused = self.req("/" + cid2, "DELETE", {"version": d2["version"]})
+        self.assertEqual((refused["status"], refused["body"]["error"]), (400, "client_has_consultations"))
+        # Confirmada (com perfil): não se elimina.
+        made = self.req("", "POST", {"name": "Confirmada Real"})
+        d3 = self.req("/" + made["body"]["id"])["body"]
+        self.assertEqual(d3["delete_blocked_by"], "client_confirmed")
+
     def test_requires_session(self):
         self.assertEqual(fixtures.Client().request(self.base)["status"], 401)
 
