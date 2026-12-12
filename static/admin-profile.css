@@ -1,0 +1,171 @@
+/* Ficha de cliente (11/12/2026): duas colunas, cartões sem contornos, pílulas. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf{
+ --pf-font:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
+ background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;
+ color:var(--tm-ui-text);font-family:var(--pf-font);
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header{
+ display:flex;align-items:center;gap:16px;margin:0 0 20px;padding:0;border:0;background:none;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-identity{flex:1;min-width:0;display:flex;align-items:center;gap:16px}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-photo{width:64px;height:64px}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-title{margin:0 0 6px;font-size:24px;font-weight:500;letter-spacing:-.02em}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-meta-text{font-size:12px;color:var(--tm-ui-muted);margin-left:4px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-head-actions{display:flex;gap:8px;flex:none;align-items:center}
+
+/* Pílulas: sem contorno, só preenchimento suave. */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill,
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-chip{
+ --ink:var(--tm-ui-muted);display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;border:0;
+ background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font:400 12px/1 var(--pf-font);white-space:nowrap;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-acomp{--ink:var(--tm-client-acomp-ink)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-consulta{--ink:var(--tm-client-chef-ink)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-ok{--ink:#2f8f5b}
+html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-ok{--ink:#7fd1a3}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-warn{--ink:#a86b12}
+html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-warn{--ink:#e7b56a}
+
+/* Botões do cabeçalho e dos cartões: pílulas claras. */
+html[data-admin-theme] #tm-players-profile.tm-pf :is(#tm-players-profile-edit,.tm-pf-book,#tm-players-profile-save,#tm-players-profile-cancel):not([hidden]){
+ display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 18px!important;border:0!important;border-radius:999px!important;
+ background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 14px/1 var(--pf-font)!important;cursor:pointer;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-edit svg{width:15px;height:15px}
+html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-book,#tm-players-profile-save):not([hidden]){background:#3b4a63!important;color:#fff!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf [hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app [hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(button,.tm-pf-row,section)[hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app,#tm-players-loading-photo-card,#tm-player-loading-photo-edit)[hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-archive[hidden]{display:none!important}
+
+/* Corpo em duas colunas. */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:20px;align-items:start}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-main,
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side{display:flex;flex-direction:column;gap:20px;min-width:0}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-profile-data-section{margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-profile-data-section .tm-profile-data-heading{display:none!important}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-fields{display:flex!important;flex-direction:column;gap:20px;margin:0!important}
+
+/* Cartões (grupos e coluna direita). */
+html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-group,.tm-pf-card){
+ background:var(--tm-ui-card);border:0;border-radius:22px;padding:22px 24px;box-shadow:none;min-width:0;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-group-head,
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-group-title,.tm-pf-card-title){margin:0;font:500 16px/1.3 var(--pf-font);letter-spacing:-.01em;color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-notes .tm-pf-grid{grid-template-columns:1fr}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-field{
+ display:flex!important;flex-direction:column;gap:4px;padding:11px 14px!important;border:0!important;border-radius:14px!important;
+ background:var(--tm-ui-subcard)!important;min-width:0;box-shadow:none!important;grid-column:auto!important;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-field small{font:400 12px/1.3 var(--pf-font);color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-field strong{font:400 15px/1.35 var(--pf-font);color:var(--tm-ui-text);overflow-wrap:anywhere}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-note{margin:0;min-height:52px;font:400 14px/1.55 var(--pf-font);white-space:pre-wrap;color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-field :is(input,select,textarea){
+ box-sizing:border-box;width:100%;min-height:36px;padding:7px 10px;border:0!important;border-radius:10px;background:var(--tm-ui-card)!important;
+ color:var(--tm-ui-text)!important;font:400 15px/1.3 var(--pf-font);box-shadow:none!important;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-field textarea{min-height:96px;resize:vertical}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-player-profile-actions{display:flex;gap:8px;margin:14px 0 0}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-feedback:not(:empty){margin:10px 0 0;font-size:13px;color:var(--tm-ui-muted)}
+
+/* Cartão App: linhas compactas, sem frases auxiliares. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-settings-slot{display:none!important}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-row:not([hidden]),
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-client-type,.tm-pf-lang,.tm-player-permission-row,#tm-players-loading-photo-card):not([hidden]){
+ display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ margin:0!important;padding:13px 0!important;border:0!important;border-top:1px solid var(--tm-ui-divider)!important;border-radius:0!important;
+ background:none!important;box-shadow:none!important;min-height:0!important;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app .tm-pf-app-sections>:first-child{border-top:0!important;padding-top:2px!important}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-row-label,
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-permissions-title,.tm-player-permission-name,#tm-player-loading-photo-title){
+ margin:0!important;font:400 14px/1.35 var(--pf-font)!important;color:var(--tm-ui-text)!important;letter-spacing:0!important;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-row-value{display:flex;align-items:center;gap:6px;color:var(--tm-ui-muted);font-size:14px;margin-left:auto}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-permissions-shield,.tm-player-permission-icon,.tm-player-permission-description,.tm-player-language-default-description,.tm-player-language-default-unlinked,.tm-player-loading-photo-info>svg,.tm-player-permission-state){display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-client-type,.tm-pf-lang)>.tm-player-permissions-heading{margin:0!important;padding:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-body{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 0 auto!important;padding:0!important;background:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;width:100%}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-actions:not(:has(>button:not([hidden]))){display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options{
+ display:inline-flex!important;gap:2px;padding:3px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;margin:0!important;
+}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-choice{
+ height:32px!important;min-height:32px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;
+ color:var(--tm-ui-muted)!important;font:400 13px/1 var(--pf-font)!important;box-shadow:none!important;
+}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-choice[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-settings-save,.tm-player-settings-cancel,#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app,#tm-player-loading-photo-edit,#tm-players-password-save,#tm-players-password-cancel):not([hidden]){
+ display:inline-flex!important;align-items:center;gap:6px;height:34px!important;min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;
+ background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 13px/1 var(--pf-font)!important;width:auto!important;
+}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app) svg{display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-players-access-toggle:not(.is-unblocking){background:color-mix(in srgb,#c48a2c 16%,transparent)!important;color:#8a5a10!important}
+html[data-admin-theme="dark"] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-players-access-toggle:not(.is-unblocking){color:#e7b56a!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-settings-save{background:#3b4a63!important;color:#fff!important}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app .tm-player-settings-feedback:empty,
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app #tm-players-access-feedback:empty{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-settings-feedback,#tm-players-access-feedback){width:100%;margin:4px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permissions{margin:0!important;padding:0!important;background:none!important;border:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permissions-heading:not(.tm-player-client-type *):not(.tm-pf-lang *){display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permissions-list{display:block!important;gap:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-row{display:flex!important;flex-wrap:nowrap}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-copy{flex:1;min-width:0}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-settings-actions:not([hidden]){display:flex;gap:6px;justify-content:flex-end;padding:6px 0 0}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-pf-access-rows .tm-access-password-form:not([hidden]){display:grid;gap:8px;padding:0 0 12px}
+
+/* Interruptores (permissões). */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-actions{display:flex!important;align-items:center;margin:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-switch{position:relative;display:inline-flex!important;width:44px;height:26px;flex:none;cursor:pointer}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input{position:absolute!important;inset:0;opacity:0!important;margin:0!important;width:100%!important;height:100%!important;cursor:pointer;z-index:1}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-track{position:absolute!important;inset:0!important;display:block!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-search)!important;transition:background .18s}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:checked+.tm-player-permission-track{background:#2f8f5b!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:checked+.tm-player-permission-track::after{transform:translateX(18px)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:focus-visible+.tm-player-permission-track{outline:2px solid var(--tm-ui-text);outline-offset:2px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:disabled+.tm-player-permission-track{opacity:.5}
+
+/* Imagem de entrada: miniatura à direita do rótulo. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-players-loading-photo-card:not([hidden]){display:grid!important;grid-template-columns:1fr auto;align-items:center}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-info{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-surface{background:none!important;padding:0!important;border:0!important;margin:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-editor{display:flex!important;flex-direction:column;align-items:flex-end;gap:8px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-preview>:not(img){display:none}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-preview{width:44px!important;height:60px!important;min-height:0!important;border:0!important;border-radius:10px!important;overflow:hidden;background:var(--tm-ui-subcard)!important;font-size:9px;text-align:center;display:grid;place-items:center;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-preview img{width:100%;height:100%;object-fit:cover}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-player-loading-photo-feedback:empty{display:none}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-card:has(.tm-player-loading-photo-actionset:not([hidden])){grid-template-columns:1fr}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-card:has(.tm-player-loading-photo-actionset:not([hidden])) .tm-player-loading-photo-editor{align-items:stretch}
+
+/* Equipa e gestão. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-care-team{margin:0!important;padding:0!important;background:none!important;border:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-permissions-heading{display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-language-default-body{padding:0!important;background:none!important;margin:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team :is(select){border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;min-height:38px;padding:0 14px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-manage-actions{display:flex;flex-wrap:wrap;gap:8px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-archive:not([hidden]){
+ display:inline-flex!important;align-items:center;height:38px!important;padding:0 16px!important;border:0!important;border-radius:999px!important;
+ background:color-mix(in srgb,#c48a2c 16%,transparent)!important;color:#8a5a10!important;font:400 14px/1 var(--pf-font)!important;box-shadow:none!important;opacity:1!important;
+}
+html[data-admin-theme="dark"] #tm-players-page #tm-players-profile.tm-pf #tm-players-archive{color:#e7b56a!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-archive svg{display:none}
+
+/* Telemóvel: uma coluna; App logo a seguir aos dados pessoais. */
+@media (max-width:900px){
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-body{grid-template-columns:1fr}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header{flex-wrap:wrap}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-head-actions{width:100%}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-group,.tm-pf-card){padding:18px;border-radius:20px}
+}
+@media (max-width:520px){
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-grid{grid-template-columns:1fr}
+ html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-title{font-size:21px}
+}
+
+/* «+ Novo cliente» é da lista: não aparece dentro da ficha. */
+html[data-admin-theme] #tm-players-page:has(#tm-players-profile:not([hidden])) #tm-players-new{display:none!important}
