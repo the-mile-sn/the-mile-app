@@ -210,3 +210,67 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history p{margin:6px 0 0
 /* A ficha de Consulta está toda nesta ficha: o atalho antigo não é preciso. */
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-consult-link{display:none!important}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-row[hidden]{display:none!important}
+
+/* Ficha de Chef (12/12/2026). */
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf{--pf-font:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-family:var(--pf-font);color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf .tm-chef-profile-main{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf .tm-chef-profile-header{display:flex;align-items:center;gap:16px;margin:0 0 20px!important;padding:0!important;border:0!important;background:none!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-profile-avatar{width:64px;height:64px;font-size:20px}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-profile-name{margin:0 0 6px;font:500 24px/1.2 var(--pf-font);letter-spacing:-.02em}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-subtitle,#tm-chef-profile-status){display:none!important}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-meta-text{font-size:12px;color:var(--tm-ui-muted);margin-left:4px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-pill{--ink:var(--tm-ui-muted);display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 11%,transparent);color:var(--ink);font:400 12px/1 var(--pf-font)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-pill.is-chef{--ink:var(--tm-client-chef-ink,#a0612b)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-pill.is-ok{--ink:#2f8f5b}
+html[data-admin-theme="dark"] #tm-clients-chef-profile.tm-cf .tm-cf-pill.is-ok{--ink:#7fd1a3}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-pill.is-warn{--ink:#a86b12}
+html[data-admin-theme="dark"] #tm-clients-chef-profile.tm-cf .tm-cf-pill.is-warn{--ink:#e7b56a}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-body{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:20px;align-items:start}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf :is(.tm-cf-main,.tm-cf-side){display:flex;flex-direction:column;gap:20px;min-width:0}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-card{background:var(--tm-ui-card);border-radius:22px;padding:22px 24px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-card-head{margin:0 0 12px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-card-title{margin:0;font:500 16px/1.3 var(--pf-font);color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-person{display:flex;align-items:center;gap:12px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-avatar{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--tm-ui-subcard);font-size:13px;color:var(--tm-ui-text);flex:none}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-person-copy{flex:1;min-width:0}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-person-name{font:400 15px/1.3 var(--pf-font)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-swap:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-swap select{flex:1;min-width:180px;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 14px/1 var(--pf-font)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-msg:empty{display:none}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-msg{width:100%;margin:4px 0 0;font-size:12px;color:#b4572f}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf .tm-cf-btn:not([hidden]){display:inline-flex;align-items:center;height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 13px/1 var(--pf-font);cursor:pointer}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf .tm-cf-btn.is-primary{background:#3b4a63;color:#fff}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-changes{display:flex;flex-direction:column;gap:6px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-change{display:flex;flex-direction:column;gap:2px;padding:10px 14px;border-radius:14px;background:var(--tm-ui-subcard)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-change small{font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-change span{font:400 14px/1.4 var(--pf-font);color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-empty{margin:0;font-size:13px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:13px 0;border-top:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-card-head+.tm-cf-row{border-top:0;padding-top:2px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-row-label{font:400 14px/1.35 var(--pf-font)}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-row-value{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--tm-ui-muted);font-size:14px}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-enter-app,#tm-chef-profile-password-open,#tm-chef-profile-toggle,#tm-chef-profile-archive,#tm-chef-initial-language-save):not([hidden]){
+ display:inline-flex!important;align-items:center;gap:6px;height:34px!important;min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;
+ background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 13px/1 var(--pf-font)!important;width:auto!important;opacity:1!important
+}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-enter-app,#tm-chef-profile-password-open,#tm-chef-profile-toggle,#tm-chef-profile-archive) svg{display:none!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-toggle:not(.is-unblocking),#tm-chef-profile-archive){background:color-mix(in srgb,#c48a2c 16%,transparent)!important;color:#8a5a10!important}
+html[data-admin-theme="dark"] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-toggle:not(.is-unblocking),#tm-chef-profile-archive){color:#e7b56a!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-save:not([hidden]){background:#3b4a63!important;color:#fff!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options{display:inline-flex!important;gap:2px;padding:3px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;margin:0!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options .tm-player-language-default-choice{height:32px!important;min-height:32px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--tm-ui-muted)!important;font:400 13px/1 var(--pf-font)!important;box-shadow:none!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options .tm-player-language-default-choice[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-chef-profile-password-actions:not(:has(>button:not([hidden]))){display:none!important}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-chef-profile-password-actions{display:flex;justify-content:flex-end;padding:0 0 10px}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf :is(#tm-chef-initial-language-feedback,#tm-chef-profile-feedback):empty{display:none}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf :is(#tm-chef-initial-language-feedback,#tm-chef-profile-feedback){margin:6px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-profile-password-form:not([hidden]){display:grid;gap:8px;padding:0 0 12px;margin:0!important;background:none!important;border:0!important}
+html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-chef-profile-section[hidden]{display:none!important}
+@media (max-width:900px){
+ html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-body{grid-template-columns:1fr}
+ html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-card{padding:18px;border-radius:20px}
+}
+/* «+ Novo cliente» também não aparece dentro da ficha de Chef. */
+html[data-admin-theme] #tm-players-page:has(#tm-clients-chef-profile:not([hidden])) #tm-players-new{display:none!important}
+html:has(#tm-players-page:not([hidden]) #tm-clients-chef-profile:not([hidden])) .tm-tabbar-add[aria-label="Novo cliente"]{display:none!important}

@@ -163,6 +163,104 @@
     const enter=$("tm-chef-profile-enter-app");
     enter.disabled=!item.active;
     enter.title=item.active?"Entrar na app Chef em modo de visualização":"Conta Chef inativa";
+    layoutChefProfile(item);
+  }
+  /* Ficha de Chef (12/12/2026), como no canvas: «Cozinha para» (uma pessoa, com
+     «Trocar») e «Alterações do chef» à esquerda; Conta e Gestão à direita. Os
+     controlos existentes são movidos (mesmos ids e handlers). */
+  let chefLayout=null,chefActivityToken=0;
+  function buildChefLayout(){
+    if(chefLayout)return chefLayout;
+    const main=chefProfile.querySelector(".tm-chef-profile-main");
+    const header=chefProfile.querySelector(".tm-chef-profile-header");
+    if(!main||!header)return null;
+    chefProfile.classList.add("tm-cf");
+    const meta=node("div","tm-cf-meta");
+    header.querySelector(".tm-chef-profile-heading")?.append(meta);
+    const body=node("div","tm-cf-body"),left=node("div","tm-cf-main"),right=node("aside","tm-cf-side");
+    header.after(body);body.append(left,right);
+    const card=(host,title)=>{const c=node("section","tm-cf-card");const h=node("div","tm-cf-card-head");h.append(node("h4","tm-cf-card-title",title));c.append(h);host.append(c);return c;};
+    const cook=card(left,"Cozinha para");
+    const cookRow=node("div","tm-cf-person");
+    const cookAvatar=node("span","tm-cf-avatar"),cookName=node("strong","tm-cf-person-name");
+    const cookCopy=node("div","tm-cf-person-copy");cookCopy.append(cookName);
+    const swap=node("button","tm-cf-btn","Trocar");swap.type="button";
+    cookRow.append(cookAvatar,cookCopy,swap);
+    const swapForm=node("div","tm-cf-swap");swapForm.hidden=true;
+    const swapSelect=node("select");swapSelect.setAttribute("aria-label","Cozinha para");
+    const swapSave=node("button","tm-cf-btn is-primary","Guardar");swapSave.type="button";
+    const swapCancel=node("button","tm-cf-btn","Cancelar");swapCancel.type="button";
+    const swapMsg=node("p","tm-cf-msg");
+    swapForm.append(swapSelect,swapCancel,swapSave,swapMsg);
+    cook.append(cookRow,swapForm);
+    const changes=card(left,"Alterações do chef");
+    const changesList=node("div","tm-cf-changes");changes.append(changesList);
+    const account=card(right,"Conta");
+    const row=(label)=>{const r=node("div","tm-cf-row");r.append(node("span","tm-cf-row-label",label));const v=node("div","tm-cf-row-value");r.append(v);account.append(r);return v;};
+    const userValue=row("Utilizador");
+    const langValue=row("Idioma da app");
+    langValue.append($("tm-chef-initial-language-options"));
+    const langActions=chefProfile.querySelector(".tm-chef-profile-password-actions");
+    account.append(langActions,$("tm-chef-initial-language-feedback"));
+    const pwValue=row("Password");
+    pwValue.append($("tm-chef-profile-password-open"));
+    account.append($("tm-chef-profile-password-form"));
+    const accessValue=row("Acesso");
+    accessValue.append($("tm-chef-profile-enter-app"),$("tm-chef-profile-toggle"));
+    const manage=card(right,"Gestão");
+    manage.append($("tm-chef-profile-archive"),$("tm-chef-profile-feedback"));
+    for(const sec of main.querySelectorAll(":scope > .tm-chef-profile-section"))sec.hidden=true;
+    swap.addEventListener("click",async()=>{
+      const item=selectedChef;if(!item)return;
+      if(!knownPlayers.length){try{await loadPlayers();}catch(error){swapMsg.textContent=noteMessage(error);}}
+      swapSelect.replaceChildren();
+      for(const p of knownPlayers){const o=option(p.id,p.name);swapSelect.append(o);}
+      swapSelect.value=item.athlete_id;swapMsg.textContent="";
+      swap.hidden=true;swapForm.hidden=false;swapSelect.focus();
+    });
+    swapCancel.addEventListener("click",()=>{swapForm.hidden=true;swap.hidden=false;});
+    swapSave.addEventListener("click",async()=>{
+      const item=selectedChef;if(!item||!swapSelect.value)return;
+      if(swapSelect.value===item.athlete_id){swapForm.hidden=true;swap.hidden=false;return;}
+      const name=swapSelect.selectedOptions[0]?.textContent||"";
+      if(!window.confirm(item.name+" passa a cozinhar para "+name+". Continuar?"))return;
+      swapSave.disabled=true;swapMsg.textContent="";
+      try{
+        const r=await api("/api/v2/admin/chefs/"+encodeURIComponent(item.id)+"/athlete",{method:"PUT",body:JSON.stringify({athlete_id:swapSelect.value})});
+        item.athlete_id=r.chef.athlete_id;item.athlete_name=r.chef.athlete_name;
+        swapForm.hidden=true;swap.hidden=false;paintChefProfile();loadAccounts().catch(()=>{});
+      }catch(error){swapMsg.textContent="Não foi possível trocar: "+noteMessage(error);}
+      finally{swapSave.disabled=false;}
+    });
+    chefLayout={meta,cookAvatar,cookName,changesList,userValue,swap,swapForm};
+    return chefLayout;
+  }
+  function layoutChefProfile(item){
+    const b=buildChefLayout();if(!b)return;
+    b.meta.replaceChildren(node("span","tm-cf-pill is-chef","Chef"),
+      node("span","tm-cf-pill "+(item.active?"is-ok":"is-warn"),item.active?"App ativa":"Acesso bloqueado"),
+      node("span","tm-cf-meta-text","@"+item.username));
+    b.userValue.textContent="@"+item.username;
+    const pw=$("tm-chef-profile-password-open")?.querySelector("span");if(pw&&pw.textContent!=="Definir nova")pw.textContent="Definir nova";
+    b.cookAvatar.textContent=(item.athlete_name||"").split(/\s+/).slice(0,2).map(x=>x[0]||"").join("").toUpperCase();
+    b.cookName.textContent=item.athlete_name||"";
+    const token=++chefActivityToken;
+    if(b.changesList.dataset.for!==item.athlete_id){
+      b.changesList.dataset.for=item.athlete_id;
+      b.changesList.replaceChildren(node("p","tm-cf-empty","A carregar…"));
+      api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(item.athlete_id)+"&chef_only=1").then(data=>{
+        if(token!==chefActivityToken)return;
+        const items=(data.activity||[]).slice(0,8);
+        b.changesList.replaceChildren();
+        if(!items.length){b.changesList.append(node("p","tm-cf-empty","Sem alterações."));return;}
+        for(const e of items){
+          const r=node("div","tm-cf-change");
+          r.append(node("small","",[activityCreatedDate(e.created_at),activityTitle(e)].filter(Boolean).join(" · ")),
+            node("span","",activityDescription(e)));
+          b.changesList.append(r);
+        }
+      }).catch(()=>{if(token===chefActivityToken)b.changesList.replaceChildren(node("p","tm-cf-empty","Não foi possível carregar as alterações."));});
+    }
   }
   function openChefProfile(item){
     chefProfileToken++;
