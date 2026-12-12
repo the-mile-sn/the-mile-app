@@ -85,6 +85,9 @@
     if (type) { b.sections.querySelector(".tm-player-client-type")?.remove(); b.sections.prepend(type); }
     if (lang) { b.app.querySelector(".tm-pf-lang")?.remove(); lang.classList.add("tm-pf-lang"); b.accRow.after(lang); }
     if (perms) { b.permHost.replaceChildren(perms); }
+    // Consulta: a seleção de opções pelo nutricionista não se usa (fica escondida; o valor mantém-se).
+    const selection = b.permHost.querySelector('[aria-label="Ativar seleção de opções alimentares pelo nutricionista"]')?.closest(".tm-player-permission-row");
+    if (selection) selection.hidden = consulta;
     if (care) { b.team.querySelector(".tm-player-care-team")?.remove(); b.team.append(care); }
 
     // Marcar consulta passa para o cabeçalho (Consulta), ao lado de Editar.
