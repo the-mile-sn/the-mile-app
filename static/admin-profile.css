@@ -166,3 +166,6 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-ar
  html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-grid{grid-template-columns:1fr}
  html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-title{font-size:21px}
 }
+
+/* «+ Novo cliente» é da lista: não aparece dentro da ficha. */
+html[data-admin-theme] #tm-players-page:has(#tm-players-profile:not([hidden])) #tm-players-new{display:none!important}
