@@ -330,8 +330,31 @@ def update(c, client_id, payload, actor, org_id=ORG_ID, now=None):
         # Perfil de app ligado: o peso inicial é o mesmo (entra no peso de referência dos planos).
         c.execute("UPDATE v2_athletes SET weight_kg=? WHERE id=(SELECT athlete_id FROM consult_clients "
                   "WHERE org_id=? AND id=?)", (changed["weight_kg"], org_id, client_id))
+    _sync_to_profile(c, org_id, client_id, changed)
     _audit(c, org_id, client_id, actor, "updated", detail, now)
     return version + 1
+
+
+def _sync_to_profile(c, org_id, client_id, changed):
+    """Uma pessoa, uma ficha: nome, sexo, altura e nascimento iguais no perfil de
+    Clientes (v2_athletes) e no login da app, quando existem."""
+    link = c.execute("SELECT athlete_id FROM consult_clients WHERE org_id=? AND id=?",
+                     (org_id, client_id)).fetchone()
+    athlete_id = link["athlete_id"] if link else None
+    if not athlete_id:
+        return
+    if "name" in changed:
+        c.execute("UPDATE v2_athletes SET name=? WHERE id=?", (changed["name"], athlete_id))
+    if "height_cm" in changed:
+        c.execute("UPDATE v2_athletes SET height_cm=? WHERE id=?", (changed["height_cm"], athlete_id))
+    user_fields = {k: changed[k] for k in ("name", "birth_date") if k in changed}
+    if "sex" in changed:
+        user_fields["sex"] = changed["sex"] or None
+    if user_fields:
+        sets = ",".join(f"{k}=?" for k in user_fields)
+        c.execute(f"UPDATE users SET {sets} WHERE role='player' AND id IN "
+                  "(SELECT user_id FROM v2_player_links WHERE athlete_id=?)",
+                  (*user_fields.values(), athlete_id))
 
 
 def set_status(c, client_id, status, expected_version, actor, org_id=ORG_ID, now=None):

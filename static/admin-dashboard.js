@@ -1109,6 +1109,7 @@ function ensurePlanningOnlyView(){
   window.tmProfileLayout?.(profileState());
  }
  // Estado só de leitura para a disposição da ficha (admin-profile.js).
+ window.tmProfileState=()=>profileState();
  function profileState(){return {athlete:playerProfile?{...playerProfile,...(playerDetails||{})}:null,access:playerAccess,editing:playerProfileEditing};}
  function closePlayerProfile(){
   ++profileLoadToken;
@@ -1157,7 +1158,7 @@ function ensurePlanningOnlyView(){
   try{
    const selectedId=playerProfile.id,selectedToken=profileLoadToken;
    const result=await request("/api/v2/athletes/"+encodeURIComponent(selectedId)+"/profile",{method:"PUT",body:JSON.stringify({
-    name:get("name").trim(),sex:get("sex")||null,weight_kg:rawWeight===""?null:Number(rawWeight),height_cm:get("height_cm")===""?null:Number(get("height_cm")),profile_notes:get("profile_notes"),field_position:get("field_position"),arm_point:get("arm_point")===""?null:Number(get("arm_point")),thigh_point:get("thigh_point")===""?null:Number(get("thigh_point")),birth_date:get("birth_date"),ethnicity:get("ethnicity")||"none",followup_plan:get("followup_plan"),followup_renewal_date:get("followup_renewal_date"),meal_option_selection_enabled:!!playerDetails?.meal_option_selection_enabled,visual_portions_enabled:!!playerDetails?.visual_portions_enabled,...(playerPhotoData?{photo:playerPhotoData}:{})
+    name:get("name").trim(),sex:get("sex")||null,weight_kg:rawWeight===""?null:Number(rawWeight),height_cm:get("height_cm")===""?null:Number(get("height_cm")),profile_notes:get("profile_notes"),field_position:get("field_position"),arm_point:get("arm_point")===""?null:Number(get("arm_point")),thigh_point:get("thigh_point")===""?null:Number(get("thigh_point")),birth_date:get("birth_date"),ethnicity:get("ethnicity")||"none",followup_plan:get("followup_plan"),followup_renewal_date:get("followup_renewal_date"),meal_option_selection_enabled:!!playerDetails?.meal_option_selection_enabled,visual_portions_enabled:!!playerDetails?.visual_portions_enabled,...(playerPhotoData?{photo:playerPhotoData}:{}),...(p=>p?{consult:p}:{})(window.tmProfileConsultPayload?.())
    })});
    if(selectedToken!==profileLoadToken||playerProfile?.id!==selectedId)return;
    playerProfile=result.athlete;playerDetails={...playerDetails,birth_date:result.athlete.birth_date,ethnicity:result.athlete.ethnicity,followup_plan:result.athlete.followup_plan,followup_renewal_date:result.athlete.followup_renewal_date,meal_option_selection_enabled:result.athlete.meal_option_selection_enabled,visual_portions_enabled:result.athlete.visual_portions_enabled,has_photo:result.athlete.has_photo,user_id:result.athlete.user_id};

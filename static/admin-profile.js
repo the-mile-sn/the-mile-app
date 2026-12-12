@@ -58,7 +58,9 @@
     manage.append(manageActions);
     side.append(slot); // fica vazio: os blocos vêm para os cartões
     accessMgmt.hidden = true;
-    built = { header, meta, actions, app, appPill, sections, userRow, userValue, pwRow, accRow, permHost, team, slot };
+    const consultBox = el("div", "tm-pf-consult-app"); accessRows.after(consultBox);
+    const manageExtra = el("div", "tm-pf-manage-extra"); manage.append(manageExtra);
+    built = { header, meta, actions, app, appPill, sections, userRow, userValue, pwRow, accRow, permHost, team, slot, manage, manageExtra, consultBox };
     return built;
   }
 
@@ -68,6 +70,7 @@
   window.tmProfileLayout = state => {
     const b = build();
     if (!b || !state?.athlete) return;
+    paintConsulta(b, state);
     const a = state.athlete, access = state.access;
     const consulta = a.service_mode === "consulta";
     panel.classList.toggle("is-consulta", consulta);
@@ -112,4 +115,175 @@
     if (!consulta && a.followup_renewal_date) extra.push("renova a " + new Date(a.followup_renewal_date + "T00:00:00").toLocaleDateString("pt-PT", { day: "numeric", month: "short" }).replace(/\./g, ""));
     if (extra.length) b.meta.append(el("span", "tm-pf-meta-text", extra.join(" · ")));
   };
+
+  /* ---------- Ficha de Consulta na mesma ficha (12/12/2026) ----------
+     Quem tem ficha de Consulta ligada vê aqui os contactos, o responsável, as
+     consultas, «Juntar» e o histórico. Ao guardar, estes campos vão no mesmo
+     pedido da ficha (campo «consult»); o servidor atualiza a ficha de Consulta. */
+  const API = "/api/v2/admin/consult-clients";
+  const MONTHS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  const fmtDay = d => { if (!d) return ""; const [y, m, day] = d.split("-"); return `${+day} ${MONTHS[+m - 1]} ${y}`; };
+  const fmtTime = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  let csrf = "", professionals = null, cache = null, pending = null;
+  async function api(path, options = {}) {
+    if (!csrf) { const me = await fetch("/api/me", {cache: "no-store", credentials: "same-origin"}); csrf = (await me.json().catch(() => ({}))).csrf || ""; }
+    const write = options.method && options.method !== "GET";
+    const res = await fetch(path, {credentials: "same-origin", cache: "no-store", ...options,
+      headers: {"Accept": "application/json", ...(write ? {"Content-Type": "application/json", "X-CSRF-Token": csrf} : {})}});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const e = Error(ERRORS[data.error] || "Não foi possível concluir. Tenta novamente."); e.code = data.error; throw e; }
+    return data;
+  }
+  const ERRORS = {invalid_merge: "Não é possível juntar estes perfis.", invalid_username: "O utilizador só pode ter letras.",
+    username_taken: "Esse utilizador já existe.", invalid_password: "A palavra-passe tem de ter pelo menos 12 caracteres.",
+    invalid_weight_kg: "Confirma o peso.", invalid_sex: "Escolhe o sexo."};
+
+  const FIELDS = {
+    contact: [["full_name", "Nome completo"], ["email", "Email", "email"], ["phone", "Telefone", "tel"]],
+    guardian: [["guardian_name", "Nome"], ["guardian_relation", "Relação"], ["guardian_email", "Email", "email"], ["guardian_phone", "Telefone", "tel"]],
+  };
+
+  window.tmProfileConsultPayload = () => {
+    const inputs = panel.querySelectorAll("[data-consult-field]");
+    if (!inputs.length) return undefined;
+    const out = {}; for (const i of inputs) out[i.dataset.consultField] = i.value.trim();
+    cache = null; // volta a ler depois de guardar
+    return out;
+  };
+
+  function fieldCard(key, label, value, editing, type, options) {
+    const w = el("label", "profile-info-card tm-pf-field tm-pf-consult-field");
+    w.append(el("small", "", label));
+    if (!editing) { w.append(el("strong", "", value || "Por preencher")); return w; }
+    let input;
+    if (options) { input = el("select"); for (const [v, t] of options) { const o = el("option", "", t); o.value = v; input.append(o); } }
+    else if (type === "textarea") input = el("textarea");
+    else { input = el("input"); input.type = type || "text"; }
+    input.value = value ?? ""; input.dataset.consultField = key; w.append(input); return w;
+  }
+  const groupBox = (title, cls) => {
+    const g = el("section", "tm-pf-group tm-pf-consult " + (cls || ""));
+    const h = el("div", "tm-pf-group-head"); h.append(el("h5", "tm-pf-group-title", title)); g.append(h);
+    const grid = el("div", "tm-pf-grid"); g.append(grid); return [g, grid, h];
+  };
+
+  function paintConsulta(b, state) {
+    const a = state.athlete, cid = a.consult_client_id;
+    const host = $("tm-players-profile-fields");
+    const consultLink = b.sections.querySelector(".tm-pf-consult-link");
+    if (consultLink) consultLink.hidden = true; // tudo passa a estar nesta ficha
+    if (!cid) { b.consultBox.replaceChildren(); b.manageExtra.replaceChildren(); return; }
+    if (cache?.id === cid) { paint(b, state, cache, host); return; }
+    if (pending === cid) return;
+    pending = cid;
+    Promise.all([api(`${API}/${encodeURIComponent(cid)}`), professionals ? null : api("/api/v2/admin/appointments/catalog").catch(() => ({}))])
+      .then(([c, cat]) => { if (cat) professionals = cat.professionals || []; cache = c; })
+      .catch(() => { cache = null; })
+      .finally(() => { pending = null; if (cache && window.tmProfileState?.().athlete?.consult_client_id === cid) window.tmProfileLayout(window.tmProfileState()); });
+  }
+
+  function paint(b, state, c, host) {
+    const editing = !!state.editing, a = state.athlete;
+    if (!host.querySelector(".tm-pf-consult-field")) {
+      // Dados pessoais: nome completo, email e telefone.
+      const dados = host.querySelector(".tm-pf-group .tm-pf-grid");
+      for (const [k, label, type] of FIELDS.contact) dados?.append(fieldCard(k, label, c[k], editing, type));
+      // Responsável (quando a marcação é feita por outra pessoa).
+      const hasGuardian = FIELDS.guardian.some(([k]) => c[k]);
+      const notes = host.querySelector(".tm-pf-notes");
+      if (hasGuardian || editing) {
+        const [g, grid] = groupBox("Responsável", "tm-pf-guardian");
+        for (const [k, label, type] of FIELDS.guardian) grid.append(fieldCard(k, label, c[k], editing, type));
+        notes ? notes.before(g) : host.append(g);
+      }
+      // Notas escritas na ficha de Consulta: ficam junto às notas internas.
+      if (c.notes || (editing && c.notes)) {
+        notes?.querySelector(".tm-pf-grid")?.append(fieldCard("notes", "Da ficha de Consulta", c.notes, editing, "textarea"));
+      }
+      // Consultas: nutricionista e marcações.
+      const [g, grid, head] = groupBox("Consultas", "tm-pf-bookings");
+      head.append(el("span", "tm-pf-chip", `${c.bookings_count || 0} no total`));
+      const profs = professionals || [];
+      grid.append(fieldCard("active_professional_id", "Nutricionista das consultas",
+        editing ? c.active_professional_id : (profs.find(p => p.id === c.active_professional_id)?.name || "Sem nutricionista"),
+        editing, null, editing ? [["", "Sem nutricionista"], ...profs.filter(p => p.active || p.id === c.active_professional_id).map(p => [p.id, p.name])] : null));
+      const list = el("div", "tm-pf-booking-list");
+      const today = new Date().toISOString().slice(0, 10);
+      for (const bk of [...(c.bookings || [])].reverse()) {
+        const row = el("div", "tm-pf-booking" + (bk.day >= today && bk.status !== "cancelled" ? " is-next" : ""));
+        const left = el("div", "tm-pf-booking-copy");
+        left.append(el("strong", "", `${fmtDay(bk.day)} · ${fmtTime(bk.start_minute)}`),
+          el("span", "", [bk.service_name, bk.mode === "online" ? "Online" : "Presencial", bk.professional_name].filter(Boolean).join(" · ")));
+        const tag = bk.status === "cancelled" ? "Cancelada" : bk.day >= today ? "Próxima" : (bk.kind === "shopify" ? "Paga no site" : "Marcada no backoffice");
+        row.append(left, el("span", "tm-pf-pill" + (bk.status === "cancelled" ? " is-muted" : bk.day >= today ? " is-ok" : ""), tag));
+        list.append(row);
+      }
+      if (!list.childElementCount) list.append(el("p", "tm-pf-empty", "Sem consultas."));
+      g.append(list);
+      host.append(g);
+    }
+    paintAccess(b, state, c);
+    paintManage(b, c);
+  }
+
+  // Sem login: «Criar acesso» na própria ficha (mesmo pedido que a ficha de Consulta usava).
+  function paintAccess(b, state, c) {
+    b.consultBox.replaceChildren();
+    if (state.access || c.status === "archived") return;
+    const r = el("div", "tm-pf-row"); r.append(el("span", "tm-pf-row-label", "Acesso à app"));
+    const v = el("div", "tm-pf-row-value"); r.append(v);
+    const start = el("button", "tm-pf-btn", "Criar acesso"); start.type = "button"; v.append(start);
+    const form = el("form", "tm-pf-access-form"); form.hidden = true;
+    const add = (label, name, type) => { const l = el("label", "tm-pf-mini"); l.append(el("small", "", label)); const i = el("input"); i.name = name; i.type = type || "text"; if (name === "weight_kg") i.inputMode = "decimal"; l.append(i); form.append(l); return i; };
+    add("Utilizador (só letras)", "username");
+    add("Palavra-passe (mín. 12)", "password", "password");
+    if (c.weight_kg == null || c.weight_kg === "") add("Peso inicial (kg)", "weight_kg");
+    if (!c.sex) { const l = el("label", "tm-pf-mini"); l.append(el("small", "", "Sexo")); const s = el("select"); s.name = "sex"; for (const [vv, t] of [["", "—"], ["F", "Feminino"], ["M", "Masculino"]]) { const o = el("option", "", t); o.value = vv; s.append(o); } l.append(s); form.append(l); }
+    const acts = el("div", "tm-pf-form-actions");
+    const ok = el("button", "tm-pf-btn is-primary", "Criar acesso"); ok.type = "submit";
+    const cancel = el("button", "tm-pf-btn", "Cancelar"); cancel.type = "button";
+    const msg = el("p", "tm-pf-msg");
+    acts.append(cancel, ok); form.append(acts, msg);
+    start.addEventListener("click", () => { start.hidden = true; form.hidden = false; form.querySelector("input")?.focus(); });
+    cancel.addEventListener("click", () => { start.hidden = false; form.hidden = true; msg.textContent = ""; });
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const payload = {}; for (const i of form.querySelectorAll("[name]")) payload[i.name] = i.value.trim();
+      if (payload.weight_kg != null) payload.weight_kg = payload.weight_kg.replace(",", ".");
+      ok.disabled = true; msg.textContent = "";
+      try { await api(`${API}/${c.id}/app-access`, {method: "POST", body: JSON.stringify(payload)}); cache = null; window.tmOpenPlayerProfile?.(state.athlete.id); }
+      catch (e) { msg.textContent = e.message; ok.disabled = false; }
+    });
+    b.consultBox.append(r, form);
+  }
+
+  // Gestão: juntar a outro perfil de Consulta e histórico de alterações.
+  function paintManage(b, c) {
+    if (b.manageExtra.dataset.for === c.id + ":" + c.version) return;
+    b.manageExtra.dataset.for = c.id + ":" + c.version;
+    b.manageExtra.replaceChildren();
+    if (c.status !== "archived") {
+      const row = el("div", "tm-pf-merge");
+      const target = el("select"); target.setAttribute("aria-label", "Juntar a outro perfil");
+      target.append(new Option("Juntar a outro perfil…", ""));
+      const go = el("button", "tm-pf-btn", "Juntar"); go.type = "button"; go.disabled = true;
+      target.addEventListener("change", () => { go.disabled = !target.value; });
+      api(`${API}?status=active`).then(d => { for (const o of (d.clients || []).filter(x => x.id !== c.id)) target.append(new Option(`${o.name}${o.email ? " · " + o.email : ""}`, o.id)); }).catch(() => {});
+      const msg = el("p", "tm-pf-msg");
+      go.addEventListener("click", async () => {
+        if (!target.value || !confirm("As consultas deste perfil passam para o perfil escolhido e este fica arquivado. Continuar?")) return;
+        go.disabled = true;
+        try { await api(`${API}/${c.id}/merge`, {method: "POST", body: JSON.stringify({target_id: target.value})}); cache = null; location.href = "/admin-microcycles?nav=players"; }
+        catch (e) { msg.textContent = e.message; go.disabled = false; }
+      });
+      row.append(target, go); b.manageExtra.append(row, msg);
+    }
+    const LABEL = {app_linked: "Ligado ao perfil da app", app_access_created: "Acesso à app criado", created: "Perfil criado", updated: "Dados alterados", status: "Estado alterado",
+      merged_into: "Junto a outro perfil", merged_from: "Recebeu outro perfil", booking_linked: "Marcação associada", profile_created: "Perfil criado em Clientes", profile_replaced: "Perfil substituído"};
+    if (c.events?.length) {
+      const hist = el("details", "tm-pf-history"); hist.append(el("summary", "", "Histórico de alterações"));
+      for (const ev of c.events) hist.append(el("p", "", `${new Date(ev.at * 1000).toLocaleString("pt-PT")} · ${LABEL[ev.action] || ev.action}${ev.actor === "system" ? " (automático)" : ""}`));
+      b.manageExtra.append(hist);
+    }
+  }
 })();

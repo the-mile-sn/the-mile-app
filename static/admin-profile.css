@@ -171,3 +171,41 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-ar
 html[data-admin-theme] #tm-players-page:has(#tm-players-profile:not([hidden])) #tm-players-new{display:none!important}
 /* Telemóvel: o «+» do cabeçalho (Novo cliente) também só na lista. */
 html:has(#tm-players-page:not([hidden]) #tm-players-profile:not([hidden])) .tm-tabbar-add[aria-label="Novo cliente"]{display:none!important}
+
+/* Ficha de Consulta na mesma ficha (12/12/2026). */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border-radius:14px;background:var(--tm-ui-subcard)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking-copy{display:flex;flex-direction:column;gap:2px;min-width:0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking-copy strong{font:400 14px/1.35 var(--pf-font);color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking-copy span{font:400 12px/1.35 var(--pf-font);color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-bookings .tm-pf-grid{grid-template-columns:minmax(0,1fr)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-empty{margin:4px 0 0;font-size:13px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-guardian .tm-pf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-notes .tm-pf-grid{gap:8px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-btn:not([hidden]){
+ display:inline-flex;align-items:center;height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-subcard);
+ color:var(--tm-ui-text);font:400 13px/1 var(--pf-font);cursor:pointer;box-shadow:none;
+}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-btn.is-primary{background:#3b4a63;color:#fff}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-btn:disabled{opacity:.5;cursor:default}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-consult-app>.tm-pf-row:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-top:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-access-form:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 0 12px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-mini{display:flex;flex-direction:column;gap:4px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-mini small{font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-mini input,.tm-pf-mini select,.tm-pf-merge select){
+ box-sizing:border-box;width:100%;min-height:36px;padding:0 12px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 14px/1 var(--pf-font)
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-form-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-msg:empty{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-msg{grid-column:1/-1;margin:6px 0 0;font-size:12px;color:#b4572f}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-manage-extra{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-manage-extra:empty{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-merge{display:flex;gap:6px;align-items:center}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history summary{cursor:pointer;font-size:13px;color:var(--tm-ui-muted);list-style:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history summary::-webkit-details-marker{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history p{margin:6px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+@media (max-width:520px){
+ html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-guardian .tm-pf-grid,.tm-pf-access-form){grid-template-columns:1fr}
+}
+/* A ficha de Consulta está toda nesta ficha: o atalho antigo não é preciso. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-consult-link{display:none!important}
