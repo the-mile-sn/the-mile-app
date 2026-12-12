@@ -154,6 +154,7 @@
  const shortService=name=>String(name||"").replace(/^Consulta de /,"");
  function statusOf(item){
   if(item.status==="cancelled")return {key:"cancelled",label:"Cancelada"};
+  if(item.no_show)return {key:"no-show",label:"Faltou"};
   return item.confirmed?{key:"confirmed",label:"Confirmada"}:{key:"pending",label:"Por confirmar"};
  }
  function confirmedBy(item){
@@ -367,7 +368,8 @@
   fact("Formato",mode(item));
   {const nm=make("span","tm-appt-detail-name");nm.append(document.createTextNode(shownName(item)+" "));
    const ed=make("button","tm-appt-link-button","Editar");ed.type="button";ed.addEventListener("click",()=>openName(item));nm.append(ed);fact("Na agenda",nm);}
-  if(item.display_name)fact("Marcada por",item.customer_name);const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
+  if(item.display_name)fact("Marcada por",item.customer_name);
+  if(missedLine(item))fact("Faltas",missedLine(item).replace(/^Faltou /,""));const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
   if(item.source==="shopify"&&item.shopify_order_id)fact("Encomenda",item.shopify_order_id);
   box.append(dl);
   // Ficha da cliente na página Consultas (10/12/2026).
@@ -390,6 +392,7 @@
    }else actions.append(confirmButton(item,"Confirmar presença"));
    const edit=make("button","tm-appt-detail-secondary",item.source==="shopify"?"Reagendar":"Reagendar ou editar");edit.type="button";
    edit.addEventListener("click",()=>openForm(item));actions.append(edit);
+   if(canMarkNoShow(item))actions.append(noShowButton(item,"tm-appt-detail-secondary tm-appt-noshow"));
    const danger=make("div","tm-appt-detail-danger");
    const cancel=make("button","tm-appt-detail-cancel","Cancelar marcação");cancel.type="button";cancel.addEventListener("click",()=>cancelBooking(item,cancel));
    danger.append(cancel);
@@ -429,7 +432,7 @@
    const shown=agendaState.view==="month"?entries.slice(0,2):entries;
    for(const item of shown){
     const event=make("span","tm-appt-calendar-event "+professionalColorClass(item.professional_name),item.start+" "+appointmentDisplayName(shownName(item)));
-    event.title=item.start+"–"+item.end+" · "+shownName(item)+" · "+item.service_name;
+    event.title=item.start+"–"+item.end+" · "+shownName(item)+" · "+item.service_name;if(item.no_show){event.classList.add("is-no-show");event.title+=" · faltou";}
     card.append(event);
    }
    if(shown.length<entries.length)card.append(make("span","tm-appt-calendar-event tm-appt-calendar-more","+"+(entries.length-shown.length)+" mais"));
@@ -480,6 +483,7 @@
   box.append(popLine("",agendaDateLabel(item.date)+" · "+item.start+"–"+item.end));
   const prof=make("p","tm-appt-pop-line");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));box.append(prof);
   if(item.display_name)box.append(popLine("is-muted","Marcada por "+item.customer_name));
+  if(missedLine(item))box.append(popLine("is-muted tm-appt-missed",missedLine(item)));
   {const rename=make("button","tm-appt-pop-note is-empty",item.display_name?"Mudar nome na agenda":"Nome na agenda");rename.type="button";
    rename.addEventListener("click",()=>{closeWeekPop();openName(item);});box.append(rename);}
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
@@ -499,6 +503,7 @@
     const undo=make("button","tm-appt-pop-text","Anular");undo.type="button";undo.addEventListener("click",()=>toggleConfirmation(item,undo));
     actions.append(done,undo);
    }else{const c=confirmButton(item,"Confirmar presença");c.classList.add("tm-appt-pop-confirm");actions.append(c);}
+   if(canMarkNoShow(item))actions.append(noShowButton(item,"tm-appt-pop-text tm-appt-noshow"));
    const right=make("span","tm-appt-pop-danger");
    const cancel=make("button","tm-appt-pop-text is-danger","Cancelar");cancel.type="button";cancel.title="Cancelar marcação";cancel.addEventListener("click",()=>cancelBooking(item,cancel));right.append(cancel);
    if(item.source!=="shopify"){const del=make("button","tm-appt-pop-text is-danger","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));right.append(del);}
@@ -605,7 +610,7 @@
      if(agendaState.pop===it.source+":"+it.id)node.classList.add("is-open");
      node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",appointmentDisplayName(shownName(it))),
       make("span","tm-appt-wk-sub",shortService(it.service_name)+" · "+String(it.professional_name||"").split(" ")[0]));
-     node.title=it.start+"–"+it.end+" · "+shownName(it)+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
+     node.title=it.start+"–"+it.end+" · "+shownName(it)+" · "+it.service_name+(it.no_show?" · faltou":it.confirmed?"":" · por confirmar");if(it.no_show)node.classList.add("is-no-show");
      node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop===it.source+":"+it.id){closeWeekPop();paintWeekGrid();return;}openWeekPop(it,node);grid.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
     }else{
      const ev=x.item;node.classList.add("is-event");
@@ -764,7 +769,7 @@
      if(!it.confirmed)node.classList.add("is-pending");
      if(agendaState.pop===it.source+":"+it.id)node.classList.add("is-open");
      node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",shownName(it)),make("span","tm-appt-wk-sub",shortService(it.service_name)+" · "+mode(it)));
-     node.title=it.start+"–"+it.end+" · "+shownName(it)+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
+     node.title=it.start+"–"+it.end+" · "+shownName(it)+" · "+it.service_name+(it.no_show?" · faltou":it.confirmed?"":" · por confirmar");if(it.no_show)node.classList.add("is-no-show");
      node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop===it.source+":"+it.id){closeWeekPop();paintDayGrid();return;}openWeekPop(it,node);grid.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
     }else{
      const ev=x.item;node.classList.add("is-event");
@@ -1463,6 +1468,26 @@
   feedback(message);
   document.dispatchEvent(new CustomEvent("tm:appointments-bookings-updated"));
   await refreshBookings();
+ }
+ // Faltas (12/12/2026): só indicação da equipa; reagendar continua possível.
+ const canMarkNoShow=item=>item.status!=="cancelled"&&item.date<=isoToday();
+ function noShowButton(item,cls){
+  const b=make("button",cls,item.no_show?"Anular falta":"Marcar falta");b.type="button";
+  b.addEventListener("click",event=>{event.stopPropagation();toggleNoShow(item,b);});
+  return b;
+ }
+ function missedLine(item){
+  if(!item.missed?.length)return "";
+  return "Faltou "+item.missed.map(m=>"a "+agendaDateLabel(m.day)+", "+fmtMinute(m.start_minute)).join(" e ")+" · reagendada";
+ }
+ const fmtMinute=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+ async function toggleNoShow(item,button){
+  if(button)button.disabled=true;
+  try{
+   await api("/bookings/"+encodeURIComponent(item.id)+"/no-show","POST",{source:item.source==="shopify"?"shopify":"manual",no_show:!item.no_show});
+   closeWeekPop?.();
+   await afterChange(item.no_show?"Falta anulada.":"Falta registada.");
+  }catch(error){feedback(error.message,true);showAgendaError(error.message);if(button)button.disabled=false;}
  }
  async function toggleConfirmation(item,button){
   if(button)button.disabled=true;

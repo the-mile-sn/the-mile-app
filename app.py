@@ -1648,6 +1648,20 @@ def application(env, start_response):
                     raise Problem(409 if str(exc) == 'stale_booking' else 400, str(exc))
                 return respond(200, {'ok': True})
             if (path.startswith('/api/v2/admin/appointments/bookings/')
+                    and path.endswith('/no-show') and method == 'POST'):
+                # Falta (só indicação da equipa): não mexe em pagamento nem confirmação.
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                identifier = path.rsplit('/',2)[-2]
+                try:
+                    result = appointments_bookings_v2.set_no_show(
+                        c, identifier, read_json(env), user['id'])
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+                except ValueError as exc:
+                    raise Problem(409 if str(exc) in ('booking_cancelled','booking_in_future') else 400, str(exc))
+                return respond(200, result)
+            if (path.startswith('/api/v2/admin/appointments/bookings/')
                     and path.endswith('/display-name') and method == 'POST'):
                 # Nome na agenda (quem vem à consulta); os dados da encomenda não mudam.
                 if not user: raise Problem(401, 'unauthorized')

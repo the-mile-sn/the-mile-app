@@ -235,7 +235,8 @@
         el("strong", "", `${b.service_name} · ${b.mode === "online" ? "Online" : "Presencial"}`));
       const right = el("div", "tm-cc-pills");
       if (b.status === "cancelled") right.append(pill("Cancelada"));
-      else right.append(pill(b.kind === "shopify" ? "Paga no site" : "Marcada no backoffice", b.kind === "shopify" ? "ok" : ""));
+      else if (b.no_show) right.append(pill("Faltou", "warn"));
+      if (b.status !== "cancelled") right.append(pill(b.kind === "shopify" ? "Paga no site" : "Marcada no backoffice", b.kind === "shopify" ? "ok" : ""));
       row.append(left, right); timeline.append(row);
     }
 

@@ -408,6 +408,8 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
             "/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day)
         item=[b for b in listing["body"]["bookings"] if b["source"]=="shopify"][0]
         path="/api/v2/admin/appointments/bookings/paid/"+cart["hold_id"]+"/cancel"
+        before=self.admin.request("/api/v2/admin/consult-clients?status=all")["body"]["clients"]  # liga à ficha
+        self.assertEqual([x["bookings_count"] for x in before],[1])
         self.assertEqual(fixtures.Client().request(path,"POST",{})["status"],401)
         stale=self.admin.request(path,"POST",{"version":item["version"]-1})
         self.assertEqual(stale["status"],409,stale)
@@ -427,6 +429,12 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
         with app.connect() as c:
             change=c.execute("SELECT action,reason FROM appt_shopify_booking_changes").fetchone()
         self.assertEqual((change["action"],change["reason"]),("released","backoffice"))
+        # Ficha de Consulta: a marcação reembolsada/cancelada fica como cancelada e não conta.
+        clients=self.admin.request("/api/v2/admin/consult-clients?status=all")["body"]["clients"]
+        mine=[x for x in clients if x["id"]==before[0]["id"]]
+        self.assertEqual(mine[0]["bookings_count"],0)
+        detail=self.admin.request("/api/v2/admin/consult-clients/"+mine[0]["id"])["body"]
+        self.assertEqual([b["status"] for b in detail["bookings"] if b["kind"]=="shopify"],["cancelled"])
         # The slot is free again for a new checkout.
         with app.connect() as c:
             fresh=bridge.create_checkout_hold(c,self.signed_proxy(),self.payload("after-cancel-key-0001"))

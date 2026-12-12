@@ -8,6 +8,7 @@ import re
 import secrets
 import time
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from appointments_catalog_v2 import ORG_ID, MODES
 import appointments_availability_v2 as availability
@@ -86,6 +87,19 @@ def initialize(c):
         confirmed_by TEXT,
         confirmed_at BIGINT NOT NULL,
         PRIMARY KEY(org_id, booking_source, booking_id)
+    );
+
+    -- Faltas (12/12/2026): só indicação para a equipa. Guarda o dia e a hora em que a
+    -- pessoa faltou; reagendar continua possível e a falta fica no histórico.
+    CREATE TABLE IF NOT EXISTS appt_booking_no_shows (
+        org_id TEXT NOT NULL,
+        booking_source TEXT NOT NULL CHECK(booking_source IN ('manual','shopify')),
+        booking_id TEXT NOT NULL,
+        missed_day TEXT NOT NULL,
+        missed_start_minute INTEGER NOT NULL,
+        marked_by TEXT,
+        marked_at BIGINT NOT NULL,
+        PRIMARY KEY(org_id, booking_source, booking_id, missed_day, missed_start_minute)
     );
 
     -- Nome na agenda (12/12/2026): quem vem à consulta, quando não é quem marcou
@@ -189,6 +203,75 @@ def set_note(c, identifier, payload, actor, org_id=ORG_ID):
             WHERE org_id=? AND booking_source=? AND booking_id=?""",
             (org_id, source, identifier))
     return {"id": identifier, "source": source, "note": note}
+
+
+def _booking_slot(c, source, identifier, org_id):
+    if source == "manual":
+        row = c.execute("SELECT day,start_minute,status FROM appt_bookings WHERE org_id=? AND id=?",
+                        (org_id, identifier)).fetchone()
+        return row, row is not None and row["status"] == "scheduled"
+    row = c.execute("SELECT day,start_minute,status FROM appt_checkout_holds WHERE org_id=? AND id=?",
+                    (org_id, identifier)).fetchone()
+    return row, row is not None and row["status"] == "confirmed"
+
+
+def set_no_show(c, identifier, payload, actor, org_id=ORG_ID, today=None):
+    """Marca (ou anula) a falta na data/hora atual da marcação. Não mexe em pagamento,
+    confirmação nem encomenda. Só para marcações de hoje ou de dias anteriores."""
+    if not isinstance(payload, dict) or set(payload) - {"source", "no_show"}:
+        raise ValueError("invalid_request")
+    source, flag = payload.get("source"), payload.get("no_show")
+    if source not in SOURCES or type(flag) is not bool:
+        raise ValueError("invalid_request")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise LookupError("booking_not_found")
+    row, active = _booking_slot(c, source, identifier, org_id)
+    if row is None:
+        raise LookupError("booking_not_found")
+    if not active:
+        raise ValueError("booking_cancelled")
+    today = today or datetime.now(ZoneInfo("Europe/Lisbon")).date().isoformat()
+    if flag and row["day"] > today:
+        raise ValueError("booking_in_future")
+    if flag:
+        c.execute("""INSERT INTO appt_booking_no_shows
+            (org_id,booking_source,booking_id,missed_day,missed_start_minute,marked_by,marked_at)
+            VALUES(?,?,?,?,?,?,?)
+            ON CONFLICT(org_id,booking_source,booking_id,missed_day,missed_start_minute) DO NOTHING""",
+            (org_id, source, identifier, row["day"], row["start_minute"], actor, int(time.time())))
+    else:
+        c.execute("""DELETE FROM appt_booking_no_shows WHERE org_id=? AND booking_source=?
+            AND booking_id=? AND missed_day=? AND missed_start_minute=?""",
+            (org_id, source, identifier, row["day"], row["start_minute"]))
+    return {"id": identifier, "source": source, "no_show": flag}
+
+
+def _attach_no_shows(c, org_id, items):
+    """«no_show»: faltou na data/hora atual; «missed»: faltas anteriores (antes de reagendar)."""
+    for item in items:
+        item["no_show"] = False
+        item["missed"] = []
+    ids = [item["id"] for item in items]
+    found = {}
+    for start in range(0, len(ids), 200):
+        chunk = ids[start:start + 200]
+        marks = ",".join("?" for _ in chunk)
+        for row in c.execute(f"""SELECT booking_source,booking_id,missed_day,missed_start_minute,marked_at
+                FROM appt_booking_no_shows WHERE org_id=? AND booking_id IN ({marks})
+                ORDER BY missed_day,missed_start_minute""", (org_id, *chunk)).fetchall():
+            found.setdefault((row["booking_source"], row["booking_id"]), []).append(row)
+    for item in items:
+        for row in found.get((item["source"], item["id"]), []):
+            minute = item.get("start_minute")
+            if minute is None and item.get("start"):
+                h, m = item["start"].split(":")
+                minute = int(h) * 60 + int(m)
+            if row["missed_day"] == item["date"] and row["missed_start_minute"] == minute:
+                item["no_show"] = True
+                item["no_show_at"] = row["marked_at"]
+            else:
+                item["missed"].append({"day": row["missed_day"], "start_minute": row["missed_start_minute"]})
+    return items
 
 
 def set_display_name(c, identifier, payload, actor, org_id=ORG_ID):
@@ -550,6 +633,8 @@ def delete(c, identifier, actor, org_id=ORG_ID):
         WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("""DELETE FROM appt_booking_names
         WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
+    c.execute("""DELETE FROM appt_booking_no_shows
+        WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("DELETE FROM appt_booking_history WHERE org_id=? AND booking_id=?",
               (org_id, identifier))
     c.execute("DELETE FROM appt_bookings WHERE org_id=? AND id=?", (org_id, identifier))
@@ -665,6 +750,7 @@ def list_bookings(c, from_day, to_day, professional_id="", service_id="", status
     _attach_confirmations(c, org_id, local + paid)
     _attach_notes(c, org_id, local + paid)
     _attach_display_names(c, org_id, local + paid)
+    _attach_no_shows(c, org_id, local + paid)
     all_rows = sorted(local + paid, key=lambda x: (
         x["date"], x["start"], x["id"]))
     return {

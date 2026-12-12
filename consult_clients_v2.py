@@ -546,7 +546,8 @@ def _bookings_for(c, client_ids, org_id):
         WHERE l.org_id=? AND l.booking_kind='manual' AND l.client_id IN ({marks})""",
                        (org_id, *client_ids)).fetchall()
     paid = c.execute(f"""SELECT l.client_id,'shopify' AS kind,h.id,h.day,h.start_minute,h.end_minute,
-            h.mode,'scheduled' AS status,s.name AS service_name,p.name AS professional_name,
+            h.mode,CASE WHEN h.status='confirmed' THEN 'scheduled' ELSE 'cancelled' END AS status,
+            s.name AS service_name,p.name AS professional_name,
             h.professional_id,c2.shopify_order_id
         FROM consult_client_bookings l
         JOIN appt_checkout_holds h ON h.org_id=l.org_id AND h.id=l.booking_id
@@ -555,9 +556,17 @@ def _bookings_for(c, client_ids, org_id):
         JOIN appt_professionals p ON p.org_id=h.org_id AND p.id=h.professional_id
         WHERE l.org_id=? AND l.booking_kind='shopify' AND l.client_id IN ({marks})""",
                      (org_id, *client_ids)).fetchall()
+    # Faltas (indicação da equipa) na data/hora atual de cada marcação.
+    import body_assessments_v2
+    missed = set()
+    if "appt_booking_no_shows" in body_assessments_v2._tables(c):
+        for m in c.execute("""SELECT booking_source,booking_id,missed_day,missed_start_minute
+                FROM appt_booking_no_shows WHERE org_id=?""", (org_id,)).fetchall():
+            missed.add((m["booking_source"], m["booking_id"], m["missed_day"], m["missed_start_minute"]))
     out = {}
     for r in list(manual) + list(paid):
         r = dict(r)
+        r["no_show"] = (r["kind"], r["id"], r["day"], r["start_minute"]) in missed
         out.setdefault(r.pop("client_id"), []).append(r)
     for items in out.values():
         items.sort(key=lambda r: (r["day"], r["start_minute"]))
