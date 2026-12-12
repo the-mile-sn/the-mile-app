@@ -1739,7 +1739,7 @@ function ensurePlanningOnlyView(){
    merged.push({
     type:isAssessment?"assessment":"appointment",
     title:b.service_name||"Marcação",
-    person:b.customer_name||"Cliente",
+    person:b.display_name||b.customer_name||"Cliente",
     professional:b.professional_name||"",
     time:b.start||"",end:b.end||"",
     label:b.confirmed?"Confirmada":"Agendada",

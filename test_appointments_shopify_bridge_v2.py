@@ -358,6 +358,12 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
         self.assertEqual(self.admin.request(
             "/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day
             )["body"]["bookings"][0]["note"],"Pediu fatura com NIF.")
+        # Nome na agenda (quem vem à consulta): a encomenda fica como veio.
+        named="/api/v2/admin/appointments/bookings/"+cart["hold_id"]+"/display-name"
+        self.assertEqual(self.admin.request(named,"POST",{"source":"shopify","name":"Ana Filha"})["status"],200)
+        shown=self.admin.request("/api/v2/admin/appointments/bookings?from="+self.day+"&to="+self.day)["body"]["bookings"][0]
+        self.assertEqual(shown["display_name"],"Ana Filha")
+        self.assertNotEqual(shown["customer_name"],"Ana Filha")
         path="/api/v2/admin/appointments/bookings/paid/"+cart["hold_id"]
         # The calendar can show its own current slot as free while moving it.
         base=("/api/v2/admin/appointments/slots-preview?professional_id="+self.pid+

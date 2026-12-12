@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=15">
  <link rel="stylesheet" href="/nutrition-nav.css?v=18">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=271">
- <link rel="stylesheet" href="/admin-appointments.css?v=57">
+ <link rel="stylesheet" href="/admin-appointments.css?v=58">
  <link rel="stylesheet" href="/admin-work.css?v=13">
 <link rel="stylesheet" href="/tm-search.css?v=8">
 <link rel="stylesheet" href="/tm-buttons.css?v=1">
@@ -382,6 +382,15 @@
       <div class="tm-appt-dialog-actions"><button class="tm-appt-cancel" type="button" data-close-note-dialog>Cancelar</button><button class="tm-appt-save" type="submit" id="tm-appt-note-save">Guardar nota</button></div>
      </form>
     </dialog>
+    <dialog id="tm-appt-name-dialog" class="tm-appt-dialog tm-appt-note-dialog" aria-labelledby="tm-appt-name-title">
+     <form id="tm-appt-name-form" method="dialog" novalidate>
+      <div class="tm-appt-dialog-heading"><div><h2 id="tm-appt-name-title">Nome na agenda</h2><p id="tm-appt-name-who" class="tm-appt-note-who"></p></div><button type="button" class="tm-appt-dialog-close" data-close-name-dialog aria-label="Fechar">×</button></div>
+      <label class="tm-sr-only" for="tm-appt-name-text">Nome na agenda</label>
+      <input id="tm-appt-name-text" class="tm-appt-nb-note tm-appt-name-input" maxlength="140" autocomplete="off" placeholder="Quem vem à consulta">
+      <p id="tm-appt-name-error" class="tm-appt-form-error" role="alert"></p>
+      <div class="tm-appt-dialog-actions"><button class="tm-appt-cancel" type="button" data-close-name-dialog>Cancelar</button><button class="tm-appt-save" type="submit" id="tm-appt-name-save">Guardar</button></div>
+     </form>
+    </dialog>
     <dialog id="tm-work-event-dialog" class="tm-work-dialog tm-ev-dialog" aria-labelledby="tm-work-event-heading">
      <form id="tm-work-event-form" novalidate>
       <div class="tm-work-dialog-title"><h2 id="tm-work-event-heading" tabindex="-1">Novo evento</h2><button type="button" data-tm-work-close aria-label="Fechar"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></div>
@@ -445,9 +454,9 @@
  <script src="/admin-pro-colors.js?v=1" defer></script>
  <script src="/admin-appointments.js?v=17" defer></script>
  <script src="/admin-appointments-schedule.js?v=5" defer></script>
- <script src="/admin-appointments-bookings.js?v=42" defer></script>
+ <script src="/admin-appointments-bookings.js?v=43" defer></script>
  <script src="/admin-appointments-google.js?v=1" defer></script>
- <script src="/admin-work.js?v=15" defer></script>
+ <script src="/admin-work.js?v=16" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script><script src="/admin-mobile-tabbar.js?v=13" defer></script>
 <script src="/tm-nested-corners.js?v=2" defer></script><script src="/tm-search.js?v=8" defer></script><script src="/tm-select.js?v=31" defer></script><script src="/tm-buttons.js?v=1" defer></script><script src="/tm-icon-buttons.js?v=4" defer></script><script src="/tm-nav.js?v=3" defer></script></body>
 </html>
