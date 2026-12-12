@@ -3484,8 +3484,10 @@ def application(env, start_response):
                         or not isinstance(password,str) or not 12<=len(password)<=256
                         or language not in ('pt','en') or not isinstance(athlete_id,str)):
                         raise Problem(400,'invalid_chef')
-                    athlete=c.execute("SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
+                    athlete=c.execute("SELECT id,service_mode FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
                     if not athlete: raise Problem(404,'athlete_not_found')
+                    # Chefs só cozinham para clientes de Acompanhamento.
+                    if microcycles_v2.normalize_service_mode(athlete['service_mode'])!='acompanhamento': raise Problem(409,'athlete_not_acompanhamento')
                     if c.execute("SELECT id FROM users WHERE username=?",(username,)).fetchone():
                         raise Problem(409,'username_exists')
                     uid=secrets.token_hex(16)
@@ -3556,8 +3558,9 @@ def application(env, start_response):
                 if not c.execute("""SELECT u.id FROM users u JOIN v2_chef_links l ON l.user_id=u.id
                     WHERE u.id=? AND u.role='chef' AND l.archived_at IS NULL""",(parts[4],)).fetchone():
                     raise Problem(404,'chef_not_found')
-                athlete=c.execute("SELECT id,name FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
+                athlete=c.execute("SELECT id,name,service_mode FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
                 if not athlete: raise Problem(404,'athlete_not_found')
+                if microcycles_v2.normalize_service_mode(athlete['service_mode'])!='acompanhamento': raise Problem(409,'athlete_not_acompanhamento')
                 c.execute("UPDATE v2_chef_links SET athlete_id=?,linked_at=? WHERE user_id=?",(athlete_id,int(time.time()),parts[4]))
                 c.commit()
                 return respond(200,{'chef':{'id':parts[4],'athlete_id':athlete_id,'athlete_name':athlete['name']}})

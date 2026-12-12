@@ -72,6 +72,7 @@
     const o=node("option","",label);o.value=value;return o;
   }
   function noteMessage(error){
+    if(error?.message==="athlete_not_acompanhamento")return "Os chefs só podem cozinhar para clientes de Acompanhamento.";
     return error?.message==="username_exists"?"Username já utilizado.":error?.message==="invalid_chef"?
       "Verifica os campos: username com 4 a 40 letras minúsculas e palavra-passe com 12 ou mais caracteres.":
       "Não foi possível concluir: "+(error?.message||"erro desconhecido");
@@ -82,7 +83,10 @@
   }
   async function loadPlayers(){
     const data=await api("/api/v2/athletes");
-    knownPlayers=data.athletes||[];
+    // Chefs só cozinham para clientes de Acompanhamento.
+    const overview=await api("/api/v2/admin/players-overview").catch(()=>({players:[]}));
+    const consulta=new Set((overview.players||[]).filter(p=>p.service_mode==="consulta").map(p=>p.id));
+    knownPlayers=(data.athletes||[]).filter(a=>!consulta.has(a.id));
     fillSelect(form.elements.athlete_id,knownPlayers,"Selecionar jogador");
   }
   // The chef card opens a profile subpage, like a player card. Account actions
@@ -229,7 +233,7 @@
         const r=await api("/api/v2/admin/chefs/"+encodeURIComponent(item.id)+"/athlete",{method:"PUT",body:JSON.stringify({athlete_id:swapSelect.value})});
         item.athlete_id=r.chef.athlete_id;item.athlete_name=r.chef.athlete_name;
         swapForm.hidden=true;swap.hidden=false;paintChefProfile();loadAccounts().catch(()=>{});
-      }catch(error){swapMsg.textContent="Não foi possível trocar: "+noteMessage(error);}
+      }catch(error){swapMsg.textContent=noteMessage(error);}
       finally{swapSave.disabled=false;}
     });
     chefLayout={meta,cookAvatar,cookName,changesList,userValue,swap,swapForm};
