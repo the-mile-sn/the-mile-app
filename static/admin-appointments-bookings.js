@@ -5,6 +5,8 @@
 (()=>{
  const $=id=>document.getElementById(id);
  const endpoint="/api/v2/admin/appointments";
+ // Nome na agenda: quem vem à consulta (pode não ser quem marcou ou pagou).
+ const shownName=item=>item?.display_name||item?.customer_name||"";
  let rulesVersion=0;
  // The Dashboard can request this existing modal, never a parallel booking flow.
  let quickAddPending=new URLSearchParams(window.location.search).get("new")==="1";
@@ -65,7 +67,7 @@
   shopify_registration_graphql_failed:"A Shopify não permitiu consultar as subscrições desta aplicação.",
   shopify_registration_rejected:"A Shopify não aceitou o webhook. Verifica as permissões e a instalação da aplicação.",
   shopify_registration_unavailable:"Não foi possível contactar a Shopify neste momento.",
-  invalid_customer_name:"Indica o nome completo do cliente.",
+  invalid_customer_name:"Indica o nome completo do cliente.",invalid_display_name:"O nome deve ter entre 2 e 140 caracteres.",
   invalid_customer_email:"Confirma o email do cliente.",
   invalid_customer_phone:"Confirma o telefone do cliente.",
   invalid_professional:"Seleciona um profissional.",
@@ -190,7 +192,7 @@
  window.addEventListener("scroll",closeMenu,true);
  function moreButton(item){
   const button=make("button","tm-row-more","⋯");button.type="button";
-  button.setAttribute("aria-label","Ações da marcação de "+item.customer_name);
+  button.setAttribute("aria-label","Ações da marcação de "+shownName(item));
   button.setAttribute("aria-haspopup","menu");button.setAttribute("aria-expanded","false");
   button.addEventListener("click",event=>{
    event.stopPropagation();
@@ -218,7 +220,7 @@
   row.append(make("span","tm-appt-mrow-date",item.date.split("-").reverse().join("/")));
   row.append(make("strong","tm-appt-mrow-time",item.start+"–"+item.end));
   const who=make("div","tm-appt-mrow-who");
-  who.append(make("span","tm-appt-mrow-name",item.customer_name));
+  who.append(make("span","tm-appt-mrow-name",shownName(item)));
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean);
   if(contacts.length)who.append(make("small","",contacts.join(" · ")));
   if(item.note){const n=make("small","tm-appt-note-line",item.note);n.title=item.note;who.append(n);}
@@ -246,7 +248,7 @@
   const now=isoToday();
   let items=listState.items;
   if(listState.quick==="pending")items=items.filter(x=>x.status!=="cancelled"&&!x.confirmed);
-  if(term)items=items.filter(x=>[x.customer_name,x.customer_email,x.customer_phone].join(" ").toLowerCase().includes(term));
+  if(term)items=items.filter(x=>[x.display_name,x.customer_name,x.customer_email,x.customer_phone].join(" ").toLowerCase().includes(term));
   $("tm-appt-bookings-count").textContent=items.length===1?"1 marcação":items.length+" marcações";
   if(!items.length){list.append(make("p","tm-appt-booking-empty","Sem marcações neste filtro."));return;}
   const head=make("div","tm-appt-mrow tm-appt-mrow-head");head.setAttribute("aria-hidden","true");
@@ -335,7 +337,7 @@
  function agendaRow(item){
   const card=make("button","tm-appt-day-item"+(item.status==="cancelled"?" is-cancelled":""));card.type="button";
   const top=make("span","tm-appt-day-item-top");
-  top.append(make("strong","",item.start+"–"+item.end+" · "+item.customer_name),statusChip(item));
+  top.append(make("strong","",item.start+"–"+item.end+" · "+shownName(item)),statusChip(item));
   const what=make("span","tm-appt-day-item-what",shortService(item.service_name)+" · "+mode(item));
   const who=make("span","tm-appt-day-item-who");who.append(personDot(item.professional_name),document.createTextNode(item.professional_name));
   if(item.source==="shopify")who.append(make("span","tm-appt-day-item-paid"," · Paga no site"));
@@ -356,14 +358,16 @@
   const box=make("div","tm-appt-detail");
   const back=make("button","tm-appt-detail-back","‹ "+agendaDateLabel(item.date));back.type="button";
   back.addEventListener("click",()=>{agendaState.detail=null;paintFeed();});
-  box.append(back,make("h3","",item.customer_name),make("p","tm-appt-detail-service",item.service_name));
+  box.append(back,make("h3","",shownName(item)),make("p","tm-appt-detail-service",item.service_name));
   const chips=make("div","tm-appt-detail-chips");chips.append(statusChip(item),payChip(item));box.append(chips);
   const dl=make("dl","tm-appt-detail-facts");
   const fact=(k,v)=>{dl.append(make("dt","",k));const dd=make("dd","");if(v instanceof Node)dd.append(v);else dd.textContent=v;dl.append(dd);};
   fact("Quando",agendaDateLabel(item.date)+", "+item.start+"–"+item.end);
   const prof=make("span","tm-appt-detail-prof");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));fact("Profissional",prof);
   fact("Formato",mode(item));
-  const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
+  {const nm=make("span","tm-appt-detail-name");nm.append(document.createTextNode(shownName(item)+" "));
+   const ed=make("button","tm-appt-link-button","Editar");ed.type="button";ed.addEventListener("click",()=>openName(item));nm.append(ed);fact("Na agenda",nm);}
+  if(item.display_name)fact("Marcada por",item.customer_name);const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
   if(item.source==="shopify"&&item.shopify_order_id)fact("Encomenda",item.shopify_order_id);
   box.append(dl);
   // Ficha da cliente na página Consultas (10/12/2026).
@@ -424,8 +428,8 @@
    const entries=(grouped.get(card.dataset.date)||[]).sort((a,b)=>a.start.localeCompare(b.start));
    const shown=agendaState.view==="month"?entries.slice(0,2):entries;
    for(const item of shown){
-    const event=make("span","tm-appt-calendar-event "+professionalColorClass(item.professional_name),item.start+" "+appointmentDisplayName(item.customer_name));
-    event.title=item.start+"–"+item.end+" · "+item.customer_name+" · "+item.service_name;
+    const event=make("span","tm-appt-calendar-event "+professionalColorClass(item.professional_name),item.start+" "+appointmentDisplayName(shownName(item)));
+    event.title=item.start+"–"+item.end+" · "+shownName(item)+" · "+item.service_name;
     card.append(event);
    }
    if(shown.length<entries.length)card.append(make("span","tm-appt-calendar-event tm-appt-calendar-more","+"+(entries.length-shown.length)+" mais"));
@@ -471,10 +475,13 @@
  // Cartão da marcação na Semana/Dia (08/12/2026): translúcido, ✎ e X no topo, nota discreta.
  function bookingCard(item){
   const box=make("div","tm-appt-pop-body");
-  box.append(popHead(item.customer_name,item.status!=="cancelled"?()=>{closeWeekPop();openForm(item);}:null,item.source==="shopify"?"Reagendar":"Reagendar ou editar"));
+  box.append(popHead(shownName(item),item.status!=="cancelled"?()=>{closeWeekPop();openForm(item);}:null,item.source==="shopify"?"Reagendar":"Reagendar ou editar"));
   box.append(popLine("is-sub",shortService(item.service_name)+" · "+mode(item)));
   box.append(popLine("",agendaDateLabel(item.date)+" · "+item.start+"–"+item.end));
   const prof=make("p","tm-appt-pop-line");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));box.append(prof);
+  if(item.display_name)box.append(popLine("is-muted","Marcada por "+item.customer_name));
+  {const rename=make("button","tm-appt-pop-note is-empty",item.display_name?"Mudar nome na agenda":"Nome na agenda");rename.type="button";
+   rename.addEventListener("click",()=>{closeWeekPop();openName(item);});box.append(rename);}
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
   if(contacts)box.append(popLine("is-muted",contacts));
   if(item.source==="shopify"&&item.shopify_order_id)box.append(popLine("is-muted","Encomenda "+item.shopify_order_id));
@@ -536,7 +543,7 @@
   closeWeekPop();
   agendaState.pop=item.source+":"+item.id;
   const host=document.querySelector(".tm-appt-agenda-main");if(!host)return;
-  const pop=make("div","tm-appt-wk-pop");pop.id="tm-appt-wk-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Marcação de "+item.customer_name);
+  const pop=make("div","tm-appt-wk-pop");pop.id="tm-appt-wk-pop";pop.setAttribute("role","dialog");pop.setAttribute("aria-label","Marcação de "+shownName(item));
   pop.append(bookingCard(item));
   host.append(pop);placePop(pop,anchor);
   pop.querySelector(".tm-appt-pop-close")?.focus({preventScroll:true});
@@ -596,9 +603,9 @@
      node.classList.add(professionalColorClass(it.professional_name));
      if(!it.confirmed)node.classList.add("is-pending");
      if(agendaState.pop===it.source+":"+it.id)node.classList.add("is-open");
-     node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",appointmentDisplayName(it.customer_name)),
+     node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",appointmentDisplayName(shownName(it))),
       make("span","tm-appt-wk-sub",shortService(it.service_name)+" · "+String(it.professional_name||"").split(" ")[0]));
-     node.title=it.start+"–"+it.end+" · "+it.customer_name+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
+     node.title=it.start+"–"+it.end+" · "+shownName(it)+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
      node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop===it.source+":"+it.id){closeWeekPop();paintWeekGrid();return;}openWeekPop(it,node);grid.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
     }else{
      const ev=x.item;node.classList.add("is-event");
@@ -756,8 +763,8 @@
      const it=x.item;node.classList.add(professionalColorClass(it.professional_name));
      if(!it.confirmed)node.classList.add("is-pending");
      if(agendaState.pop===it.source+":"+it.id)node.classList.add("is-open");
-     node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",it.customer_name),make("span","tm-appt-wk-sub",shortService(it.service_name)+" · "+mode(it)));
-     node.title=it.start+"–"+it.end+" · "+it.customer_name+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
+     node.append(make("span","tm-appt-wk-time",it.start+"–"+it.end),make("strong","tm-appt-wk-title",shownName(it)),make("span","tm-appt-wk-sub",shortService(it.service_name)+" · "+mode(it)));
+     node.title=it.start+"–"+it.end+" · "+shownName(it)+" · "+it.service_name+(it.confirmed?"":" · por confirmar");
      node.addEventListener("click",e=>{e.stopPropagation();if(agendaState.pop===it.source+":"+it.id){closeWeekPop();paintDayGrid();return;}openWeekPop(it,node);grid.querySelectorAll(".tm-appt-wk-item.is-open").forEach(n=>n.classList.remove("is-open"));node.classList.add("is-open");});
     }else{
      const ev=x.item;node.classList.add("is-event");
@@ -1219,10 +1226,33 @@
  });
  loadBookingRules().catch(()=>{});
  let noteItem=null;
+ // Nome na agenda (12/12/2026): quem vem à consulta; os dados da marcação/encomenda não mudam.
+ let nameItem=null;
+ function openName(item){
+  nameItem=item;
+  $("tm-appt-name-who").textContent=(item.source==="shopify"?"Encomenda de ":"Marcada por ")+item.customer_name+" · "+agendaDateLabel(item.date)+", "+item.start;
+  $("tm-appt-name-text").value=item.display_name||item.customer_name||"";
+  $("tm-appt-name-error").textContent="";
+  $("tm-appt-name-dialog").showModal();
+  $("tm-appt-name-text").select();
+ }
+ for(const b of document.querySelectorAll("[data-close-name-dialog]"))b.addEventListener("click",()=>$("tm-appt-name-dialog").close());
+ $("tm-appt-name-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!nameItem)return;
+  const button=$("tm-appt-name-save");button.disabled=true;$("tm-appt-name-error").textContent="";
+  try{
+   const text=$("tm-appt-name-text").value.trim();
+   await api("/bookings/"+encodeURIComponent(nameItem.id)+"/display-name","POST",{source:nameItem.source||"manual",name:text});
+   $("tm-appt-name-dialog").close();
+   await afterChange("Nome na agenda atualizado.");
+  }catch(error){$("tm-appt-name-error").textContent=error.message;}
+  finally{button.disabled=false;}
+ });
  function openNote(item){
   noteItem=item;
   $("tm-appt-note-title").textContent=item.note?"Editar nota":"Adicionar nota";
-  $("tm-appt-note-who").textContent=item.customer_name+" · "+agendaDateLabel(item.date)+", "+item.start;
+  $("tm-appt-note-who").textContent=shownName(item)+" · "+agendaDateLabel(item.date)+", "+item.start;
   $("tm-appt-note-text").value=item.note||"";
   $("tm-appt-note-error").textContent="";
   $("tm-appt-note-dialog").showModal();
@@ -1443,7 +1473,7 @@
  }
  async function cancelBooking(item,button){
   const paid=item.source==="shopify";
-  const text="Cancelar a marcação de "+item.customer_name+" ("+agendaDateLabel(item.date)+", "+item.start+")? O horário fica livre."+
+  const text="Cancelar a marcação de "+shownName(item)+" ("+agendaDateLabel(item.date)+", "+item.start+")? O horário fica livre."+
    (paid?" Foi paga no site: o reembolso faz-se na encomenda da Shopify.":"");
   if(!confirm(text))return;
   if(button)button.disabled=true;
@@ -1454,7 +1484,7 @@
  }
  async function deleteBooking(item,button){
   if(item.source==="shopify")return;
-  if(!confirm("Eliminar de vez a marcação de "+item.customer_name+" ("+agendaDateLabel(item.date)+", "+item.start+")? Desaparece da agenda e das listas e não se pode recuperar. Para uma desistência, usa «Cancelar marcação»."))return;
+  if(!confirm("Eliminar de vez a marcação de "+shownName(item)+" ("+agendaDateLabel(item.date)+", "+item.start+")? Desaparece da agenda e das listas e não se pode recuperar. Para uma desistência, usa «Cancelar marcação»."))return;
   if(button)button.disabled=true;
   try{
    await api("/bookings/"+encodeURIComponent(item.id),"DELETE",{});

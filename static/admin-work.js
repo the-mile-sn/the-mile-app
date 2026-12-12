@@ -178,7 +178,7 @@
    const hits=bookingCache[date].filter(b=>b.status!=="cancelled"&&chosen.includes(b.professional_id)&&
      toMin(b.start)<end&&start<toMin(b.end));
    box.hidden=!hits.length;
-   box.textContent=hits.map(b=>(b.professional_name||"").split(" ")[0]+" tem uma marcação às "+b.start+" ("+b.customer_name+")").join(" · ")+
+   box.textContent=hits.map(b=>(b.professional_name||"").split(" ")[0]+" tem uma marcação às "+b.start+" ("+(b.display_name||b.customer_name)+")").join(" · ")+
      (hits.length?". O evento não desmarca ninguém: se for preciso, reagenda em Marcações.":"");
   }catch(error){box.hidden=true;}
  }

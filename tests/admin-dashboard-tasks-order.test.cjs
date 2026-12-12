@@ -30,7 +30,7 @@ test("no duplicate IDs, no altered functionality, no forced card height",()=>{
   assert.equal(matches.length,1,id+" must appear once");
  }
  assert.match(html,/admin-work\.css\?v=\d+/);
- assert.match(html,/admin-work\.js\?v=10/);
+ assert.match(html,/admin-work\.js\?v=11/);
  assert.doesNotMatch(css,/#tm-dashboard \.tm-db-today-tasks\{[^}]*min-height/);
 });
 

@@ -88,6 +88,18 @@ def initialize(c):
         PRIMARY KEY(org_id, booking_source, booking_id)
     );
 
+    -- Nome na agenda (12/12/2026): quem vem à consulta, quando não é quem marcou
+    -- ou pagou (ex.: a mãe paga, a filha é a cliente). Não altera a encomenda.
+    CREATE TABLE IF NOT EXISTS appt_booking_names (
+        org_id TEXT NOT NULL,
+        booking_source TEXT NOT NULL CHECK(booking_source IN ('manual','shopify')),
+        booking_id TEXT NOT NULL,
+        display_name TEXT NOT NULL,
+        updated_by TEXT,
+        updated_at BIGINT NOT NULL,
+        PRIMARY KEY(org_id, booking_source, booking_id)
+    );
+
     -- Nota interna de cada marcação (07/12/2026), para as do backoffice e as
     -- pagas no site. Só a equipa vê; nunca vai para o site nem para a Shopify.
     CREATE TABLE IF NOT EXISTS appt_booking_notes (
@@ -177,6 +189,62 @@ def set_note(c, identifier, payload, actor, org_id=ORG_ID):
             WHERE org_id=? AND booking_source=? AND booking_id=?""",
             (org_id, source, identifier))
     return {"id": identifier, "source": source, "note": note}
+
+
+def set_display_name(c, identifier, payload, actor, org_id=ORG_ID):
+    """Grava (ou apaga, se vazio ou igual ao da marcação) o nome que aparece na agenda."""
+    if not isinstance(payload, dict) or set(payload) - {"source", "name"}:
+        raise ValueError("invalid_request")
+    source, name = payload.get("source"), payload.get("name")
+    if source not in SOURCES or not isinstance(name, str):
+        raise ValueError("invalid_request")
+    name = " ".join(name.split())
+    if name and not 2 <= len(name) <= 140:
+        raise ValueError("invalid_display_name")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise LookupError("booking_not_found")
+    if source == "manual":
+        row = c.execute("SELECT customer_name FROM appt_bookings WHERE org_id=? AND id=?",
+                        (org_id, identifier)).fetchone()
+    else:
+        row = c.execute("""SELECT paid.customer_name FROM appt_checkout_holds h
+            JOIN appt_shopify_confirmations paid ON paid.org_id=h.org_id AND paid.hold_id=h.id
+            WHERE h.org_id=? AND h.id=?""", (org_id, identifier)).fetchone()
+    if row is None:
+        raise LookupError("booking_not_found")
+    if name and name != (row["customer_name"] or "").strip():
+        c.execute("""INSERT INTO appt_booking_names
+            (org_id,booking_source,booking_id,display_name,updated_by,updated_at)
+            VALUES(?,?,?,?,?,?)
+            ON CONFLICT(org_id,booking_source,booking_id)
+            DO UPDATE SET display_name=excluded.display_name, updated_by=excluded.updated_by,
+                updated_at=excluded.updated_at""",
+            (org_id, source, identifier, name, actor, int(time.time())))
+    else:
+        name = ""
+        c.execute("""DELETE FROM appt_booking_names
+            WHERE org_id=? AND booking_source=? AND booking_id=?""",
+            (org_id, source, identifier))
+    return {"id": identifier, "source": source, "display_name": name}
+
+
+def _attach_display_names(c, org_id, items):
+    """«display_name»: quem aparece na agenda; «customer_name» fica como veio (quem marcou/pagou)."""
+    for item in items:
+        item["display_name"] = ""
+    ids = [item["id"] for item in items]
+    found = {}
+    for start in range(0, len(ids), 200):
+        chunk = ids[start:start + 200]
+        marks = ",".join("?" for _ in chunk)
+        for row in c.execute(f"""SELECT booking_source,booking_id,display_name
+                FROM appt_booking_names
+                WHERE org_id=? AND booking_id IN ({marks})""",
+                (org_id, *chunk)).fetchall():
+            found[(row["booking_source"], row["booking_id"])] = row["display_name"]
+    for item in items:
+        item["display_name"] = found.get((item["source"], item["id"]), "")
+    return items
 
 
 def _attach_notes(c, org_id, items):
@@ -480,6 +548,8 @@ def delete(c, identifier, actor, org_id=ORG_ID):
         WHERE org_id=? AND booking_kind='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("""DELETE FROM appt_booking_notes
         WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
+    c.execute("""DELETE FROM appt_booking_names
+        WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("DELETE FROM appt_booking_history WHERE org_id=? AND booking_id=?",
               (org_id, identifier))
     c.execute("DELETE FROM appt_bookings WHERE org_id=? AND id=?", (org_id, identifier))
@@ -594,6 +664,7 @@ def list_bookings(c, from_day, to_day, professional_id="", service_id="", status
                 c.execute(sql_paid, tuple(paid_params)).fetchall()]
     _attach_confirmations(c, org_id, local + paid)
     _attach_notes(c, org_id, local + paid)
+    _attach_display_names(c, org_id, local + paid)
     all_rows = sorted(local + paid, key=lambda x: (
         x["date"], x["start"], x["id"]))
     return {

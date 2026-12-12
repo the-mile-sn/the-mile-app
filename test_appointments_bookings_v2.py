@@ -88,6 +88,29 @@ class ManualBookingsTests(unittest.TestCase):
         with appmod.connect() as c:
             self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_notes WHERE booking_id=?",(bid,)).fetchone())
 
+    def test_display_name_shows_who_comes_without_changing_booking(self):
+        """Nome na agenda: quem vem à consulta; o nome de quem marcou/pagou fica igual."""
+        bid=self.book()["body"]["id"]
+        saved=self.req("/bookings/"+bid+"/display-name","POST",{"source":"manual","name":"  Ana   Silva "})
+        self.assertEqual((saved["status"],saved["body"]["display_name"]),(200,"Ana Silva"))
+        item=self.query()["body"]["bookings"][0]
+        self.assertEqual((item["display_name"],item["customer_name"]),("Ana Silva","Cliente de Teste"))
+        for bad in ({"source":"manual","name":"A"},{"source":"outra","name":"Ana"},{"source":"manual","name":5},{"source":"manual"," name":"x"}):
+            self.assertEqual(self.req("/bookings/"+bid+"/display-name","POST",bad)["status"],400,bad)
+        self.assertEqual(self.req("/bookings/"+"0"*32+"/display-name","POST",{"source":"manual","name":"Ana"})["status"],404)
+        self.assertEqual(self.req("/bookings/"+bid+"/display-name","POST",{"source":"shopify","name":"Ana"})["status"],404)
+        # Vazio ou igual ao da marcação: volta a aparecer o nome original.
+        self.req("/bookings/"+bid+"/display-name","POST",{"source":"manual","name":"Cliente de Teste"})
+        self.assertEqual(self.query()["body"]["bookings"][0]["display_name"],"")
+        self.req("/bookings/"+bid+"/display-name","POST",{"source":"manual","name":"Ana Silva"})
+        self.req("/bookings/"+bid+"/display-name","POST",{"source":"manual","name":""})
+        self.assertEqual(self.query()["body"]["bookings"][0]["display_name"],"")
+        self.req("/bookings/"+bid+"/display-name","POST",{"source":"manual","name":"Ana Silva"})
+        self.assertEqual(self.req("/bookings/"+bid,"DELETE",{})["status"],200)
+        import app as appmod
+        with appmod.connect() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_names WHERE booking_id=?",(bid,)).fetchone())
+
     def test_backoffice_any_professional_and_outside_hours(self):
         other=self.req("/professionals","POST",{"name":"Sem Este Serviço","email":"",
             "active":True,"presencial_enabled":True,"online_enabled":True,

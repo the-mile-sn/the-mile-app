@@ -1367,3 +1367,6 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 /* Ligação à ficha da cliente (Consultas). */
 .tm-appt-ficha-link{display:inline-flex;align-items:center;margin:10px 0 4px;padding:7px 14px;border-radius:999px;background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text);font-size:13px;text-decoration:none}
 .tm-appt-ficha-link:hover{background:var(--tm-ui-hover,rgba(127,127,127,.16))}
+/* Nome na agenda (12/12/2026). */
+.tm-appt-name-input{width:100%;box-sizing:border-box;min-height:44px;resize:none}
+.tm-appt-detail-name{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
