@@ -14904,3 +14904,10 @@ html[data-admin-theme] #admin-workspace #matrix .model-select-shell[data-color="
 html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="general"]{--tm-meal-bg:#393a42;--tm-meal-fg:#e3e3e8;--tm-meal-inner:#484952}
 html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="general"]{--tm-meal-bg:#e5e5e8;--tm-meal-fg:#303139;--tm-meal-inner:#f4f4f6}
 html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="general"]{--tm-meal-accent:#BFC0C5;--tm-meal-accent-ink:#22232A}
+
+html[data-admin-theme] #admin-workspace #matrix .microcycle-color-select.model-color-select[data-color="free"]{background:#F7F7F8!important;color:#25262B!important;box-shadow:inset 0 0 0 1px #bfc0c5!important}
+html[data-admin-theme] #admin-workspace #matrix .model-select-shell[data-color="free"] .model-select-chevron{color:#25262B}
+html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="free"]{--tm-meal-bg:#f7f7f8;--tm-meal-fg:#25262b;--tm-meal-inner:#e6e6e9;--tm-meal-accent:#ffffff;--tm-meal-accent-ink:#25262b}
+html[data-admin-theme] #calendar-section .planning-week-meal[data-color="free"]{background:#f7f7f8!important;color:#25262b!important;box-shadow:inset 0 0 0 1px #bfc0c5}
+html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="general"]{background:#393a42!important;color:#e3e3e8!important}
+html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="general"]{background:#e5e5e8!important;color:#303139!important}

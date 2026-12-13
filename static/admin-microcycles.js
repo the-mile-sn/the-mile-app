@@ -596,6 +596,7 @@ async function loadModel(){
  model=nextModel;
  if(typeof colors!=="undefined"){
   if(model?.colors?.includes("general"))colors.general="Geral";else delete colors.general;
+  if(model?.colors?.includes("free"))colors.free="Livre";else delete colors.free;
  }
  profileEditing=false;render();renderProfileSummary();
  if(typeof loadRecipeCategoryAccess==="function")loadRecipeCategoryAccess(athleteId);
@@ -2252,7 +2253,7 @@ function averageMealNutrition(options){
   }
   return Object.fromEntries(keys.map(key=>[key,sums[key]/options.length]));
 }
-function formatNutrition(value,digits=1){return value.toLocaleString("pt-PT",{maximumFractionDigits:digits,minimumFractionDigits:digits});}
+function formatNutrition(value,digits=1){if(value===null||Number.isNaN(value))return "—";return value.toLocaleString("pt-PT",{maximumFractionDigits:digits,minimumFractionDigits:digits});}
 function nutritionSummary(average){
   return formatNutrition(average.kcal,0)+" kcal · P "+formatNutrition(average.protein_g)+" g · HC "+formatNutrition(average.carbs_g)+" g · G "+formatNutrition(average.fat_g)+" g";
 }
@@ -2283,7 +2284,7 @@ function nutritionCards(host,totals,referenceWeight=null,relativeMeans=null){
     const value=document.createElement("strong");value.className="nutrition-metric-value "+({kcal:"nutrient-kcal",protein_g:"nutrient-protein",carbs_g:"nutrient-carbs",fat_g:"nutrient-fat"}[key]);value.style.cssText="display:block;font-size:1.35em;margin-top:6px";
     value.textContent=formatNutrition(totals[key],digits)+" "+unit;card.appendChild(value);
     const weight=referenceWeight==null?NaN:Number(referenceWeight);
-    const rel=relativeMeans?relativeMeans[key]:(Number.isFinite(weight)&&weight>0?totals[key]/weight:null);
+    const rel=relativeMeans?relativeMeans[key]:(Number.isFinite(weight)&&weight>0&&totals[key]!=null?totals[key]/weight:null);
     if(rel!==null&&Number.isFinite(rel)){const relative=document.createElement("small");relative.style.cssText="display:block;margin-top:6px";relative.textContent=formatNutrition(rel,key==="kcal"?1:2)+(key==="kcal"?" kcal/kg":" g/kg");card.appendChild(relative);}
     grid.appendChild(card);
   }
@@ -2372,7 +2373,7 @@ function effectiveLiveDayNutrition(date,record,assignments=mealChoiceAssignments
   const selected=previewNutritionOption(date,meal,source,eventId,assignments);
   if(!selected?.nutrition||!source.nutrition)return;
   for(const key of ["kcal","protein_g","carbs_g","fat_g"])
-   effective[key]+=selected.nutrition[key]-source.nutrition[key];
+   if(effective[key]!=null)effective[key]+=selected.nutrition[key]-source.nutrition[key];
  };
  for(const [meal,source] of Object.entries(record.meals||{}))substitute(meal,source);
  for(const source of record.peri_events||[])substitute(source.phase,source,source.event_id);
@@ -2503,8 +2504,20 @@ function renderLiveMealOptions(day,meal,overrideRecord=null,editing=false){
   }catch(err){status("Não foi possível publicar a seleção: "+err.message,"warn");}
  };
  const box=document.createElement("div");box.className="calendar-day-meal-options";
+ if(record?.estimated){
+  const heading=document.createElement("strong");heading.textContent="Livre · Estimativa";box.append(heading);
+  const nutrition=document.createElement("div");nutrition.className="calendar-day-food-macro";nutrition.textContent=calendarCompactNutrition(record.nutrition);box.append(nutrition);
+  if(record.free_meal?.guidance){const advice=document.createElement("p");advice.className="calendar-free-guidance";advice.textContent=record.free_meal.guidance;box.append(advice);}
+  for(const option of record.reference_options||[]){
+   const group=document.createElement("div");group.className="calendar-free-reference";
+   if(option.title){const name=document.createElement("strong");name.textContent=option.title;group.append(name);}
+   for(const food of option.foods||[]){const line=document.createElement("span");line.className="calendar-day-food-line";line.textContent=(food.alternative_to!=null?"ou ":"")+calendarFoodQuantity(food)+" "+(food.display_name||food.label||food.library_name||"Alimento indisponível");group.append(line);}
+   box.append(group);
+  }
+  return box;
+ }
  const state=record?.status||"unavailable";
- const parity=checkMealNutrition(record);
+ const parity=record?.estimated?"not_applicable":checkMealNutrition(record);
  // Only actionable discrepancies are displayed; successful parity stays silent.
  if(parity==="mismatch"||parity==="missing_reference"){
   const warning=document.createElement("p");warning.className="calendar-day-options-note is-mismatch";
@@ -2959,7 +2972,7 @@ function renderDayPreview(day,host){
   // Keep the reset on the right, even while the new options are not yet available.
   if(pending){if(actions.childElementCount)cell.append(actions);grid.appendChild(cell);continue;}
   const button=document.createElement("button");button.type="button";button.className="calendar-options-trigger";
-  button.textContent="Ver opções";button.setAttribute("aria-expanded","false");
+  button.textContent=entry.color==="free"?"Ver estimativa":"Ver opções";button.setAttribute("aria-expanded","false");
   button.setAttribute("aria-controls","calendar-wide-options");
   button.addEventListener("click",()=>toggleOptions(entry.meal));
   optionButtons.set(entry.meal,button);actions.prepend(button);cell.append(actions);
@@ -3046,7 +3059,7 @@ function renderDayPreview(day,host){
 }
 // Presentation only; use the existing validated option reference.
 function planningChoiceState(date,meal,record,assignments,enabled,color){
- if(!enabled||!assignments.enabled||!["breakfast","lunch","snack","dinner","supper"].includes(meal)||!color||color==="none")return null;
+ if(!enabled||!assignments.enabled||!["breakfast","lunch","snack","dinner","supper"].includes(meal)||!color||color==="none"||color==="free"||record?.estimated)return null;
  const matches=row=>row.meal_date===date&&row.meal_key===meal&&!(row.event_id||"");
  const pending=(assignments.drafts||[]).find(matches),saved=(assignments.published||[]).find(matches);
  if(record?.status!=="ok"||record.publication_state!=="published")return {state:"review",label:"Plano por confirmar",published:null,option:null};
@@ -3099,6 +3112,7 @@ function planningCount(day){
  n.setAttribute("aria-label",n.title);return n;
 }
 function planningAvailableOptionLabel(record){
+ if(record?.estimated)return "Livre";
  const options=Array.isArray(record?.options)?record.options:[];
  if(!["ok","provisional"].includes(record?.status)||!options.length)return "Plano por confirmar";
  if(options.length===1){
@@ -3146,7 +3160,7 @@ function renderPlanningWeek(data){
    const genericSingle=isMain&&state?.option&&(record?.options||[]).length===1&&(!state.option.title?.trim()||/^opção\s*1$/i.test(state.option.title.trim()));
    const menuName=menu?.value||"Menu por definir";
    b.append(node("span",names[meal],"planning-week-meal-label"));
-   b.append(node("span",!color?"—":genericSingle?menuName:state?.option?name(state.option):isMain?menuName:state&&["review","pending"].includes(state.state)?state.label:planningAvailableOptionLabel(record),"planning-week-meal-name"));
+   b.append(node("span",!color?"—":color==="free"?(menu?.value||"Livre"):genericSingle?menuName:state?.option?name(state.option):isMain?menuName:state&&["review","pending"].includes(state.state)?state.label:planningAvailableOptionLabel(record),"planning-week-meal-name"));
    if(isMain&&color&&state?.option&&!genericSingle&&menu?.value&&menu.value!==name(state.option))b.append(node("small","Menu: "+menu.value,"planning-week-previous"));
    if(state){
     if(state.published&&state.state!=="published")b.append(node("small","Publicada: "+name(state.published),"planning-week-previous"));
@@ -3256,13 +3270,16 @@ async function loadCalendar(){
   // displayed as a technical footer in the visual Backoffice.
   if(complete){
    const liveSums={kcal:0,protein_g:0,carbs_g:0,fat_g:0};
-   for(const [index,day] of liveEntries.entries())for(const key of Object.keys(liveSums))liveSums[key]+=effectiveLiveDayNutrition(weeklyData.days[index].date,day,weeklyChoices)[key];
-   const average=Object.fromEntries(Object.entries(liveSums).map(([key,value])=>[key,value/7]));
+   for(const [index,day] of liveEntries.entries())for(const key of Object.keys(liveSums)){
+    const value=effectiveLiveDayNutrition(weeklyData.days[index].date,day,weeklyChoices)[key];liveSums[key]=liveSums[key]==null||value==null?null:liveSums[key]+value;
+   }
+   const average=Object.fromEntries(Object.entries(liveSums).map(([key,value])=>[key,value==null?null:value/7]));
    const relativeMeans={};
    for(const key of Object.keys(liveSums)){
     const ratios=weeklyData.days.map((day,index)=>{
      const weight=Number(dayWeightReferences[day.date]?.weight_kg);
-     return Number.isFinite(weight)&&weight>0?effectiveLiveDayNutrition(day.date,liveEntries[index],weeklyChoices)[key]/weight:null;
+     const value=effectiveLiveDayNutrition(day.date,liveEntries[index],weeklyChoices)[key];
+     return Number.isFinite(weight)&&weight>0&&value!=null?value/weight:null;
     });
     if(ratios.every(x=>x!==null))relativeMeans[key]=ratios.reduce((a,b)=>a+b,0)/7;
    }

@@ -137,7 +137,7 @@ def free_meal_preview(meal, library, recipes=None):
     from free_plan_v2 import meal_estimate, validate_settings
     settings = validate_settings(meal.get("free_meal", {}))
     nutrition, provisional = meal_estimate(meal, lambda option: option_values(option, library))
-    references = _meal_preview(meal, library, recipes) if settings["mode"] == "foods" or settings["show_foods"] else None
+    references = _meal_preview(meal, library, recipes) if meal.get("options") else None
     return {"status": "provisional" if provisional else "ok",
             "nutrition": nutrition, "provisional": provisional,
             "estimated": True, "free_meal": settings,
