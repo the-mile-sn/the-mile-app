@@ -65,9 +65,9 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
       assert.ok(rules.length>0);
       for(const [,selectors,declarations] of rules){
         if(selectors.trim()===":root"){
-          assert.ok(declarations.split(";").filter(Boolean).every(d=>d.trim().startsWith("--meal-general")),"Only new General tokens are allowed");
+          assert.ok(declarations.split(";").filter(Boolean).every(d=>/^--meal-(general|free)/.test(d.trim())),"Only new General tokens are allowed");
         }else for(const selector of selectors.split(",")){
-          assert.match(selector,/\.tone-general\b|\.general\b/,"General styles must not affect old components");
+          assert.match(selector,/\.tone-(general|free)\b|\.general\b/,"General styles must not affect old components");
         }
       }
     }else assert.equal(css,priorCss,"Existing Player CSS changed after language card approval");
@@ -98,7 +98,7 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const singleOptionTitle=shortRecipeLabel
       .replace("/player-plan-recipes.css?v=6","/player-plan-recipes.css?v=7")
       .replace('-plan-recipe-links-v7"','-plan-recipe-links-v7-single-option-title-v1"');
-    const expectedHtml=generalPreview?singleOptionTitle.replace("jogador-v2.css?v=321-consulta-home","jogador-v2.css?v=322-general-preview").replace('-single-option-title-v1"','-single-option-title-v1-general-preview-v1"'):singleOptionTitle;
+    const expectedHtml=generalPreview?singleOptionTitle.replace("jogador-v2.css?v=321-consulta-home",html.includes("-free-preview-v1")?"jogador-v2.css?v=323-general-free-preview":"jogador-v2.css?v=322-general-preview").replace('-single-option-title-v1"',html.includes("-free-preview-v1")?'-single-option-title-v1-general-preview-v1-free-preview-v1"':'-single-option-title-v1-general-preview-v1"'):singleOptionTitle;
     assert.equal(html,expectedHtml,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
