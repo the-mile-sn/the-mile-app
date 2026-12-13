@@ -135,6 +135,16 @@ def effective_colors(c, athlete_id, days, model_data=None):
     if model_data is None:
         model_data = get_model(c, athlete_id)
     rows = {r["name"]: r["meals"] for r in model_data["classifications"]}
+    from general_plan_v2 import ENABLED, general_fallback
+    general = None
+    service_mode = None
+    if ENABLED:
+        from food_plan_player_v2 import general_plan
+        general = general_plan(c, athlete_id)
+        if general:
+            profile = c.execute("SELECT service_mode FROM v2_athletes WHERE id=?", (athlete_id,)).fetchone()
+            service_mode = profile["service_mode"] if profile else None
+    row_details = {r["name"]: r for r in model_data["classifications"]} if general else {}
     manual = {(r["meal_date"], r["meal"]): r["color"] for r in c.execute(
         "SELECT meal_date,meal,color FROM v2_day_meal_colors WHERE athlete_id=? "
         "AND meal_date>=? AND meal_date<=?",
@@ -143,11 +153,20 @@ def effective_colors(c, athlete_id, days, model_data=None):
     for day in days:
         day_key = day["date"]
         baseline = rows.get(day["classification"] or "Geral", {})
+        fallback = {}
+        if general:
+            fallback = general_fallback(day_key, day["classification"],
+                row_details.get(day["classification"] or "Geral", {}),
+                {meal: manual[(day_key, meal)] for meal in MEALS if (day_key, meal) in manual},
+                [meal for meal, options in general["options"].items() if options],
+                general["published_at"], service_mode=service_mode)
         per_meal = {}
         for meal in MEALS:
             key = (day_key, meal)
-            color = manual[key] if key in manual else baseline.get(meal)
+            color = manual[key] if key in manual else baseline.get(meal, fallback.get(meal))
+            if key not in manual and color is None and meal in fallback:
+                color = fallback[meal]
             per_meal[meal] = {"color": None if color == "none" else color,
-                              "source": "manual" if key in manual else "model"}
+                              "source": "manual" if key in manual else "general" if meal in fallback else "model"}
         result[day_key] = per_meal
     return result

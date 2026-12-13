@@ -11,6 +11,9 @@ from meal_option_selection_v2 import option_ref
 FIELDS=("kcal","protein_g","carbs_g","fat_g")
 COLORS={"orange":"Plano laranja","yellow":"Plano amarelo",
         "blue":"Plano azul","green":"Plano verde","vp":"Plano verde preparação"}
+from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+if GENERAL_PLAN_ENABLED:
+    COLORS["general"]="Plano geral"
 SLOTS={"breakfast":"pequeno almoco","lunch":"almoco","snack":"lanche",
        "dinner":"jantar","supper":"ceia"}
 PERI_KINDS={"training":"Plano Peri-treino","match":"Plano Peri-jogo"}

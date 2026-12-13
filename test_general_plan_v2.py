@@ -1,4 +1,6 @@
 import unittest
+import sqlite3
+import calendar_v2
 from unittest.mock import patch
 import food_plan_player_v2 as player
 from general_plan_v2 import general_fallback
@@ -32,6 +34,28 @@ class GeneralPlanTests(unittest.TestCase):
         self.assertEqual(self.fallback(classification="MD-1"),{})
         self.assertEqual(self.fallback(day="2026-12-12"),{})
         self.assertEqual(self.fallback(available_slots=()),{})
+
+    def test_calendar_integration_is_opt_in_and_respects_manual_values(self):
+        c=sqlite3.connect(":memory:")
+        c.row_factory=sqlite3.Row
+        self.addCleanup(c.close)
+        c.executescript("""
+            CREATE TABLE v2_athletes(id TEXT, service_mode TEXT);
+            INSERT INTO v2_athletes VALUES ('a','consulta');
+            CREATE TABLE v2_day_meal_colors(athlete_id TEXT,meal_date TEXT,meal TEXT,color TEXT);
+            INSERT INTO v2_day_meal_colors VALUES ('a','2026-12-13','dinner','none');
+        """)
+        model={"classifications":[{"name":"Geral","configured":False,"meals":{}}]}
+        days=[{"date":"2026-12-13","classification":None}]
+        with patch("general_plan_v2.ENABLED",False), patch.object(player,"general_plan") as read:
+            old=calendar_v2.effective_colors(c,"a",days,model)
+            read.assert_not_called()
+        self.assertIsNone(old["2026-12-13"]["lunch"]["color"])
+        with patch("general_plan_v2.ENABLED",True), patch.object(player,"general_plan",
+                return_value={"options":{"lunch":[{}],"dinner":[{}]},"published_at":STAMP}):
+            new=calendar_v2.effective_colors(c,"a",days,model)
+        self.assertEqual(new["2026-12-13"]["lunch"],{"color":"general","source":"general"})
+        self.assertEqual(new["2026-12-13"]["dinner"],{"color":None,"source":"manual"})
 
     @patch.object(player,"_approved",return_value={})
     def test_no_general_plan_returns_none(self, approved):

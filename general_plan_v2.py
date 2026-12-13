@@ -1,6 +1,10 @@
 """Staged, pure rules for the General plan; no database or live endpoint writes."""
+import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
+# Independent opt-in; production remains on the original contract by default.
+ENABLED = os.environ.get('MILE_GENERAL_PLAN_ENABLED') == '1'
 
 
 def general_fallback(day, classification, model_row, manual, available_slots,

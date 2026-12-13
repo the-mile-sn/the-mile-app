@@ -10,7 +10,8 @@ TYPES = (
     "MD+1/-3", "MD+2/-2", "Geral", "Inj", "Off-season", "Pre-season",
 )
 MEALS = ("breakfast", "lunch", "snack", "dinner", "supper")
-COLORS = ("orange", "yellow", "blue", "green", "vp")
+from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+COLORS = ("orange", "yellow", "blue", "green", "vp") + (("general",) if GENERAL_PLAN_ENABLED else ())
 # Modo do cliente (01/12/2026). Só decide que versão da app o cliente vê;
 # planos, consumos, pesos e avaliações continuam nas mesmas tabelas.
 # «consulta» = cliente de Consulta com acesso à app (antes chamado «wellness»).
