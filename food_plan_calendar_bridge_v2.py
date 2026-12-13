@@ -2,6 +2,9 @@
 import json
 
 COLOR_TYPES = {'orange': 'Plano laranja', 'yellow': 'Plano amarelo', 'blue': 'Plano azul', 'green': 'Plano verde', 'vp': 'Plano verde preparação'}
+from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+if GENERAL_PLAN_ENABLED:
+    COLOR_TYPES['general'] = 'Plano geral'
 
 
 def available_drafts(c, athlete_id):
