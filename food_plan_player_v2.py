@@ -55,7 +55,7 @@ def _library(c):
         "FROM v2_food_library WHERE active=1").fetchall()}
 
 
-def _approved(c,athlete_id):
+def _approved(c,athlete_id,*,include_general=False):
     athlete=c.execute("SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",
                       (athlete_id,)).fetchone()
     if not athlete:return {}
@@ -76,7 +76,9 @@ def _approved(c,athlete_id):
         if plan.get("player_id") and str(plan["player_id"])!=owner:
             continue
         name=row["plan_type"]
-        if name not in tuple(COLORS.values())+tuple(PERI_KINDS.values()):
+        allowed=tuple(COLORS.values())+tuple(PERI_KINDS.values())
+        if include_general: allowed += ("Plano geral",)
+        if name not in allowed:
             continue
         plans[name]={"content":plan,"published_at":row["published_at"],
                      "draft_id":row["draft_id"],
@@ -232,6 +234,39 @@ def _colors(plans,library,language="pt",recipes=None):
                 result[color][slot]=_validated_options(meal,library,language,recipes)
                 for opt in result[color][slot]:opt["source_draft_id"]=plan["draft_id"]
     return result
+
+
+def general_plan(c,athlete_id,language="pt"):
+    """Read an explicit published General plan, without altering the existing API.
+
+    Staged adapter: callers must explicitly opt in until calendar, consumption
+    and UI support are released together. Never choose an arbitrary old color.
+    """
+    plans=_approved(c,athlete_id,include_general=True)
+    entry=plans.get("Plano geral")
+    if not entry:
+        return None
+    library=_library(c)
+    plans={"Plano geral":entry}
+    if language=="en":
+        import app_content_i18n_v2
+        plans,library=app_content_i18n_v2.localise_published_plans(
+            c,plans,library,language=language)
+        entry=plans["Plano geral"]
+    recipes=_plan_recipe_catalog(c,plans,language)
+    result={slot:[] for slot in SLOTS}
+    seen=set()
+    for meal in entry["content"].get("meals") or []:
+        for slot in meal_slots(meal):
+            if slot in seen:
+                result[slot]=[]
+                continue
+            seen.add(slot)
+            result[slot]=_validated_options(meal,library,language,recipes)
+            for option in result[slot]:
+                option["source_draft_id"]=entry["draft_id"]
+    return {"options":result,"published_at":entry["published_at"],
+            "draft_id":entry["draft_id"]}
 
 
 def _peri_plans(plans,library,language="pt",recipes=None):

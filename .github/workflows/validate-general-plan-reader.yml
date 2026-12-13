@@ -1,0 +1,13 @@
+name: Validate General plan reader
+on:
+  pull_request:
+    branches: [main]
+jobs:
+  general-reader:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v test_general_plan_v2
