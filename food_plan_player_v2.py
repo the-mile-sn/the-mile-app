@@ -58,7 +58,7 @@ def _library(c):
         "FROM v2_food_library WHERE active=1").fetchall()}
 
 
-def _approved(c,athlete_id,*,include_general=False):
+def _approved(c,athlete_id,*,include_general=False,include_free=False):
     athlete=c.execute("SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",
                       (athlete_id,)).fetchone()
     if not athlete:return {}
@@ -81,6 +81,7 @@ def _approved(c,athlete_id,*,include_general=False):
         name=row["plan_type"]
         allowed=tuple(COLORS.values())+tuple(PERI_KINDS.values())
         if include_general: allowed += ("Plano geral",)
+        if include_free: allowed += ("Plano livre",)
         if name not in allowed:
             continue
         plans[name]={"content":plan,"published_at":row["published_at"],
@@ -270,6 +271,41 @@ def general_plan(c,athlete_id,language="pt"):
                 option["source_draft_id"]=entry["draft_id"]
     return {"options":result,"published_at":entry["published_at"],
             "draft_id":entry["draft_id"]}
+
+
+def free_plan(c,athlete_id,language="pt"):
+    """Read-only staged estimate adapter, separate from consumption options.
+
+    No endpoint calls this yet; guidance translation and UI are separate
+    rollout gates. Hidden examples are not serialized into the payload.
+    """
+    from free_plan_v2 import public_meal
+    entry = _approved(c,athlete_id,include_free=True).get("Plano livre")
+    if not entry:
+        return None
+    library = _library(c)
+    plans = {"Plano livre":entry}
+    if language == "en":
+        import app_content_i18n_v2
+        plans,library = app_content_i18n_v2.localise_published_plans(c,plans,library,language=language)
+        entry = plans["Plano livre"]
+    recipes = _plan_recipe_catalog(c,plans,language)
+    result = {}
+    seen = set()
+    for meal in entry["content"].get("meals") or []:
+        try:
+            value = public_meal(meal,
+                lambda option: (_option_totals(option,library),False),
+                lambda m: _validated_options(m,library,language,recipes))
+        except (ValueError,TypeError,KeyError,OverflowError,ZeroDivisionError):
+            continue
+        for slot in meal_slots(meal):
+            if slot in seen:
+                result.pop(slot,None)
+                continue
+            seen.add(slot)
+            result[slot] = value
+    return {"meals":result,"published_at":entry["published_at"],"draft_id":entry["draft_id"]}
 
 
 def _peri_plans(plans,library,language="pt",recipes=None):
