@@ -82,7 +82,7 @@ def current_source(c, athlete_id, meal_date, meal_key, event_id=""):
     else:
         record = next((x for x in live["peri_events"] if
                        x.get("event_id") == event_id and x.get("phase") == meal_key), None)
-    if not record or record.get("status") != "ok":
+    if not record or record.get("status") != "ok" or record.get("estimated"):
         return None
     # The player's adapter intentionally refuses the transitional publication
     # state. Only editable choices sourced from explicitly published Planos.

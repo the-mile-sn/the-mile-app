@@ -5,6 +5,9 @@ COLOR_TYPES = {'orange': 'Plano laranja', 'yellow': 'Plano amarelo', 'blue': 'Pl
 from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
 if GENERAL_PLAN_ENABLED:
     COLOR_TYPES['general'] = 'Plano geral'
+from free_plan_v2 import ENABLED as FREE_PLAN_ENABLED
+if FREE_PLAN_ENABLED:
+    COLOR_TYPES['free'] = 'Plano livre'
 
 
 def available_drafts(c, athlete_id):
@@ -234,6 +237,8 @@ def _resolve_color_meal(drafts, library, recipes, slot, color):
         return {"status": "no_color", "color": color}
     plan_type = COLOR_TYPES.get(color)
     choices = drafts.get(plan_type, [])
+    if color == "free":
+        choices = [entry for entry in choices if entry["publication_state"] == "published"]
     if not plan_type:
         status = "unsupported_color"
     elif not choices:
@@ -249,7 +254,13 @@ def _resolve_color_meal(drafts, library, recipes, slot, color):
     if len(matching) != 1:
         return {"status": "missing_meal" if not matching else "ambiguous_meal", "color": color}
     meal = matching[0]
-    preview = _meal_preview(meal, library, recipes)
+    if color == "free":
+        try:
+            preview = free_meal_preview(meal, library, recipes)
+        except (ValueError, TypeError, KeyError, OverflowError, ZeroDivisionError):
+            return {"status": "invalid_free_estimate", "color": color}
+    else:
+        preview = _meal_preview(meal, library, recipes)
     preview.update({
         "color": color, "draft_id": entry["id"],
         "source_meal_name": meal.get("name"),
@@ -261,7 +272,7 @@ def _resolve_color_meal(drafts, library, recipes, slot, color):
 
 def _compact_color_preview(record):
     """Only nutrition and identity needed to check existing option selections."""
-    result = {k: record[k] for k in ("status", "color", "draft_id", "publication_state", "nutrition") if k in record}
+    result = {k: record[k] for k in ("status", "color", "draft_id", "publication_state", "nutrition", "estimated") if k in record}
     if "options" in record:
         result["options"] = [
             {"option_ref": opt["option_ref"], "nutrition": opt["nutrition"]}
@@ -294,7 +305,8 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
             meals[slot] = preview
             if preview["status"] in ("ok", "provisional"):
                 for key in FIELDS:
-                    total[key] += preview["nutrition"][key]
+                    amount = preview["nutrition"][key]
+                    total[key] = None if total[key] is None or amount is None else total[key] + amount
             if preview["status"] not in ("ok", "no_color"):
                 issues.append({"meal": slot, "color": color, "status": preview["status"]})
         color_nutrition = dict(total)
@@ -302,7 +314,8 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
             drafts, library, events_by_date.get(day, []), recipes)
         issues.extend(peri_issues)
         for key in FIELDS:
-            total[key] += peri_totals[key]
+            if total[key] is not None:
+                total[key] += peri_totals[key]
         days[day] = {"meals":meals, "nutrition":total,
                      "color_nutrition":color_nutrition,
                      "peri_nutrition":peri_totals,

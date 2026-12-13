@@ -1,5 +1,9 @@
 """Draft-only contract for free meals. No persistence or live-reader side effects."""
 import math
+import os
+
+# Preview only; do not activate in production until all surfaces are validated.
+ENABLED = os.environ.get('MILE_FREE_PLAN_ENABLED') == '1'
 
 FIELDS = ("kcal", "protein_g", "carbs_g", "fat_g")
 

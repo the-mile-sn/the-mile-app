@@ -9,4 +9,4 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      - run: python -m unittest -v test_free_plan_drafts_v2 test_plan_type_reclassification_v2 test_general_calendar_v2 test_free_estimate_v2
+      - run: python -m unittest -v test_free_plan_drafts_v2 test_plan_type_reclassification_v2 test_general_calendar_v2 test_free_estimate_v2 test_free_calendar_bridge_v2
