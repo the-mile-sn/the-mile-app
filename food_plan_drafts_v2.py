@@ -216,6 +216,8 @@ def save(c, value):
         if c.execute("SELECT draft_id FROM v2_food_plan_editor_publications WHERE athlete_id=? AND plan_type=? AND draft_id<>?",
                      (athlete_id,value["plan_type"],ident)).fetchone():
             raise ValueError("plan_type_exists")
+    if value["plan_type"]=="Plano livre" and any(d["id"]!=ident and d["athlete_id"]==athlete_id and d["plan_type"]==value["plan_type"] for d in list_drafts(c)):
+        raise ValueError("plan_type_exists")
     now=int(time.time())
     if c.execute("SELECT id FROM v2_food_plan_drafts WHERE id=?",(ident,)).fetchone():
         c.execute("UPDATE v2_food_plan_drafts SET name=?,content=?,updated_at=? WHERE id=?",(value["name"],json.dumps(value),now,ident))
