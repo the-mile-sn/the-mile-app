@@ -1,0 +1,12 @@
+name: Validate free-plan draft contract
+on:
+  pull_request:
+    branches: [production/the-mile-admin]
+jobs:
+  draft-contract:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v test_free_plan_drafts_v2 test_plan_type_reclassification_v2

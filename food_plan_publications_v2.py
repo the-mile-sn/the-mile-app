@@ -167,6 +167,10 @@ def publish(c, draft_id, expected_updated_at=None):
                          (user_id,)).fetchone()
         if not link or str(link["athlete_id"]) != aid:
             raise ValueError("player_athlete_mismatch")
+    # Do not publish free meals until both production readers support their
+    # estimates and visibility. Draft storage is intentionally staged first.
+    if data["plan_type"] == "Plano livre":
+        raise ValueError("free_plan_rollout_pending")
     if not data["plan_type"] or not data["meals"]:
         raise ValueError("empty_plan")
     if any(not opt["foods"] and not opt["notes"]
