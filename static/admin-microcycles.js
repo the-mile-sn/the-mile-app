@@ -28,7 +28,7 @@ function planningColorPending(date,meal){
  return planningColorDraftOwner===model?.athlete?.id?planningColorDraft.get(planningColorKey(date,meal)):undefined;
 }
 function planningColorBase(day,meal){
- const entry=effectiveAdminColorsByDay[day.date]?.[meal];
+ const entry=model?.colors?.includes("general")?effectiveAdminColorsByDay[day.date]?.[meal]:null;
  if(entry&&Object.hasOwn(entry,"automatic_color"))return entry.automatic_color||"";
  return model?.classifications.find(r=>r.name===(day.classification||"Geral"))?.meals?.[meal]||"";
 }
@@ -594,7 +594,9 @@ async function loadModel(){
  const nextModel=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/microcycles");
  if($("athlete").value!==athleteId)return;
  model=nextModel;
- if(model?.colors?.includes("general"))colors.general="Geral";else delete colors.general;
+ if(typeof colors!=="undefined"){
+  if(model?.colors?.includes("general"))colors.general="Geral";else delete colors.general;
+ }
  profileEditing=false;render();renderProfileSummary();
  if(typeof loadRecipeCategoryAccess==="function")loadRecipeCategoryAccess(athleteId);
  await loadPlanDrafts();
@@ -2221,7 +2223,7 @@ function matchBase(){return "/api/v2/athletes/"+encodeURIComponent(model.athlete
 // An explicit per-day exception takes precedence over the microcycle model.
 function colorForDay(day,meal,overrides=dayColorOverrides){
   const row=model&&model.classifications.find(r=>r.name===(day.classification||"Geral"));
-  const automatic=effectiveAdminColorsByDay[day.date]?.[meal];
+  const automatic=model?.colors?.includes("general")?effectiveAdminColorsByDay[day.date]?.[meal]:null;
   const fallback=automatic&&Object.hasOwn(automatic,"automatic_color")?automatic.automatic_color:row?.meals?.[meal]||null;
   const selected=overrides[day.date+"|"+meal];
   if(Object.hasOwn(overrides,day.date+"|"+meal))return selected==="none"?null:selected;
