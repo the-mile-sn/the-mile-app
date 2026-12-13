@@ -6020,3 +6020,13 @@ body{min-height:calc(100dvh + env(safe-area-inset-top,0px))}
    estado), por isso o desvanecido só passa a tapar texto quando se desliza a página, como no Saúde. */
 body{padding-top:calc(env(safe-area-inset-top,0px) + min(30px,env(safe-area-inset-top,0px)))}
 body:has(#login-panel:not([hidden])){padding-top:0}
+
+/* General plan (opt-in data): neutral grey, with no carbohydrate ranking.
+   Existing five colour surfaces and the white Match card are untouched. */
+:root{--meal-general:#393a42;--meal-general-text:#e3e3e8;--meal-general-inner:#484952;--meal-general-strong:#bfc0c5}
+.tone-general{--tint:var(--meal-general);--meal-ink:var(--meal-general-text);--meal-inner:var(--meal-general-inner);--meal-strong:var(--meal-general-strong)}
+.daily-color-bar.general,.daily-meal-indicator.general{background:var(--meal-general-strong)}
+#overview .daily-meal.tone-general,#plans #plan-detail .plan-overview-meal.tone-general,#weekly-view .weekly-meal.tone-general{background:var(--meal-general)!important;color:var(--meal-general-text)!important}
+#overview .daily-meal.tone-general>details.player-meal-option-subcard,#plans #plan-detail .plan-overview-meal.tone-general>details.player-meal-option-subcard,#weekly-view .weekly-color-detail.tone-general .weekly-option-card{background:var(--meal-general-inner)!important}
+#weekly-view .weekly-detail.tone-general{--detail-bg:var(--meal-general)}
+#menus .tone-general{--menu-bg:var(--meal-general);--menu-ink:var(--meal-general-text);--menu-strong:var(--meal-general-strong)}

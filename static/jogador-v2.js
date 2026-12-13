@@ -1,5 +1,5 @@
 "use strict";
-const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"};
+const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação",general:"Geral"};
 // Native translations replace text only; never alter HTML/CSS or interactions.
 let playerUiLanguage="pt";
 const playerMealLanguages={
@@ -7,8 +7,8 @@ const playerMealLanguages={
   en:{breakfast:"Breakfast",lunch:"Lunch",snack:"Snack",dinner:"Dinner",supper:"Supper"}
 };
 const playerColourLanguages={
-  pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"},
-  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green"}
+  pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação",general:"Geral"},
+  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green",general:"General"}
 };
 const playerTextBindings=[
   ["#tabs [data-tab='overview'] > span:last-child","Início","Home"],
@@ -601,7 +601,7 @@ function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null
  if(consumedColor){
   const names={green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'};
   const note=document.createElement('span');note.className='consumption-color-note';
-  note.textContent=playerText('Consumido: ','Consumed: ')+(playerUiLanguage==='en'?(playerColourLanguages.en[consumedColor]||consumedColor):(names[consumedColor]||consumedColor));actions.append(note);
+  note.textContent=playerText('Consumido: ','Consumed: ')+(playerUiLanguage==='en'?(playerColourLanguages.en[consumedColor]||consumedColor):(consumedColor==="general"?"Geral":names[consumedColor]||consumedColor));actions.append(note);
  }
  actions.append(feedback);
  return actions;
@@ -1078,7 +1078,7 @@ function registosRing(done,total,today){
 // Planos widget (25/11): the full plans, reached from Início instead of a tab.
 // Carbohydrate level is fixed per colour (decided with the nutrition team): 4 = most carbohydrates.
 const PLAN_CARB_LEVEL={green:4,vp:4,blue:3,yellow:2,orange:1};
-const PLAN_ORDER=["green","vp","blue","yellow","orange"];
+const PLAN_ORDER=["green","vp","blue","yellow","orange","general"];
 function planCarbBars(level){
  let bars="";for(let i=0;i<4;i++){const h=0.28+i*0.22,x=0.14+i*0.19;bars+='<rect x="'+(x*40).toFixed(1)+'" y="'+((0.92-h*0.85)*40).toFixed(1)+'" width="5.2" height="'+(h*0.85*40).toFixed(1)+'" rx="1.6" class="'+(i<level?"on":"off")+'"/>';}
  return '<svg viewBox="0 0 40 40" aria-hidden="true">'+bars+'</svg>';
@@ -1091,22 +1091,22 @@ function planDailyTotals(color){
 function availablePlanEntries(){
  const hasPeri=kind=>Object.values(periPlans[kind]?.options||{}).some(options=>options?.length);
  const colours=PLAN_ORDER.filter(c=>plans[c]&&Object.values(plans[c]).some(a=>a.length));
- const out=colours.map(c=>{const t=planDailyTotals(c);return {key:c,label:colorNames[c]||c,tone:c,carbs:PLAN_CARB_LEVEL[c]||0,sub:t?fmtKcal(t.kcal)+playerText(" kcal/dia"," kcal/day"):""};});
+ const out=colours.map(c=>{const t=planDailyTotals(c);return {key:c,label:colorNames[c]||c,tone:c,carbs:PLAN_CARB_LEVEL[c]||0,...(c==="general"?{neutralPlan:true,icon:"restaurant-02"}:{}),sub:t?fmtKcal(t.kcal)+playerText(" kcal/dia"," kcal/day"):""};});
  if(hasPeri("training"))out.push({key:"peri-training",label:playerText("Treino","Training"),icon:"soft-drink-01",sub:playerText("Pré e pós-treino","Pre and post-training")});
  if(hasPeri("match"))out.push({key:"peri-match",label:playerText("Jogo","Match"),icon:"football",sub:playerText("Intra e pós-jogo","Intra and post-match")});
  out.push({key:"supplements",label:playerText("Suplementação","Supplements"),icon:"pill",sub:playerText("Ver plano","View plan")});
  return out;
 }
 function planBadge(entry){
- const coloured=entry.tone&&!entry.neutralPlan;
+ const coloured=entry.tone&&!entry.neutralPlan&&entry.tone!=="general";
  const badge=document.createElement("span");badge.className="plan-badge"+(coloured?" tone-"+entry.tone:" neutral");
- if(coloured)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.icon));
+ if(coloured)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.tone==="general"?"restaurant-02":entry.icon));
  return badge;
 }
 function renderPlansWidget(root){
  const entries=availablePlanEntries();if(!entries.length)return;
  // Clientes de Consulta seguem um plano único: «Plano Geral», sem cores.
- if(isConsultaClient())for(const entry of entries)if(entry.tone){entry.label=playerText("Plano Geral","General plan");entry.icon="restaurant-02";entry.neutralPlan=true;}
+ if(isConsultaClient())for(const entry of entries)if(entry.tone&&entry.key!=="general"){entry.label=playerText("Plano Geral","General plan");entry.icon="restaurant-02";entry.neutralPlan=true;}
  const heading=document.createElement("div");heading.className="day-section-heading plans-heading";
  const title=document.createElement("h3");title.textContent=playerText("Planos","Plans");heading.append(title);
  const card=document.createElement("section");card.className="plans-widget";card.setAttribute("aria-label",playerText("Planos completos","Full plans"));
@@ -2517,7 +2517,7 @@ function consumptionCircleButton(kind,label,onClick){
  b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  b.onclick=onClick;return b;
 }
-function consumptionColourName(color){return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
+function consumptionColourName(color){if(color==="general")return playerText("Geral","General");return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
 /* Native iOS-style header for the consumption pickers (29/11): ‹ in a grey circle on the left
    (when there is a step to go back to), title + subtitle, × in a grey circle on the right. */
 function consumptionNativeHeader(panel,{title,subtitle='',onBack=null,align='center'}){
