@@ -129,6 +129,18 @@ def _meal_preview(meal, library, recipes=None):
             "options": previews, "nutrition": averages, "provisional": pending}
 
 
+def free_meal_preview(meal, library, recipes=None):
+    """Staged admin preview; not part of live calendar dispatch yet."""
+    from free_plan_v2 import meal_estimate, validate_settings
+    settings = validate_settings(meal.get("free_meal", {}))
+    nutrition, provisional = meal_estimate(meal, lambda option: option_values(option, library))
+    references = _meal_preview(meal, library, recipes) if settings["mode"] == "foods" or settings["show_foods"] else None
+    return {"status": "provisional" if provisional else "ok",
+            "nutrition": nutrition, "provisional": provisional,
+            "estimated": True, "free_meal": settings,
+            "reference_options": references.get("options", []) if references else []}
+
+
 def _event_sources(events, matches, match_overrides, dates):
     """Build events once; collapse the same match in both calendar sources."""
     result = {}
