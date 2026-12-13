@@ -191,7 +191,7 @@ def effective_colors(c, athlete_id, days, model_data=None):
         if general:
             fallback = general_fallback(date_value, day["classification"],
                 row_details.get(day["classification"] or "Geral", {}),
-                {meal: manual[(date_value, meal)] for meal in MEALS if (date_value, meal) in manual},
+                {},
                 general["slots"], general["published_at"], service_mode=service_mode)
         per_meal = {}
         for meal in MEALS:
@@ -201,5 +201,7 @@ def effective_colors(c, athlete_id, days, model_data=None):
                 color = fallback[meal]
             per_meal[meal] = {"color": None if color == "none" else color,
                               "source": "manual" if key in manual else "general" if meal in fallback else "model"}
+            if general:
+                per_meal[meal]["automatic_color"] = base.get(meal) or fallback.get(meal)
         result[date_value] = per_meal
     return result

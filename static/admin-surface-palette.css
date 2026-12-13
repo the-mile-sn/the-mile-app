@@ -14897,3 +14897,10 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#calendar-se
  content:"";width:5px;height:9px;margin-top:-2px;box-sizing:border-box;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg);
 }
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) :is(#calendar-section .tm-day-supplementation-row>input,#calendar-supp-list input,#supplements-panel input)[type="checkbox"]:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+
+/* New plan palettes only: no change to the original five or to classification Geral. */
+html[data-admin-theme] #admin-workspace #matrix .microcycle-color-select.model-color-select[data-color="general"]{background:#BFC0C5!important;color:#22232A!important}
+html[data-admin-theme] #admin-workspace #matrix .model-select-shell[data-color="general"] .model-select-chevron{color:#22232A}
+html[data-admin-theme="dark"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="general"]{--tm-meal-bg:#393a42;--tm-meal-fg:#e3e3e8;--tm-meal-inner:#484952}
+html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>.day-meal[data-palette="general"]{--tm-meal-bg:#e5e5e8;--tm-meal-fg:#303139;--tm-meal-inner:#f4f4f6}
+html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-palette="general"]{--tm-meal-accent:#BFC0C5;--tm-meal-accent-ink:#22232A}

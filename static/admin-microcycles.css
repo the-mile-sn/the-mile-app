@@ -4636,3 +4636,8 @@ html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-c
  html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-results[data-kind="dish"]>.tm-menu-picker-option{padding:10px!important;gap:10px;min-height:86px!important}
  html[data-admin-theme] #admin-workspace #menus-panel #menu-picker .tm-menu-picker-option>img{width:64px!important;height:64px!important}
 }
+
+/* General plan grey, exposed by the model API only during validation. */
+.meal-general{background:#BFC0C5!important;color:#22232A!important}
+#calendar-section .calendar-wide-options[data-palette="general"]{--food-opt-bg:#393a42;--food-opt-fg:#e3e3e8;--food-opt-inner:#484952}
+html[data-admin-theme="light"] #calendar-section .calendar-wide-options[data-palette="general"]{--food-opt-bg:#e5e5e8;--food-opt-fg:#303139;--food-opt-inner:#f4f4f6}

@@ -37,13 +37,13 @@ class GeneralCalendarTests(unittest.TestCase):
 
     def test_general_fallback_preserves_manual_none(self):
         result = self.resolve(True)
-        self.assertEqual(result["lunch"],{"color":"general","source":"general"})
-        self.assertEqual(result["dinner"],{"color":None,"source":"manual"})
+        self.assertEqual(result["lunch"],{"color":"general","source":"general","automatic_color":"general"})
+        self.assertEqual(result["dinner"],{"color":None,"source":"manual","automatic_color":"general"})
 
     def test_existing_model_is_authoritative(self):
         self.model["classifications"][0]["configured"] = True
         self.model["classifications"][0]["meals"] = {"lunch":"orange"}
-        self.assertEqual(self.resolve(True)["lunch"],{"color":"orange","source":"model"})
+        self.assertEqual(self.resolve(True)["lunch"],{"color":"orange","source":"model","automatic_color":"orange"})
 
     def test_unpublished_general_not_used(self):
         self.entry["Plano geral"][0]["publication_state"] = "transitional"

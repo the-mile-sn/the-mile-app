@@ -2721,3 +2721,16 @@
  }
  #tm-plan-page #plan-entry .plan-library-card-in-group.plan-library-legacy-draft{padding:6px 8px!important}
 }
+
+/* Native editor receives the same free-meal draft fields as the standalone editor. */
+#tm-plan-page .free-meal-settings{margin:12px 0;padding:12px;border:1px solid currentColor;border-radius:12px;min-width:0;display:grid;gap:10px}
+#tm-plan-page .free-meal-settings label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tm-plan-page .free-meal-settings textarea{width:100%}
+#tm-plan-page .free-meal-macros{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:8px}
+#tm-plan-page .free-meal-macros label{display:grid;gap:4px}
+#tm-plan-page .free-meal-macros input{width:100%;min-width:0}
+#tm-plan-page .plan-type-tag[data-palette="general"]{color:#22232a;background:#bfc0c5;border-color:#bfc0c5}
+#tm-plan-page .plan-type-tag[data-palette="free"]{color:#22232a;background:#f2f2f4;border-color:#bfc0c5}
+#tm-plan-page #plan-preview .plan-preview-group[data-palette="general"]{--preview-bg:#393a42;--preview-fg:#e3e3e8;--preview-option:#484952}
+#tm-plan-page[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="general"]{--preview-bg:#e5e5e8;--preview-fg:#303139;--preview-option:#f4f4f6}
+#tm-plan-page #plan-preview .plan-preview-group[data-palette="free"]{--preview-bg:#f2f2f4;--preview-fg:#22232a;--preview-option:#e2e2e5}

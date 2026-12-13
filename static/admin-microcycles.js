@@ -28,6 +28,8 @@ function planningColorPending(date,meal){
  return planningColorDraftOwner===model?.athlete?.id?planningColorDraft.get(planningColorKey(date,meal)):undefined;
 }
 function planningColorBase(day,meal){
+ const entry=effectiveAdminColorsByDay[day.date]?.[meal];
+ if(entry&&Object.hasOwn(entry,"automatic_color"))return entry.automatic_color||"";
  return model?.classifications.find(r=>r.name===(day.classification||"Geral"))?.meals?.[meal]||"";
 }
 function planningColorDisplay(day,meal,saved){
@@ -591,7 +593,9 @@ async function loadModel(){
  selectedCalendarDay=null;selectedNutritionWeek=null;expandedCalendarMealDate=null;expandedCalendarMealKey=null;
  const nextModel=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/microcycles");
  if($("athlete").value!==athleteId)return;
- model=nextModel;profileEditing=false;render();renderProfileSummary();
+ model=nextModel;
+ if(model?.colors?.includes("general"))colors.general="Geral";else delete colors.general;
+ profileEditing=false;render();renderProfileSummary();
  if(typeof loadRecipeCategoryAccess==="function")loadRecipeCategoryAccess(athleteId);
  await loadPlanDrafts();
  if($("athlete").value!==athleteId)return;
@@ -2217,7 +2221,8 @@ function matchBase(){return "/api/v2/athletes/"+encodeURIComponent(model.athlete
 // An explicit per-day exception takes precedence over the microcycle model.
 function colorForDay(day,meal,overrides=dayColorOverrides){
   const row=model&&model.classifications.find(r=>r.name===(day.classification||"Geral"));
-  const fallback=row?.meals?.[meal]||null;
+  const automatic=effectiveAdminColorsByDay[day.date]?.[meal];
+  const fallback=automatic&&Object.hasOwn(automatic,"automatic_color")?automatic.automatic_color:row?.meals?.[meal]||null;
   const selected=overrides[day.date+"|"+meal];
   if(Object.hasOwn(overrides,day.date+"|"+meal))return selected==="none"?null:selected;
   if(overrides===dayColorOverrides){const resolved=effectiveAdminColorsByDay[day.date]?.[meal];if(resolved)return resolved.color;}
@@ -2905,7 +2910,7 @@ function renderDayPreview(day,host){
   }
   colorBar.append(identity);cell.append(colorBar);
   const modelRow=model.classifications.find(r=>r.name===(day.classification||"Geral"));
-  const baseline=modelRow?.meals?.[entry.meal]||null;
+  const baseline=planningColorBase(day,entry.meal)||null;
   const isOverride=Object.hasOwn(dayColorOverrides,day.date+"|"+entry.meal);
   const choose=document.createElement("select");choose.className="day-color-select";
   choose.setAttribute("aria-label","Alterar cor de "+names[entry.meal]+" apenas em "+day.date);
