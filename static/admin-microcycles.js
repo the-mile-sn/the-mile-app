@@ -2972,7 +2972,8 @@ function renderDayPreview(day,host){
   // Keep the reset on the right, even while the new options are not yet available.
   if(pending){if(actions.childElementCount)cell.append(actions);grid.appendChild(cell);continue;}
   const button=document.createElement("button");button.type="button";button.className="calendar-options-trigger";
-  button.textContent=entry.color==="free"?"Ver estimativa":"Ver opções";button.setAttribute("aria-expanded","false");
+  button.textContent="Ver opções";button.setAttribute("aria-expanded","false");
+  if(entry.color==="free")button.textContent="Ver estimativa";
   button.setAttribute("aria-controls","calendar-wide-options");
   button.addEventListener("click",()=>toggleOptions(entry.meal));
   optionButtons.set(entry.meal,button);actions.prepend(button);cell.append(actions);
@@ -3271,9 +3272,9 @@ async function loadCalendar(){
   if(complete){
    const liveSums={kcal:0,protein_g:0,carbs_g:0,fat_g:0};
    for(const [index,day] of liveEntries.entries())for(const key of Object.keys(liveSums)){
-    const value=effectiveLiveDayNutrition(weeklyData.days[index].date,day,weeklyChoices)[key];liveSums[key]=liveSums[key]==null||value==null?null:liveSums[key]+value;
+    const value=effectiveLiveDayNutrition(weeklyData.days[index].date,day,weeklyChoices)[key];liveSums[key]=Number.isFinite(liveSums[key])&&Number.isFinite(value)?liveSums[key]+value:NaN;
    }
-   const average=Object.fromEntries(Object.entries(liveSums).map(([key,value])=>[key,value==null?null:value/7]));
+   const average=Object.fromEntries(Object.entries(liveSums).map(([key,value])=>[key,value/7]));
    const relativeMeans={};
    for(const key of Object.keys(liveSums)){
     const ratios=weeklyData.days.map((day,index)=>{
