@@ -350,9 +350,16 @@ def player_plans(c,athlete_id,language="pt"):
             c,plans,library,language=language)
     recipes=_plan_recipe_catalog(c,plans,language)
     recipe_args=(recipes,) if recipes else ()
-    return {"options_by_color":_colors(plans,library,language,*recipe_args),
+    result = {"options_by_color":_colors(plans,library,language,*recipe_args),
             "peri_plans":_peri_plans(plans,library,language,*recipe_args),
             "source":"published_planos"}
+    from free_plan_v2 import ENABLED
+    if ENABLED:
+        # Distinct read-only payload: never put estimated food into consumption options.
+        free = free_plan(c,athlete_id,language)
+        if free:
+            result["free_meals"] = free["meals"]
+    return result
 
 
 def _event_sources(events,matches,overrides,first,last):
