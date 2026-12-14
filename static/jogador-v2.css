@@ -6081,3 +6081,13 @@ body:has(#login-panel:not([hidden])){padding-top:0}
 #overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-food-line input[type=number]{color:#f1f1f4!important;-webkit-text-fill-color:#f1f1f4!important;background:#3e3e45!important}
 #overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-energy-track{background:rgba(255,255,255,.18)!important}
 .consumption-sheet.tone-free:not(.is-native-picker) .consumption-sheet-save:disabled{background:#3e3e45!important;color:#bfc0c6!important}
+
+/* Free recorded and editor actions: contrast only, keep canonical geometry. */
+#overview #day-details .daily-meal.tone-free>.consumption-actions--recorded>.action-pill--secondary{background:rgba(37,38,43,.07)!important;color:#25262b!important}
+#overview #day-details .daily-meal.tone-free>.consumption-actions--recorded>.action-pill--secondary .consumption-action-icon{color:inherit!important}
+#overview #day-details .meal.daily-meal.tone-free>button.consumption-change-color{color:#52545b!important}
+#overview #day-details .daily-meal.tone-free>.consumption-actions--recorded .consumption-feedback:not(:empty){color:#902f30!important}
+#overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-actions>.consumption-cancel{background:#3e3e45!important;color:#f1f1f4!important}
+#overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-add-trigger{color:#f1f1f4!important}
+#overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-save-feedback:not(:empty){color:#f1f1f4!important}
+.consumption-sheet.tone-free:not(.is-native-picker) .consumption-sheet-save:not(:disabled){background:#fff!important;color:#171717!important}
