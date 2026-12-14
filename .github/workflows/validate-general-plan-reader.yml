@@ -22,3 +22,8 @@ jobs:
 
       - name: Validate real Admin publication and Player consumption on shared disposable database
         run: python tests/free_publication_roundtrip.py
+      - name: Validate Free responsive components in Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/free_responsive_components.py
