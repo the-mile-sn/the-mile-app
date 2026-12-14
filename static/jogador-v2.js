@@ -1022,6 +1022,19 @@ function appendFreeMealContent(host,meal){
  }
  host.append(content);
 }
+// Preserve the distinction between confirmed estimates and exact food logs.
+function recordedConsumptionTotals(records){
+ const totals={kcal:0,protein_g:0,carbs_g:0,fat_g:0};
+ for(const record of records){
+  const estimated=record.prescription?.origin==="free_estimate_confirmed"&&record.status==="all";
+  for(const key of Object.keys(totals)){
+   const raw=record.nutrition?.[key];
+   if(estimated&&key!=="kcal"&&raw===null){totals[key]=NaN;continue;}
+   const n=Number(raw);if(Number.isFinite(n)&&n>=0)totals[key]+=n;
+  }
+ }
+ return totals;
+}
 function dayNutritionTotal(entry){
  if(!entry?.date)return null;
  const total={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let count=0;
@@ -3094,10 +3107,7 @@ async function overview(){
    const weight=dailyReferenceWeight,hasWeight=Number.isFinite(weight)&&weight>0;
    if(hasWeight){const ratio=document.createElement("small");ratio.className="per-kg";ratio.textContent=fmtKcal(total.kcal/weight)+" kcal/kg";energy.append(ratio);}
    hero.append(energy);summary.append(hero);
-   const actual={kcal:0,protein_g:0,carbs_g:0,fat_g:0};
-   if(consumptionEnabled){
-    for(const record of consumptionRecords)for(const key of Object.keys(actual)){const n=Number(record.nutrition?.[key]);if(Number.isFinite(n)&&n>=0)actual[key]+=n;}
-   }
+   const actual=recordedConsumptionTotals(consumptionEnabled?consumptionRecords:[]);
 
    const macros=document.createElement("div");macros.className="nutrition-macro-row";
    for(const [key,title,cls] of [["protein_g",playerMacroLabel("protein_g"),"protein"],["carbs_g",playerMacroLabel("carbs_g"),"carbs"],["fat_g",playerMacroLabel("fat_g"),"fat"]]){
@@ -3156,8 +3166,9 @@ async function overview(){
     chart.setAttribute("aria-label",playerText("Progresso de calorias, proteína, hidratos e gordura consumidos face ao planeado","Progress of calories, protein, carbohydrates and fat consumed compared with planned"));
     for(const [key,radius,color] of [["kcal",88,"#72ebbd"],["protein_g",66,"#45baff"],["carbs_g",44,"#ff9d70"],["fat_g",22,"#f4d778"]]){
      const circumference=2*Math.PI*radius;
-     const ratio=total[key]>0?Math.max(0,Math.min(1,actual[key]/total[key])):0;
-     for(const [stroke,progress] of [["#34363d",false],[color,true]]){
+     const known=Number.isFinite(total[key])&&Number.isFinite(actual[key]);
+     const ratio=known&&total[key]>0?Math.max(0,Math.min(1,actual[key]/total[key])):0;
+     for(const [stroke,progress] of [["#34363d",false],...(known?[[color,true]]:[])]){
       const circle=document.createElementNS(chart.namespaceURI,"circle");
       for(const [attr,val] of [["cx",100],["cy",100],["r",radius],["fill","none"],["stroke",stroke],["stroke-width",13],["stroke-linecap","round"],["transform","rotate(-90 100 100)"],["stroke-dasharray",circumference],["stroke-dashoffset",progress?circumference*(1-ratio):0]])circle.setAttribute(attr,String(val));
       chart.append(circle);
