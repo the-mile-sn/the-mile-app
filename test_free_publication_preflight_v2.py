@@ -134,5 +134,77 @@ class PublicationHistoryTests(unittest.TestCase):
         self.assertEqual(self.as_of("2026-12-15")["snapshot_json"], first["snapshot_json"])
 
 
+class PublicationHistoryWriterTests(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        import food_plan_history_v2 as history
+        self.history = history
+        fixture = PlanTypeEditTests()
+        fixture.setUp()
+        self.addCleanup(fixture.tearDown)
+        self.c, self.ident = fixture.c, fixture.ident
+        self.stamp = lambda day: int(datetime(
+            2026, 12, day, 12, tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())
+        self.history.initialize(self.c)
+        self.c.commit()
+        flag = patch.dict("os.environ", {"MILE_GENERAL_FREE_HISTORY_ENABLED": "1"})
+        flag.start()
+        self.addCleanup(flag.stop)
+
+    def publish(self, day):
+        with patch.object(publications.time, "time", return_value=self.stamp(day)):
+            return publications.publish(self.c, self.ident)
+
+    def history_at(self, day):
+        return self.history.as_of(self.c, "a", "Plano geral", day)
+
+    def test_real_publish_and_draft_save_have_distinct_history(self):
+        self.publish(13)
+        original = self.history_at("2026-12-13")
+        self.assertEqual(original["snapshot_json"],
+                         publications.publication_for_draft(self.c, self.ident)["snapshot_json"])
+        data = drafts.get(self.c, self.ident)
+        data["meals"][0]["options"][0]["foods"][0]["grams"] = 150
+        drafts.save(self.c, data)
+        self.assertEqual(self.history_at("2026-12-15"), original)
+        self.publish(15)
+        self.assertEqual(self.history_at("2026-12-14"), original)
+        self.assertEqual(self.history_at("2026-12-15")["revision"], 2)
+        self.assertNotEqual(self.history_at("2026-12-15")["snapshot_json"],
+                            original["snapshot_json"])
+        self.assertEqual(self.history_at("2026-12-15")["snapshot_json"],
+                         publications.publication_for_draft(self.c, self.ident)["snapshot_json"])
+
+    def test_disabled_gate_keeps_previous_behavior_and_livre_still_blocked(self):
+        with patch.dict("os.environ", {"MILE_GENERAL_FREE_HISTORY_ENABLED": "0"}):
+            self.publish(13)
+        self.assertIsNone(self.history_at("2026-12-13"))
+        data = drafts.get(self.c, self.ident)
+        data["plan_type"] = "Plano livre"
+        drafts.save(self.c, data)
+        with self.assertRaisesRegex(ValueError, "free_plan_rollout_pending"):
+            self.publish(15)
+        self.assertIsNone(self.history_at("2026-12-15"))
+        self.assertEqual(publications.publication_for_draft(self.c, self.ident)["plan_type"],
+                         "Plano geral")
+
+    def test_history_failure_rolls_back_publication_in_caller_transaction(self):
+        self.publish(13)
+        before = dict(publications.publication_for_draft(self.c, self.ident))
+        original = self.history_at("2026-12-13")
+        data = drafts.get(self.c, self.ident)
+        data["meals"][0]["options"][0]["foods"][0]["grams"] = 200
+        drafts.save(self.c, data)
+        self.c.commit()
+        with patch.object(self.history, "record_transition", side_effect=ValueError("test_history_failure")):
+            with self.assertRaisesRegex(ValueError, "test_history_failure"):
+                with self.c:
+                    self.publish(15)
+        self.assertEqual(dict(publications.publication_for_draft(self.c, self.ident)), before)
+        self.assertEqual(self.history_at("2026-12-15"), original)
+        self.assertTrue(drafts.get(self.c, self.ident)["publication"]["pending_changes"])
+
+
 if __name__=="__main__":
     unittest.main()
