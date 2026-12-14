@@ -1,0 +1,72 @@
+# Validation only. Never adopt existing Render resources.
+# Use a dedicated empty DB; no import from production.
+services:
+  - type: web
+    name: the-mile-general-free-admin-validation
+    repo: https://github.com/the-mile-sn/the-mile-app
+    branch: feature/general-free-plans-admin-20261213
+    runtime: python
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: off
+    buildCommand: pip install -r requirements.txt
+    startCommand: export MILE_BASE_URL="$RENDER_EXTERNAL_URL"; gunicorn wsgi:application --config gunicorn.conf.py
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: the-mile-general-free-validation-db
+          property: connectionString
+      - key: MILE_GENERAL_PLAN_ENABLED
+        value: "1"
+      - key: MILE_FREE_PLAN_ENABLED
+        value: "1"
+      - key: MILE_GENERAL_FREE_HISTORY_ENABLED
+        value: "1"
+      - key: MILE_APP_TRANSLATIONS_ENABLED
+        value: "1"
+      - key: MILE_SITE_ROLE
+        value: admin
+      - key: MILE_FREE_PUBLICATION_ENABLED
+        value: "1"
+  - type: web
+    name: the-mile-general-free-player-validation
+    repo: https://github.com/the-mile-sn/the-mile-app
+    branch: feature/general-free-plans-player-20261213
+    runtime: python
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: off
+    buildCommand: pip install -r requirements.txt
+    startCommand: export MILE_BASE_URL="$RENDER_EXTERNAL_URL"; gunicorn wsgi:application --config gunicorn.conf.py
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: the-mile-general-free-validation-db
+          property: connectionString
+      - key: MILE_GENERAL_PLAN_ENABLED
+        value: "1"
+      - key: MILE_FREE_PLAN_ENABLED
+        value: "1"
+      - key: MILE_GENERAL_FREE_HISTORY_ENABLED
+        value: "1"
+      - key: MILE_APP_TRANSLATIONS_ENABLED
+        value: "1"
+      - key: MILE_SITE_ROLE
+        value: player
+      - key: MILE_FREE_CONSUMPTION_ENABLED
+        value: "1"
+      - key: MILE_FREE_ESTIMATE_CONFIRM_ENABLED
+        value: "1"
+      - key: MILE_FREE_CONFIRM_UI_ENABLED
+        value: "1"
+      - key: MILE_FREE_EDIT_UI_ENABLED
+        value: "1"
+      - key: MILE_FREE_MEAL_MENU_UI_ENABLED
+        value: "1"
+      - key: MILE_FREE_COLOR_SWITCH_ENABLED
+        value: "1"
+databases:
+  - name: the-mile-general-free-validation-db
+    plan: free
+    region: frankfurt
+    ipAllowList: []
