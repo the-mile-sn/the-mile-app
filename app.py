@@ -319,14 +319,27 @@ def initialize():
                     "FROM v2_food_plan_editor_publications WHERE state='published'").fetchone()
                 logging.warning('Player published Planos ready: %s prescriptions, %s athletes',
                                 approved['total'], approved['athletes'])
-                if approved['total'] < 58 or approved['athletes'] < 12:
+                # Only this explicitly isolated, disposable Render database may
+                # start without the production roster. Keep the data audit and
+                # conversion tests active even in that environment.
+                isolated_validation = False
+                if os.environ.get('MILE_GENERAL_FREE_VALIDATION_ONLY') == '1':
+                    if (os.environ.get('RENDER_SERVICE_ID') != 'srv-dcg06qugekts73ekbmt0'
+                            or not DATABASE_URL
+                            or c.execute('SELECT current_database() AS name').fetchone()['name']
+                                != 'the_mile_general_free_validation_db_jhaa'):
+                        raise RuntimeError('Validation mode requires the isolated test service and database')
+                    isolated_validation = True
+                    logging.warning('Isolated General/Free validation: production roster minimums not applicable')
+                if not isolated_validation and (approved['total'] < 58 or approved['athletes'] < 12):
                     raise RuntimeError('Incomplete approved Planos roster for player activation')
                 option_audit=food_plan_player_v2.audit_published_options(c)
                 logging.warning('Player published Planos option audit: %s', option_audit)
-                if (option_audit['published_plans'] < 58 or
-                    option_audit['options'] < 354 or
-                    option_audit['peri_options'] < 15 or
-                    option_audit['bad_options']):
+                if (option_audit['bad_options'] or
+                    (not isolated_validation and
+                     (option_audit['published_plans'] < 58 or
+                      option_audit['options'] < 354 or
+                      option_audit['peri_options'] < 15))):
                     raise RuntimeError('Published Planos option validation failed')
             except Exception:
                 logging.exception('Player published Planos readiness check failed')
