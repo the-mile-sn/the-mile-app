@@ -15,7 +15,7 @@ import app_translation_admin_v2 as admin
 import content_translations_v2 as store
 
 _REF = re.compile(r"^[a-f0-9]{64}$")
-_PATH = re.compile(r"^meals/[0-9]{1,3}/options/[0-9]{1,3}/(?:title|notes/[0-9]{1,3}|foods/[0-9]{1,3}/(?:display_name|display_quantity|label))$")
+_PATH = re.compile(r"^meals/[0-9]{1,3}/(?:free_meal/guidance|options/[0-9]{1,3}/(?:title|notes/[0-9]{1,3}|foods/[0-9]{1,3}/(?:display_name|display_quantity|label)))$")
 _NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
 _UNIT = re.compile(r"(?<![A-Za-z])(?:kg|mg|mcg|µg|g|ml|l|kcal)\b|%",re.I)
 MAX_PUBLICATIONS = 2000
@@ -94,6 +94,9 @@ def _fields(plan, food_names):
         if not isinstance(meal, dict):
             continue
         meal_label = str(meal.get("name") or "Refeição")[:120]
+        if plan.get("plan_type") == "Plano livre" and isinstance(meal.get("free_meal"), dict):
+            add(f"meals/{mi}/free_meal/guidance", meal["free_meal"].get("guidance"),
+                "Orientações da refeição livre", meal_label, True, "free_guidance")
         for oi, option in enumerate(meal.get("options") or []):
             if not isinstance(option, dict):
                 continue
@@ -278,7 +281,7 @@ def _reuse_audit(c, items, published):
     kinds = Counter()
     coverage = {kind:{"approved":0,"pending":0,"missing":0,"outdated":0}
                 for kind in ("option_title", "individual_note", "display_quantity",
-                             "alternative_override", "food_override", "supplement_label")}
+                             "alternative_override", "food_override", "supplement_label", "free_guidance")}
     eligible_title_hints = 0
     eligible_unit_hints = 0
     approved_library = {}
@@ -361,6 +364,7 @@ def _reuse_audit(c, items, published):
         "alternative_overrides": kinds["alternative_override"],
         "other_food_overrides": kinds["food_override"],
         "individual_notes": kinds["individual_note"],
+        "free_guidance": kinds["free_guidance"],
         "supplement_labels": kinds["supplement_label"],
         "display_quantities": kinds["display_quantity"],
         "policy": "counts_only_no_auto_match_no_auto_approval"
