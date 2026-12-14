@@ -6020,3 +6020,26 @@ body{min-height:calc(100dvh + env(safe-area-inset-top,0px))}
    estado), por isso o desvanecido só passa a tapar texto quando se desliza a página, como no Saúde. */
 body{padding-top:calc(env(safe-area-inset-top,0px) + min(30px,env(safe-area-inset-top,0px)))}
 body:has(#login-panel:not([hidden])){padding-top:0}
+
+/* General plan (opt-in data): neutral grey, with no carbohydrate ranking.
+   Existing five colour surfaces and the white Match card are untouched. */
+:root{--meal-general:#393a42;--meal-general-text:#e3e3e8;--meal-general-inner:#484952;--meal-general-strong:#bfc0c5}
+.tone-general{--tint:var(--meal-general);--meal-ink:var(--meal-general-text);--meal-inner:var(--meal-general-inner);--meal-strong:var(--meal-general-strong)}
+.daily-color-bar.general,.daily-meal-indicator.general{background:var(--meal-general-strong)}
+#overview .daily-meal.tone-general,#plans #plan-detail .plan-overview-meal.tone-general,#weekly-view .weekly-meal.tone-general{background:var(--meal-general)!important;color:var(--meal-general-text)!important}
+#overview .daily-meal.tone-general>details.player-meal-option-subcard,#plans #plan-detail .plan-overview-meal.tone-general>details.player-meal-option-subcard,#weekly-view .weekly-color-detail.tone-general .weekly-option-card{background:var(--meal-general-inner)!important}
+#weekly-view .weekly-detail.tone-general{--detail-bg:var(--meal-general)}
+#menus .tone-general{--menu-bg:var(--meal-general);--menu-ink:var(--meal-general-text);--menu-strong:var(--meal-general-strong)}
+
+/* Free-plan estimate cards — white surface, never reused for existing colours. */
+:root{--meal-free:#f7f7f8;--meal-free-text:#25262b;--meal-free-inner:#e6e6e9;--meal-free-strong:#ffffff}
+.tone-free{--tint:var(--meal-free);--meal-ink:var(--meal-free-text);--meal-inner:var(--meal-free-inner);--meal-strong:var(--meal-free-strong)}
+#overview .daily-meal.tone-free,#plans #plan-detail .plan-overview-meal.tone-free,#weekly-view .weekly-meal.tone-free,#weekly-view .weekly-color-detail.tone-free{background:var(--meal-free)!important;color:var(--meal-free-text)!important}
+.tone-free .daily-meal-head,.tone-free .daily-meal-head strong,.tone-free .daily-meal-head::after,.tone-free .macro,.tone-free .macro span,.tone-free .weekly-detail-heading strong,.tone-free .weekly-detail-heading small,.tone-free .weekly-detail-heading button,.tone-free .weekly-meal-name,.tone-free .weekly-meal-kcal,.tone-free .free-head-tag,.tone-free .free-week-tag,.tone-free .foods,.tone-free .daily-meal-menu-name{color:var(--meal-free-text)!important}
+.tone-free .free-meal-content{padding:10px 17px 17px;color:var(--meal-free-text);font-size:14px;line-height:1.45}
+.tone-free .free-meal-content .free-meal-guidance{white-space:pre-wrap;margin:8px 0}
+.tone-free .free-meal-example-title{display:block;margin:10px 0 6px}
+.tone-free .free-head-tag,.tone-free .free-week-tag{font-size:12px;font-weight:500}
+.tone-free .free-week-tag{font-size:9px}
+#menus .tone-free{--menu-bg:var(--meal-free);--menu-ink:var(--meal-free-text);--menu-strong:var(--meal-free-strong)}
+#menus .menu-week-row.tone-free .menu-week-edit,#menus .menu-week-row.tone-free .menu-week-chevron{color:var(--meal-free-text)}

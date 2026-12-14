@@ -319,14 +319,27 @@ def initialize():
                     "FROM v2_food_plan_editor_publications WHERE state='published'").fetchone()
                 logging.warning('Player published Planos ready: %s prescriptions, %s athletes',
                                 approved['total'], approved['athletes'])
-                if approved['total'] < 58 or approved['athletes'] < 12:
+                # Only this explicitly isolated, disposable Render database may
+                # start without the production roster. Keep the data audit and
+                # conversion tests active even in that environment.
+                isolated_validation = False
+                if os.environ.get('MILE_GENERAL_FREE_VALIDATION_ONLY') == '1':
+                    if (os.environ.get('RENDER_SERVICE_ID') != 'srv-dcg06qugekts73ekbmt0'
+                            or not DATABASE_URL
+                            or c.execute('SELECT current_database() AS name').fetchone()['name']
+                                != 'the_mile_general_free_validation_db_jhaa'):
+                        raise RuntimeError('Validation mode requires the isolated test service and database')
+                    isolated_validation = True
+                    logging.warning('Isolated General/Free validation: production roster minimums not applicable')
+                if not isolated_validation and (approved['total'] < 58 or approved['athletes'] < 12):
                     raise RuntimeError('Incomplete approved Planos roster for player activation')
                 option_audit=food_plan_player_v2.audit_published_options(c)
                 logging.warning('Player published Planos option audit: %s', option_audit)
-                if (option_audit['published_plans'] < 58 or
-                    option_audit['options'] < 354 or
-                    option_audit['peri_options'] < 15 or
-                    option_audit['bad_options']):
+                if (option_audit['bad_options'] or
+                    (not isolated_validation and
+                     (option_audit['published_plans'] < 58 or
+                      option_audit['options'] < 354 or
+                      option_audit['peri_options'] < 15))):
                     raise RuntimeError('Published Planos option validation failed')
             except Exception:
                 logging.exception('Player published Planos readiness check failed')
@@ -1653,13 +1666,24 @@ def application(env, start_response):
                             'revisions':prescription_effective_v2.revisions_from_audit(raw,audit)})
                 nutrition_mode=(path == '/api/v2/player/effective-nutrition-preview')
                 if nutrition_mode:
-                    published=food_plan_player_v2.player_plans(c,aid)['options_by_color']
+                    published_payload=food_plan_player_v2.player_plans(c,aid)
+                    published=published_payload['options_by_color']
+                    free_meals=published_payload.get('free_meals',{})
+                    dated_nutrition=food_plan_player_v2.dated_special_plans(c,aid,[row['date'] for row in days])
+                    canonical_nutrition_colors=(calendar_v2.effective_colors(c,aid,days,model_data)
+                                                if dated_nutrition is not None else {})
                     event_data=events_v2.list_events(c,aid,start,end)
                     peri_meals=food_plan_player_v2.player_peri_days(c,aid,start,end,event_data)
                 output=[]
                 for row in days:
                     day=row['date'];classification=row['classification']
                     base=classes.get(classification,{})
+                    if nutrition_mode and dated_nutrition is not None:
+                        # Preserve the General fallback in read-only scenarios.
+                        base=dict(base)
+                        for meal, value in canonical_nutrition_colors.get(day,{}).items():
+                            if value.get('source')=='general':
+                                base[meal]=value['color']
                     colors=prescription_effective_v2.resolve_day(
                         day,classification,base,manual,{},matches,[],today.isoformat())
                     entry={'date':day,'classification':classification,
@@ -1674,12 +1698,12 @@ def application(env, start_response):
                         entry['manual_priority_meals']=[meal for meal in model_data['meals']
                             if simulated[meal]['source']=='manual']
                     if nutrition_mode:
-                        current=nutrition_preview_v2.totals(entry['colors'],published,peri_meals,day,model_data['meals'])
+                        current=nutrition_preview_v2.totals(entry['colors'],published,peri_meals,day,model_data['meals'],free_meals,dated_nutrition)
                         entry['current_nutrition']=current
                         if scenario_available:
-                            alternative=nutrition_preview_v2.totals(entry['simulated_colors'],published,peri_meals,day,model_data['meals'])
+                            alternative=nutrition_preview_v2.totals(entry['simulated_colors'],published,peri_meals,day,model_data['meals'],free_meals,dated_nutrition)
                             entry['simulated_nutrition']=alternative
-                            entry['nutrition_delta']=({key:alternative['totals'][key]-current['totals'][key] for key in nutrition_preview_v2.KEYS} if current['complete'] and alternative['complete'] else None)
+                            entry['nutrition_delta']=nutrition_preview_v2.delta(current,alternative)
                     output.append(entry)
                 return respond(200,{'days':output,'preview_only':True,
                     'scenario_data_available':scenario_available,
@@ -1894,8 +1918,18 @@ def application(env, start_response):
                 meal_key=(query.get('meal') or [''])[0]
                 event_id=(query.get('event_id') or [''])[0]
                 try:
+                    requested_color=(query.get('consumed_color') or [None])[0]
                     source=consumption_source_v2.current_source(c, link['athlete_id'], meal_date, meal_key, event_id,
-                        consumed_color=(query.get('consumed_color') or [None])[0])
+                        consumed_color=requested_color) if requested_color!='free' else None
+                    if (not source and requested_color in (None,'free') and not event_id
+                            and meal_key in meal_option_selection_v2.BASIC
+                            and not query.get('timing') and not query.get('extra_timing')):
+                        free=consumption_source_v2.free_actual_source(c,link['athlete_id'],meal_date,meal_key,consumed_color=requested_color)
+                        if free:
+                            return respond(200,{'date':meal_date,'meal':meal_key,'event_id':'',
+                                'options':[],'free_meal':True,'color':'free','planned_color':free['planned_color'],
+                                'show_nutrition':free['show_nutrition'],
+                                'alternative_colors':consumption_source_v2.available_alternative_colors(c,link['athlete_id'],meal_date,meal_key)})
                 except ValueError:
                     raise Problem(400, 'invalid_meal_key')
                 if not source: raise Problem(404, 'published_meal_unavailable')
@@ -1938,6 +1972,11 @@ def application(env, start_response):
                 body=read_json(env)
                 if not isinstance(body,dict): raise Problem(400,'invalid_request')
                 try:
+                    if body.get('free_meal') is True:
+                        import free_consumption_service_v2
+                        result=free_consumption_service_v2.preview(c,link['athlete_id'],body)
+                        if result is None: raise Problem(409,'published_meal_unavailable')
+                        return respond(200,result)
                     source=consumption_source_v2.current_source(c,link['athlete_id'],body.get('date'),body.get('meal'),body.get('event_id',''),
                         consumed_color=body.get('consumed_color'))
                     if not source: raise Problem(409,'published_meal_unavailable')
@@ -1961,6 +2000,11 @@ def application(env, start_response):
                     actual=consumption_nutrition_v2.calculate(option,library,body.get('status'),body.get('edits'),body.get('additional'))
                     planned_source=consumption_source_v2.current_source(
                         c,link['athlete_id'],body.get('date'),body.get('meal'),body.get('event_id',''))
+                    if not planned_source and source.get('planned_color')=='free' and timing is None:
+                        free=consumption_source_v2.free_actual_source(c,link['athlete_id'],body.get('date'),body.get('meal'))
+                        if not free: raise Problem(409,'published_meal_unavailable')
+                        return respond(200,{'nutrition':actual['nutrition'],
+                            'planned':free['nutrition'] if free['show_nutrition'] else None})
                     if not planned_source: raise Problem(409,'published_meal_unavailable')
                     if timing is not None:
                         if extra_timing:
@@ -1991,6 +2035,11 @@ def application(env, start_response):
                 meal_key=body.get('meal')
                 event_id=body.get('event_id', '')
                 try:
+                    if body.get('free_meal') is True:
+                        import free_consumption_service_v2
+                        result=free_consumption_service_v2.save(c,link['athlete_id'],body)
+                        if result is None: raise Problem(409,'published_meal_unavailable')
+                        return respond(200,result)
                     meal_option_selection_v2.valid_key(meal_date, meal_key, event_id)
                     source=consumption_source_v2.current_source(c, link['athlete_id'], meal_date, meal_key, event_id,
                         consumed_color=body.get('consumed_color'))
@@ -2200,7 +2249,10 @@ def application(env, start_response):
                     if row:
                         peri['options']=meal_option_selection_v2.visible_options(
                             peri.get('options') or [],row,None)
-                return respond(200, {'meal_option_selections': published_choices, 'days': days, 'classifications': model_data['classifications'], 'meals':model_data['meals'], 'events':event_data, 'matches':matches, 'peri_meals':peri_meals, 'meal_color_overrides':day_colors_v2.list_colors(c,link['athlete_id'],first,last), 'effective_colors':calendar_v2.effective_colors(c,link['athlete_id'],days,model_data), 'supplements_by_day':app_content_i18n_v2.localise_supplement_days(
+                dated_plans = food_plan_player_v2.dated_special_plans(
+                    c, link['athlete_id'], [row['date'] for row in days],
+                    language=player_language_v2.presentation_language(c,user['id']))
+                return respond(200, {**({'dated_special_plans': dated_plans} if dated_plans is not None else {}), 'meal_option_selections': published_choices, 'days': days, 'classifications': model_data['classifications'], 'meals':model_data['meals'], 'events':event_data, 'matches':matches, 'peri_meals':peri_meals, 'meal_color_overrides':day_colors_v2.list_colors(c,link['athlete_id'],first,last), 'effective_colors':calendar_v2.effective_colors(c,link['athlete_id'],days,model_data), 'supplements_by_day':app_content_i18n_v2.localise_supplement_days(
                     c,supplements_v2.days(c,link['athlete_id'],first,last,
                     microcycles_v2.list_matches(c,link['athlete_id']),event_data),
                     language=player_language_v2.presentation_language(c,user['id']))})

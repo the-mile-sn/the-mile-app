@@ -55,7 +55,22 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
   // After the approved card is merged, subsequent translation-only PRs must
   // preserve the entire existing HTML/CSS byte for byte, not insert it again.
   if(priorHtml.includes(inserted)){
-    assert.equal(css,priorCss,"Existing Player CSS changed after language card approval");
+    // The independently approved General plan adds scoped neutral rules only.
+    // Preserve all existing CSS byte for byte; subsequent PRs remain strict.
+    const generalPreview=!priorHtml.includes("-general-preview-v1")&&html.includes("-general-preview-v1");
+    if(generalPreview){
+      assert.ok(css.startsWith(priorCss),"General must not change existing CSS");
+      const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
+      const rules=[...added.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+      assert.ok(rules.length>0);
+      for(const [,selectors,declarations] of rules){
+        if(selectors.trim()===":root"){
+          assert.ok(declarations.split(";").filter(Boolean).every(d=>/^--meal-(general|free)/.test(d.trim())),"Only new General tokens are allowed");
+        }else for(const selector of selectors.split(",")){
+          assert.match(selector,/\.tone-(general|free)\b|\.general\b/,"General styles must not affect old components");
+        }
+      }
+    }else assert.equal(css,priorCss,"Existing Player CSS changed after language card approval");
     // This separate approved feature adds only one scoped stylesheet and
     // refreshes the two script versions. All existing markup stays identical.
     const link='<link rel="stylesheet" href="/player-plan-recipes.css?v=1">';
@@ -83,7 +98,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const singleOptionTitle=shortRecipeLabel
       .replace("/player-plan-recipes.css?v=6","/player-plan-recipes.css?v=7")
       .replace('-plan-recipe-links-v7"','-plan-recipe-links-v7-single-option-title-v1"');
-    assert.equal(html,singleOptionTitle,"Existing Player HTML changed outside approved contextual recipe and single-option assets");
+    const expectedHtml=generalPreview?singleOptionTitle.replace("jogador-v2.css?v=321-consulta-home",html.includes("-free-preview-v1")?"jogador-v2.css?v=323-general-free-preview":"jogador-v2.css?v=322-general-preview").replace('-single-option-title-v1"',html.includes("-free-preview-v1")?'-single-option-title-v1-general-preview-v1-free-preview-v1"':'-single-option-title-v1-general-preview-v1"'):singleOptionTitle;
+    assert.equal(html,expectedHtml,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),

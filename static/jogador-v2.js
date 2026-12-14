@@ -1,5 +1,5 @@
 "use strict";
-const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"};
+const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},colorNames={red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação",general:"Geral",free:"Livre"};
 // Native translations replace text only; never alter HTML/CSS or interactions.
 let playerUiLanguage="pt";
 const playerMealLanguages={
@@ -7,8 +7,8 @@ const playerMealLanguages={
   en:{breakfast:"Breakfast",lunch:"Lunch",snack:"Snack",dinner:"Dinner",supper:"Supper"}
 };
 const playerColourLanguages={
-  pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação"},
-  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green"}
+  pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação",general:"Geral",free:"Livre"},
+  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green",general:"General",free:"Flexible"}
 };
 const playerTextBindings=[
   ["#tabs [data-tab='overview'] > span:last-child","Início","Home"],
@@ -177,7 +177,8 @@ async function updatePlayerLanguageChoice(code){
 
 let visualPortionsByColor={};
 let pendingIntraMatchExpansion=null;
-let playerCsrf='',me=null,plans={},periPlans={},model=[],meals=[],calendarEvents=[],periMeals=[],publishedMealChoices={},dayColorOverrides={},weeklyContext=null,day=new Date(),menuWeek=new Date(),menuSelectedDate=null,tab="overview",dishIndex=[],overviewMode="day",weeklySelection=null;
+let datedSpecialPlans=null;
+let playerCsrf='',me=null,plans={},freeMeals={},periPlans={},model=[],meals=[],calendarEvents=[],periMeals=[],publishedMealChoices={},dayColorOverrides={},weeklyContext=null,day=new Date(),menuWeek=new Date(),menuSelectedDate=null,tab="overview",dishIndex=[],overviewMode="day",weeklySelection=null;
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function monday(d){const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
 // A week swipe lands on its boundary: previous Sunday, next Monday.
@@ -303,7 +304,7 @@ function revokePlayerView(){
  for(const value of dishPhotoCache.values())value.then(url=>{if(url)URL.revokeObjectURL(url);});
  dishPhotoCache.clear();document.body.classList.remove("profile-active");
  if(window.tmVisualPortions)window.tmVisualPortions.close();visualPortionsByColor={};
- me=null;playerCsrf='';profileUsername='';plans={};periPlans={};model=[];meals=[];
+ me=null;playerCsrf='';profileUsername='';plans={};freeMeals={};periPlans={};datedSpecialPlans=null;model=[];meals=[];
  playerLanguageSaving=false;
  applyPlayerNativeLanguage("pt");
  syncPlayerLanguageSelector({enabled:false});
@@ -337,10 +338,10 @@ async function api(path,opts={}){
  }
  return data;
 }
-function fmt(v,d=1){return Number(v).toLocaleString(playerDateLocale(),{minimumFractionDigits:d,maximumFractionDigits:d});}
+function fmt(v,d=1){if(v===null||Number.isNaN(v))return "—";return Number(v).toLocaleString(playerDateLocale(),{minimumFractionDigits:d,maximumFractionDigits:d});}
 // kcal are displayed without thousands separators; nutrient quantities keep their existing formatting.
 function fmtKcal(v){return Number(v).toLocaleString(playerDateLocale(),{useGrouping:false,minimumFractionDigits:0,maximumFractionDigits:0});}
-function nutrition(values){const el=document.createElement("span");el.className="macro";for(const [key,prefix,cls,d] of [["kcal","","kcal",0],["protein_g",playerMacroAbbreviation("protein_g")+" ","protein",0],["carbs_g",playerMacroAbbreviation("carbs_g")+" ","carbs",0],["fat_g",playerMacroAbbreviation("fat_g")+" ","fat",0]]){const n=Number(String(values[key]??"").replace(",","."));const span=document.createElement("span");span.className=cls;if(key!=="kcal"){const dot=document.createElement("i");dot.className="macro-dot";dot.setAttribute("aria-hidden","true");span.append(dot);span.setAttribute("aria-label",prefix.trim()+" "+(Number.isFinite(n)?fmt(n,d):"—")+" g");}span.append(document.createTextNode((Number.isFinite(n)?(key==="kcal"?fmtKcal(n):fmt(n,d)):"—")+(key==="kcal"?" kcal":" g")));el.append(span);}return el;}
+function nutrition(values){const el=document.createElement("span");el.className="macro";for(const [key,prefix,cls,d] of [["kcal","","kcal",0],["protein_g",playerMacroAbbreviation("protein_g")+" ","protein",0],["carbs_g",playerMacroAbbreviation("carbs_g")+" ","carbs",0],["fat_g",playerMacroAbbreviation("fat_g")+" ","fat",0]]){const n=values[key]===null?NaN:Number(String(values[key]??"").replace(",","."));const span=document.createElement("span");span.className=cls;if(key!=="kcal"){const dot=document.createElement("i");dot.className="macro-dot";dot.setAttribute("aria-hidden","true");span.append(dot);span.setAttribute("aria-label",prefix.trim()+" "+(Number.isFinite(n)?fmt(n,d):"—")+" g");}span.append(document.createTextNode((Number.isFinite(n)?(key==="kcal"?fmtKcal(n):fmt(n,d)):"—")+(key==="kcal"?" kcal":" g")));el.append(span);}return el;}
 function average(options){if(!options.length)return null;const out={kcal:0,protein_g:0,carbs_g:0,fat_g:0};for(const o of options){if(!o.totals)return null;for(const k in out){const raw=o.totals[k];if(raw===undefined||raw===null||String(raw).trim()==="")return null;const n=Number(String(raw).replace(",","."));if(!Number.isFinite(n)||n<0)return null;out[k]+=n/options.length;}}return out;}
 const periTimingLabels={pre_warmup:"Pré-aquecimento",warmup:"Aquecimento",pre_match:"Pré-jogo",post_warmup:"Pós-aquecimento",first_half:"Durante a 1.ª parte",half_time:"Intervalo",second_half:"Durante a 2.ª parte",post_match:"Pós-jogo",throughout:"Ao longo do jogo"};
 const periTimingEnglish={pre_warmup:"Before warm-up",warmup:"Warm-up",pre_match:"Pre-match",post_warmup:"After warm-up",first_half:"First half",half_time:"Half-time",second_half:"Second half",post_match:"Post-match",throughout:"Throughout the match"};
@@ -574,7 +575,7 @@ async function refreshAfterConsumption(host,meal,eventId){
  }
  await overview();
 }
-function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false,skipped=false,onEdit=null}){
+function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false,skipped=false,onEdit=null,allowEdit=true}){
  const actions=document.createElement('div');actions.className='consumption-actions consumption-actions--recorded';
  const registered=document.createElement('span');registered.className='action-pill action-pill--registered';
  if(skipped){registered.classList.add('action-pill--skipped');consumptionActionLabel(registered,'MinusSignCircleIcon',playerText(' Não consumido',' Not eaten'));registered.setAttribute('aria-label',playerText('Não consumido: ','Not eaten: ')+description);}
@@ -597,11 +598,11 @@ function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null
    feedback.textContent=playerText('Não foi possível anular. Tenta novamente.','Could not undo. Please try again.');error(err);
   }
  };
- actions.append(registered,edit,undo);
+ actions.append(registered);if(allowEdit)actions.append(edit);actions.append(undo);
  if(consumedColor){
   const names={green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'};
   const note=document.createElement('span');note.className='consumption-color-note';
-  note.textContent=playerText('Consumido: ','Consumed: ')+(playerUiLanguage==='en'?(playerColourLanguages.en[consumedColor]||consumedColor):(names[consumedColor]||consumedColor));actions.append(note);
+  note.textContent=playerText('Consumido: ','Consumed: ')+(playerUiLanguage==='en'?(playerColourLanguages.en[consumedColor]||consumedColor):(consumedColor==="free"?"Livre":consumedColor==="general"?"Geral":names[consumedColor]||consumedColor));actions.append(note);
  }
  actions.append(feedback);
  return actions;
@@ -616,6 +617,43 @@ function showConsumptionSuccess(button){
   for(let j=0;j<12;j++){const particle=document.createElement('i');particle.style.setProperty('--angle',(j*30)+'deg');particle.style.setProperty('--distance',(35+(j%3)*9)+'px');particle.style.setProperty('--delay',(j%3)*35+'ms');burst.append(particle);}
   button.append(burst);
  }
+}
+// Free UI: explicit confirmation or foods logged through the existing library editor.
+function appendFreeConfirmation(host,date,meal,previous){
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
+ if(!dateFree[meal]?.confirm_enabled)return;
+ if(previous){
+  host.append(makeRecordedConsumptionTags({host,date,meal,skipped:isSkippedMealRecord(previous),
+   description:playerText("refeição livre","flexible meal"),allowEdit:!!dateFree[meal]?.edit_enabled,
+   onEdit:()=>previous.prescription?.color&&previous.prescription.color!=="free"&&!isSkippedMealRecord(previous)?openConsumptionEditor(host,date,meal,"",null,previous.prescription.color,null,previous.option_ref):openConsumptionEditor(host,date,meal,"",null,"free"),
+   consumedColor:previous.prescription?.color&&previous.prescription.color!=="free"&&!isSkippedMealRecord(previous)?previous.prescription.color:null}));
+  return;
+ }
+ if(date>iso(new Date()))return;
+ const actions=document.createElement("div");actions.className="consumption-actions consumption-actions--pending consumption-quick-actions";
+ const button=document.createElement("button");button.type="button";button.className="consumption-quick-confirm";
+ consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Cumpri"," Done"));
+ const feedback=document.createElement("p");feedback.className="consumption-feedback consumption-quick-feedback";
+ feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+ const epoch=playerSessionEpoch;
+ button.onclick=async()=>{
+  if(button.disabled||epoch!==playerSessionEpoch||!host.isConnected)return;
+  button.disabled=true;feedback.textContent="";
+  button.textContent=playerText("A guardar…","Saving…");
+  try{
+   await api("/api/v2/player/consumption-records",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
+    body:JSON.stringify({free_meal:true,date,meal,status:"all"})});
+   if(epoch!==playerSessionEpoch||!host.isConnected)return;
+   await refreshAfterConsumption(host,meal,"");
+  }catch(e){
+   if(epoch!==playerSessionEpoch||!host.isConnected)return;
+   button.disabled=false;
+   consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Cumpri"," Done"));
+   feedback.textContent=playerText("Não foi possível registar. Tenta novamente.","Could not save the record. Please try again.");error(e);
+  }
+ };
+ if(dateFree[meal]?.edit_enabled){const edit=document.createElement("button");edit.type="button";edit.className="consumption-quick-edit";edit.textContent=playerText("Editar consumo","Edit consumption");edit.onclick=()=>openConsumptionEditor(host,date,meal,"",null,"free");actions.append(edit);}
+ actions.append(button);host.append(actions,feedback);
 }
 function updateOfficialIcons(){
  if(!hugeiconsOfficial)return;
@@ -822,6 +860,7 @@ async function session(){
  paintPlayerPhoto(!!sessionData.user?.has_photo,initials,epoch);
  if(epoch!==playerSessionEpoch)return;
  plans=p.options_by_color;
+ freeMeals=p.free_meals||{};
  periPlans=p.peri_plans||{};
  visualPortionsByColor={};
  if(me.visual_portions_enabled){
@@ -957,8 +996,9 @@ function assignedColor(date,meal,classification){
 }
 // Date-specific nutritionist choices are an opt-in overlay on immutable Planos.
  // No published choice (or a stale reference) means all Planos options remain.
-function datedPlanOptions(date,meal,color,assignments=publishedMealChoices){
- const options=plans[color]?.[meal]||[];
+function datedPlanOptions(date,meal,color,assignments=publishedMealChoices,dated=(typeof datedSpecialPlans==="undefined"?null:datedSpecialPlans)){
+ const special=color==="general"&&dated!==null;
+ const options=special?(dated[date]?.general_options?.[meal]||[]):(plans[color]?.[meal]||[]);
  const selected=assignments[date+"|"+meal];
  if(!selected||selected.source_color!==color)return options;
  const index=selected.option_index-1,choice=options[index];
@@ -974,18 +1014,24 @@ function nutritionPreviewParity(local,remote){
  if(!local||!remote?.complete||!remote?.totals)return null;
  const differences={};
  for(const key of SCENARIO_NUTRITION_KEYS){
-  const expected=Number(remote.totals[key]),actual=Number(local[key]);
+  const expected=remote.totals[key],actual=local[key];
+  if(key!=="kcal"&&expected===null&&Number.isNaN(actual)){differences[key]=null;continue;}
   if(!Number.isFinite(expected)||!Number.isFinite(actual))return null;
   differences[key]=actual-expected;
  }
- return {matches:Object.values(differences).every(value=>Math.abs(value)<0.01),differences};
+ return {matches:Object.values(differences).every(value=>value===null||Math.abs(value)<0.01),differences};
 }
-function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys){
+function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys,freeData={},dated=null){
+ if(dated!==null){
+  const version=dated[entry.date]||{};
+  planData={...planData,general:version.general_options||{}};
+  freeData=version.free_meals||{};
+ }
  const total={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let count=0;
  for(const meal of mealKeys){
   const color=colorMap?.[meal];
   if(!color||color==="none")continue;
-  const avg=average(planData[color]?.[meal]||[]);
+  const avg=color==="free"?freeMealNutrition(meal,freeData):average(planData[color]?.[meal]||[]);
   if(!avg)return null;
   count++;for(const key in total)total[key]+=avg[key];
  }
@@ -996,13 +1042,53 @@ function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys){
  }
  return count?total:null;
 }
+// Free meals are a planned estimate, never a consumption option.
+function freeMealNutrition(meal,freeData=freeMeals,date=null,dated=(typeof datedSpecialPlans==="undefined"?null:datedSpecialPlans)){
+ const source=date&&dated!==null?(dated[date]?.free_meals||{}):freeData;
+ const value=source[meal]?.nutrition;
+ if(!value||!Number.isFinite(value.kcal)||value.kcal<0)return null;
+ const result={kcal:value.kcal};
+ for(const k of ["protein_g","carbs_g","fat_g"]){
+  const n=value[k];result[k]=Number.isFinite(n)&&n>=0?n:NaN;
+ }
+ return result;
+}
+function appendFreeMealContent(host,meal,date=null){
+ const source=date&&typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
+ const value=source[meal];
+ const content=document.createElement("div");content.className="free-meal-content";
+ const label=document.createElement("strong");label.className="free-meal-label";label.textContent=playerText("Livre","Flexible");content.append(label);
+ if(!value){
+  const pending=document.createElement("p");pending.className="free-meal-guidance";pending.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");content.append(pending);
+ }else{
+  if(value.guidance){const advice=document.createElement("p");advice.className="free-meal-guidance";advice.textContent=value.guidance;content.append(advice);}
+  if(value.show_foods&&value.reference_options?.length){
+   const title=document.createElement("small");title.className="free-meal-example-title";title.textContent=playerText("Sugestão alimentar","Food suggestion");content.append(title);
+   for(const option of value.reference_options){appendPlanMealItems(content,option);}
+  }
+ }
+ host.append(content);
+}
+// Preserve the distinction between confirmed estimates and exact food logs.
+function recordedConsumptionTotals(records){
+ const totals={kcal:0,protein_g:0,carbs_g:0,fat_g:0};
+ for(const record of records){
+  const estimated=record.prescription?.origin==="free_estimate_confirmed"&&record.status==="all";
+  for(const key of Object.keys(totals)){
+   const raw=record.nutrition?.[key];
+   if(estimated&&key!=="kcal"&&raw===null){totals[key]=NaN;continue;}
+   const n=Number(raw);if(Number.isFinite(n)&&n>=0)totals[key]+=n;
+  }
+ }
+ return totals;
+}
 function dayNutritionTotal(entry){
  if(!entry?.date)return null;
  const total={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let count=0;
  for(const meal of meals){
   const color=assignedColor(entry.date,meal,entry.classification);
   if(!color)continue;
-  const avg=average(datedPlanOptions(entry.date,meal,color));
+  const avg=color==="free"?freeMealNutrition(meal,freeMeals,entry.date):average(datedPlanOptions(entry.date,meal,color));
   if(!avg)return null;
   count++;for(const k in total)total[k]+=avg[k];
  }
@@ -1014,13 +1100,15 @@ function dayNutritionTotal(entry){
  return count?total:null;
 }
 function weeklyDayTotal(entry){return dayNutritionTotal(entry);}
-// Seven-day averages require seven complete days; /kg always uses each day's reference weight.
+// Seven-day averages require seven complete energy prescriptions. Unknown Free macros remain unknown;
+// /kg always uses each day's reference weight.
 function summarizeWeekNutrition(dates,totals,referenceWeights={}){
  const fields=["kcal","protein_g","carbs_g","fat_g"];
- const completeDays=totals.filter(row=>row&&fields.every(k=>Number.isFinite(row[k])&&row[k]>=0)).length;
+ const completeDays=totals.filter(row=>row&&Number.isFinite(row.kcal)&&row.kcal>=0&&fields.slice(1).every(k=>(Number.isFinite(row[k])&&row[k]>=0)||Number.isNaN(row[k]))).length;
  if(dates.length!==7||totals.length!==7||completeDays!==7)
   return {complete:false,completeDays,means:null,perKg:{},hasAllReferenceWeights:false};
- const means=Object.fromEntries(fields.map(k=>[k,totals.reduce((sum,row)=>sum+row[k],0)/7]));
+ const known=k=>totals.every(row=>Number.isFinite(row[k])&&row[k]>=0);
+ const means=Object.fromEntries(fields.map(k=>[k,known(k)?totals.reduce((sum,row)=>sum+row[k],0)/7:NaN]));
  const weights=dates.map(date=>{
   const raw=referenceWeights?.[date]?.weight_kg;
   const value=raw==null?NaN:Number(raw);
@@ -1028,7 +1116,7 @@ function summarizeWeekNutrition(dates,totals,referenceWeights={}){
  });
  const hasAllReferenceWeights=weights.every(w=>w!==null);
  const perKg=hasAllReferenceWeights?
-  Object.fromEntries(fields.map(k=>[k,totals.reduce((sum,row,i)=>sum+row[k]/weights[i],0)/7])):{};
+  Object.fromEntries(fields.map(k=>[k,known(k)?totals.reduce((sum,row,i)=>sum+row[k]/weights[i],0)/7:NaN])):{};
  return {complete:true,completeDays:7,means,perKg,hasAllReferenceWeights};
 }
 function weeklySummary(data,relativeMeans={}){
@@ -1047,15 +1135,18 @@ function weeklySummary(data,relativeMeans={}){
 // - main meals with a planned colour (same precedence as the day view: canonical effective colour,
 //   then the player's own colour change, then the day classification);
 // - meals tied to a training or match shown that day (Pré/Pós-treino, Pré/Intra/Pós-jogo), keyed by event.
-function plannedRecordItemsForDay(calendar,dateKey){
+function plannedRecordItemsForDay(calendar,dateKey,freePlans){
  const day=calendar?.days?.find(x=>x.date===dateKey);if(!day)return [];
  const overrides=Object.fromEntries((calendar.meal_color_overrides||[]).map(x=>[x.meal_date+"|"+x.meal,x.color]));
+ if(calendar.dated_special_plans!=null)freePlans=calendar.dated_special_plans[dateKey]?.free_meals||{};
+ const recordable=(color,meal)=>color==="free"?freePlans?.[meal]?.confirm_enabled===true:!!color&&color!=="none";
  const main=(calendar.meals||[]).filter(meal=>{
   const effective=calendar.effective_colors?.[dateKey]?.[meal];
-  if(effective&&Object.prototype.hasOwnProperty.call(effective,"color"))return !!effective.color;
+  if(effective&&Object.prototype.hasOwnProperty.call(effective,"color"))return effective.color==="free"?recordable("free",meal):!!effective.color;
   const own=overrides[dateKey+"|"+meal];
-  if(own)return own!=="none";
-  return !!(calendar.classifications||[]).find(x=>x.name===(day.classification||"Geral"))?.meals?.[meal];
+  if(own)return recordable(own,meal);
+  const color=(calendar.classifications||[]).find(x=>x.name===(day.classification||"Geral"))?.meals?.[meal];
+  return color==="free"?recordable("free",meal):!!color;
  }).map(meal=>({meal,event_id:""}));
  const shown=new Set((calendar.events||[]).filter(e=>e.kind!=="off"&&e.event_date===dateKey&&(e.session==="morning"||e.session==="afternoon")).map(e=>e.id)
   .concat((calendar.matches||[]).filter(m=>m.match_date===dateKey).map(m=>m.id)));
@@ -1078,35 +1169,36 @@ function registosRing(done,total,today){
 // Planos widget (25/11): the full plans, reached from Início instead of a tab.
 // Carbohydrate level is fixed per colour (decided with the nutrition team): 4 = most carbohydrates.
 const PLAN_CARB_LEVEL={green:4,vp:4,blue:3,yellow:2,orange:1};
-const PLAN_ORDER=["green","vp","blue","yellow","orange"];
+const PLAN_ORDER=["green","vp","blue","yellow","orange","general"];
 function planCarbBars(level){
  let bars="";for(let i=0;i<4;i++){const h=0.28+i*0.22,x=0.14+i*0.19;bars+='<rect x="'+(x*40).toFixed(1)+'" y="'+((0.92-h*0.85)*40).toFixed(1)+'" width="5.2" height="'+(h*0.85*40).toFixed(1)+'" rx="1.6" class="'+(i<level?"on":"off")+'"/>';}
  return '<svg viewBox="0 0 40 40" aria-hidden="true">'+bars+'</svg>';
 }
 function planDailyTotals(color){
  const sum={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let any=false;
- for(const meal of ["breakfast","lunch","snack","dinner","supper"]){const avg=average(plans[color]?.[meal]||[]);if(!avg)continue;any=true;for(const k in sum)sum[k]+=avg[k];}
+ for(const meal of ["breakfast","lunch","snack","dinner","supper"]){const avg=color==="free"?freeMealNutrition(meal):average(plans[color]?.[meal]||[]);if(!avg)continue;any=true;for(const k in sum)sum[k]+=avg[k];}
  return any?sum:null;
 }
 function availablePlanEntries(){
  const hasPeri=kind=>Object.values(periPlans[kind]?.options||{}).some(options=>options?.length);
  const colours=PLAN_ORDER.filter(c=>plans[c]&&Object.values(plans[c]).some(a=>a.length));
- const out=colours.map(c=>{const t=planDailyTotals(c);return {key:c,label:colorNames[c]||c,tone:c,carbs:PLAN_CARB_LEVEL[c]||0,sub:t?fmtKcal(t.kcal)+playerText(" kcal/dia"," kcal/day"):""};});
+ const out=colours.map(c=>{const t=planDailyTotals(c);return {key:c,label:colorNames[c]||c,tone:c,carbs:PLAN_CARB_LEVEL[c]||0,...(c==="general"?{neutralPlan:true,icon:"restaurant-02"}:{}),sub:t?fmtKcal(t.kcal)+playerText(" kcal/dia"," kcal/day"):""};});
+ if(typeof freeMeals!=="undefined"&&Object.keys(freeMeals).length){const t=planDailyTotals("free");out.push({key:"free",label:playerText("Livre","Flexible"),tone:"free",neutralPlan:true,icon:"restaurant-02",sub:t?fmtKcal(t.kcal)+playerText(" kcal/dia"," kcal/day"):""});}
  if(hasPeri("training"))out.push({key:"peri-training",label:playerText("Treino","Training"),icon:"soft-drink-01",sub:playerText("Pré e pós-treino","Pre and post-training")});
  if(hasPeri("match"))out.push({key:"peri-match",label:playerText("Jogo","Match"),icon:"football",sub:playerText("Intra e pós-jogo","Intra and post-match")});
  out.push({key:"supplements",label:playerText("Suplementação","Supplements"),icon:"pill",sub:playerText("Ver plano","View plan")});
  return out;
 }
 function planBadge(entry){
- const coloured=entry.tone&&!entry.neutralPlan;
+ const coloured=entry.tone&&!entry.neutralPlan&&entry.tone!=="general";
  const badge=document.createElement("span");badge.className="plan-badge"+(coloured?" tone-"+entry.tone:" neutral");
- if(coloured)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.icon));
+ if(coloured)badge.innerHTML=planCarbBars(entry.carbs);else badge.append(mealIcon(entry.tone==="general"?"restaurant-02":entry.icon));
  return badge;
 }
 function renderPlansWidget(root){
  const entries=availablePlanEntries();if(!entries.length)return;
  // Clientes de Consulta seguem um plano único: «Plano Geral», sem cores.
- if(isConsultaClient())for(const entry of entries)if(entry.tone){entry.label=playerText("Plano Geral","General plan");entry.icon="restaurant-02";entry.neutralPlan=true;}
+ if(isConsultaClient())for(const entry of entries)if(entry.tone&&entry.key!=="general"&&entry.key!=="free"){entry.label=playerText("Plano Geral","General plan");entry.icon="restaurant-02";entry.neutralPlan=true;}
  const heading=document.createElement("div");heading.className="day-section-heading plans-heading";
  const title=document.createElement("h3");title.textContent=playerText("Planos","Plans");heading.append(title);
  const card=document.createElement("section");card.className="plans-widget";card.setAttribute("aria-label",playerText("Planos completos","Full plans"));
@@ -1183,7 +1275,7 @@ async function renderRegistosCard(root,selectedKey,isCurrent){
  let complete=0,counted=0;
  for(let i=0;i<7;i++){
   const dt=new Date(start);dt.setDate(start.getDate()+i);const key=iso(dt);
-  const {done,total}=dayRecordProgress(plannedRecordItemsForDay(calendar,key),recs,key,weighed.has(key));
+  const {done,total}=dayRecordProgress(plannedRecordItemsForDay(calendar,key,freeMeals),recs,key,weighed.has(key));
   const full=done>=total,isToday=key===todayKey;
   if(!isToday||full)counted++;if(full)complete++;
   const b=document.createElement("button");b.type="button";b.className="registos-day"+(key===selectedKey?" selected":"")+(isToday?" today":"");
@@ -1267,12 +1359,14 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
   if(meal==="lunch")appendWeeklyEvents(grid,dates,"morning");
   if(meal==="dinner")appendWeeklyEvents(grid,dates,"afternoon");
   for(let i=0;i<7;i++){
-   const color=assignedColor(dates[i],meal,r.days.find(e=>e.date===dates[i])?.classification),avg=color?average(datedPlanOptions(dates[i],meal,color)):null;
+   const dateFree=datedSpecialPlans!==null?(datedSpecialPlans[dates[i]]?.free_meals||{}):freeMeals;
+   const color=assignedColor(dates[i],meal,r.days.find(e=>e.date===dates[i])?.classification),avg=color==="free"?freeMealNutrition(meal,dateFree):color?average(datedPlanOptions(dates[i],meal,color)):null;
    if(!color){const empty=document.createElement("div");empty.className="weekly-empty";markWeeklyColumn(empty,dates[i]);grid.append(empty);continue;}
    const active=weeklySelection?.date===dates[i]&&weeklySelection?.meal===meal;
    const b=document.createElement("button");b.type="button";b.className="weekly-meal tone-"+color+(active?" is-active":"");markWeeklyColumn(b,dates[i]);
    const label=document.createElement("span");label.className="weekly-meal-name";label.textContent=meal==="breakfast"?playerText("Peq Alm.","Breakfast"):names[meal]||meal;b.append(label);
-   if(avg){const value=document.createElement("span");value.className="weekly-meal-kcal";value.textContent=fmtKcal(avg.kcal);b.append(value);}
+   if(color==="free"){const tag=document.createElement("span");tag.className="free-week-tag";tag.textContent=playerText("Livre","Flexible");b.append(tag);}
+   if(avg&&(color!=="free"||dateFree[meal]?.show_nutrition)){const value=document.createElement("span");value.className="weekly-meal-kcal";value.textContent=fmtKcal(avg.kcal);b.append(value);}
    b.setAttribute("aria-label",(names[meal]||meal)+" "+dates[i]+playerText(" — abrir opções"," — open options"));b.setAttribute("aria-pressed",String(active));
    b.onclick=()=>{weeklySelection=active?null:{date:dates[i],meal,color};renderWeekly(mon,r,weekMenus,weeklyWeights);};grid.append(b);
   }
@@ -1295,13 +1389,15 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
   const title=document.createElement("strong");title.textContent=names[meal]||meal;
   const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label",playerText("Fechar refeição","Close meal"));close.onclick=()=>{weeklySelection=null;renderWeekly(mon,r,weekMenus,weeklyWeights);};
   const titleGroup=document.createElement("div");titleGroup.className="weekly-detail-titles";titleGroup.append(caption,title);top.append(titleGroup,close);section.append(top);
-  const options=datedPlanOptions(date,meal,color),avg=average(options);
-  if(avg){const line=document.createElement("div");line.className="weekly-meal-average";line.append(nutrition(avg));section.append(line);}
+  const dateFree=datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
+  const options=color==="free"?[]:datedPlanOptions(date,meal,color),avg=color==="free"?freeMealNutrition(meal,dateFree):average(options);
+  if(avg&&(color!=="free"||dateFree[meal]?.show_nutrition)){const line=document.createElement("div");line.className="weekly-meal-average";line.append(nutrition(avg));section.append(line);}
   if(meal==="lunch"||meal==="dinner"){
    const menu=weekMenus.find(x=>x.menu_date===date&&x.meal===meal);
    if(menu){const line=document.createElement("div");line.className="weekly-menu-line";line.textContent=playerMenuCategoryLabel(menu);section.append(line);}
   }
-  if(!options.length){const note=document.createElement("p");note.className="hint";note.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(note);}
+  if(color==="free")appendFreeMealContent(section,meal,date);
+  else if(!options.length){const note=document.createElement("p");note.className="hint";note.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(note);}
   else if(options.length===1){
    appendSingleIntermediateOptionTitle(section,meal,options[0]);
    appendPlanMealItems(section,options[0]);
@@ -2517,7 +2613,7 @@ function consumptionCircleButton(kind,label,onClick){
  b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  b.onclick=onClick;return b;
 }
-function consumptionColourName(color){return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
+function consumptionColourName(color){if(color==="free")return playerText("Livre","Flexible");if(color==="general")return playerText("Geral","General");return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
 /* Native iOS-style header for the consumption pickers (29/11): ‹ in a grey circle on the left
    (when there is a step to go back to), title + subtitle, × in a grey circle on the right. */
 function consumptionNativeHeader(panel,{title,subtitle='',onBack=null,align='center'}){
@@ -2535,13 +2631,15 @@ function consumptionPickerMealTitle(host){return consumptionSheet?.title||consum
    «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
    Each option keeps its own «Editar consumo» and «Cumpri». Short neutral sheet, two capsules. */
 function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=null){
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker consumption-meal-menu';
  consumptionSheetMount(host).append(panel);
  consumptionNativeHeader(panel,{title:consumptionPickerMealTitle(host),subtitle:playerText('O que comeste em vez do plano?','What did you eat instead of the plan?'),align:'left'});
  const other=document.createElement('button');other.type='button';other.className='consumption-native-capsule is-primary consumption-meal-menu-other';
  other.textContent=playerText('Comi outra cor','I ate another colour');
  other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
- if(isConsultaClient())other.hidden=true; // plano único: não há outras cores
+ if(isConsultaClient()&&!dateFree[mealKey]?.color_switch_enabled)other.hidden=true; // legacy consultation: single plan
+ if(color==='free'&&!dateFree[mealKey]?.color_switch_enabled)other.hidden=true;
  const skip=document.createElement('button');skip.type='button';skip.className='consumption-native-capsule is-secondary consumption-meal-menu-skip';
  skip.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
  const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
@@ -2549,7 +2647,7 @@ function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=nu
   if(previous&&!isSkippedMealRecord(previous)&&!window.confirm(playerText('Já existe um registo para esta refeição. Substituir por «Não comi»?','A record already exists for this meal. Replace it with «Didn\'t eat»?')))return;
   skip.disabled=true;other.disabled=true;feedback.textContent='';
   try{
-   await api('/api/v2/player/consumption-records',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':playerCsrf},body:JSON.stringify({date:mealDate,meal:mealKey,event_id:'',skipped:true,status:'none'})});
+   await api('/api/v2/player/consumption-records',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':playerCsrf},body:JSON.stringify(color==='free'?{free_meal:true,date:mealDate,meal:mealKey,skipped:true,status:'none'}:{date:mealDate,meal:mealKey,event_id:'',skipped:true,status:'none'})});
    await refreshAfterConsumption(host,mealKey,'');
   }catch(e){skip.disabled=false;other.disabled=false;feedback.textContent=playerText('Não foi possível registar. Tenta novamente.','Could not save the record. Please try again.');error(e);}
  };
@@ -2565,7 +2663,8 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBac
   if(!panel.isConnected)return;
   panel.replaceChildren();
   consumptionNativeHeader(panel,{title:playerText('Que cor comeste?','Which colour did you eat?'),subtitle:consumptionPickerMealTitle(host),onBack});
-  const colors=data.alternative_colors||[];
+  const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
+  const colors=(data.alternative_colors||[]).filter(c=>c!=='free'||dateFree[mealKey]?.color_switch_enabled);
   if(!colors.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem outras cores com opções publicadas.','No other colours have published options.');panel.append(hint);}
   // Same medal as the Início «Planos» widget: one row per colour, highest carbohydrates first.
   const rank=c=>{const i=PLAN_ORDER.indexOf(c);return i<0?PLAN_ORDER.length:i;};
@@ -2580,7 +2679,7 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBac
    if(carbs){const sub=document.createElement('span');sub.className='consumption-native-sub';sub.textContent=playerText('Hidratos ','Carbohydrates ')+carbs+playerText(' de 4',' of 4');text.append(sub);}
    button.append(planBadge({tone:color,carbs}),text,consumptionChevron());
    button.setAttribute('aria-label',label+(carbs?playerText(', hidratos ',', carbohydrates ')+carbs+playerText(' de 4',' of 4'):''));
-   button.onclick=()=>openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack);
+   button.onclick=()=>color==='free'?openAlternativeFreeConfirmation(host,mealDate,mealKey,eventId,onBack):openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack);
    list.append(button);
   }
   if(colors.length){
@@ -2591,6 +2690,30 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBac
  }catch(e){if(panel.isConnected){status.textContent=playerText('Não foi possível carregar as cores.','Could not load colours.');}error(e);}
 }
 
+async function openAlternativeFreeConfirmation(host,mealDate,mealKey,eventId="",onBack=null){
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
+ if(eventId||!dateFree[mealKey]?.color_switch_enabled||mealDate>iso(new Date()))return;
+ const panel=document.createElement("div");panel.className="consumption-editor consumption-color-picker consumption-native-picker";
+ consumptionSheetMount(host).append(panel);
+ const epoch=playerSessionEpoch;
+ consumptionNativeHeader(panel,{title:playerText("Livre","Flexible"),subtitle:consumptionPickerMealTitle(host),onBack:()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId,onBack)});
+ const button=document.createElement("button");button.type="button";button.className="consumption-native-capsule is-primary";
+ button.textContent=playerText("Cumpri","Done");
+ const feedback=document.createElement("p");feedback.className="consumption-feedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+ button.onclick=async()=>{
+  if(button.disabled||epoch!==playerSessionEpoch||!panel.isConnected)return;
+  if(!window.confirm(playerText("Confirmar o Livre para esta refeição? Um registo anterior será substituído.","Confirm Flexible for this meal? Any previous record will be replaced.")))return;
+  button.disabled=true;feedback.textContent="";
+  try{
+   await api("/api/v2/player/consumption-records",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
+    body:JSON.stringify({free_meal:true,date:mealDate,meal:mealKey,status:"all",consumed_color:"free"})});
+   if(epoch===playerSessionEpoch&&panel.isConnected)await refreshAfterConsumption(host,mealKey,"");
+  }catch(e){if(epoch!==playerSessionEpoch||!panel.isConnected)return;button.disabled=false;feedback.textContent=playerText("Não foi possível registar. Tenta novamente.","Could not save the record. Please try again.");error(e);}
+ };
+ const actions=document.createElement("div");actions.className="consumption-native-capsules";actions.append(button);
+ if(dateFree[mealKey]?.edit_enabled){const edit=document.createElement("button");edit.type="button";edit.className="consumption-native-capsule is-secondary";edit.textContent=playerText("Editar consumo","Edit consumption");edit.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,"",null,"free");actions.append(edit);}
+ panel.append(actions,feedback);
+}
 async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack=null){
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker';
  const status=document.createElement('p');status.className='hint';status.textContent=playerText('A carregar opções…','Loading options…');panel.append(status);consumptionSheetMount(host).append(panel);
@@ -2616,7 +2739,20 @@ async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,o
  }catch(e){if(panel.isConnected)status.textContent=playerText('Não foi possível carregar as opções.','Could not load options.');error(e);}
 }
 
+// Free food logging never sends a synthetic option, a prescribed edit, or nutrients.
+function freeFoodLogPayload(date,meal,entries){
+ const selected=entries.filter(x=>x.consumed!==false);
+ if(!selected.length||selected.some(x=>!x.id||!Number.isFinite(x.grams)||x.grams<=0))return null;
+ return {free_meal:true,date,meal,status:"partial",consumed_color:"free",additional:selected.map(({id,grams})=>({id,grams}))};
+}
+function freeFoodLogPrevious(record){
+ return record?.prescription?.origin==="free_actual"&&record.status==="partial"&&record.prescription.color==="free"
+  ?(record.consumed_foods||[]).filter(f=>f.additional):[];
+}
 async function openConsumptionEditor(host, mealDate, mealKey, eventId='', preferredOptionIndex=null, consumedColor=null, timing=null, preferredOptionRef=null, extraTiming=false, onCancel=null){
+ const requestedFree=consumedColor==="free";
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
+ if(requestedFree&&(eventId||timing||extraTiming||!dateFree[mealKey]?.edit_enabled||mealDate>iso(new Date())))return;
  // A new intra-match moment keeps its own inline flow; every other edit opens in the sheet.
  const sheetBody=extraTiming?null:consumptionSheetMount(host);
  if(!sheetBody)for(const existing of host.querySelectorAll('.consumption-editor'))existing.remove();
@@ -2633,6 +2769,10 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
   const parent=(existing.records||[]).find(x=>x.meal_key===mealKey&&x.event_id===eventId);
   const previous=timing?parent?.timing_records?.find(x=>x.timing===timing):parent;
   if(!panel.isConnected)return;
+  const freeEditor=requestedFree&&data.free_meal===true&&data.color==='free';
+  if(requestedFree&&!freeEditor){panel.textContent=playerText('Refeição indisponível.','Meal unavailable.');return;}
+  // Local empty option for the shared food controls only. Never submitted to the API.
+  if(freeEditor)data.options=[{option_ref:'__free_food_log__',title:playerText('Livre','Flexible'),foods:[]}];
   if(!data.options?.length){panel.textContent=playerText('Não existem opções publicadas disponíveis para registo.','No published options available to record.');return;}
   panel.replaceChildren();
 
@@ -2641,12 +2781,12 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
   if(previous&&data.options.some(x=>x.option_ref===previous.option_ref))select.value=previous.option_ref;
   if(Number.isInteger(preferredOptionIndex)&&data.options[preferredOptionIndex])select.value=data.options[preferredOptionIndex].option_ref;
   if(preferredOptionRef&&data.options.some(x=>x.option_ref===preferredOptionRef))select.value=preferredOptionRef;
-  select.className='consumption-option-select';panel.append(select);
+  select.className='consumption-option-select';if(!freeEditor)panel.append(select);
   // The editor derives the saved status from food selections, not a separate mode selector.
   const mode={value:'partial'};
   const foodsRoot=document.createElement('div');foodsRoot.className='consumption-foods-root';panel.append(foodsRoot);
   const additional=[];
-  const previousFoods=previous?.option_ref===select.value&&previous?.status==='partial'?(previous.consumed_foods||[]):[];
+  const previousFoods=freeEditor?freeFoodLogPrevious(previous):previous?.option_ref===select.value&&previous?.status==='partial'?(previous.consumed_foods||[]):[];
   function redraw(){
    document.querySelectorAll('.consumption-food-sheet,.consumption-food-sheet-backdrop').forEach(node=>node.remove());document.body.classList.remove('consumption-food-sheet-open');
    foodsRoot.replaceChildren();
@@ -2708,6 +2848,7 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
     const checks=[...foodsRoot.querySelectorAll('.consumption-food-line input[type=checkbox]')];
     removeAll.textContent=checks.length&&checks.every(c=>!c.checked)?playerText('Selecionar todos','Select all'):playerText('Remover todos','Remove all');
     if(extraTiming)removeAll.hidden=!checks.length;
+    if(freeEditor)removeAll.hidden=true;
    };
    removeAll.onclick=()=>{
     const checks=[...foodsRoot.querySelectorAll('.consumption-food-line input[type=checkbox]')];
@@ -2834,7 +2975,7 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
   const progress=document.createElement('div');progress.className='consumption-energy-progress';
   progress.innerHTML='<div class="consumption-energy-values"><strong class="consumption-energy-ratio">'+playerText('A calcular…','Calculating…')+'</strong></div><div class="consumption-energy-track"><span class="consumption-energy-fill"></span></div><div class="consumption-macro-values"><span data-macro="protein"></span><span data-macro="carbs"></span><span data-macro="fat"></span></div>';
   panel.append(progress);
-  let previewSeq=0,previewTimer;
+  let previewSeq=0,previewTimer,freeSaveButton=null;
   const updatePreview=async()=>{
    const seq=++previewSeq,option=data.options.find(x=>x.option_ref===select.value);
    if(!option)return;
@@ -2844,11 +2985,12 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
     progress.hidden=!extraFoods.length;
     if(!extraFoods.length)return;
    }
-   const body={date:mealDate,meal:mealKey,event_id:eventId,option_ref:select.value,status:getConsumptionStatus()};
+   const body=freeEditor?freeFoodLogPayload(mealDate,mealKey,additional):{date:mealDate,meal:mealKey,event_id:eventId,option_ref:select.value,status:getConsumptionStatus()};
+   if(freeEditor){save.disabled=!body;progress.hidden=!body;if(!body)return;}
    if(consumedColor)body.consumed_color=consumedColor;
    if(timing)body.timing=timing;
    if(extraTiming)body.extra_timing=true;
-   if(body.status==='partial'){
+   if(!freeEditor&&body.status==='partial'){
     body.edits=(option.foods||[]).map((food,i)=>({index:i,consumed:!!foodsRoot.querySelector('input[type=checkbox][data-index="'+i+'"]')?.checked,grams:Number(foodsRoot.querySelector('input[data-grams="'+i+'"]')?.value??food.grams)}));
     body.additional=additional.filter(x=>x.consumed&&x.grams>0).map(({id,grams})=>({id,grams}));
    }
@@ -2856,12 +2998,24 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
     const result=await api('/api/v2/player/consumption-preview',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':playerCsrf},body:JSON.stringify(body)});
     if(seq!==previewSeq||!panel.isConnected)return;
     const actual=Number(result.nutrition?.kcal||0),planned=Number(result.planned?.kcal||0),pct=planned>0?actual/planned*100:0;
+    if(freeEditor||data.planned_color==='free'){
+     const target=result.planned,actualValues=result.nutrition||{};
+     const hasTarget=Number.isFinite(target?.kcal);
+     progress.querySelector('.consumption-energy-track').hidden=!hasTarget;
+     progress.querySelector('.consumption-energy-fill').style.width=Math.min(100,Math.max(0,pct))+'%';
+     progress.querySelector('.consumption-energy-ratio').textContent=Math.round(actual)+(hasTarget?'/'+Math.round(target.kcal):'')+' kcal';
+     for(const [key,field,label] of [['protein','protein_g','P'],['carbs','carbs_g',playerMacroAbbreviation('carbs_g')],['fat','fat_g','G']]){
+      const val=actualValues[field],goal=target?.[field];
+      progress.querySelector('[data-macro="'+key+'"]').textContent=(Number.isFinite(val)?Math.round(val):'—')+(hasTarget?'/'+(Number.isFinite(goal)?Math.round(goal):'—'):'')+'g '+label;
+     }
+     return;
+    }
     progress.querySelector('.consumption-energy-fill').style.width=Math.min(100,Math.max(0,pct))+'%';
     progress.querySelector('.consumption-energy-ratio').textContent=extraTiming?Math.round(actual)+' kcal':Math.round(actual)+'/'+Math.round(planned)+' kcal';const fmt=v=>Math.round(Number(v||0));const nutrition=result.nutrition||{},target=result.planned||{};for(const [key,aliases,label] of [['protein',['protein','protein_g','proteins'],'P'],['carbs',['carbs','carbs_g','carbohydrates'],playerMacroAbbreviation('carbs_g')],['fat',['fat','fat_g','fats'],playerMacroAbbreviation('fat_g')]]){const read=obj=>aliases.map(k=>obj[k]).find(v=>v!==undefined);const node=progress.querySelector('[data-macro="'+key+'"]');node.textContent=extraTiming?fmt(read(nutrition))+'g '+label:fmt(read(nutrition))+'/'+fmt(read(target))+'g '+label;}
     
    }catch(e){if(seq===previewSeq)progress.querySelector('.consumption-energy-ratio').textContent=playerText('Não foi possível calcular as kcal','Could not calculate kcal');console.warn('Consumption preview failed',e);}
   };
-  const queuePreview=()=>{clearTimeout(previewTimer);previewTimer=setTimeout(updatePreview,280);};
+  const queuePreview=()=>{if(freeEditor&&freeSaveButton){freeSaveButton.disabled=!freeFoodLogPayload(mealDate,mealKey,additional);}clearTimeout(previewTimer);previewTimer=setTimeout(updatePreview,280);};
   foodsRoot.addEventListener('input',queuePreview);foodsRoot.addEventListener('change',queuePreview);
   let initial=true;
   select.onchange=()=>{initial=false;additional.length=0;redraw();queuePreview();};redraw();queuePreview();
@@ -2880,14 +3034,15 @@ async function openConsumptionEditor(host, mealDate, mealKey, eventId='', prefer
    });
    return allPlanned&&!additional.some(x=>x.consumed&&x.grams>0)?'all':'partial';
   };
-  const save=document.createElement('button');save.type='button';save.textContent=playerText('Guardar','Save');if(extraTiming)save.disabled=true;
+  const save=document.createElement('button');save.type='button';save.textContent=playerText('Guardar','Save');if(extraTiming)save.disabled=true;if(freeEditor){freeSaveButton=save;save.disabled=!freeFoodLogPayload(mealDate,mealKey,additional);}
   const feedback=document.createElement('p');feedback.className='consumption-save-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');panel.append(feedback);
-  save.onclick=async()=>{if(!panel.isConnected)return;const option=data.options.find(x=>x.option_ref===select.value);const body={date:mealDate,meal:mealKey,event_id:eventId,option_ref:select.value,status:getConsumptionStatus()};
+  save.onclick=async()=>{if(!panel.isConnected||save.disabled)return;const option=data.options.find(x=>x.option_ref===select.value);const body=freeEditor?freeFoodLogPayload(mealDate,mealKey,additional):{date:mealDate,meal:mealKey,event_id:eventId,option_ref:select.value,status:getConsumptionStatus()};
+   if(!body)return;
    if(consumedColor)body.consumed_color=consumedColor;
    if(timing)body.timing=timing;
    if(extraTiming)body.extra_timing=true;
-   if(body.status==='partial')body.edits=(option.foods||[]).map((food,i)=>({index:i,consumed:!!foodsRoot.querySelector('input[type=checkbox][data-index="'+i+'"]')?.checked,grams:Number(foodsRoot.querySelector('input[data-grams="'+i+'"]')?.value??food.grams)}));
-   if(body.status==='partial')body.additional=additional.filter(x=>x.consumed&&x.grams>0).map(({id,grams})=>({id,grams}));
+   if(!freeEditor&&body.status==='partial')body.edits=(option.foods||[]).map((food,i)=>({index:i,consumed:!!foodsRoot.querySelector('input[type=checkbox][data-index="'+i+'"]')?.checked,grams:Number(foodsRoot.querySelector('input[data-grams="'+i+'"]')?.value??food.grams)}));
+   if(!freeEditor&&body.status==='partial')body.additional=additional.filter(x=>x.consumed&&x.grams>0).map(({id,grams})=>({id,grams}));
    if(extraTiming&&(!Array.isArray(body.additional)||!body.additional.length)){feedback.textContent=playerText('Adiciona pelo menos um alimento da biblioteca.','Add at least one food from the library.');return;}
    try{save.disabled=true;save.textContent=playerText('A guardar…','Saving…');feedback.textContent=playerText('A guardar o consumo…','Saving consumption…');await api('/api/v2/player/consumption-records',{method:'PUT',headers:{'Content-Type':'application/json','X-CSRF-Token':playerCsrf},body:JSON.stringify(body)});feedback.textContent=playerText('Registo guardado.','Record saved.');if(sheetBody&&consumptionSheet)consumptionSheet.saved=true;panel.remove();await refreshAfterConsumption(host,mealKey,eventId);}catch(e){feedback.textContent=playerText('Não foi possível guardar: ','Could not save: ')+(e.message||playerText('erro desconhecido','unknown error'));error(e);save.disabled=false;save.textContent=playerText('Tentar guardar novamente','Try saving again');}
   };
@@ -2979,8 +3134,8 @@ async function overview(){
    for(const entry of preview.days||[]){
     if(!entry.date||!entry.simulated_colors||!entry.colors)continue;
     effectiveScenarioColorsByDay[entry.date]=entry.simulated_colors;
-    const current=previewNutritionForColors(entry,entry.colors,plans,periMeals,meals);
-    const simulated=previewNutritionForColors(entry,entry.simulated_colors,plans,periMeals,meals);
+    const current=previewNutritionForColors(entry,entry.colors,plans,periMeals,meals,freeMeals,r.dated_special_plans??null);
+    const simulated=previewNutritionForColors(entry,entry.simulated_colors,plans,periMeals,meals,freeMeals,r.dated_special_plans??null);
     const currentParity=nutritionPreviewParity(current,entry.current_nutrition);
     const simulatedParity=nutritionPreviewParity(simulated,entry.simulated_nutrition);
     scenarioNutritionParityByDay[entry.date]={current:currentParity,simulated:simulatedParity,
@@ -2993,6 +3148,7 @@ async function overview(){
   }).catch(()=>{});
 
  }
+ datedSpecialPlans=r.dated_special_plans??null;
  publishedMealChoices=Object.fromEntries((r.meal_option_selections||[]).filter(choice=>!choice.event_id).map(choice=>[choice.meal_date+"|"+choice.meal_key,choice]));
  model=r.classifications;meals=r.meals;canonicalMealColorsByDay=r.effective_colors||{};dayColorOverrides=Object.fromEntries((r.meal_color_overrides||[]).map(e=>[e.meal_date+"|"+e.meal,e.color]));periMeals=r.peri_meals||[];supplementsByDay=r.supplements_by_day||{};calendarEvents=(r.events||[]).concat((r.matches||[]).map(m=>({id:m.id,event_date:m.match_date,kind:"match",session:!m.match_time||m.match_time<"15:00"?"morning":"afternoon",title:"Jogo"})));
  const isWeek=overviewMode==="week";
@@ -3064,10 +3220,7 @@ async function overview(){
    const weight=dailyReferenceWeight,hasWeight=Number.isFinite(weight)&&weight>0;
    if(hasWeight){const ratio=document.createElement("small");ratio.className="per-kg";ratio.textContent=fmtKcal(total.kcal/weight)+" kcal/kg";energy.append(ratio);}
    hero.append(energy);summary.append(hero);
-   const actual={kcal:0,protein_g:0,carbs_g:0,fat_g:0};
-   if(consumptionEnabled){
-    for(const record of consumptionRecords)for(const key of Object.keys(actual)){const n=Number(record.nutrition?.[key]);if(Number.isFinite(n)&&n>=0)actual[key]+=n;}
-   }
+   const actual=recordedConsumptionTotals(consumptionEnabled?consumptionRecords:[]);
 
    const macros=document.createElement("div");macros.className="nutrition-macro-row";
    for(const [key,title,cls] of [["protein_g",playerMacroLabel("protein_g"),"protein"],["carbs_g",playerMacroLabel("carbs_g"),"carbs"],["fat_g",playerMacroLabel("fat_g"),"fat"]]){
@@ -3126,8 +3279,9 @@ async function overview(){
     chart.setAttribute("aria-label",playerText("Progresso de calorias, proteína, hidratos e gordura consumidos face ao planeado","Progress of calories, protein, carbohydrates and fat consumed compared with planned"));
     for(const [key,radius,color] of [["kcal",88,"#72ebbd"],["protein_g",66,"#45baff"],["carbs_g",44,"#ff9d70"],["fat_g",22,"#f4d778"]]){
      const circumference=2*Math.PI*radius;
-     const ratio=total[key]>0?Math.max(0,Math.min(1,actual[key]/total[key])):0;
-     for(const [stroke,progress] of [["#34363d",false],[color,true]]){
+     const known=Number.isFinite(total[key])&&Number.isFinite(actual[key]);
+     const ratio=known&&total[key]>0?Math.max(0,Math.min(1,actual[key]/total[key])):0;
+     for(const [stroke,progress] of [["#34363d",false],...(known?[[color,true]]:[])]){
       const circle=document.createElementNS(chart.namespaceURI,"circle");
       for(const [attr,val] of [["cx",100],["cy",100],["r",radius],["fill","none"],["stroke",stroke],["stroke-width",13],["stroke-linecap","round"],["transform","rotate(-90 100 100)"],["stroke-dasharray",circumference],["stroke-dashoffset",progress?circumference*(1-ratio):0]])circle.setAttribute(attr,String(val));
       chart.append(circle);
@@ -3218,9 +3372,11 @@ async function overview(){
      const sum={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let assignedCount=0;
      for(const meal of previousCalendar.meals||[]){
       const own=overrides[priorSunday+"|"+meal];
-      const color=own==="none"?null:own||(previousCalendar.classifications||[]).find(x=>x.name===(last.classification||"Geral"))?.meals?.[meal];
+      const effective=previousCalendar.effective_colors?.[priorSunday]?.[meal];
+      const color=effective&&Object.prototype.hasOwnProperty.call(effective,"color")?effective.color:own==="none"?null:own||(previousCalendar.classifications||[]).find(x=>x.name===(last.classification||"Geral"))?.meals?.[meal];
       if(!color)continue;
-      const portion=average(datedPlanOptions(priorSunday,meal,color,priorSelections));
+      const priorDated=previousCalendar.dated_special_plans??null;
+      const portion=color==="free"?freeMealNutrition(meal,freeMeals,priorSunday,priorDated):average(datedPlanOptions(priorSunday,meal,color,priorSelections,priorDated));
       if(!portion)return;
       for(const nutrient in sum)sum[nutrient]+=portion[nutrient];
       assignedCount++;
@@ -3255,7 +3411,7 @@ async function overview(){
  const planTitle=document.createElement("h3");planTitle.textContent=playerText("Plano do dia","Day plan");planHeading.append(planTitle);
  if(consumptionEnabled&&d<=iso(new Date())){
   const progress=document.createElement("span");progress.className="day-plan-progress";planHeading.append(progress);
-  const planned=plannedRecordItemsForDay(r,d);
+  const planned=plannedRecordItemsForDay(r,d,freeMeals);
   const show=weighed=>{const {done,total}=dayRecordProgress(planned,consumptionRecords,d,weighed);progress.textContent=done+playerText(" de "," of ")+total+playerText(" registos"," records");};
   show(false);
   cachedOverviewRead("/api/v2/player/weight?date="+d).then(data=>{if(planHeading.isConnected)show(!!data?.entries?.some(x=>x.weigh_date===d));}).catch(()=>{});
@@ -3267,10 +3423,11 @@ async function overview(){
   const color=assignedColor(d,meal,entry?.classification),menu=(meal==="lunch"||meal==="dinner")?(weekMenus.menus||[]).find(x=>x.menu_date===d&&x.meal===meal):null;
   if(!color&&!menu)continue;
   // Clientes de Consulta: plano único, cartões neutros (a cor só existe quando há variação).
-  const neutralMeal=isConsultaClient();
+  const neutralMeal=isConsultaClient()&&color!=="free";
   const section=document.createElement("details");section.className="meal daily-meal"+(color&&!neutralMeal?" tone-"+color:"")+(neutralMeal?" consulta-meal":"");
   const head=document.createElement("summary");head.className="daily-meal-head tm-day-header";const title=document.createElement("strong");title.textContent=names[meal];head.append(title);decorateLabel(head,meal);
-  if(color&&!neutralMeal){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
+  if(color==="free"){const tag=document.createElement("span");tag.className="free-head-tag";tag.textContent=playerText("Livre","Flexible");head.append(tag);}
+  else if(color&&!neutralMeal){const indicator=document.createElement("span");indicator.className="daily-meal-indicator "+color;indicator.setAttribute("aria-label",colorNames[color]||color);head.append(indicator);}
   const mealRecord=consumptionEnabled?consumptionRecords.find(record=>record.meal_key===meal&&record.meal_date===d&&!record.event_id):null;
   if(mealRecord){
    const badge=document.createElement('span');badge.className='meal-registered-badge meal-registered-meal-badge';
@@ -3279,10 +3436,11 @@ async function overview(){
    head.append(badge);
   }
   section.append(head);
-  const options=color?datedPlanOptions(d,meal,color):[];
+  const dateFree=datedSpecialPlans!==null?(datedSpecialPlans[d]?.free_meals||{}):freeMeals;
+  const options=color&&color!=="free"?datedPlanOptions(d,meal,color):[];
   if(color||menu){
-   const avg=average(options);
-   if(avg){const p=document.createElement("span");p.className="meal-average meal-average-inline";p.append(nutrition(avg));head.append(p);}
+   const avg=color==="free"?freeMealNutrition(meal,dateFree):average(options);
+   if(avg&&(color!=="free"||dateFree[meal]?.show_nutrition)){const p=document.createElement("span");p.className="meal-average meal-average-inline";p.append(nutrition(avg));head.append(p);}
    if(menu){
     const p=document.createElement("div");p.className="menu-line meal-menu-card";
     const name=document.createElement("span");name.className="daily-meal-menu-name";name.textContent=playerMenuCategoryLabel(menu);if(menu.kind==="text")name.classList.add("menu-free-text-value");
@@ -3298,7 +3456,8 @@ async function overview(){
      attachDailyDishPhoto(section,p,menu,epoch,requestId);
     }
    }
-   if(color&&!options.length){const p=document.createElement("p");p.className="hint";p.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(p);}
+   if(color==="free")appendFreeMealContent(section,meal,d);
+   else if(color&&!options.length){const p=document.createElement("p");p.className="hint";p.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(p);}
    const showOptionPortions=!!(color&&(meal==="lunch"||meal==="dinner")&&me?.visual_portions_enabled&&window.tmVisualPortions);
    const addOptionPortions=(card,option)=>{
     if(!showOptionPortions)return;
@@ -3322,7 +3481,8 @@ async function overview(){
     section.append(card);
    });
   }
-  if(consumptionEnabled&&color){
+  if(consumptionEnabled&&color==="free")appendFreeConfirmation(section,d,meal,mealRecord);
+  if(consumptionEnabled&&color&&color!=="free"){
    const previous=consumptionRecords.find(x=>x.meal_key===meal&&x.meal_date===d&&!x.event_id);
    const cards=options.length===1?[section.querySelector('.single-meal-option')]:Array.from(section.querySelectorAll('.player-meal-option-subcard'));
    if(previous){
@@ -3331,7 +3491,7 @@ async function overview(){
     const optionCard=optionIndex>=0?cards[optionIndex]:null;
     const target=optionCard?.tagName==='DETAILS'?(optionCard.querySelector('.option-body')||optionCard):(optionCard||section);
     const skipped=isSkippedMealRecord(previous);
-    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor&&!skipped?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal],skipped,onEdit:skipped?()=>openMealConsumptionMenu(section,d,meal,color,options,previous):null});
+    const tags=makeRecordedConsumptionTags({host:target,date:d,meal,eventId:'',optionIndex:optionIndex>=0?optionIndex:null,consumedColor:otherColor&&!skipped?previous.prescription.color:null,description:playerText('consumo de ','consumption of ')+names[meal],skipped,onEdit:skipped?()=>openMealConsumptionMenu(section,d,meal,color,options,previous):previous.prescription?.color==="free"?()=>freeMeals[meal]?.edit_enabled?openConsumptionEditor(section,d,meal,"",null,"free"):openMealConsumptionMenu(section,d,meal,color,options,previous):null});
     if(optionCard&&options.length===1)target.prepend(tags);else target.append(tags);
     if(optionCard?.tagName==='DETAILS'){
      // The check sits right after «Opção X», not floating in the middle of the card.
@@ -3365,7 +3525,7 @@ async function overview(){
     if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color&&!isSkippedMealRecord(previous))){actions.append(edit,quick);target.append(actions,feedback);}
    });
   }
-  if(consumptionEnabled&&color&&options.length){
+  if(consumptionEnabled&&color&&(options.length||(color==="free"&&dateFree[meal]?.meal_menu_enabled&&d<=iso(new Date())))){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
    change.textContent=playerText('Editar refeição','Edit meal');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M9.5 6.5 15 12l-5.5 5.5');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar refeição: ','Edit meal: ')+names[meal]);
    
@@ -3406,6 +3566,18 @@ function renderPlanContent(key,target){
    if(opts.length===1){appendMealItems(section,opts[0].items);appendPlanRecipeLinks(section,opts[0]);}
    else opts.forEach((o,i)=>{const item=optionEl(o,i,true);item.classList.add("plan-option-card");section.append(item);});
    target.append(section);
+  }
+  return;
+ }
+ if(key==="free"){
+  for(const meal of ["breakfast","lunch","snack","dinner","supper"]){
+   if(!freeMeals[meal])continue;
+   const section=document.createElement("details");section.className="meal daily-meal plan-overview-meal tone-free";
+   const header=document.createElement("summary");header.className="daily-meal-head";
+   const name=document.createElement("strong");name.textContent=names[meal];header.append(name);decorateLabel(header,meal);
+   const avg=freeMealNutrition(meal);
+   if(avg&&freeMeals[meal].show_nutrition){const totals=document.createElement("span");totals.className="meal-average meal-average-inline";totals.append(nutrition(avg));header.append(totals);}
+   section.append(header);appendFreeMealContent(section,meal);target.append(section);
   }
   return;
  }

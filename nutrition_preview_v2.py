@@ -21,7 +21,38 @@ def average(options):
             total[key]+=value/len(options)
     return total
 
-def totals(colors,plans,peri,day,meals):
+def free_estimate(meal):
+    values=(meal or {}).get("nutrition")
+    if not isinstance(values,dict):
+        return None
+    result={}
+    for key in KEYS:
+        if key not in values:
+            return None
+        value=values[key]
+        if key!="kcal" and value is None:
+            result[key]=None
+        elif type(value) not in (int,float) or not math.isfinite(value) or value<0:
+            return None
+        else:
+            result[key]=value
+    return result
+
+def add_nutrition(total,component):
+    for key in KEYS:
+        total[key]=None if total[key] is None or component[key] is None else total[key]+component[key]
+
+def delta(current,alternative):
+    if not current["complete"] or not alternative["complete"]:
+        return None
+    return {key:None if current["totals"][key] is None or alternative["totals"][key] is None
+            else alternative["totals"][key]-current["totals"][key] for key in KEYS}
+
+def totals(colors,plans,peri,day,meals,free_meals=None,dated_special_plans=None):
+    if dated_special_plans is not None:
+        dated = dated_special_plans.get(day, {})
+        plans = dict(plans, general=dated.get("general_options", {}))
+        free_meals = dated.get("free_meals", {})
     total={key:0.0 for key in KEYS}
     selected=0
     missing=[]
@@ -29,13 +60,12 @@ def totals(colors,plans,peri,day,meals):
         color=colors.get(meal)
         if not color or color=="none":
             continue
-        avg=average(plans.get(color,{}).get(meal,[]))
+        avg=free_estimate((free_meals or {}).get(meal)) if color=="free" else average(plans.get(color,{}).get(meal,[]))
         if avg is None:
             missing.append(meal)
             continue
         selected+=1
-        for key in KEYS:
-            total[key]+=avg[key]
+        add_nutrition(total,avg)
     for item in peri:
         if item.get("event_date")!=day:
             continue
@@ -44,8 +74,7 @@ def totals(colors,plans,peri,day,meals):
             missing.append("peri:"+str(item.get("event_id",""))+":"+str(item.get("phase","")))
             continue
         selected+=1
-        for key in KEYS:
-            total[key]+=avg[key]
+        add_nutrition(total,avg)
     return {"totals":total if selected and not missing else None,
             "complete":not missing and selected>0,
             "missing":missing,

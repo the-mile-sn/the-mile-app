@@ -59,9 +59,22 @@ def save_record(connection, *, athlete_id, meal_date, meal_key, event_id="",
         raise ValueError("invalid_status")
     if not isinstance(consumed_foods, list) or not isinstance(prescription, dict):
         raise ValueError("invalid_snapshot")
+    # Only an explicitly confirmed Free estimate can contain unknown macros.
+    # All previous records keep their strict numeric validation.
+    estimated = prescription.get("origin") == "free_estimate_confirmed"
+    if estimated and (status != "all" or option_ref is not None or event_id
+                      or meal_key not in ("breakfast", "lunch", "snack", "dinner", "supper")
+                      or consumed_foods or prescription.get("option") is not None
+                      or prescription.get("color") != "free"
+                      or prescription.get("planned_color") not in ("free", "orange", "yellow", "blue", "green", "vp", "red", "general")
+                      or not source_draft_id or prescription.get("draft_id") != source_draft_id
+                      or prescription.get("skipped") is not False):
+        raise ValueError("invalid_confirmed_estimate")
     if not isinstance(nutrition, dict) or any(
-        type(nutrition.get(k)) not in (int, float) or
-        not 0 <= nutrition[k] < 1000000 for k in NUTRIENTS
+        k not in nutrition or not (
+            (estimated and k != "kcal" and nutrition[k] is None)
+            or (type(nutrition[k]) in (int, float) and 0 <= nutrition[k] < 1000000)
+        ) for k in NUTRIENTS
     ):
         raise ValueError("invalid_nutrition")
     if status == "none" and (consumed_foods or any(nutrition[k] != 0 for k in NUTRIENTS)):

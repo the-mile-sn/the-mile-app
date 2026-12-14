@@ -1,6 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const vm=require('node:vm');
 const source=fs.readFileSync('static/jogador-v2.js','utf8');
 test('logout and account switch invalidate in-memory weekly caches and views',()=>{
  const start=source.indexOf('function revokePlayerView(){');
@@ -10,6 +11,7 @@ test('logout and account switch invalidate in-memory weekly caches and views',()
  assert.match(body,/\+\+overviewRequestId/);
  assert.match(body,/overviewReadCache\.clear\(\)/);
  assert.match(body,/plans=\{\}/);
+ assert.match(body,/freeMeals=\{\}/);
  assert.match(body,/dayColorOverrides=\{\}/);
  assert.match(body,/replaceChildren\(\)/);
 });
@@ -34,7 +36,8 @@ test('an anonymous /api/me response is a normal signed-out state, without an exp
  assert.match(body,/if\(epoch!==playerSessionEpoch\)return/);
  // Chef is directed to the chef view, never shown the player's private UI.
  assert.match(body,/if\(sessionData\.user\.role==="chef"\)\{/);
- assert.match(body,/window\.location\.replace\("\/chef"\)/);
+ // The existing notification deep link is part of the production redirect.
+ assert.match(body,/window\.location\.replace\("\/chef"\+\(id\?"\?notification="\+encodeURIComponent\(id\):""\)\)/);
  assert.match(body,/if\(sessionData\.user\.role!=="player"\)\{/);
  assert.match(body,/\$\("login-panel"\)\.hidden=true;\s*\$\("player-panel"\)\.hidden=false;\s*\$\("logout"\)\.hidden=false;\s*\$\("status"\)\.textContent=""/);
  assert.match(body,/if\(epoch===playerSessionEpoch\)await finishPlayerLoading\(epoch\)/);
@@ -56,4 +59,19 @@ test('optional startup weight read no longer competes with identity and calendar
  assert.match(body,/const plansPromise=api\("\/api\/v2\/player\/plans"\)/);
  assert.match(body,/const \[r,p\]=await Promise\.all\(\[profilePromise,plansPromise\]\)/);
  assert.doesNotMatch(body,/\/api\/v2\/player\/weight\?date/);
+});
+
+test('chef role redirects without exposing player data and encodes notification IDs',()=>{
+ const start=source.indexOf('if(sessionData.user.role==="chef"){');
+ const end=source.indexOf('if(sessionData.user.role!=="player"){',start);
+ assert.ok(start>=0&&end>start);
+ const block=source.slice(start,end);
+ for(const [id,expected] of [[undefined,"/chef"],["a&b? c","/chef?notification=a%26b%3F%20c"]]){
+  const urls=[];
+  const run=vm.runInNewContext('(function(sessionData){'+block+'\nthrow Error("must return before Player code")})',{
+   window:{tmNotificationInbox:{pendingId:()=>id},location:{replace:url=>urls.push(url)}},encodeURIComponent
+  });
+  run({user:{role:"chef"}});
+  assert.deepEqual(urls,[expected]);
+ }
 });

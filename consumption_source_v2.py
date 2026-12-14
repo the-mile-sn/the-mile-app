@@ -61,6 +61,13 @@ def _published_peri_source(c, athlete_id, meal_date, meal_key, event_id):
             "color":None,"planned_color":None}
 
 
+def free_switch_enabled():
+    import os
+    from free_plan_v2 import ENABLED
+    return (ENABLED and os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") == "1"
+            and os.environ.get("MILE_FREE_COLOR_SWITCH_ENABLED") == "1")
+
+
 def current_source(c, athlete_id, meal_date, meal_key, event_id="", consumed_color=None):
     choices.valid_key(meal_date, meal_key, event_id)
     if meal_key in choices.PERI:
@@ -83,10 +90,24 @@ def current_source(c, athlete_id, meal_date, meal_key, event_id="", consumed_col
     if consumed_color is not None and (not isinstance(consumed_color, str) or consumed_color not in plans.COLORS):
         raise ValueError("invalid_consumed_color")
     selected_color = consumed_color if consumed_color is not None else color
-    plan_type=plans.COLORS.get(selected_color)
-    if not plan_type or not plans.COLORS.get(color):
+    from general_free_rollout_v2 import allowed_color
+    if not allowed_color(athlete_id, selected_color):
         return None
-    published=plans._approved(c,athlete_id).get(plan_type)
+    # Free-plan foods are estimates or suggestions, never prescribed consumption
+    # options. Keep this explicit even if the free colour is later added to COLORS.
+    if selected_color == "free":
+        return None
+    if color == "free":
+        if not free_switch_enabled() or not free_actual_source(c, athlete_id, meal_date, meal_key):
+            return None
+    elif not plans.COLORS.get(color):
+        return None
+    plan_type=plans.COLORS.get(selected_color)
+    if not plan_type:
+        return None
+    published = (plans.approved_special_at(c, athlete_id, plan_type, meal_date)
+                 if plan_type == "Plano geral" and plans.history_enabled() else
+                 plans._approved(c, athlete_id).get(plan_type))
     if not published:
         return None
     library=plans._library(c)
@@ -120,18 +141,71 @@ def current_source(c, athlete_id, meal_date, meal_key, event_id="", consumed_col
 
 
 def available_alternative_colors(c, athlete_id, meal_date, meal_key, event_id=""):
-    """Only ordinary plan-color meals can be logged against another color."""
+    """Return available published colours, never the Free reference foods."""
     if meal_key in choices.PERI:
         choices.valid_key(meal_date, meal_key, event_id)
         return []
     planned = current_source(c, athlete_id, meal_date, meal_key, event_id)
     if not planned:
-        return []
+        if not free_switch_enabled() or not free_actual_source(c, athlete_id, meal_date, meal_key):
+            return []
+        planned_color = "free"
+    else:
+        planned_color = planned["planned_color"]
     result = []
     for color in plans.COLORS:
-        if color == planned["planned_color"]:
+        if color == planned_color or color == "free":
             continue
         source = current_source(c, athlete_id, meal_date, meal_key, event_id, consumed_color=color)
         if source and source["options"]:
             result.append(color)
+    if (planned_color != "free" and free_switch_enabled()
+            and free_actual_source(c, athlete_id, meal_date, meal_key, consumed_color="free")):
+        result.append("free")
     return result
+
+
+def free_actual_source(c, athlete_id, meal_date, meal_key, consumed_color=None):
+    """Resolve the current published free estimate for this athlete and date.
+
+    Separate from current_source: never returns prescribed or reference foods.
+    Both rollout gates must be enabled. Existing option-based callers cannot
+    accidentally opt in.
+    """
+    import os
+    from free_plan_v2 import ENABLED
+    from general_free_rollout_v2 import eligible
+    if not eligible(athlete_id) or not ENABLED or os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") != "1":
+        return None
+    choices.valid_key(meal_date, meal_key, "")
+    if meal_key not in choices.BASIC:
+        return None
+    import calendar_v2
+    import microcycles_v2
+    model = microcycles_v2.get_model(c, athlete_id)
+    if not model:
+        return None
+    matches = microcycles_v2.list_matches(c, athlete_id)
+    days = calendar_v2.effective_days(c, athlete_id, calendar_v2.classify_range(
+        meal_date, meal_date, [m["match_date"] for m in matches]))
+    colors = calendar_v2.effective_colors(c, athlete_id, days, model)
+    planned_color = (colors.get(meal_date, {}).get(meal_key) or {}).get("color")
+    if consumed_color not in (None, "free"):
+        raise ValueError("invalid_consumed_color")
+    if planned_color != "free":
+        if (consumed_color != "free" or not free_switch_enabled()
+                or planned_color not in plans.COLORS):
+            return None
+        # The original meal must be a valid published ordinary prescription.
+        if not current_source(c, athlete_id, meal_date, meal_key):
+            return None
+    published = (plans.free_plan(c, athlete_id, day=meal_date) if plans.history_enabled()
+                 else plans.free_plan(c, athlete_id))
+    meal = (published or {}).get("meals", {}).get(meal_key)
+    if not meal:
+        return None
+    return {"draft_id": published["draft_id"],
+            "nutrition": dict(meal["nutrition"]),
+            "show_nutrition": meal["show_nutrition"],
+            "provisional": bool(meal.get("provisional")),
+            "planned_color": planned_color}
