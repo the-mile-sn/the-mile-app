@@ -16,6 +16,21 @@ class NutritionPreviewTests(unittest.TestCase):
         self.assertIsNone(result["totals"])
         self.assertEqual(result["missing"],["breakfast"])
 
+    def test_free_estimate_preserves_unknown_macros_and_deltas(self):
+        day="2026-11-09"
+        plans={"general":{"breakfast":[{"totals":{"kcal":400,"protein_g":25,"carbs_g":50,"fat_g":10}}],
+                          "lunch":[{"totals":{"kcal":600,"protein_g":30,"carbs_g":60,"fat_g":15}}]}}
+        free={"lunch":{"nutrition":{"kcal":1200,"protein_g":50,"carbs_g":None,"fat_g":None},
+                       "show_nutrition":False}}
+        meals=["breakfast","lunch"]
+        normal=preview.totals({"breakfast":"general","lunch":"general"},plans,[],day,meals,free)
+        mixed=preview.totals({"breakfast":"general","lunch":"free"},plans,[],day,meals,free)
+        self.assertTrue(mixed["complete"])
+        self.assertEqual(mixed["totals"],{"kcal":1600,"protein_g":75,"carbs_g":None,"fat_g":None})
+        self.assertEqual(preview.delta(normal,mixed),{"kcal":600,"protein_g":20,"carbs_g":None,"fat_g":None})
+        self.assertFalse(preview.totals({"lunch":"free"},plans,[],day,meals)["complete"])
+        self.assertEqual(preview.delta(mixed,normal)["kcal"],-600)
+
     def test_manual_none_excludes_meal(self):
         result=preview.totals({"breakfast":None},{},[{"event_date":"2026-11-09","event_id":"m","phase":"pre","options":[{"totals":{"kcal":50,"protein_g":0,"carbs_g":12,"fat_g":0}}]}],"2026-11-09",["breakfast"])
         self.assertTrue(result["complete"])

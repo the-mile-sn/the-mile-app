@@ -1653,7 +1653,9 @@ def application(env, start_response):
                             'revisions':prescription_effective_v2.revisions_from_audit(raw,audit)})
                 nutrition_mode=(path == '/api/v2/player/effective-nutrition-preview')
                 if nutrition_mode:
-                    published=food_plan_player_v2.player_plans(c,aid)['options_by_color']
+                    published_payload=food_plan_player_v2.player_plans(c,aid)
+                    published=published_payload['options_by_color']
+                    free_meals=published_payload.get('free_meals',{})
                     event_data=events_v2.list_events(c,aid,start,end)
                     peri_meals=food_plan_player_v2.player_peri_days(c,aid,start,end,event_data)
                 output=[]
@@ -1674,12 +1676,12 @@ def application(env, start_response):
                         entry['manual_priority_meals']=[meal for meal in model_data['meals']
                             if simulated[meal]['source']=='manual']
                     if nutrition_mode:
-                        current=nutrition_preview_v2.totals(entry['colors'],published,peri_meals,day,model_data['meals'])
+                        current=nutrition_preview_v2.totals(entry['colors'],published,peri_meals,day,model_data['meals'],free_meals)
                         entry['current_nutrition']=current
                         if scenario_available:
-                            alternative=nutrition_preview_v2.totals(entry['simulated_colors'],published,peri_meals,day,model_data['meals'])
+                            alternative=nutrition_preview_v2.totals(entry['simulated_colors'],published,peri_meals,day,model_data['meals'],free_meals)
                             entry['simulated_nutrition']=alternative
-                            entry['nutrition_delta']=({key:alternative['totals'][key]-current['totals'][key] for key in nutrition_preview_v2.KEYS} if current['complete'] and alternative['complete'] else None)
+                            entry['nutrition_delta']=nutrition_preview_v2.delta(current,alternative)
                     output.append(entry)
                 return respond(200,{'days':output,'preview_only':True,
                     'scenario_data_available':scenario_available,

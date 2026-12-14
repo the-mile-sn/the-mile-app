@@ -1011,18 +1011,19 @@ function nutritionPreviewParity(local,remote){
  if(!local||!remote?.complete||!remote?.totals)return null;
  const differences={};
  for(const key of SCENARIO_NUTRITION_KEYS){
-  const expected=Number(remote.totals[key]),actual=Number(local[key]);
+  const expected=remote.totals[key],actual=local[key];
+  if(key!=="kcal"&&expected===null&&Number.isNaN(actual)){differences[key]=null;continue;}
   if(!Number.isFinite(expected)||!Number.isFinite(actual))return null;
   differences[key]=actual-expected;
  }
- return {matches:Object.values(differences).every(value=>Math.abs(value)<0.01),differences};
+ return {matches:Object.values(differences).every(value=>value===null||Math.abs(value)<0.01),differences};
 }
-function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys){
+function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys,freeData={}){
  const total={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let count=0;
  for(const meal of mealKeys){
   const color=colorMap?.[meal];
   if(!color||color==="none")continue;
-  const avg=average(planData[color]?.[meal]||[]);
+  const avg=color==="free"?freeMealNutrition(meal,freeData):average(planData[color]?.[meal]||[]);
   if(!avg)return null;
   count++;for(const key in total)total[key]+=avg[key];
  }
@@ -1034,8 +1035,8 @@ function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys){
  return count?total:null;
 }
 // Free meals are a planned estimate, never a consumption option.
-function freeMealNutrition(meal){
- const value=freeMeals[meal]?.nutrition;
+function freeMealNutrition(meal,freeData=freeMeals){
+ const value=freeData[meal]?.nutrition;
  if(!value||!Number.isFinite(value.kcal)||value.kcal<0)return null;
  const result={kcal:value.kcal};
  for(const k of ["protein_g","carbs_g","fat_g"]){
@@ -1089,13 +1090,15 @@ function dayNutritionTotal(entry){
  return count?total:null;
 }
 function weeklyDayTotal(entry){return dayNutritionTotal(entry);}
-// Seven-day averages require seven complete days; /kg always uses each day's reference weight.
+// Seven-day averages require seven complete energy prescriptions. Unknown Free macros remain unknown;
+// /kg always uses each day's reference weight.
 function summarizeWeekNutrition(dates,totals,referenceWeights={}){
  const fields=["kcal","protein_g","carbs_g","fat_g"];
- const completeDays=totals.filter(row=>row&&fields.every(k=>Number.isFinite(row[k])&&row[k]>=0)).length;
+ const completeDays=totals.filter(row=>row&&Number.isFinite(row.kcal)&&row.kcal>=0&&fields.slice(1).every(k=>(Number.isFinite(row[k])&&row[k]>=0)||Number.isNaN(row[k]))).length;
  if(dates.length!==7||totals.length!==7||completeDays!==7)
   return {complete:false,completeDays,means:null,perKg:{},hasAllReferenceWeights:false};
- const means=Object.fromEntries(fields.map(k=>[k,totals.reduce((sum,row)=>sum+row[k],0)/7]));
+ const known=k=>totals.every(row=>Number.isFinite(row[k])&&row[k]>=0);
+ const means=Object.fromEntries(fields.map(k=>[k,known(k)?totals.reduce((sum,row)=>sum+row[k],0)/7:NaN]));
  const weights=dates.map(date=>{
   const raw=referenceWeights?.[date]?.weight_kg;
   const value=raw==null?NaN:Number(raw);
@@ -1103,7 +1106,7 @@ function summarizeWeekNutrition(dates,totals,referenceWeights={}){
  });
  const hasAllReferenceWeights=weights.every(w=>w!==null);
  const perKg=hasAllReferenceWeights?
-  Object.fromEntries(fields.map(k=>[k,totals.reduce((sum,row,i)=>sum+row[k]/weights[i],0)/7])):{};
+  Object.fromEntries(fields.map(k=>[k,known(k)?totals.reduce((sum,row,i)=>sum+row[k]/weights[i],0)/7:NaN])):{};
  return {complete:true,completeDays:7,means,perKg,hasAllReferenceWeights};
 }
 function weeklySummary(data,relativeMeans={}){
@@ -3114,8 +3117,8 @@ async function overview(){
    for(const entry of preview.days||[]){
     if(!entry.date||!entry.simulated_colors||!entry.colors)continue;
     effectiveScenarioColorsByDay[entry.date]=entry.simulated_colors;
-    const current=previewNutritionForColors(entry,entry.colors,plans,periMeals,meals);
-    const simulated=previewNutritionForColors(entry,entry.simulated_colors,plans,periMeals,meals);
+    const current=previewNutritionForColors(entry,entry.colors,plans,periMeals,meals,freeMeals);
+    const simulated=previewNutritionForColors(entry,entry.simulated_colors,plans,periMeals,meals,freeMeals);
     const currentParity=nutritionPreviewParity(current,entry.current_nutrition);
     const simulatedParity=nutritionPreviewParity(simulated,entry.simulated_nutrition);
     scenarioNutritionParityByDay[entry.date]={current:currentParity,simulated:simulatedParity,
