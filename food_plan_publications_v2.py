@@ -215,6 +215,8 @@ def publish(c, draft_id, expected_updated_at=None):
                          (user_id,)).fetchone()
         if not link or str(link["athlete_id"]) != aid:
             raise ValueError("player_athlete_mismatch")
+    from general_free_rollout_v2 import require_plan
+    require_plan(aid, data["plan_type"])
     if data["plan_type"] == "Plano livre":
         if not free_publication_enabled():
             raise ValueError("free_plan_rollout_pending")
