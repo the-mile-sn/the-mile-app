@@ -156,6 +156,7 @@ def free_editor_save_check(page):
     expect(header).to_be_disabled()
     expect(page.locator(".consumption-sheet")).to_have_css("background-color","rgb(36, 36, 41)")
     expect(page.locator(".consumption-sheet-titles strong")).to_have_css("color","rgb(241, 241, 244)")
+    expect(page.locator(".consumption-editor .consumption-actions > .consumption-cancel")).to_have_css("color","rgb(241, 241, 244)")
     page.locator(".consumption-add-trigger").click()
     page.get_by_role("searchbox",name="Pesquisar alimento adicional").fill("arroz")
     page.locator(".consumption-suggestions button").first.click()
@@ -175,11 +176,55 @@ def free_editor_save_check(page):
     assert not page.evaluate("document.body.classList.contains('consumption-sheet-open')")
 
 
+
+def free_recorded_actions_check(page):
+    source=(ROOT/"static/jogador-v2.js").read_text()
+    tags=extract(source,"function makeRecordedConsumptionTags(","function showConsumptionSuccess(")
+    page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <main id="overview"><div id="day-details">
+        <details open id="free" class="meal daily-meal tone-free"><summary class="daily-meal-head"><strong>Jantar</strong></summary></details>
+        <details open id="general" class="meal daily-meal tone-general"><summary class="daily-meal-head"><strong>Jantar</strong></summary><div class="single-meal-option"></div></details>
+        </div></main>""")
+    for css in ("jogador-v2.css","player-consumption.css"):
+        page.add_style_tag(path=str(ROOT/"static"/css))
+    page.add_script_tag(content=r"""
+      const playerText=(pt,en)=>pt;
+      function consumptionActionLabel(el,n,t){
+        const icon=document.createElement("span");icon.className="consumption-action-icon";
+        icon.innerHTML='<svg viewBox="0 0 24 24"><path d="M3 3L12 12" stroke="currentColor"/></svg>';
+        el.append(icon,document.createTextNode(t));
+      }
+    """+tags+r"""
+      for(const host of document.querySelectorAll(".daily-meal")){
+        host.append(makeRecordedConsumptionTags({host,date:"2026-12-01",meal:"dinner"}));
+        const change=document.createElement("button");
+        change.className="consumption-cancel consumption-change-color";change.textContent="Editar refeição";
+        host.append(change);
+      }
+    """)
+    free=page.locator("#free")
+    general=page.locator("#general")
+    actions=free.locator(".consumption-actions--recorded")
+    expect(actions).to_have_css("margin-left","17px")
+    expect(actions).to_have_css("margin-right","17px")
+    expect(actions.locator(".action-pill--registered")).to_have_css("color","rgb(32, 91, 66)")
+    for i in range(2):
+        button=actions.locator(".action-pill--secondary").nth(i)
+        other=general.locator(".action-pill--secondary").nth(i)
+        expect(button).to_have_css("color","rgb(37, 38, 43)")
+        expect(button.locator(".consumption-action-icon")).to_have_css("color","rgb(37, 38, 43)")
+        for prop in ("height","font-size","padding-left","padding-right","border-radius"):
+            assert button.evaluate("(el,p)=>getComputedStyle(el).getPropertyValue(p)",prop)==other.evaluate("(el,p)=>getComputedStyle(el).getPropertyValue(p)",prop),prop
+    expect(free.locator(".consumption-change-color")).to_have_css("color","rgb(82, 84, 91)")
+    expect(free.locator(".consumption-change-color")).to_have_css("margin-right","17px")
+    no_overflow(free)
+
+
 def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
         for width,height in SIZES:
-            for check in (admin_check,player_check,free_editor_save_check):
+            for check in (admin_check,player_check,free_editor_save_check,free_recorded_actions_check):
                 page=browser.new_page(viewport={"width":width,"height":height})
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))
