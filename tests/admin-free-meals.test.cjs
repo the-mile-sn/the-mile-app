@@ -35,3 +35,12 @@ test("pending colour preview uses the effective version of the selected date",()
  ctx.liveDatedColorPreviews=null;
  assert.equal(ctx.calendarColorPreview("2026-12-25","free","lunch").nutrition.kcal,9999);
 });
+
+test("Free day meal header stays borderless while standalone white swatches retain their edge",()=>{
+ const css=fs.readFileSync("static/admin-microcycles.css","utf8");
+ const html=fs.readFileSync("static/admin-microcycles.html","utf8");
+ assert.match(css,/\.meal-free\{background:#F7F7F8!important;color:#25262B!important\}/);
+ assert.match(css,/\.meal-free:not\(\.day-meal-header\)\{box-shadow:inset 0 0 0 1px #bfc0c5\}/);
+ assert.match(css,/#calendar-section \.day-preview \.day-meal-header\.meal-free\{box-shadow:none!important\}/);
+ assert.match(html,/admin-microcycles\.css\?v=232-free-day-header/);
+});
