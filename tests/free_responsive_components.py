@@ -35,6 +35,14 @@ def admin_check(page):
       const renderPersistence=()=>{changes++};
       function draw(){query("#test-meal").innerHTML=freeMealFields(plan.meals[0]);bindFreeMealFields();}
     """+component+"\ndraw();")
+    # The editor's publication scope is separate from the ability to draft.
+    assert page.evaluate("specialPublicationBlocked('a1','Plano geral')")
+    assert page.evaluate("specialPublicationBlocked('a1','Plano livre')")
+    assert not page.evaluate("specialPublicationBlocked('a2','Plano azul')")
+    page.evaluate("specialPlanPilotIds.add('a1');freePublicationEnabled=true")
+    assert not page.evaluate("specialPublicationBlocked('a1','Plano geral')")
+    assert not page.evaluate("specialPublicationBlocked('a1','Plano livre')")
+    assert page.evaluate("specialPublicationBlocked('a2','Plano livre')")
     expect(page.locator("[data-free-mode]")).to_have_value("foods")
     expect(page.locator('[data-free-visibility="show_foods"]')).not_to_be_checked()
     expect(page.locator('[data-free-visibility="show_nutrition"]')).to_be_checked()
