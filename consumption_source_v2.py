@@ -83,6 +83,10 @@ def current_source(c, athlete_id, meal_date, meal_key, event_id="", consumed_col
     if consumed_color is not None and (not isinstance(consumed_color, str) or consumed_color not in plans.COLORS):
         raise ValueError("invalid_consumed_color")
     selected_color = consumed_color if consumed_color is not None else color
+    # Free-plan foods are estimates or suggestions, never prescribed consumption
+    # options. Keep this explicit even if the free colour is later added to COLORS.
+    if color == "free" or selected_color == "free":
+        return None
     plan_type=plans.COLORS.get(selected_color)
     if not plan_type or not plans.COLORS.get(color):
         return None

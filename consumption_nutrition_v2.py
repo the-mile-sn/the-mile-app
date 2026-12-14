@@ -144,6 +144,30 @@ def calculate(option, library, status, edits=None, additional=None):
     return {"foods": result, "nutrition": totals}
 
 
+def calculate_free_consumption(library, status, *, additional=None):
+    """Staged actual-only calculator for a free meal.
+
+    No planned option, manual estimate or reference foods can enter this
+    function. Only explicit food IDs and amounts from the player are accepted,
+    and their nutrients are calculated from the trusted active catalogue.
+    An empty submission is not a completed meal; only an explicit skipped
+    status yields a zero record. This helper does not persist or expose an API.
+    """
+    if status == "none":
+        if additional not in (None, []):
+            raise ValueError("unexpected_edits")
+        return calculate({"foods": []}, library, "none")
+    if status != "partial":
+        raise ValueError("invalid_free_consumption_status")
+    if not isinstance(additional, list) or not additional:
+        raise ValueError("free_consumption_requires_food")
+    # Reject unexpected fields, including client-supplied macro values.
+    if any(not isinstance(item, dict) or set(item) != {"id", "grams"}
+           for item in additional):
+        raise ValueError("invalid_additional_food")
+    return calculate({"foods": []}, library, "partial", edits=[], additional=additional)
+
+
 def active_library(connection):
     """Trusted active catalogue for server-side consumption calculations."""
     return {row["id"]: dict(row) for row in connection.execute(
