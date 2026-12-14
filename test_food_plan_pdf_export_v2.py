@@ -159,6 +159,63 @@ class PlanPdfTests(unittest.TestCase):
         self.assertGreaterEqual(len(pages[0].images),2)
         self.assertNotIn("Distribuição do anel",pages[1].extract_text())
 
+    def test_free_manual_estimate_hidden_references_and_unknown_macros(self):
+        plan = {"player_name":"Synthetic","plan_type":"Plano livre","meals":[
+            {"name":"Almoço","free_meal":{"mode":"manual","manual_nutrition":{"kcal":1200,"protein_g":50},
+                "show_foods":False,"show_nutrition":False,"guidance":"Desfruta da refeição."},
+             "options":[{"title":"PRIVATE REFERENCE","foods":[{"id":"food1","grams":100}],
+                         "notes":["PRIVATE NOTE"]}]},
+            {"name":"Jantar","free_meal":{"mode":"manual","manual_nutrition":{"kcal":600},
+                "show_foods":False,"show_nutrition":True},"options":[]}]}
+        class NoFoodRead:
+            def execute(self,*args):
+                raise AssertionError("Hidden manual references must not be loaded")
+        pages=PdfReader(BytesIO(render_editor_pdf(NoFoodRead(),plan))).pages
+        summary=pages[1].extract_text()
+        details=" ".join(p.extract_text() for p in pages[2:])
+        self.assertRegex(summary,r"(?m)^kcal\s+1800\s*$")
+        self.assertNotIn("1200",summary)
+        self.assertNotIn("1200",details)
+        self.assertIn("600",details)
+        self.assertIn("Desfruta da refeição.",details)
+        self.assertNotIn("PRIVATE",summary+details)
+        self.assertNotIn("Pão integral",details)
+        self.assertIn("—",summary)
+        self.assertEqual(_macro_ring_shares([1200,50,None,None]),[0,0,0])
+
+    def test_free_food_estimate_uses_calculator_and_independent_visibility(self):
+        plan={"player_name":"Synthetic","plan_type":"Plano livre","meals":[
+            {"name":"Almoço","free_meal":{"mode":"foods","show_foods":True,
+                                         "show_nutrition":False},
+             "options":[{"title":"Exemplo","foods":[{"id":"food1","grams":100}]}]}]}
+        pages=PdfReader(BytesIO(render_editor_pdf(MockConnection(),plan))).pages
+        self.assertRegex(pages[1].extract_text(),r"(?m)^kcal\s+250\s*$")
+        details=" ".join(p.extract_text() for p in pages[2:])
+        self.assertIn("Sugestão alimentar",details)
+        self.assertIn("Pão integral",details)
+        self.assertNotIn("250",details)
+        self.assertNotIn("g HC",details)
+        plan["meals"][0]["free_meal"]["show_nutrition"]=True
+        plan["meals"][0]["free_meal"]["show_foods"]=False
+        pages=PdfReader(BytesIO(render_editor_pdf(MockConnection(),plan))).pages
+        details=" ".join(p.extract_text() for p in pages[2:])
+        self.assertIn("250 kcal",details)
+        self.assertNotIn("Pão integral",details)
+
+    def test_free_selected_meals_and_incomplete_estimate(self):
+        meal={"name":"Principal","free_meal":{"mode":"manual",
+              "manual_nutrition":{"kcal":900}},"options":[]}
+        plan={"player_name":"Synthetic","plan_type":"Plano livre","meals":[meal]}
+        pages=PdfReader(BytesIO(render_editor_pdf(MockConnection(),plan,["0:0"]))).pages
+        self.assertRegex(pages[1].extract_text(),r"(?m)^kcal\s+900\s*$")
+        self.assertNotIn("Jantar"," ".join(p.extract_text() for p in pages))
+        meal["free_meal"]={"mode":"foods"}
+        with self.assertRaisesRegex(ValueError,"missing_free_estimate"):
+            render_editor_pdf(MockConnection(),plan)
+        meal["options"]=[{"foods":[{"id":"food1","grams":None}]}]
+        with self.assertRaisesRegex(ValueError,"incomplete_free_estimate"):
+            render_editor_pdf(MockConnection(),plan)
+
     def test_incomplete_is_rejected(self):
         with self.assertRaises(ValueError):
             render_editor_pdf(MockConnection(),{"meals":[]})
