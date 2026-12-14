@@ -117,6 +117,11 @@ def localise_published_plans(c, plans, library, *, language="pt", admin_preview=
         for mi, meal in enumerate(snapshot.get("meals") or []):
             if not isinstance(meal, dict):
                 continue
+            if plan_type == "Plano livre" and isinstance(meal.get("free_meal"), dict):
+                settings = meal["free_meal"]
+                settings["guidance"] = _current_english(
+                    rows.get(f"meals/{mi}/free_meal/guidance"), settings.get("guidance"),
+                    trim_source=True)
             for oi, option in enumerate(meal.get("options") or []):
                 if not isinstance(option, dict):
                     continue
