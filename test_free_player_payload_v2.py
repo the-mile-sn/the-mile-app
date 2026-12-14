@@ -43,6 +43,24 @@ class FreePlayerPayloadTests(unittest.TestCase):
                 with self.subTest(flag=name),patch.dict("os.environ",{name:"0"}):
                     self.assertFalse(self.payload()["free_meals"]["lunch"]["confirm_enabled"])
 
+    def test_free_menu_and_switch_ui_have_independent_gates(self):
+        flags={"MILE_FREE_CONSUMPTION_ENABLED":"1","MILE_FREE_ESTIMATE_CONFIRM_ENABLED":"1",
+               "MILE_FREE_CONFIRM_UI_ENABLED":"1","MILE_FREE_MEAL_MENU_UI_ENABLED":"1",
+               "MILE_FREE_COLOR_SWITCH_ENABLED":"1"}
+        with patch.dict("os.environ",flags):
+            meal=self.payload()["free_meals"]["lunch"]
+            self.assertTrue(meal["meal_menu_enabled"])
+            self.assertTrue(meal["color_switch_enabled"])
+            with patch.dict("os.environ",{"MILE_FREE_COLOR_SWITCH_ENABLED":"0"}):
+                meal=self.payload()["free_meals"]["lunch"]
+                self.assertTrue(meal["meal_menu_enabled"])
+                self.assertFalse(meal["color_switch_enabled"])
+            with patch.dict("os.environ",{"MILE_FREE_MEAL_MENU_UI_ENABLED":"0"}):
+                meal=self.payload()["free_meals"]["lunch"]
+                self.assertTrue(meal["confirm_enabled"])
+                self.assertFalse(meal["meal_menu_enabled"])
+                self.assertFalse(meal["color_switch_enabled"])
+
     def test_no_other_athlete_or_disabled_flag(self):
         self.assertNotIn("free_meals",self.payload(athlete="a2"))
         self.assertNotIn("free_meals",self.payload(enabled=False))
