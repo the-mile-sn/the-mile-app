@@ -630,7 +630,7 @@ function appendFreeConfirmation(host,date,meal,previous){
  if(date>iso(new Date()))return;
  const actions=document.createElement("div");actions.className="consumption-actions consumption-actions--pending consumption-quick-actions";
  const button=document.createElement("button");button.type="button";button.className="consumption-quick-confirm";
- consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Confirmar refeição"," Confirm meal"));
+ consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Cumpri"," Done"));
  const feedback=document.createElement("p");feedback.className="consumption-feedback consumption-quick-feedback";
  feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
  const epoch=playerSessionEpoch;
@@ -646,7 +646,7 @@ function appendFreeConfirmation(host,date,meal,previous){
   }catch(e){
    if(epoch!==playerSessionEpoch||!host.isConnected)return;
    button.disabled=false;
-   consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Confirmar refeição"," Confirm meal"));
+   consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Cumpri"," Done"));
    feedback.textContent=playerText("Não foi possível registar. Tenta novamente.","Could not save the record. Please try again.");error(e);
   }
  };
@@ -1122,16 +1122,17 @@ function weeklySummary(data,relativeMeans={}){
 // - main meals with a planned colour (same precedence as the day view: canonical effective colour,
 //   then the player's own colour change, then the day classification);
 // - meals tied to a training or match shown that day (Pré/Pós-treino, Pré/Intra/Pós-jogo), keyed by event.
-function plannedRecordItemsForDay(calendar,dateKey){
+function plannedRecordItemsForDay(calendar,dateKey,freePlans){
  const day=calendar?.days?.find(x=>x.date===dateKey);if(!day)return [];
  const overrides=Object.fromEntries((calendar.meal_color_overrides||[]).map(x=>[x.meal_date+"|"+x.meal,x.color]));
+ const recordable=(color,meal)=>color==="free"?freePlans?.[meal]?.confirm_enabled===true:!!color&&color!=="none";
  const main=(calendar.meals||[]).filter(meal=>{
   const effective=calendar.effective_colors?.[dateKey]?.[meal];
-  if(effective&&Object.prototype.hasOwnProperty.call(effective,"color"))return !!effective.color&&effective.color!=="free";
+  if(effective&&Object.prototype.hasOwnProperty.call(effective,"color"))return effective.color==="free"?recordable("free",meal):!!effective.color;
   const own=overrides[dateKey+"|"+meal];
-  if(own)return own!=="none"&&own!=="free";
+  if(own)return recordable(own,meal);
   const color=(calendar.classifications||[]).find(x=>x.name===(day.classification||"Geral"))?.meals?.[meal];
-  return !!color&&color!=="free";
+  return color==="free"?recordable("free",meal):!!color;
  }).map(meal=>({meal,event_id:""}));
  const shown=new Set((calendar.events||[]).filter(e=>e.kind!=="off"&&e.event_date===dateKey&&(e.session==="morning"||e.session==="afternoon")).map(e=>e.id)
   .concat((calendar.matches||[]).filter(m=>m.match_date===dateKey).map(m=>m.id)));
@@ -1260,7 +1261,7 @@ async function renderRegistosCard(root,selectedKey,isCurrent){
  let complete=0,counted=0;
  for(let i=0;i<7;i++){
   const dt=new Date(start);dt.setDate(start.getDate()+i);const key=iso(dt);
-  const {done,total}=dayRecordProgress(plannedRecordItemsForDay(calendar,key),recs,key,weighed.has(key));
+  const {done,total}=dayRecordProgress(plannedRecordItemsForDay(calendar,key,freeMeals),recs,key,weighed.has(key));
   const full=done>=total,isToday=key===todayKey;
   if(!isToday||full)counted++;if(full)complete++;
   const b=document.createElement("button");b.type="button";b.className="registos-day"+(key===selectedKey?" selected":"")+(isToday?" today":"");
@@ -2678,7 +2679,7 @@ async function openAlternativeFreeConfirmation(host,mealDate,mealKey,eventId="",
  const epoch=playerSessionEpoch;
  consumptionNativeHeader(panel,{title:playerText("Livre","Flexible"),subtitle:consumptionPickerMealTitle(host),onBack:()=>openAlternativeColorPicker(host,mealDate,mealKey,eventId,onBack)});
  const button=document.createElement("button");button.type="button";button.className="consumption-native-capsule is-primary";
- button.textContent=playerText("Confirmar refeição","Confirm meal");
+ button.textContent=playerText("Cumpri","Done");
  const feedback=document.createElement("p");feedback.className="consumption-feedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
  button.onclick=async()=>{
   if(button.disabled||epoch!==playerSessionEpoch||!panel.isConnected)return;
@@ -3388,7 +3389,7 @@ async function overview(){
  const planTitle=document.createElement("h3");planTitle.textContent=playerText("Plano do dia","Day plan");planHeading.append(planTitle);
  if(consumptionEnabled&&d<=iso(new Date())){
   const progress=document.createElement("span");progress.className="day-plan-progress";planHeading.append(progress);
-  const planned=plannedRecordItemsForDay(r,d);
+  const planned=plannedRecordItemsForDay(r,d,freeMeals);
   const show=weighed=>{const {done,total}=dayRecordProgress(planned,consumptionRecords,d,weighed);progress.textContent=done+playerText(" de "," of ")+total+playerText(" registos"," records");};
   show(false);
   cachedOverviewRead("/api/v2/player/weight?date="+d).then(data=>{if(planHeading.isConnected)show(!!data?.entries?.some(x=>x.weigh_date===d));}).catch(()=>{});

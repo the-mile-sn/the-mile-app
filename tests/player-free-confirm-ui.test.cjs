@@ -17,7 +17,7 @@ test("confirmation is absent when off and for future dates",()=>{
 });
 test("quick confirmation sends only explicit intent, not foods or nutrition",async()=>{
  const a=setup();a.ctx.appendFreeConfirmation(a.host,"2026-12-25","lunch",null);
- const button=a.host.children[0].children[0];await button.onclick();await button.onclick();
+ const button=a.host.children[0].children[0];assert.equal(button.textContent.trim(),"Cumpri");await button.onclick();await button.onclick();
  assert.deepEqual(a.requests,[["/api/v2/player/consumption-records",{free_meal:true,date:"2026-12-25",meal:"lunch",status:"all"}]]);
  assert.equal(a.refresh.length,1);
 });

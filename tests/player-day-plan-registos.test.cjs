@@ -44,3 +44,21 @@ test("Semana opens from the widget and always shows a back button to that day",(
  assert.doesNotMatch(source,/overview-mode/);
  assert.match(fs.readFileSync("static/jogador-v2.html","utf8"),/<button type="button" id="overview-back" class="overview-back" hidden aria-label="Voltar ao dia">/);
 });
+
+test("published confirmable Free counts exactly once, in daily and seven-day record progress",()=>{
+ const date="2026-11-23";
+ const sample={days:[{date,classification:"Geral"}],meals:["breakfast","lunch","snack","dinner","supper"],classifications:[{name:"Geral",meals:{breakfast:"blue",lunch:"free",snack:"free",dinner:"free",supper:"free"}}],effective_colors:{[date]:{dinner:{color:null},snack:{color:"free"}}},meal_color_overrides:[{meal_date:date,meal:"supper",color:"free"}]};
+ const free={lunch:{confirm_enabled:true},snack:{confirm_enabled:true},dinner:{confirm_enabled:true},supper:{confirm_enabled:false}};
+ const planned=plannedRecordItemsForDay(sample,date,free);
+ assert.deepEqual(planned,[{meal:"breakfast",event_id:""},{meal:"lunch",event_id:""},{meal:"snack",event_id:""}]);
+ assert.deepEqual(plannedRecordItemsForDay(sample,date),[{meal:"breakfast",event_id:""}]);
+ const records=[{meal_key:"lunch",meal_date:date,event_id:"",status:"all",prescription:{origin:"free_estimate_confirmed",color:"free"}},{meal_key:"snack",meal_date:date,event_id:"",status:"none"},{meal_key:"snack",meal_date:date,event_id:"",status:"none"}];
+ assert.deepEqual(dayRecordProgress(planned,records,date,true),{done:3,total:4});
+ assert.deepEqual(dayRecordProgress(planned,[],date,false),{done:0,total:4});
+ assert.ok(source.includes("plannedRecordItemsForDay(calendar,key,freeMeals)"));
+ assert.ok(source.includes("plannedRecordItemsForDay(r,d,freeMeals)"));
+});
+test("an ordinary planned colour consumed as Free is one registered meal",()=>{
+ const date="2026-11-23",planned=[{meal:"lunch",event_id:""}];
+ assert.deepEqual(dayRecordProgress(planned,[{meal_key:"lunch",meal_date:date,event_id:"",status:"partial",prescription:{color:"free",planned_color:"blue"}}],date,false),{done:1,total:2});
+});
