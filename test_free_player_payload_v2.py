@@ -120,6 +120,72 @@ class FreePlayerPayloadTests(unittest.TestCase):
             self.assertEqual(new["consumed_foods"], [])
             self.assertEqual(records.read_range(self.c, "a2", first_day, second_day), [])
 
+    def test_dated_reader_and_consumption_use_same_historical_version(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        from contextlib import ExitStack
+        import food_plan_history_v2 as history
+        import consumption_records_v2 as records
+        import free_consumption_service_v2 as service
+        history.initialize(self.c)
+        records.initialize(self.c)
+        def stamp(day):
+            return int(datetime(2026, 12, day, 12,
+                tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())
+        raw = self.c.execute("SELECT * FROM v2_food_plan_editor_publications "
+                             "WHERE draft_id='free'").fetchone()
+        first = dict(raw)
+        first["published_at"] = stamp(24)
+        second = dict(first, published_at=stamp(26))
+        updated = json.loads(first["snapshot_json"])
+        updated["meals"][0]["free_meal"]["manual_nutrition"]["kcal"] = 1500
+        second["snapshot_json"] = json.dumps(updated)
+        history.record_transition(self.c, None, first)
+        history.record_transition(self.c, first, second)
+        self.c.execute("UPDATE v2_food_plan_editor_publications SET snapshot_json=?, published_at=? "
+                       "WHERE draft_id='free'", (second["snapshot_json"], second["published_at"]))
+        days = ("2026-12-23", "2026-12-25", "2026-12-26")
+        flags = {"MILE_GENERAL_FREE_HISTORY_ENABLED":"1",
+                 "MILE_FREE_CONSUMPTION_ENABLED":"1",
+                 "MILE_FREE_ESTIMATE_CONFIRM_ENABLED":"1"}
+        with ExitStack() as stack:
+            stack.enter_context(patch.dict("os.environ", flags))
+            stack.enter_context(patch("free_plan_v2.ENABLED", True))
+            stack.enter_context(patch("microcycles_v2.get_model",
+                                      return_value={"classifications":[]}))
+            stack.enter_context(patch("microcycles_v2.list_matches", return_value=[]))
+            stack.enter_context(patch("calendar_v2.classify_range", return_value=[]))
+            stack.enter_context(patch("calendar_v2.effective_days", return_value=[]))
+            stack.enter_context(patch("calendar_v2.effective_colors", return_value={
+                day:{"lunch":{"color":"free"}} for day in days}))
+            self.assertIsNone(player.free_plan(self.c, "a1", day=days[0]))
+            self.assertIsNone(player.free_plan(self.c, "a2", day=days[1]))
+            for day, expected in zip(days[1:], (1200, 1500)):
+                value = player.free_plan(self.c, "a1", day=day)["meals"]["lunch"]
+                self.assertEqual(value["nutrition"]["kcal"], expected)
+                self.assertIsNone(value["nutrition"]["carbs_g"])
+                self.assertNotIn("reference_options", value)
+                body={"free_meal":True,"date":day,"meal":"lunch","status":"all"}
+                self.assertTrue(service.save(self.c, "a1", body)["saved"])
+                row, = records.read_range(self.c, "a1", day, day)
+                self.assertEqual(row["nutrition"]["kcal"], expected)
+                self.assertEqual(row["consumed_foods"], [])
+            body={"free_meal":True,"date":days[0],"meal":"lunch","status":"all"}
+            self.assertIsNone(service.save(self.c, "a1", body))
+            self.assertEqual(records.read_range(self.c, "a1", days[0], days[0]), [])
+        self.assertEqual(player.free_plan(self.c,"a1",day=days[1])["meals"]["lunch"]["nutrition"]["kcal"],1500)
+
+    def test_untracked_publication_has_no_invented_history(self):
+        import food_plan_history_v2 as history
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        history.initialize(self.c)
+        stamp=int(datetime(2026,12,26,12,tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())
+        self.c.execute("UPDATE v2_food_plan_editor_publications SET published_at=? WHERE draft_id='free'",(stamp,))
+        with patch.dict("os.environ",{"MILE_GENERAL_FREE_HISTORY_ENABLED":"1"}):
+            self.assertIsNone(player.free_plan(self.c,"a1",day="2026-12-25"))
+            self.assertIsNotNone(player.free_plan(self.c,"a1",day="2026-12-26"))
+
     def test_draft_is_not_returned(self):
         self.c.execute("UPDATE v2_food_plan_editor_publications SET state='transitional' WHERE draft_id='free'")
         self.assertNotIn("free_meals",self.payload())
