@@ -28,3 +28,22 @@ test("ordinary full week preserves existing mean and reference-weight rule",()=>
  const result=ctx.summarizeWeekNutrition(dates,totals,{});
  assert.equal(result.complete,true);assert.equal(result.means.kcal,400);assert.equal(result.hasAllReferenceWeights,false);
 });
+
+test("scenario preview uses the same dated options and estimates as calendar",()=>{
+ const value=kcal=>({nutrition:{kcal,protein_g:50,carbs_g:null,fat_g:null}});
+ const option=kcal=>({totals:{...base,kcal}});
+ const plans={general:{breakfast:[option(9999)]},blue:{lunch:[option(400)]}};
+ const free={lunch:value(9999)};
+ const dated={"2026-12-24":{general_options:{},free_meals:{}},
+  "2026-12-25":{general_options:{breakfast:[option(300)]},free_meals:{lunch:value(1200)}},
+  "2026-12-26":{general_options:{breakfast:[option(500)]},free_meals:{lunch:value(1500)}}};
+ const calc=(date,colors)=>ctx.previewNutritionForColors({date},colors,plans,[],["breakfast","lunch"],free,dated);
+ const mixed={breakfast:"general",lunch:"free"};
+ assert.equal(calc("2026-12-24",mixed),null);
+ assert.equal(calc("2026-12-23",mixed),null);
+ assert.equal(calc("2026-12-25",mixed).kcal,1500);
+ assert.equal(calc("2026-12-26",mixed).kcal,2000);
+ assert.ok(Number.isNaN(calc("2026-12-25",mixed).carbs_g));
+ assert.equal(calc("2026-12-25",{breakfast:"general",lunch:"blue"}).kcal,700);
+ assert.equal(plans.general.breakfast[0].totals.kcal,9999);
+});
