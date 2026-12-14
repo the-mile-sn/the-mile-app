@@ -136,9 +136,10 @@ def effective_colors(c, athlete_id, days, model_data=None):
         model_data = get_model(c, athlete_id)
     rows = {r["name"]: r["meals"] for r in model_data["classifications"]}
     from general_plan_v2 import ENABLED, general_fallback
+    from general_free_rollout_v2 import eligible, allowed_color
     general_by_day = {}
     service_mode = None
-    if ENABLED:
+    if ENABLED and eligible(athlete_id):
         from food_plan_player_v2 import general_plan, history_enabled
         if history_enabled():
             general_by_day = {day["date"]: general_plan(c, athlete_id, day=day["date"])
@@ -173,6 +174,8 @@ def effective_colors(c, athlete_id, days, model_data=None):
             color = manual[key] if key in manual else baseline.get(meal, fallback.get(meal))
             if key not in manual and color is None and meal in fallback:
                 color = fallback[meal]
+            if not allowed_color(athlete_id, color):
+                color = None
             per_meal[meal] = {"color": None if color == "none" else color,
                               "source": "manual" if key in manual else "general" if meal in fallback else "model"}
         result[day_key] = per_meal
