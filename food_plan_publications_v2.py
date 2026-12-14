@@ -136,6 +136,43 @@ def published_for_athlete(c, athlete_id):
     return result
 
 
+def validate_free_publication(c, data):
+    """Preflight a saved Free draft before the publication rollout is enabled.
+
+    No writes; ordinary plan validation and the current publication guard are
+    unchanged. A manual estimate may have an empty food-reference option.
+    """
+    from food_plan_calendar_bridge_v2 import slots, option_values
+    from free_plan_v2 import validate_settings, meal_estimate
+    if data.get("plan_type") != "Plano livre" or not data.get("meals"):
+        raise ValueError("empty_plan")
+    library = {row["id"]: dict(row) for row in c.execute(
+        "SELECT id,variant,edible_fraction,kcal,protein_g,carbs_g,fat_g "
+        "FROM v2_food_library WHERE active=1").fetchall()}
+    seen = set()
+    for meal in data["meals"]:
+        meal_slots = slots(meal)
+        if not meal_slots or seen.intersection(meal_slots):
+            raise ValueError("ambiguous_free_meal")
+        seen.update(meal_slots)
+        settings = validate_settings(meal.get("free_meal", {}))
+        for option in meal.get("options") or []:
+            foods = [food for food in option.get("foods") or []
+                     if food.get("kind") != "supplement"]
+            if settings["mode"] == "foods" and not foods:
+                raise ValueError("missing_free_estimate")
+            if any(food.get("grams") is None for food in foods):
+                raise ValueError("missing_quantity")
+            if any(food["id"] not in library for food in foods):
+                raise ValueError("missing_food")
+            if foods and option_values(option, library)[1]:
+                raise ValueError("invalid_free_estimate")
+        _, provisional = meal_estimate(meal, lambda option: option_values(option, library))
+        if provisional:
+            raise ValueError("invalid_free_estimate")
+    return True
+
+
 def publish(c, draft_id, expected_updated_at=None):
     """Explicit admin-only action: approve saved snapshot for Planeamento.
 
