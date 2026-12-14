@@ -76,7 +76,7 @@ def player_check(page):
     content=extract(source,"function appendFreeMealContent(","// Preserve the distinction")
     confirm=extract(source,"function appendFreeConfirmation(","function updateOfficialIcons(")
     page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
-        <main class="shell"><section id="overview"><div id="day-details"><div id="meal" class="tone-free"></div></div></section></main>""")
+        <main class="shell"><section id="overview"><div id="day-details"><details open id="meal" class="daily-meal tone-free"><summary class="daily-meal-head"><strong>Almoço</strong><span class="free-head-tag">Livre</span></summary></details></div></section></main>""")
     for css in ("jogador-v2.css","player-consumption.css"):
         page.add_style_tag(path=str(ROOT/"static"/css))
     page.add_script_tag(content=r"""
@@ -98,6 +98,13 @@ def player_check(page):
     """+content+confirm+"\nappendFreeMealContent(host,'lunch',day);appendFreeConfirmation(host,day,'lunch',null);")
     meal=page.locator("#meal")
     expect(meal.locator(".free-meal-label")).to_have_count(0)
+    expect(meal.locator(".free-head-tag")).not_to_be_visible()
+    page.evaluate("host.open=false")
+    expect(meal.locator(".free-head-tag")).to_be_visible()
+    page.evaluate("host.open=true")
+    actions=meal.locator(".consumption-quick-actions")
+    expect(actions).to_have_css("margin-left","17px")
+    expect(actions).to_have_css("margin-right","17px")
     expect(meal.locator(".free-meal-guidance")).to_have_text("<b>Desfruta da refeição.</b>")
     assert meal.locator("b").count()==0
     assert "PRIVATE FOOD" not in meal.inner_text()
