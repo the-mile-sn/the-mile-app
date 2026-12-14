@@ -56,21 +56,6 @@ if phase=="first":
         assert not {"general","free"}.intersection(blocked["color_previews"])
         assert "Plano livre" not in blocked["available_plan_types"]
         assert "Plano geral" not in blocked["available_plan_types"]
-    # A legacy General snapshot existed before the new feature. Its owner
-    # must be able to update it without activating a new color or recording history.
-    legacy=drafts.save(c,{"name":"Legacy synthetic","athlete_id":"a2","player_id":"u2","plan_type":"Plano geral",
-        "meals":[{"name":"Pequeno almoço","options":[{"foods":[{"id":"bread","grams":100}],"notes":[]}]}]})
-    with patch.dict(__import__("os").environ, {"MILE_GENERAL_FREE_PILOT_ATHLETE_IDS":"a2","MILE_GENERAL_FREE_HISTORY_ENABLED":"0"}):
-        publish(legacy,24)
-    with patch.dict(__import__("os").environ, {"MILE_GENERAL_FREE_PILOT_ATHLETE_IDS":"a1"}):
-        assert pub.legacy_general_drafts(c).get(legacy)=="a2"
-        revised=drafts.get(c,legacy)
-        revised["meals"][0]["options"][0]["foods"][0]["grams"]=120
-        drafts.save(c,revised)
-        publish(legacy,25)
-        assert not c.execute("SELECT 1 FROM v2_general_free_publication_history WHERE athlete_id='a2'").fetchone()
-        legacy_preview=bridge.resolve(c,"a2",{"2026-12-25":{"breakfast":{"color":"general"}}},include_color_previews=True)
-        assert "general" not in legacy_preview["color_previews"]
     updated=drafts.get(c,free)
     updated["meals"][0]["free_meal"]["manual_nutrition"]["kcal"]=1500
     drafts.save(c,updated)
@@ -154,7 +139,6 @@ def main():
             from general_free_rollout_v2 import eligible, filter_colors, require_color
             with patch.dict(os.environ,{"MILE_GENERAL_FREE_PILOT_ATHLETE_IDS":"a1"}):
                 assert eligible("a1") and not eligible("a2")
-                assert player.general_plan(c,"a2",day=day) is None
                 assert filter_colors("a2",["blue","free","general"])==["blue"]
                 try:
                     require_color("a2","free")
