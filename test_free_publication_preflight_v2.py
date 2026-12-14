@@ -58,5 +58,81 @@ class FreePublicationPreflightTests(unittest.TestCase):
         self.assertNotIn("Plano livre",publications.published_for_athlete(c,"a"))
 
 
+class PublicationHistoryTests(unittest.TestCase):
+    def setUp(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        import food_plan_history_v2 as history
+        self.history = history
+        self.c = sqlite3.connect(":memory:")
+        self.addCleanup(self.c.close)
+        self.c.row_factory = sqlite3.Row
+        history.initialize(self.c)
+        self.stamp = lambda day, hour=12: int(datetime(
+            2026, 12, day, hour, tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())
+
+    def row(self, day, kcal, kind="Plano livre", athlete="a", state="published",
+            draft="free", hour=12):
+        import json
+        return {"draft_id": draft, "athlete_id": athlete, "plan_type": kind,
+                "published_at": self.stamp(day, hour), "state": state,
+                "snapshot_json": json.dumps({"kcal": kcal})}
+
+    def as_of(self, day, kind="Plano livre", athlete="a"):
+        return self.history.as_of(self.c, athlete, kind, day)
+
+    def test_previous_version_is_preserved_and_no_dates_are_invented(self):
+        first, second = self.row(13, 1200), self.row(15, 1500)
+        self.history.record_transition(self.c, first, second)
+        self.assertIsNone(self.as_of("2026-12-12"))
+        self.assertEqual(self.as_of("2026-12-13")["snapshot_json"], first["snapshot_json"])
+        self.assertEqual(self.as_of("2026-12-14")["snapshot_json"], first["snapshot_json"])
+        self.assertEqual(self.as_of("2026-12-15")["snapshot_json"], second["snapshot_json"])
+        self.assertIsNone(self.as_of("2026-12-15", athlete="b"))
+
+    def test_same_day_latest_revision_and_independent_types(self):
+        first, second = self.row(13, 1200), self.row(13, 1500)
+        self.history.record_transition(self.c, None, first)
+        self.history.record_transition(self.c, first, second)
+        general = self.row(13, 600, kind="Plano geral", draft="general")
+        self.history.record_transition(self.c, None, general)
+        self.assertEqual(self.as_of("2026-12-13")["revision"], 2)
+        self.assertEqual(self.as_of("2026-12-13")["snapshot_json"], second["snapshot_json"])
+        self.assertEqual(self.as_of("2026-12-13", kind="Plano geral")["snapshot_json"],
+                         general["snapshot_json"])
+
+    def test_reclassification_closes_old_type_without_erasing_history(self):
+        free = self.row(13, 1200)
+        general = self.row(15, 600, kind="Plano geral")
+        self.history.record_transition(self.c, None, free)
+        self.history.record_transition(self.c, free, general)
+        self.assertEqual(self.as_of("2026-12-14")["snapshot_json"], free["snapshot_json"])
+        self.assertIsNone(self.as_of("2026-12-15"))
+        self.assertIsNone(self.as_of("2026-12-14", kind="Plano geral"))
+        self.assertEqual(self.as_of("2026-12-15", kind="Plano geral")["snapshot_json"],
+                         general["snapshot_json"])
+
+    def test_ordinary_and_transitional_plans_do_not_create_history(self):
+        ordinary = self.row(13, 400, kind="Plano azul")
+        self.history.record_transition(self.c, None, ordinary)
+        transitional = self.row(13, 1200, state="transitional")
+        current = self.row(15, 1500)
+        self.history.record_transition(self.c, transitional, current)
+        self.assertIsNone(self.as_of("2026-12-14"))
+        self.assertEqual(self.as_of("2026-12-15")["revision"], 1)
+        self.assertEqual(self.c.execute(
+            "SELECT COUNT(*) FROM v2_general_free_publication_history").fetchone()[0], 1)
+
+    def test_mismatch_and_rollback_do_not_replace_history(self):
+        first, second = self.row(13, 1200), self.row(15, 1500)
+        self.history.record_transition(self.c, None, first)
+        self.c.commit()
+        with self.assertRaisesRegex(ValueError, "publication_history_mismatch"):
+            self.history.record_transition(self.c, self.row(13, 999), second)
+        self.history.record_transition(self.c, first, second)
+        self.c.rollback()
+        self.assertEqual(self.as_of("2026-12-15")["snapshot_json"], first["snapshot_json"])
+
+
 if __name__=="__main__":
     unittest.main()
