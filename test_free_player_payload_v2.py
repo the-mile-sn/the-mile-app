@@ -186,6 +186,27 @@ class FreePlayerPayloadTests(unittest.TestCase):
             self.assertIsNone(player.free_plan(self.c,"a1",day="2026-12-25"))
             self.assertIsNotNone(player.free_plan(self.c,"a1",day="2026-12-26"))
 
+    def test_calendar_payload_keeps_explicit_empty_days_and_ui_permissions(self):
+        import food_plan_history_v2 as history
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        history.initialize(self.c)
+        stamp = int(datetime(2026,12,26,12,tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())
+        self.c.execute("UPDATE v2_food_plan_editor_publications SET published_at=? WHERE draft_id='free'",(stamp,))
+        days = ["2026-12-25","2026-12-26"]
+        flags = {"MILE_GENERAL_FREE_HISTORY_ENABLED":"1","MILE_FREE_CONSUMPTION_ENABLED":"1",
+                 "MILE_FREE_ESTIMATE_CONFIRM_ENABLED":"1","MILE_FREE_CONFIRM_UI_ENABLED":"1"}
+        with patch.dict("os.environ",flags), patch("free_plan_v2.ENABLED",True), \
+                patch.object(player,"GENERAL_PLAN_ENABLED",True):
+            result = player.dated_special_plans(self.c,"a1",days)
+            self.assertEqual(result[days[0]], {"general_options":{},"free_meals":{}})
+            meal = result[days[1]]["free_meals"]["lunch"]
+            self.assertEqual(meal["nutrition"]["kcal"],1200)
+            self.assertTrue(meal["confirm_enabled"])
+            self.assertNotIn("reference_options",meal)
+            with patch.dict("os.environ",{"MILE_GENERAL_FREE_HISTORY_ENABLED":"0"}):
+                self.assertIsNone(player.dated_special_plans(self.c,"a1",days))
+
     def test_draft_is_not_returned(self):
         self.c.execute("UPDATE v2_food_plan_editor_publications SET state='transitional' WHERE draft_id='free'")
         self.assertNotIn("free_meals",self.payload())
