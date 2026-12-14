@@ -45,6 +45,17 @@ if phase=="first":
         "free_meal":{"mode":"manual","manual_nutrition":{"kcal":1200,"protein_g":50},"show_foods":False,"show_nutrition":False}}])
     publish(general,24)
     publish(free,24)
+    with patch.dict(__import__("os").environ, {"MILE_GENERAL_FREE_PILOT_ATHLETE_IDS":"a2"}):
+        for ident in (general,free):
+            try:
+                publish(ident,24)
+                raise AssertionError("Out-of-scope publication accepted")
+            except ValueError as exc:
+                assert str(exc)=="special_plan_rollout_pending"
+        blocked=bridge.resolve(c,"a1",{"2026-12-25":{"lunch":{"color":"free"}}},include_color_previews=True)
+        assert not {"general","free"}.intersection(blocked["color_previews"])
+        assert "Plano livre" not in blocked["available_plan_types"]
+        assert "Plano geral" not in blocked["available_plan_types"]
     updated=drafts.get(c,free)
     updated["meals"][0]["free_meal"]["manual_nutrition"]["kcal"]=1500
     drafts.save(c,updated)
@@ -119,6 +130,24 @@ def main():
             assert old==before and new["nutrition"]["kcal"]==1500
             assert new["consumed_foods"]==[]
             assert records.read_range(c,"a2",day,"2026-12-26")==[]
+            with patch.dict(os.environ,{"MILE_GENERAL_FREE_PILOT_ATHLETE_IDS":"a2"}):
+                assert player.free_plan(c,"a1",day=day) is None
+                assert player.general_plan(c,"a1",day=day) is None
+                assert player.dated_special_plans(c,"a1",[day]) is None
+                assert service.save(c,"a1",body) is None
+                assert records.read_range(c,"a1",day,"2026-12-26")==[old,new]
+            from general_free_rollout_v2 import eligible, filter_colors, require_color
+            with patch.dict(os.environ,{"MILE_GENERAL_FREE_PILOT_ATHLETE_IDS":"a1"}):
+                assert eligible("a1") and not eligible("a2")
+                assert filter_colors("a2",["blue","free","general"])==["blue"]
+                try:
+                    require_color("a2","free")
+                    raise AssertionError("Out-of-scope assignment accepted")
+                except ValueError as exc:
+                    assert str(exc)=="invalid_color"
+            with patch.dict(os.environ,{"RENDER_SERVICE_ID":"synthetic-render"}):
+                os.environ.pop("MILE_GENERAL_FREE_PILOT_ATHLETE_IDS",None)
+                assert not eligible("a1")
         c.close()
     print("Admin publication, dated player reader and consumption roundtrip passed")
 
