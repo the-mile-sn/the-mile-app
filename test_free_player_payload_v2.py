@@ -207,6 +207,33 @@ class FreePlayerPayloadTests(unittest.TestCase):
             with patch.dict("os.environ",{"MILE_GENERAL_FREE_HISTORY_ENABLED":"0"}):
                 self.assertIsNone(player.dated_special_plans(self.c,"a1",days))
 
+    def test_free_guidance_uses_only_approved_version_bound_translation(self):
+        import hashlib
+        raw=self.c.execute("SELECT snapshot_json FROM v2_food_plan_editor_publications "
+                           "WHERE draft_id='free'").fetchone()["snapshot_json"]
+        ref="pub:"+hashlib.sha256(("free\0"+raw).encode()).hexdigest()
+        source="Desfruta da refeição."
+        self.c.execute("""CREATE TABLE v2_content_translations (
+            entity_kind TEXT,entity_id TEXT,field_path TEXT,language TEXT,
+            source_hash TEXT,translated_text TEXT,status TEXT)""")
+        self.c.execute("INSERT INTO v2_content_translations VALUES(?,?,?,?,?,?,?)",
+                       ("plan",ref,"meals/0/free_meal/guidance","en",
+                        hashlib.sha256(source.encode()).hexdigest(),"Enjoy your meal.","pending"))
+        with patch.dict("os.environ",{"MILE_APP_TRANSLATIONS_ENABLED":"1"}):
+            pt=player.free_plan(self.c,"a1","pt")["meals"]["lunch"]
+            pending=player.free_plan(self.c,"a1","en")["meals"]["lunch"]
+            self.assertEqual(pending["guidance"],source)
+            self.c.execute("UPDATE v2_content_translations SET status='approved'")
+            en=player.free_plan(self.c,"a1","en")["meals"]["lunch"]
+            self.assertEqual(en["guidance"],"Enjoy your meal.")
+            self.assertEqual(en["nutrition"],pt["nutrition"])
+            self.assertNotIn("reference_options",en)
+            self.c.execute("UPDATE v2_content_translations SET source_hash='stale'")
+            stale=player.free_plan(self.c,"a1","en")["meals"]["lunch"]
+            self.assertEqual(stale["guidance"],source)
+        self.assertEqual(self.c.execute("SELECT snapshot_json FROM v2_food_plan_editor_publications "
+                                        "WHERE draft_id='free'").fetchone()["snapshot_json"],raw)
+
     def test_draft_is_not_returned(self):
         self.c.execute("UPDATE v2_food_plan_editor_publications SET state='transitional' WHERE draft_id='free'")
         self.assertNotIn("free_meals",self.payload())
