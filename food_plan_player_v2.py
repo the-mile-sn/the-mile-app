@@ -414,21 +414,46 @@ def player_plans(c,athlete_id,language="pt"):
         # Distinct read-only payload: never put estimated food into consumption options.
         free = free_plan(c,athlete_id,language)
         if free:
-            import os
-            can_confirm = (os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") == "1"
-                           and os.environ.get("MILE_FREE_ESTIMATE_CONFIRM_ENABLED") == "1"
-                           and os.environ.get("MILE_FREE_CONFIRM_UI_ENABLED") == "1")
-            result["free_meals"] = {
-                slot: dict(value, confirm_enabled=bool(can_confirm and not value.get("provisional")),
-                           edit_enabled=bool(can_confirm and not value.get("provisional")
-                               and os.environ.get("MILE_FREE_EDIT_UI_ENABLED") == "1"),
-                           meal_menu_enabled=bool(can_confirm and not value.get("provisional")
-                               and os.environ.get("MILE_FREE_MEAL_MENU_UI_ENABLED") == "1"),
-                           color_switch_enabled=bool(can_confirm and not value.get("provisional")
-                               and os.environ.get("MILE_FREE_MEAL_MENU_UI_ENABLED") == "1"
-                               and os.environ.get("MILE_FREE_COLOR_SWITCH_ENABLED") == "1"))
-                for slot, value in free["meals"].items()
-            }
+            result["free_meals"] = free_meal_payload(free)
+    return result
+
+
+def free_meal_payload(free):
+    """Apply identical UI gates to current and date-specific Free estimates."""
+    import os
+    can_confirm = (os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") == "1"
+                   and os.environ.get("MILE_FREE_ESTIMATE_CONFIRM_ENABLED") == "1"
+                   and os.environ.get("MILE_FREE_CONFIRM_UI_ENABLED") == "1")
+    return {
+        slot: dict(value, confirm_enabled=bool(can_confirm and not value.get("provisional")),
+                   edit_enabled=bool(can_confirm and not value.get("provisional")
+                       and os.environ.get("MILE_FREE_EDIT_UI_ENABLED") == "1"),
+                   meal_menu_enabled=bool(can_confirm and not value.get("provisional")
+                       and os.environ.get("MILE_FREE_MEAL_MENU_UI_ENABLED") == "1"),
+                   color_switch_enabled=bool(can_confirm and not value.get("provisional")
+                       and os.environ.get("MILE_FREE_MEAL_MENU_UI_ENABLED") == "1"
+                       and os.environ.get("MILE_FREE_COLOR_SWITCH_ENABLED") == "1"))
+        for slot, value in free["meals"].items()
+    }
+
+
+def dated_special_plans(c, athlete_id, days, language="pt"):
+    """Calendar-only payload, with explicit empty entries for unavailable dates."""
+    if not history_enabled():
+        return None
+    from free_plan_v2 import ENABLED as FREE_ENABLED
+    if not GENERAL_PLAN_ENABLED and not FREE_ENABLED:
+        return None
+    result = {}
+    for day in sorted(set(days)):
+        value = {}
+        if GENERAL_PLAN_ENABLED:
+            general = general_plan(c, athlete_id, language, day=day)
+            value["general_options"] = general["options"] if general else {}
+        if FREE_ENABLED:
+            free = free_plan(c, athlete_id, language, day=day)
+            value["free_meals"] = free_meal_payload(free) if free else {}
+        result[day] = value
     return result
 
 
