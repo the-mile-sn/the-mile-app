@@ -45,6 +45,38 @@ class GeneralCalendarTests(unittest.TestCase):
         self.model["classifications"][0]["meals"] = {"lunch":"orange"}
         self.assertEqual(self.resolve(True)["lunch"],{"color":"orange","source":"model","automatic_color":"orange"})
 
+    def test_historical_general_fallback_uses_meals_of_each_version(self):
+        import json
+        import food_plan_history_v2 as history
+        self.c.executescript("""
+            ALTER TABLE v2_athletes ADD COLUMN archived_at BIGINT;
+            CREATE TABLE v2_player_links(athlete_id TEXT,user_id TEXT);
+            INSERT INTO v2_player_links VALUES ('a','u');
+        """)
+        history.initialize(self.c)
+        def publication(day, name):
+            plan={"plan_type":"Plano geral","athlete_id":"a","player_id":"u",
+                  "meals":[{"name":name,"options":[{}]}]}
+            return {"draft_id":"general","athlete_id":"a","plan_type":"Plano geral",
+                    "state":"published","snapshot_json":json.dumps(plan),
+                    "published_at":int(datetime(2026,12,day,12,
+                    tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())}
+        first, second = publication(13,"Almoço"), publication(15,"Lanche")
+        history.record_transition(self.c,None,first)
+        history.record_transition(self.c,first,second)
+        self.days=[{"date":day,"classification":None}
+                   for day in ("2026-12-12","2026-12-13","2026-12-15")]
+        with patch.dict("os.environ",{"MILE_GENERAL_FREE_HISTORY_ENABLED":"1"}), \
+                patch("general_plan_v2.ENABLED",True), \
+                patch("food_plan_calendar_bridge_v2.available_drafts",return_value=self.entry):
+            result=calendar_v2.effective_colors(self.c,"a",self.days,self.model)
+        self.assertIsNone(result["2026-12-12"]["lunch"]["color"])
+        self.assertEqual(result["2026-12-13"]["lunch"]["color"],"general")
+        self.assertIsNone(result["2026-12-13"]["snack"]["color"])
+        self.assertIsNone(result["2026-12-13"]["dinner"]["color"])
+        self.assertIsNone(result["2026-12-15"]["lunch"]["color"])
+        self.assertEqual(result["2026-12-15"]["snack"]["color"],"general")
+
     def test_unpublished_general_not_used(self):
         self.entry["Plano geral"][0]["publication_state"] = "transitional"
         self.assertIsNone(self.resolve(True)["lunch"]["color"])
