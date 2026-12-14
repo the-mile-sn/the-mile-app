@@ -15,11 +15,14 @@ test("no assigned free color preserves old total",()=>{
  assert.deepEqual(JSON.parse(JSON.stringify(total)),base);
 });
 test("free guidance is text, hidden examples are not displayed",()=>{
- const node=()=>({children:[],textContent:"",append(...children){this.children.push(...children)}});
+ const node=()=>({children:[],get childElementCount(){return this.children.length},textContent:"",append(...children){this.children.push(...children)}});
  const host=node(),ctx={freeMeals:{lunch:{guidance:"<b>Desfruta</b>",show_foods:false,reference_options:[{items:[{name:"INTERNAL"}]}]}},document:{createElement:node},playerText:p=>p,appendPlanMealItems:()=>{throw Error("hidden examples must not render")},host};
  vm.runInNewContext(functions+'\nappendFreeMealContent(host,"lunch")',ctx);
- assert.equal(host.children[0].children[0].textContent,"Livre");
- assert.equal(host.children[0].children[1].textContent,"<b>Desfruta</b>");
+ assert.equal(host.children[0].children.length,1);
+ assert.equal(host.children[0].children[0].textContent,"<b>Desfruta</b>");
+ host.children=[];ctx.freeMeals.lunch.guidance="";
+ vm.runInNewContext(functions+'\nappendFreeMealContent(host,"lunch")',ctx);
+ assert.equal(host.children.length,0,"empty Free content must not create whitespace");
 });
 test("free estimates excluded from existing quick consumption path",()=>{
  assert.match(js,/if\(consumptionEnabled&&color&&color!=="free"\)/);
