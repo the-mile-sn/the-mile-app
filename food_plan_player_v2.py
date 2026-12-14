@@ -552,6 +552,34 @@ def audit_published_options(c):
             result["bad_options"]+=1
             continue
         result["published_plans"]+=1
+        if row["plan_type"] == "Plano livre":
+            # Free estimates are not selectable food options. Audit the same
+            # estimate contract used by the reader, even for empty manual options.
+            from free_plan_v2 import meal_estimate, validate_settings
+            seen = set()
+            meals = plan.get("meals") or []
+            if not meals or plan.get("plan_type") != "Plano livre":
+                result["bad_options"] += 1
+                continue
+            for meal in meals:
+                result["meals"] += 1
+                try:
+                    slots = meal_slots(meal)
+                    if not slots or seen.intersection(slots):
+                        raise ValueError("ambiguous_free_meal")
+                    seen.update(slots)
+                    settings = validate_settings(meal.get("free_meal", {}))
+                    for option in meal.get("options") or []:
+                        foods = [food for food in option.get("foods") or []
+                                 if food.get("kind") != "supplement"]
+                        if settings["mode"] == "foods" and not foods:
+                            raise ValueError("missing_free_estimate")
+                        for food in foods:
+                            _food_nutrients(food, library)
+                    meal_estimate(meal, lambda option: (_option_totals(option, library), False))
+                except (ValueError, TypeError, KeyError, OverflowError, ZeroDivisionError):
+                    result["bad_options"] += 1
+            continue
         for meal in plan.get("meals") or []:
             result["meals"]+=1
             for option in meal.get("options") or []:
