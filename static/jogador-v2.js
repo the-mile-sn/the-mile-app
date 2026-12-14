@@ -620,10 +620,11 @@ function showConsumptionSuccess(button){
 }
 // Free UI: explicit confirmation or foods logged through the existing library editor.
 function appendFreeConfirmation(host,date,meal,previous){
- if(!freeMeals[meal]?.confirm_enabled)return;
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
+ if(!dateFree[meal]?.confirm_enabled)return;
  if(previous){
   host.append(makeRecordedConsumptionTags({host,date,meal,skipped:isSkippedMealRecord(previous),
-   description:playerText("refeição livre","flexible meal"),allowEdit:!!freeMeals[meal]?.edit_enabled,
+   description:playerText("refeição livre","flexible meal"),allowEdit:!!dateFree[meal]?.edit_enabled,
    onEdit:()=>previous.prescription?.color&&previous.prescription.color!=="free"&&!isSkippedMealRecord(previous)?openConsumptionEditor(host,date,meal,"",null,previous.prescription.color,null,previous.option_ref):openConsumptionEditor(host,date,meal,"",null,"free"),
    consumedColor:previous.prescription?.color&&previous.prescription.color!=="free"&&!isSkippedMealRecord(previous)?previous.prescription.color:null}));
   return;
@@ -651,7 +652,7 @@ function appendFreeConfirmation(host,date,meal,previous){
    feedback.textContent=playerText("Não foi possível registar. Tenta novamente.","Could not save the record. Please try again.");error(e);
   }
  };
- if(freeMeals[meal]?.edit_enabled){const edit=document.createElement("button");edit.type="button";edit.className="consumption-quick-edit";edit.textContent=playerText("Editar consumo","Edit consumption");edit.onclick=()=>openConsumptionEditor(host,date,meal,"",null,"free");actions.append(edit);}
+ if(dateFree[meal]?.edit_enabled){const edit=document.createElement("button");edit.type="button";edit.className="consumption-quick-edit";edit.textContent=playerText("Editar consumo","Edit consumption");edit.onclick=()=>openConsumptionEditor(host,date,meal,"",null,"free");actions.append(edit);}
  actions.append(button);host.append(actions,feedback);
 }
 function updateOfficialIcons(){
@@ -2625,14 +2626,15 @@ function consumptionPickerMealTitle(host){return consumptionSheet?.title||consum
    «Comi outra cor» and «Não comi esta refeição» (whole meal not eaten, with no option).
    Each option keeps its own «Editar consumo» and «Cumpri». Short neutral sheet, two capsules. */
 function openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous=null){
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
  const panel=document.createElement('div');panel.className='consumption-editor consumption-color-picker consumption-native-picker consumption-meal-menu';
  consumptionSheetMount(host).append(panel);
  consumptionNativeHeader(panel,{title:consumptionPickerMealTitle(host),subtitle:playerText('O que comeste em vez do plano?','What did you eat instead of the plan?'),align:'left'});
  const other=document.createElement('button');other.type='button';other.className='consumption-native-capsule is-primary consumption-meal-menu-other';
  other.textContent=playerText('Comi outra cor','I ate another colour');
  other.onclick=()=>openAlternativeColorPicker(host,mealDate,mealKey,'',()=>openMealConsumptionMenu(host,mealDate,mealKey,color,options,previous));
- if(isConsultaClient()&&!freeMeals[mealKey]?.color_switch_enabled)other.hidden=true; // legacy consultation: single plan
- if(color==='free'&&!freeMeals[mealKey]?.color_switch_enabled)other.hidden=true;
+ if(isConsultaClient()&&!dateFree[mealKey]?.color_switch_enabled)other.hidden=true; // legacy consultation: single plan
+ if(color==='free'&&!dateFree[mealKey]?.color_switch_enabled)other.hidden=true;
  const skip=document.createElement('button');skip.type='button';skip.className='consumption-native-capsule is-secondary consumption-meal-menu-skip';
  skip.textContent=playerText('Não comi esta refeição','I didn\'t eat this meal');
  const feedback=document.createElement('p');feedback.className='consumption-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
@@ -2656,7 +2658,8 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBac
   if(!panel.isConnected)return;
   panel.replaceChildren();
   consumptionNativeHeader(panel,{title:playerText('Que cor comeste?','Which colour did you eat?'),subtitle:consumptionPickerMealTitle(host),onBack});
-  const colors=(data.alternative_colors||[]).filter(c=>c!=='free'||freeMeals[mealKey]?.color_switch_enabled);
+  const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
+  const colors=(data.alternative_colors||[]).filter(c=>c!=='free'||dateFree[mealKey]?.color_switch_enabled);
   if(!colors.length){const hint=document.createElement('p');hint.className='hint';hint.textContent=playerText('Não existem outras cores com opções publicadas.','No other colours have published options.');panel.append(hint);}
   // Same medal as the Início «Planos» widget: one row per colour, highest carbohydrates first.
   const rank=c=>{const i=PLAN_ORDER.indexOf(c);return i<0?PLAN_ORDER.length:i;};
@@ -2683,7 +2686,8 @@ async function openAlternativeColorPicker(host,mealDate,mealKey,eventId='',onBac
 }
 
 async function openAlternativeFreeConfirmation(host,mealDate,mealKey,eventId="",onBack=null){
- if(eventId||!freeMeals[mealKey]?.color_switch_enabled||mealDate>iso(new Date()))return;
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
+ if(eventId||!dateFree[mealKey]?.color_switch_enabled||mealDate>iso(new Date()))return;
  const panel=document.createElement("div");panel.className="consumption-editor consumption-color-picker consumption-native-picker";
  consumptionSheetMount(host).append(panel);
  const epoch=playerSessionEpoch;
@@ -2702,7 +2706,7 @@ async function openAlternativeFreeConfirmation(host,mealDate,mealKey,eventId="",
   }catch(e){if(epoch!==playerSessionEpoch||!panel.isConnected)return;button.disabled=false;feedback.textContent=playerText("Não foi possível registar. Tenta novamente.","Could not save the record. Please try again.");error(e);}
  };
  const actions=document.createElement("div");actions.className="consumption-native-capsules";actions.append(button);
- if(freeMeals[mealKey]?.edit_enabled){const edit=document.createElement("button");edit.type="button";edit.className="consumption-native-capsule is-secondary";edit.textContent=playerText("Editar consumo","Edit consumption");edit.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,"",null,"free");actions.append(edit);}
+ if(dateFree[mealKey]?.edit_enabled){const edit=document.createElement("button");edit.type="button";edit.className="consumption-native-capsule is-secondary";edit.textContent=playerText("Editar consumo","Edit consumption");edit.onclick=()=>openConsumptionEditor(host,mealDate,mealKey,"",null,"free");actions.append(edit);}
  panel.append(actions,feedback);
 }
 async function openAlternativeOptionPicker(host,mealDate,mealKey,eventId,color,onBack=null){
@@ -2742,7 +2746,8 @@ function freeFoodLogPrevious(record){
 }
 async function openConsumptionEditor(host, mealDate, mealKey, eventId='', preferredOptionIndex=null, consumedColor=null, timing=null, preferredOptionRef=null, extraTiming=false, onCancel=null){
  const requestedFree=consumedColor==="free";
- if(requestedFree&&(eventId||timing||extraTiming||!freeMeals[mealKey]?.edit_enabled||mealDate>iso(new Date())))return;
+ const dateFree=typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[mealDate]?.free_meals||{}):freeMeals;
+ if(requestedFree&&(eventId||timing||extraTiming||!dateFree[mealKey]?.edit_enabled||mealDate>iso(new Date())))return;
  // A new intra-match moment keeps its own inline flow; every other edit opens in the sheet.
  const sheetBody=extraTiming?null:consumptionSheetMount(host);
  if(!sheetBody)for(const existing of host.querySelectorAll('.consumption-editor'))existing.remove();
@@ -3515,7 +3520,7 @@ async function overview(){
     if(!isRecordedOption&&!(previous?.prescription?.color&&previous.prescription.color!==color&&!isSkippedMealRecord(previous))){actions.append(edit,quick);target.append(actions,feedback);}
    });
   }
-  if(consumptionEnabled&&color&&(options.length||(color==="free"&&freeMeals[meal]?.meal_menu_enabled&&d<=iso(new Date())))){
+  if(consumptionEnabled&&color&&(options.length||(color==="free"&&dateFree[meal]?.meal_menu_enabled&&d<=iso(new Date())))){
    const change=document.createElement('button');change.type='button';change.className='consumption-cancel consumption-change-color';
    change.textContent=playerText('Editar refeição','Edit meal');change.appendChild((()=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.classList.add('consumption-link-chevron');const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d','M9.5 6.5 15 12l-5.5 5.5');path.setAttribute('fill','none');path.setAttribute('stroke','currentColor');path.setAttribute('stroke-width','1.8');path.setAttribute('stroke-linecap','round');path.setAttribute('stroke-linejoin','round');svg.append(path);return svg;})());change.setAttribute('aria-label',playerText('Editar refeição: ','Edit meal: ')+names[meal]);
    
