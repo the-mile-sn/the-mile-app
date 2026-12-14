@@ -177,6 +177,13 @@ def validate_free_publication(c, data):
     return True
 
 
+def free_publication_enabled():
+    """Explicit deployment gate; both services must be validated before enabling."""
+    return all(os.environ.get(key) == "1" for key in (
+        "MILE_FREE_PLAN_ENABLED", "MILE_GENERAL_FREE_HISTORY_ENABLED",
+        "MILE_FREE_PUBLICATION_ENABLED"))
+
+
 def publish(c, draft_id, expected_updated_at=None):
     """Explicit admin-only action: approve saved snapshot for Planeamento.
 
@@ -208,23 +215,24 @@ def publish(c, draft_id, expected_updated_at=None):
                          (user_id,)).fetchone()
         if not link or str(link["athlete_id"]) != aid:
             raise ValueError("player_athlete_mismatch")
-    # Do not publish free meals until both production readers support their
-    # estimates and visibility. Draft storage is intentionally staged first.
     if data["plan_type"] == "Plano livre":
-        raise ValueError("free_plan_rollout_pending")
-    if not data["plan_type"] or not data["meals"]:
-        raise ValueError("empty_plan")
-    if any(not opt["foods"] and not opt["notes"]
-           for meal in data["meals"] for opt in meal["options"]):
-        raise ValueError("empty_option")
-    foods = [food for meal in data["meals"] for opt in meal["options"]
-             for food in opt["foods"] if food.get("kind") != "supplement"]
-    if any(food.get("grams") is None for food in foods):
-        raise ValueError("missing_quantity")
-    valid_foods = {r["id"] for r in c.execute(
-        "SELECT id FROM v2_food_library WHERE active=1").fetchall()}
-    if any(food["id"] not in valid_foods for food in foods):
-        raise ValueError("missing_food")
+        if not free_publication_enabled():
+            raise ValueError("free_plan_rollout_pending")
+        validate_free_publication(c, data)
+    else:
+        if not data["plan_type"] or not data["meals"]:
+            raise ValueError("empty_plan")
+        if any(not opt["foods"] and not opt["notes"]
+               for meal in data["meals"] for opt in meal["options"]):
+            raise ValueError("empty_option")
+        foods = [food for meal in data["meals"] for opt in meal["options"]
+                 for food in opt["foods"] if food.get("kind") != "supplement"]
+        if any(food.get("grams") is None for food in foods):
+            raise ValueError("missing_quantity")
+        valid_foods = {r["id"] for r in c.execute(
+            "SELECT id FROM v2_food_library WHERE active=1").fetchall()}
+        if any(food["id"] not in valid_foods for food in foods):
+            raise ValueError("missing_food")
     other = c.execute(
         "SELECT draft_id FROM v2_food_plan_editor_publications "
         "WHERE athlete_id=? AND plan_type=? AND draft_id<>?",
