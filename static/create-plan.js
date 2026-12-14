@@ -1241,6 +1241,7 @@ async function publishCurrentPlan(){
    empty_plan:"O plano ainda não tem refeições.",
    empty_option:"Existe uma opção vazia.",
    free_plan_rollout_pending:"Plano livre em validação. Guarda como rascunho.",
+   special_plan_rollout_pending:"Geral e Livre ainda não estão ativos para este cliente. Guarda como rascunho.",
    missing_free_estimate:"Define a estimativa de cada refeição livre antes de publicar.",
    ambiguous_free_meal:"Existe uma refeição repetida ou sem correspondência. Revê o plano.",
    invalid_free_estimate:"Revê os valores e alimentos da estimativa antes de publicar."
