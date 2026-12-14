@@ -157,6 +157,36 @@ def effective_colors(c, athlete_id, days, model_data=None):
     if model_data is None:
         model_data = get_model(c, athlete_id)
     rows = {r["name"]: r["meals"] for r in model_data["classifications"]}
+    from general_plan_v2 import ENABLED, general_fallback
+    from general_free_rollout_v2 import eligible, allowed_color
+    general_by_day = {}
+    service_mode = None
+    if ENABLED and eligible(athlete_id):
+        from food_plan_calendar_bridge_v2 import available_drafts, dated_drafts, slots
+        current = available_drafts(c, athlete_id)
+        daily = dated_drafts(c, athlete_id, [day["date"] for day in days],
+                             current, plan_types=("Plano geral",))
+        for day_key, plans in daily.items():
+            entries = [e for e in plans.get("Plano geral", [])
+                       if e["publication_state"] == "published"]
+            if len(entries) != 1:
+                continue
+            entry = entries[0]
+            seen = set()
+            ambiguous = set()
+            for meal in entry["draft"].get("meals", []):
+                if not meal.get("options"):
+                    continue
+                for slot in slots(meal):
+                    if slot in seen:
+                        ambiguous.add(slot)
+                    seen.add(slot)
+            general_by_day[day_key] = {"slots": seen - ambiguous,
+                                       "published_at": entry["updated_at"]}
+        if general_by_day:
+            profile = c.execute("SELECT service_mode FROM v2_athletes WHERE id=?", (athlete_id,)).fetchone()
+            service_mode = profile["service_mode"] if profile else None
+    row_details = {r["name"]: r for r in model_data["classifications"]} if general_by_day else {}
     first, last = days[0]["date"], days[-1]["date"]
     manual = {(r["meal_date"], r["meal"]): r["color"] for r in c.execute(
         "SELECT meal_date,meal,color FROM v2_day_meal_colors WHERE athlete_id=? "
@@ -164,12 +194,25 @@ def effective_colors(c, athlete_id, days, model_data=None):
     result = {}
     for day in days:
         date_value = day["date"]
+        general = general_by_day.get(date_value)
         base = rows.get(day["classification"] or "Geral", {})
+        fallback = {}
+        if general:
+            fallback = general_fallback(date_value, day["classification"],
+                row_details.get(day["classification"] or "Geral", {}),
+                {},
+                general["slots"], general["published_at"], service_mode=service_mode)
         per_meal = {}
         for meal in MEALS:
             key = (date_value, meal)
             color = manual[key] if key in manual else base.get(meal)
+            if key not in manual and color is None and meal in fallback:
+                color = fallback[meal]
+            if not allowed_color(athlete_id, color):
+                color = None
             per_meal[meal] = {"color": None if color == "none" else color,
-                              "source": "manual" if key in manual else "model"}
+                              "source": "manual" if key in manual else "general" if meal in fallback else "model"}
+            if general:
+                per_meal[meal]["automatic_color"] = base.get(meal) or fallback.get(meal)
         result[date_value] = per_meal
     return result

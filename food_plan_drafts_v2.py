@@ -7,7 +7,7 @@ def initialize(c):
         created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL
     )""")
 
-PLAN_TYPES = ("Plano laranja", "Plano amarelo", "Plano azul", "Plano verde", "Plano verde preparação", "Plano Peri-jogo", "Plano Peri-treino", "Plano geral")
+PLAN_TYPES = ("Plano laranja", "Plano amarelo", "Plano azul", "Plano verde", "Plano verde preparação", "Plano Peri-jogo", "Plano Peri-treino", "Plano geral", "Plano livre")
 
 def validate(value):
     if not isinstance(value,dict): raise ValueError("invalid_plan")
@@ -118,6 +118,9 @@ def validate(value):
         slots=(["Pequeno almoço","Lanche"] if "intermedia" in normalized else
                ["Almoço","Jantar"] if "principal" in normalized else [])
         clean_meal={"name":meal_title,"options":options}
+        if plan_type == "Plano livre":
+            from free_plan_v2 import validate_settings
+            clean_meal["free_meal"] = validate_settings(meal.get("free_meal", {}))
         if slots: clean_meal["applies_to"]=slots
         clean.append(clean_meal)
     return {"id":str(value.get("id") or ""), "name":name,"plan_type":plan_type,"player_id":player_id,"athlete_id":athlete_id,"player_name":player_name,"origin":origin,"meals":clean}
@@ -213,6 +216,8 @@ def save(c, value):
         if c.execute("SELECT draft_id FROM v2_food_plan_editor_publications WHERE athlete_id=? AND plan_type=? AND draft_id<>?",
                      (athlete_id,value["plan_type"],ident)).fetchone():
             raise ValueError("plan_type_exists")
+    if value["plan_type"]=="Plano livre" and any(d["id"]!=ident and d["athlete_id"]==athlete_id and d["plan_type"]==value["plan_type"] for d in list_drafts(c)):
+        raise ValueError("plan_type_exists")
     now=int(time.time())
     if c.execute("SELECT id FROM v2_food_plan_drafts WHERE id=?",(ident,)).fetchone():
         c.execute("UPDATE v2_food_plan_drafts SET name=?,content=?,updated_at=? WHERE id=?",(value["name"],json.dumps(value),now,ident))

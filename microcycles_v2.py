@@ -1,4 +1,5 @@
 """The Mile v2: isolated athlete microcycle model (no writes to legacy tables)."""
+from general_free_rollout_v2 import filter_colors, require_color, allowed_color
 import json
 import re
 import secrets
@@ -11,7 +12,9 @@ TYPES = (
     "MD+1/-3", "MD+2/-2", "Geral", "Inj", "Off-season", "Pre-season",
 )
 MEALS = ("breakfast", "lunch", "snack", "dinner", "supper")
-COLORS = ("orange", "yellow", "blue", "green", "vp")
+from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+from free_plan_v2 import ENABLED as FREE_PLAN_ENABLED
+COLORS = ("orange", "yellow", "blue", "green", "vp") + (("general",) if GENERAL_PLAN_ENABLED else ()) + (("free",) if FREE_PLAN_ENABLED else ())
 # Modo do cliente (01/12/2026). Só decide que versão da app o cliente vê;
 # planos, consumos, pesos e avaliações continuam nas mesmas tabelas.
 # «consulta» = cliente de Consulta com acesso à app (antes chamado «wellness»).
@@ -237,18 +240,20 @@ def get_model(c, athlete_id):
         "SELECT classification,meal,color FROM v2_microcycle_cells WHERE athlete_id=?",
         (athlete_id,)).fetchall()
     configured_lookup = {r["classification"]: bool(r["configured"]) for r in configured}
-    cell_lookup = {(r["classification"], r["meal"]): r["color"] for r in cells}
+    cell_lookup = {(r["classification"], r["meal"]): r["color"] for r in cells
+                   if allowed_color(athlete_id, r["color"])}
     athlete = dict(athlete)
     athlete["meal_option_selection_enabled"] = bool(athlete["meal_option_selection_enabled"])
     return {"athlete": athlete, "classifications": [
         {"name": t, "configured": configured_lookup.get(t, False),
          "meals": {meal: cell_lookup.get((t, meal)) for meal in MEALS}}
-        for t in TYPES], "colors": list(COLORS), "meals": list(MEALS)}
+        for t in TYPES], "colors": filter_colors(athlete_id, COLORS), "meals": list(MEALS)}
 
 
 def update_cell(c, athlete_id, classification, meal, color, actor_id):
     if classification not in TYPES or meal not in MEALS or color not in (*COLORS, None):
         raise ValueError("invalid_model_cell")
+    require_color(athlete_id, color)
     row = c.execute("SELECT configured FROM v2_microcycle_rows WHERE athlete_id=? AND classification=?",
                     (athlete_id, classification)).fetchone()
     if not row:

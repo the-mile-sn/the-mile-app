@@ -5,6 +5,7 @@ administrative calendar. Does not write to v2_plan_publications or player APIs.
 """
 import hashlib
 import json
+import os
 import secrets
 import time
 
@@ -37,6 +38,9 @@ def initialize(c):
             id TEXT PRIMARY KEY, created_at BIGINT NOT NULL
         );
     """)
+    if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+        import food_plan_history_v2 as history
+        history.initialize(c)
     if c.execute("SELECT id FROM v2_food_editor_cutover WHERE id='initial'").fetchone():
         return {"seeded": 0, "already_initialized": True}
 
@@ -136,6 +140,50 @@ def published_for_athlete(c, athlete_id):
     return result
 
 
+def validate_free_publication(c, data):
+    """Preflight a saved Free draft before the publication rollout is enabled.
+
+    No writes; ordinary plan validation and the current publication guard are
+    unchanged. A manual estimate may have an empty food-reference option.
+    """
+    from food_plan_calendar_bridge_v2 import slots, option_values
+    from free_plan_v2 import validate_settings, meal_estimate
+    if data.get("plan_type") != "Plano livre" or not data.get("meals"):
+        raise ValueError("empty_plan")
+    library = {row["id"]: dict(row) for row in c.execute(
+        "SELECT id,variant,edible_fraction,kcal,protein_g,carbs_g,fat_g "
+        "FROM v2_food_library WHERE active=1").fetchall()}
+    seen = set()
+    for meal in data["meals"]:
+        meal_slots = slots(meal)
+        if not meal_slots or seen.intersection(meal_slots):
+            raise ValueError("ambiguous_free_meal")
+        seen.update(meal_slots)
+        settings = validate_settings(meal.get("free_meal", {}))
+        for option in meal.get("options") or []:
+            foods = [food for food in option.get("foods") or []
+                     if food.get("kind") != "supplement"]
+            if settings["mode"] == "foods" and not foods:
+                raise ValueError("missing_free_estimate")
+            if any(food.get("grams") is None for food in foods):
+                raise ValueError("missing_quantity")
+            if any(food["id"] not in library for food in foods):
+                raise ValueError("missing_food")
+            if foods and option_values(option, library)[1]:
+                raise ValueError("invalid_free_estimate")
+        _, provisional = meal_estimate(meal, lambda option: option_values(option, library))
+        if provisional:
+            raise ValueError("invalid_free_estimate")
+    return True
+
+
+def free_publication_enabled():
+    """Explicit deployment gate; both services must be validated before enabling."""
+    return all(os.environ.get(key) == "1" for key in (
+        "MILE_FREE_PLAN_ENABLED", "MILE_GENERAL_FREE_HISTORY_ENABLED",
+        "MILE_FREE_PUBLICATION_ENABLED"))
+
+
 def publish(c, draft_id, expected_updated_at=None):
     """Explicit admin-only action: approve saved snapshot for Planeamento.
 
@@ -167,19 +215,26 @@ def publish(c, draft_id, expected_updated_at=None):
                          (user_id,)).fetchone()
         if not link or str(link["athlete_id"]) != aid:
             raise ValueError("player_athlete_mismatch")
-    if not data["plan_type"] or not data["meals"]:
-        raise ValueError("empty_plan")
-    if any(not opt["foods"] and not opt["notes"]
-           for meal in data["meals"] for opt in meal["options"]):
-        raise ValueError("empty_option")
-    foods = [food for meal in data["meals"] for opt in meal["options"]
-             for food in opt["foods"] if food.get("kind") != "supplement"]
-    if any(food.get("grams") is None for food in foods):
-        raise ValueError("missing_quantity")
-    valid_foods = {r["id"] for r in c.execute(
-        "SELECT id FROM v2_food_library WHERE active=1").fetchall()}
-    if any(food["id"] not in valid_foods for food in foods):
-        raise ValueError("missing_food")
+    from general_free_rollout_v2 import require_plan
+    require_plan(aid, data["plan_type"])
+    if data["plan_type"] == "Plano livre":
+        if not free_publication_enabled():
+            raise ValueError("free_plan_rollout_pending")
+        validate_free_publication(c, data)
+    else:
+        if not data["plan_type"] or not data["meals"]:
+            raise ValueError("empty_plan")
+        if any(not opt["foods"] and not opt["notes"]
+               for meal in data["meals"] for opt in meal["options"]):
+            raise ValueError("empty_option")
+        foods = [food for meal in data["meals"] for opt in meal["options"]
+                 for food in opt["foods"] if food.get("kind") != "supplement"]
+        if any(food.get("grams") is None for food in foods):
+            raise ValueError("missing_quantity")
+        valid_foods = {r["id"] for r in c.execute(
+            "SELECT id FROM v2_food_library WHERE active=1").fetchall()}
+        if any(food["id"] not in valid_foods for food in foods):
+            raise ValueError("missing_food")
     other = c.execute(
         "SELECT draft_id FROM v2_food_plan_editor_publications "
         "WHERE athlete_id=? AND plan_type=? AND draft_id<>?",
@@ -201,6 +256,13 @@ def publish(c, draft_id, expected_updated_at=None):
         " published_at=excluded.published_at,"
         " state=excluded.state",
         (draft_id, aid, data["plan_type"], row["content"], approved_at, "published"))
+    # The history write shares the caller's existing publication transaction.
+    # An error must roll back both the current snapshot and its history.
+    # Never activate this gate until both date-aware readers are ready.
+    if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+        import food_plan_history_v2 as history
+        if data["plan_type"] in history.TYPES or (previous and previous["plan_type"] in history.TYPES):
+            history.record_transition(c, previous, publication_for_draft(c, draft_id))
     # Same-draft approvals survive strictly unchanged option content; no cross-athlete
     # or outdated text is approved. This runs in the existing publication transaction.
     carried = 0

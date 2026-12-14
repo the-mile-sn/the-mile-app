@@ -506,3 +506,13 @@ html[data-admin-theme="light"] #plan-editor .plan-recipe-actions .plan-popup-sav
 .tm-pdf-meals-actions button{min-height:40px}
 .tm-pdf-meals-content{padding:20px}
 .tm-pdf-meals-actions button{width:100%}
+
+/* Scoped to the isolated free-plan draft editor. */
+.free-meal-settings { margin: 12px 0; padding: 12px; border: 1px solid currentColor; border-radius: 12px; min-width: 0; max-width: 100%; box-sizing: border-box; display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; }
+.free-meal-settings label { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; }
+.free-meal-settings textarea { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.free-meal-macros { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(115px,100%),1fr)); min-width: 0; gap: 8px; }
+.free-meal-macros label { display: grid; grid-template-columns: minmax(0,1fr); gap: 4px; min-width: 0; }
+.free-meal-macros input { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.plan-type-tag[data-palette="free"], .plan-type-tag[data-palette="general"] { color: #22232a; background: #f2f2f4; }
+.plan-type-tag[data-palette="general"] { background: #bfc0c5; }

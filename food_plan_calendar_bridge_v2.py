@@ -2,6 +2,13 @@
 import json
 
 COLOR_TYPES = {'orange': 'Plano laranja', 'yellow': 'Plano amarelo', 'blue': 'Plano azul', 'green': 'Plano verde', 'vp': 'Plano verde preparação'}
+from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+from general_free_rollout_v2 import eligible, filter_colors, SPECIAL_TYPES, allowed_color
+if GENERAL_PLAN_ENABLED:
+    COLOR_TYPES['general'] = 'Plano geral'
+from free_plan_v2 import ENABLED as FREE_PLAN_ENABLED
+if FREE_PLAN_ENABLED:
+    COLOR_TYPES['free'] = 'Plano livre'
 
 
 def available_drafts(c, athlete_id):
@@ -17,7 +24,74 @@ def available_drafts(c, athlete_id):
         (athlete_id,)).fetchone()
     if not athlete:
         return {}
-    return published_for_athlete(c, athlete_id)
+    result = published_for_athlete(c, athlete_id)
+    return result if eligible(athlete_id) else {k: v for k, v in result.items() if k not in SPECIAL_TYPES}
+
+
+def dated_drafts(c, athlete_id, days, current, *, plan_types=None):
+    """Opt-in date-aware snapshots; preserve all ordinary plan readers.
+
+    A type with tracked history must never fall back to today's snapshot.
+    A known current publication without history can be used from its actual
+    publication date only. No writes or historical guesses.
+    """
+    import os
+    if not eligible(athlete_id):
+        ordinary = {k: v for k, v in current.items() if k not in SPECIAL_TYPES}
+        return {day: ordinary for day in days}
+    if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") != "1":
+        return {day: current for day in days}
+    from datetime import datetime
+    from food_plan_history_v2 import LISBON, TYPES
+    days = sorted(set(days))
+    if not days:
+        return {}
+    kinds = tuple(kind for kind in TYPES if kind in (
+        plan_types if plan_types is not None else COLOR_TYPES.values()))
+    if not kinds:
+        return {day: current for day in days}
+    athlete = c.execute(
+        "SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",
+        (athlete_id,)).fetchone()
+    if not athlete:
+        return {day: {} for day in days}
+    link = c.execute("SELECT user_id FROM v2_player_links WHERE athlete_id=?",
+                     (athlete_id,)).fetchone()
+    user = str(link["user_id"]) if link else ""
+    rows = c.execute(
+        "SELECT * FROM v2_general_free_publication_history "
+        "WHERE athlete_id=? ORDER BY plan_type,revision",
+        (athlete_id,)).fetchall()
+    tracked = {kind: [row for row in rows if row["plan_type"] == kind]
+               for kind in kinds}
+    result = {}
+    for day in days:
+        selected = dict(current)
+        for kind in kinds:
+            selected.pop(kind, None)
+            revisions = tracked[kind]
+            if not revisions:
+                entries = [e for e in current.get(kind, [])
+                           if e["publication_state"] == "published" and e["updated_at"] > 0
+                           and datetime.fromtimestamp(e["updated_at"], LISBON).date().isoformat() <= day]
+                if entries:
+                    selected[kind] = entries
+                continue
+            row = next((r for r in reversed(revisions) if r["effective_date"] <= day), None)
+            if row is None or row["snapshot_json"] is None:
+                continue
+            try:
+                plan = json.loads(row["snapshot_json"])
+            except (TypeError, ValueError):
+                continue
+            if (not isinstance(plan, dict) or plan.get("plan_type") != kind
+                    or (plan.get("athlete_id") and str(plan["athlete_id"]) != str(athlete_id))
+                    or (plan.get("player_id") and str(plan["player_id"]) != user)):
+                continue
+            selected[kind] = [{"id": row["draft_id"], "draft": plan,
+                               "updated_at": row["published_at"], "publication_state": "published"}]
+        result[day] = selected
+    return result
 
 
 import math
@@ -126,6 +200,18 @@ def _meal_preview(meal, library, recipes=None):
             "options": previews, "nutrition": averages, "provisional": pending}
 
 
+def free_meal_preview(meal, library, recipes=None):
+    """Staged admin preview; not part of live calendar dispatch yet."""
+    from free_plan_v2 import meal_estimate, validate_settings
+    settings = validate_settings(meal.get("free_meal", {}))
+    nutrition, provisional = meal_estimate(meal, lambda option: option_values(option, library))
+    references = _meal_preview(meal, library, recipes) if meal.get("options") else None
+    return {"status": "provisional" if provisional else "ok",
+            "nutrition": nutrition, "provisional": provisional,
+            "estimated": True, "free_meal": settings,
+            "reference_options": references.get("options", []) if references else []}
+
+
 def _event_sources(events, matches, match_overrides, dates):
     """Build events once; collapse the same match in both calendar sources."""
     result = {}
@@ -219,6 +305,8 @@ def _resolve_color_meal(drafts, library, recipes, slot, color):
         return {"status": "no_color", "color": color}
     plan_type = COLOR_TYPES.get(color)
     choices = drafts.get(plan_type, [])
+    if color == "free":
+        choices = [entry for entry in choices if entry["publication_state"] == "published"]
     if not plan_type:
         status = "unsupported_color"
     elif not choices:
@@ -234,7 +322,13 @@ def _resolve_color_meal(drafts, library, recipes, slot, color):
     if len(matching) != 1:
         return {"status": "missing_meal" if not matching else "ambiguous_meal", "color": color}
     meal = matching[0]
-    preview = _meal_preview(meal, library, recipes)
+    if color == "free":
+        try:
+            preview = free_meal_preview(meal, library, recipes)
+        except (ValueError, TypeError, KeyError, OverflowError, ZeroDivisionError):
+            return {"status": "invalid_free_estimate", "color": color}
+    else:
+        preview = _meal_preview(meal, library, recipes)
     preview.update({
         "color": color, "draft_id": entry["id"],
         "source_meal_name": meal.get("name"),
@@ -246,7 +340,7 @@ def _resolve_color_meal(drafts, library, recipes, slot, color):
 
 def _compact_color_preview(record):
     """Only nutrition and identity needed to check existing option selections."""
-    result = {k: record[k] for k in ("status", "color", "draft_id", "publication_state", "nutrition") if k in record}
+    result = {k: record[k] for k in ("status", "color", "draft_id", "publication_state", "nutrition", "estimated") if k in record}
     if "options" in record:
         result["options"] = [
             {"option_ref": opt["option_ref"], "nutrition": opt["nutrition"]}
@@ -261,7 +355,17 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
     from microcycles_v2 import MEALS
     drafts = available_drafts(c, athlete_id)
     from plan_recipe_links_v2 import recipe_catalog
-    recipes = recipe_catalog(c, [entry["draft"] for entries in drafts.values() for entry in entries])
+    daily_drafts = dated_drafts(c, athlete_id, colors_by_day, drafts)
+    all_plans = [entry["draft"] for entries in drafts.values() for entry in entries]
+    seen = {json.dumps(plan, sort_keys=True) for plan in all_plans}
+    for daily in daily_drafts.values():
+        for entries in daily.values():
+            for entry in entries:
+                key = json.dumps(entry["draft"], sort_keys=True)
+                if key not in seen:
+                    all_plans.append(entry["draft"])
+                    seen.add(key)
+    recipes = recipe_catalog(c, all_plans)
     rows = c.execute("SELECT id,display_name,variant,edible_fraction,kcal,protein_g,carbs_g,fat_g FROM v2_food_library WHERE active=1").fetchall()
     library = {r["id"]:dict(r) for r in rows}
     events_by_date = {}
@@ -275,11 +379,14 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
         for slot in MEALS:
             color_info = colors.get(slot) or {}
             color = color_info.get("color") if isinstance(color_info, dict) else color_info
-            preview = _resolve_color_meal(drafts, library, recipes, slot, color)
+            if not allowed_color(athlete_id, color):
+                color = None
+            preview = _resolve_color_meal(daily_drafts[day], library, recipes, slot, color)
             meals[slot] = preview
             if preview["status"] in ("ok", "provisional"):
                 for key in FIELDS:
-                    total[key] += preview["nutrition"][key]
+                    amount = preview["nutrition"][key]
+                    total[key] = None if total[key] is None or amount is None else total[key] + amount
             if preview["status"] not in ("ok", "no_color"):
                 issues.append({"meal": slot, "color": color, "status": preview["status"]})
         color_nutrition = dict(total)
@@ -287,7 +394,8 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
             drafts, library, events_by_date.get(day, []), recipes)
         issues.extend(peri_issues)
         for key in FIELDS:
-            total[key] += peri_totals[key]
+            if total[key] is not None:
+                total[key] += peri_totals[key]
         days[day] = {"meals":meals, "nutrition":total,
                      "color_nutrition":color_nutrition,
                      "peri_nutrition":peri_totals,
@@ -301,8 +409,17 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
         result["color_previews"] = {
             color: {slot: _compact_color_preview(_resolve_color_meal(drafts, library, None, slot, color))
                     for slot in MEALS}
-            for color in COLOR_TYPES
+            for color in filter_colors(athlete_id, COLOR_TYPES)
         }
+        import os
+        if eligible(athlete_id) and os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+            result["dated_color_previews"] = {
+                day: {color: {slot: _compact_color_preview(
+                    _resolve_color_meal(daily, library, recipes, slot, color))
+                    for slot in MEALS}
+                    for color in ("general", "free") if color in COLOR_TYPES}
+                for day, daily in daily_drafts.items()
+            }
     return result
 
 
