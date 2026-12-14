@@ -90,6 +90,59 @@ def _approved(c,athlete_id,*,include_general=False,include_free=False):
     return plans
 
 
+def history_enabled():
+    import os
+    return os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1"
+
+
+def approved_special_at(c, athlete_id, kind, day):
+    """Read the version effective on a Lisbon day, not the current draft.
+
+    The current approved snapshot is a fallback only for a type without any
+    tracked history. A tombstone or pre-publication day must not revive it.
+    Keep the existing athlete and account ownership checks.
+    """
+    from datetime import date, datetime
+    from food_plan_history_v2 import TYPES, LISBON, as_of
+    if kind not in TYPES:
+        raise ValueError("unsupported_history_type")
+    if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
+        raise ValueError("invalid_history_date")
+    athlete = c.execute("SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",
+                        (athlete_id,)).fetchone()
+    if not athlete:
+        return None
+    linked = c.execute("SELECT user_id FROM v2_player_links WHERE athlete_id=?",
+                       (athlete_id,)).fetchone()
+    owner = str(linked["user_id"]) if linked else ""
+    if not owner:
+        return None
+    tracked = c.execute(
+        "SELECT revision FROM v2_general_free_publication_history "
+        "WHERE athlete_id=? AND plan_type=? LIMIT 1", (athlete_id, kind)).fetchone()
+    if not tracked:
+        entry = _approved(c, athlete_id, include_general=(kind == "Plano geral"),
+                          include_free=(kind == "Plano livre")).get(kind)
+        if not entry or not entry["published_at"] or entry["published_at"] < 0:
+            return None
+        if datetime.fromtimestamp(entry["published_at"], LISBON).date().isoformat() > day:
+            return None
+        return entry
+    row = as_of(c, athlete_id, kind, day)
+    if row is None:
+        return None
+    try:
+        plan = json.loads(row["snapshot_json"])
+    except (ValueError, TypeError):
+        return None
+    if (not isinstance(plan, dict) or plan.get("plan_type") != kind
+            or (plan.get("athlete_id") and str(plan["athlete_id"]) != str(athlete_id))
+            or (plan.get("player_id") and str(plan["player_id"]) != owner)):
+        return None
+    return {"content": plan, "published_at": row["published_at"],
+            "draft_id": row["draft_id"], "snapshot_json": row["snapshot_json"]}
+
+
 def _food_nutrients(food,library):
     if food.get("kind")=="supplement":return _zero()
     ref=library.get(food.get("id"))
@@ -240,14 +293,15 @@ def _colors(plans,library,language="pt",recipes=None):
     return result
 
 
-def general_plan(c,athlete_id,language="pt"):
+def general_plan(c,athlete_id,language="pt",*,day=None):
     """Read an explicit published General plan, without altering the existing API.
 
     Staged adapter: callers must explicitly opt in until calendar, consumption
     and UI support are released together. Never choose an arbitrary old color.
     """
-    plans=_approved(c,athlete_id,include_general=True)
-    entry=plans.get("Plano geral")
+    entry = (approved_special_at(c, athlete_id, "Plano geral", day)
+             if day is not None and history_enabled() else
+             _approved(c, athlete_id, include_general=True).get("Plano geral"))
     if not entry:
         return None
     library=_library(c)
@@ -273,14 +327,16 @@ def general_plan(c,athlete_id,language="pt"):
             "draft_id":entry["draft_id"]}
 
 
-def free_plan(c,athlete_id,language="pt"):
+def free_plan(c,athlete_id,language="pt",*,day=None):
     """Read-only staged estimate adapter, separate from consumption options.
 
     No endpoint calls this yet; guidance translation and UI are separate
     rollout gates. Hidden examples are not serialized into the payload.
     """
     from free_plan_v2 import public_meal
-    entry = _approved(c,athlete_id,include_free=True).get("Plano livre")
+    entry = (approved_special_at(c, athlete_id, "Plano livre", day)
+             if day is not None and history_enabled() else
+             _approved(c, athlete_id, include_free=True).get("Plano livre"))
     if not entry:
         return None
     library = _library(c)
