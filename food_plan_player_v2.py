@@ -358,7 +358,14 @@ def player_plans(c,athlete_id,language="pt"):
         # Distinct read-only payload: never put estimated food into consumption options.
         free = free_plan(c,athlete_id,language)
         if free:
-            result["free_meals"] = free["meals"]
+            import os
+            can_confirm = (os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") == "1"
+                           and os.environ.get("MILE_FREE_ESTIMATE_CONFIRM_ENABLED") == "1"
+                           and os.environ.get("MILE_FREE_CONFIRM_UI_ENABLED") == "1")
+            result["free_meals"] = {
+                slot: dict(value, confirm_enabled=bool(can_confirm and not value.get("provisional")))
+                for slot, value in free["meals"].items()
+            }
     return result
 
 

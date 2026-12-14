@@ -34,6 +34,15 @@ class FreePlayerPayloadTests(unittest.TestCase):
         self.assertNotIn("free",player.COLORS)
         self.assertFalse(any(result["options_by_color"].get("free",{}).values()))
 
+    def test_confirmation_ui_requires_all_three_gates(self):
+        flags={"MILE_FREE_CONSUMPTION_ENABLED":"1","MILE_FREE_ESTIMATE_CONFIRM_ENABLED":"1",
+               "MILE_FREE_CONFIRM_UI_ENABLED":"1"}
+        with patch.dict("os.environ",flags):
+            self.assertTrue(self.payload()["free_meals"]["lunch"]["confirm_enabled"])
+            for name in flags:
+                with self.subTest(flag=name),patch.dict("os.environ",{name:"0"}):
+                    self.assertFalse(self.payload()["free_meals"]["lunch"]["confirm_enabled"])
+
     def test_no_other_athlete_or_disabled_flag(self):
         self.assertNotIn("free_meals",self.payload(athlete="a2"))
         self.assertNotIn("free_meals",self.payload(enabled=False))

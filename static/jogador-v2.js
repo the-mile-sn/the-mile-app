@@ -574,7 +574,7 @@ async function refreshAfterConsumption(host,meal,eventId){
  }
  await overview();
 }
-function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false,skipped=false,onEdit=null}){
+function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null,consumedColor=null,description=playerText('consumo','consumption'),timing=null,optionRef=null,extraTiming=false,skipped=false,onEdit=null,allowEdit=true}){
  const actions=document.createElement('div');actions.className='consumption-actions consumption-actions--recorded';
  const registered=document.createElement('span');registered.className='action-pill action-pill--registered';
  if(skipped){registered.classList.add('action-pill--skipped');consumptionActionLabel(registered,'MinusSignCircleIcon',playerText(' Não consumido',' Not eaten'));registered.setAttribute('aria-label',playerText('Não consumido: ','Not eaten: ')+description);}
@@ -597,7 +597,7 @@ function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null
    feedback.textContent=playerText('Não foi possível anular. Tenta novamente.','Could not undo. Please try again.');error(err);
   }
  };
- actions.append(registered,edit,undo);
+ actions.append(registered);if(allowEdit)actions.append(edit);actions.append(undo);
  if(consumedColor){
   const names={green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'};
   const note=document.createElement('span');note.className='consumption-color-note';
@@ -616,6 +616,39 @@ function showConsumptionSuccess(button){
   for(let j=0;j<12;j++){const particle=document.createElement('i');particle.style.setProperty('--angle',(j*30)+'deg');particle.style.setProperty('--distance',(35+(j%3)*9)+'px');particle.style.setProperty('--delay',(j%3)*35+'ms');burst.append(particle);}
   button.append(burst);
  }
+}
+// First-stage Free UI: explicit confirmation only, no prescription food IDs.
+function appendFreeConfirmation(host,date,meal,previous){
+ if(!freeMeals[meal]?.confirm_enabled)return;
+ if(previous){
+  host.append(makeRecordedConsumptionTags({host,date,meal,skipped:isSkippedMealRecord(previous),
+   description:playerText("refeição livre","flexible meal"),allowEdit:false}));
+  return;
+ }
+ if(date>iso(new Date()))return;
+ const actions=document.createElement("div");actions.className="consumption-actions consumption-actions--pending consumption-quick-actions";
+ const button=document.createElement("button");button.type="button";button.className="consumption-quick-confirm";
+ consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Confirmar refeição"," Confirm meal"));
+ const feedback=document.createElement("p");feedback.className="consumption-feedback consumption-quick-feedback";
+ feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
+ const epoch=playerSessionEpoch;
+ button.onclick=async()=>{
+  if(button.disabled||epoch!==playerSessionEpoch||!host.isConnected)return;
+  button.disabled=true;feedback.textContent="";
+  button.textContent=playerText("A guardar…","Saving…");
+  try{
+   await api("/api/v2/player/consumption-records",{method:"PUT",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
+    body:JSON.stringify({free_meal:true,date,meal,status:"all"})});
+   if(epoch!==playerSessionEpoch||!host.isConnected)return;
+   await refreshAfterConsumption(host,meal,"");
+  }catch(e){
+   if(epoch!==playerSessionEpoch||!host.isConnected)return;
+   button.disabled=false;
+   consumptionActionLabel(button,"CheckmarkCircle02Icon",playerText(" Confirmar refeição"," Confirm meal"));
+   feedback.textContent=playerText("Não foi possível registar. Tenta novamente.","Could not save the record. Please try again.");error(e);
+  }
+ };
+ actions.append(button);host.append(actions,feedback);
 }
 function updateOfficialIcons(){
  if(!hugeiconsOfficial)return;
@@ -3366,6 +3399,7 @@ async function overview(){
     section.append(card);
    });
   }
+  if(consumptionEnabled&&color==="free")appendFreeConfirmation(section,d,meal,mealRecord);
   if(consumptionEnabled&&color&&color!=="free"){
    const previous=consumptionRecords.find(x=>x.meal_key===meal&&x.meal_date===d&&!x.event_id);
    const cards=options.length===1?[section.querySelector('.single-meal-option')]:Array.from(section.querySelectorAll('.player-meal-option-subcard'));
