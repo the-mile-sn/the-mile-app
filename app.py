@@ -1656,12 +1656,21 @@ def application(env, start_response):
                     published_payload=food_plan_player_v2.player_plans(c,aid)
                     published=published_payload['options_by_color']
                     free_meals=published_payload.get('free_meals',{})
+                    dated_nutrition=food_plan_player_v2.dated_special_plans(c,aid,[row['date'] for row in days])
+                    canonical_nutrition_colors=(calendar_v2.effective_colors(c,aid,days,model_data)
+                                                if dated_nutrition is not None else {})
                     event_data=events_v2.list_events(c,aid,start,end)
                     peri_meals=food_plan_player_v2.player_peri_days(c,aid,start,end,event_data)
                 output=[]
                 for row in days:
                     day=row['date'];classification=row['classification']
                     base=classes.get(classification,{})
+                    if nutrition_mode and dated_nutrition is not None:
+                        # Preserve the General fallback in read-only scenarios.
+                        base=dict(base)
+                        for meal, value in canonical_nutrition_colors.get(day,{}).items():
+                            if value.get('source')=='general':
+                                base[meal]=value['color']
                     colors=prescription_effective_v2.resolve_day(
                         day,classification,base,manual,{},matches,[],today.isoformat())
                     entry={'date':day,'classification':classification,
@@ -1676,10 +1685,10 @@ def application(env, start_response):
                         entry['manual_priority_meals']=[meal for meal in model_data['meals']
                             if simulated[meal]['source']=='manual']
                     if nutrition_mode:
-                        current=nutrition_preview_v2.totals(entry['colors'],published,peri_meals,day,model_data['meals'],free_meals)
+                        current=nutrition_preview_v2.totals(entry['colors'],published,peri_meals,day,model_data['meals'],free_meals,dated_nutrition)
                         entry['current_nutrition']=current
                         if scenario_available:
-                            alternative=nutrition_preview_v2.totals(entry['simulated_colors'],published,peri_meals,day,model_data['meals'],free_meals)
+                            alternative=nutrition_preview_v2.totals(entry['simulated_colors'],published,peri_meals,day,model_data['meals'],free_meals,dated_nutrition)
                             entry['simulated_nutrition']=alternative
                             entry['nutrition_delta']=nutrition_preview_v2.delta(current,alternative)
                     output.append(entry)
