@@ -2080,7 +2080,12 @@ def application(env, start_response):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
                 if method == 'GET':
+                    from general_free_rollout_v2 import eligible
+                    pilot_ids = [str(row['id']) for row in c.execute(
+                        "SELECT id FROM v2_athletes WHERE archived_at IS NULL").fetchall()
+                        if eligible(row['id'])]
                     return respond(200,{'drafts':food_plan_drafts_v2.list_drafts(c),
+                                        'special_plan_pilot_athlete_ids':pilot_ids,
                                         **({'free_publication_enabled':True} if food_plan_publications_v2.free_publication_enabled() else {})})
                 try: ident=food_plan_drafts_v2.save(c,read_json(env))
                 except ValueError as error:
