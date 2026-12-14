@@ -1,4 +1,5 @@
 """The Mile v2: isolated athlete microcycle model (no writes to legacy tables)."""
+from general_free_rollout_v2 import filter_colors, require_color, allowed_color
 import json
 import re
 import secrets
@@ -204,16 +205,18 @@ def get_model(c, athlete_id):
         "SELECT classification,meal,color FROM v2_microcycle_cells WHERE athlete_id=?",
         (athlete_id,)).fetchall()
     configured_lookup = {r["classification"]: bool(r["configured"]) for r in configured}
-    cell_lookup = {(r["classification"], r["meal"]): r["color"] for r in cells}
+    cell_lookup = {(r["classification"], r["meal"]): r["color"] for r in cells
+                   if allowed_color(athlete_id, r["color"])}
     return {"athlete": dict(athlete), "classifications": [
         {"name": t, "configured": configured_lookup.get(t, False),
          "meals": {meal: cell_lookup.get((t, meal)) for meal in MEALS}}
-        for t in TYPES], "colors": list(COLORS), "meals": list(MEALS)}
+        for t in TYPES], "colors": filter_colors(athlete_id, COLORS), "meals": list(MEALS)}
 
 
 def update_cell(c, athlete_id, classification, meal, color, actor_id):
     if classification not in TYPES or meal not in MEALS or color not in (*COLORS, None):
         raise ValueError("invalid_model_cell")
+    require_color(athlete_id, color)
     row = c.execute("SELECT configured FROM v2_microcycle_rows WHERE athlete_id=? AND classification=?",
                     (athlete_id, classification)).fetchone()
     if not row:
