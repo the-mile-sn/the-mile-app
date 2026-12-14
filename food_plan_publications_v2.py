@@ -5,6 +5,7 @@ administrative calendar. Does not write to v2_plan_publications or player APIs.
 """
 import hashlib
 import json
+import os
 import secrets
 import time
 
@@ -37,6 +38,9 @@ def initialize(c):
             id TEXT PRIMARY KEY, created_at BIGINT NOT NULL
         );
     """)
+    if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+        import food_plan_history_v2 as history
+        history.initialize(c)
     if c.execute("SELECT id FROM v2_food_editor_cutover WHERE id='initial'").fetchone():
         return {"seeded": 0, "already_initialized": True}
 
@@ -242,6 +246,13 @@ def publish(c, draft_id, expected_updated_at=None):
         " published_at=excluded.published_at,"
         " state=excluded.state",
         (draft_id, aid, data["plan_type"], row["content"], approved_at, "published"))
+    # The history write shares the caller's existing publication transaction.
+    # An error must roll back both the current snapshot and its history.
+    # Never activate this gate until both date-aware readers are ready.
+    if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+        import food_plan_history_v2 as history
+        if data["plan_type"] in history.TYPES or (previous and previous["plan_type"] in history.TYPES):
+            history.record_transition(c, previous, publication_for_draft(c, draft_id))
     # Same-draft approvals survive strictly unchanged option content; no cross-athlete
     # or outdated text is approved. This runs in the existing publication transaction.
     carried = 0
