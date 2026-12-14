@@ -2299,6 +2299,13 @@ function renderNutritionTotals(host,label,result,referenceWeight=null){
   host.appendChild(block);
 }
 
+let liveDatedColorPreviews=null;
+function calendarColorPreview(date,color,meal){
+ if(color==="none"||!color)return null;
+ if(liveDatedColorPreviews!==null&&(color==="general"||color==="free"))
+  return liveDatedColorPreviews[date]?.[color]?.[meal]||null;
+ return liveColorPreviews[color]?.[meal]||null;
+}
 let liveCalendarPlans={},liveColorPreviews={},mealChoiceAssignments={enabled:false,drafts:[],published:[]};
 let expandedCalendarMealDate=null,expandedCalendarMealKey=null;
 let editorFoodLibrary=null,editorFoodLibraryPromise=null;
@@ -2948,7 +2955,7 @@ function renderDayPreview(day,host){
   // Preview only: use the same published plan resolver as the saved calendar.
   // A missing colour preview must never fall back to another colour's values.
   const savedMeal=liveCalendarPlans[day.date]?.meals?.[entry.meal];
-  const liveMeal=pending?(displayColor==="none"?null:liveColorPreviews[displayColor]?.[entry.meal]):savedMeal;
+  const liveMeal=pending?calendarColorPreview(day.date,displayColor,entry.meal):savedMeal;
   const selectedOption=previewNutritionOption(day.date,entry.meal,liveMeal);
   const newAverage=(liveMeal?.status==="ok"||liveMeal?.status==="provisional")?(selectedOption?.nutrition||liveMeal.nutrition):null;
   if(newAverage){
@@ -3252,6 +3259,7 @@ async function loadCalendar(){
   calendarSupplementEffective=data.supplements_by_day||{};
   liveCalendarPlans=data.live_food_plans?.days||{};
   liveColorPreviews=data.live_food_plans?.color_previews||{};
+  liveDatedColorPreviews=data.live_food_plans?.dated_color_previews??null;
   mealChoiceAssignments=choices;
   dayColorOverrides=colorOverrideLookup(data.meal_color_overrides);
   effectiveAdminColorsByDay=data.effective_colors||{};
