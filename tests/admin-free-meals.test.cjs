@@ -14,3 +14,24 @@ test("free meals do not enter individual option selection counts",()=>{
  const value=vm.runInNewContext(source+'\nplanningChoiceState("2026-12-25","lunch",{estimated:true,status:"ok",publication_state:"published"},{enabled:true},true,"free")');
  assert.equal(value,null);
 });
+
+test("pending colour preview uses the effective version of the selected date",()=>{
+ const source=get("function calendarColorPreview(","let liveCalendarPlans=");
+ const preview=kcal=>({status:"ok",nutrition:{kcal}});
+ const ctx={liveDatedColorPreviews:{
+  "2026-12-24":{free:{lunch:{status:"missing_plan"}}},
+  "2026-12-25":{free:{lunch:preview(1200)},general:{lunch:preview(500)}},
+  "2026-12-26":{free:{lunch:preview(1500)}}
+ },liveColorPreviews:{free:{lunch:preview(9999)},general:{lunch:preview(9999)},blue:{lunch:preview(400)}}};
+ vm.runInNewContext(source,ctx);
+ assert.equal(ctx.calendarColorPreview("2026-12-24","free","lunch").status,"missing_plan");
+ assert.equal(ctx.calendarColorPreview("2026-12-25","free","lunch").nutrition.kcal,1200);
+ assert.equal(ctx.calendarColorPreview("2026-12-26","free","lunch").nutrition.kcal,1500);
+ assert.equal(ctx.calendarColorPreview("2026-12-25","general","lunch").nutrition.kcal,500);
+ assert.equal(ctx.calendarColorPreview("2026-12-26","general","lunch"),null);
+ assert.equal(ctx.calendarColorPreview("2026-12-23","free","lunch"),null);
+ assert.equal(ctx.calendarColorPreview("2026-12-25","blue","lunch").nutrition.kcal,400);
+ assert.equal(ctx.calendarColorPreview("2026-12-25","none","lunch"),null);
+ ctx.liveDatedColorPreviews=null;
+ assert.equal(ctx.calendarColorPreview("2026-12-25","free","lunch").nutrition.kcal,9999);
+});
