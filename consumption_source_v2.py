@@ -102,7 +102,9 @@ def current_source(c, athlete_id, meal_date, meal_key, event_id="", consumed_col
     plan_type=plans.COLORS.get(selected_color)
     if not plan_type:
         return None
-    published=plans._approved(c,athlete_id).get(plan_type)
+    published = (plans.approved_special_at(c, athlete_id, plan_type, meal_date)
+                 if plan_type == "Plano geral" and plans.history_enabled() else
+                 plans._approved(c, athlete_id).get(plan_type))
     if not published:
         return None
     library=plans._library(c)
@@ -193,7 +195,8 @@ def free_actual_source(c, athlete_id, meal_date, meal_key, consumed_color=None):
         # The original meal must be a valid published ordinary prescription.
         if not current_source(c, athlete_id, meal_date, meal_key):
             return None
-    published = plans.free_plan(c, athlete_id)
+    published = (plans.free_plan(c, athlete_id, day=meal_date) if plans.history_enabled()
+                 else plans.free_plan(c, athlete_id))
     meal = (published or {}).get("meals", {}).get(meal_key)
     if not meal:
         return None
