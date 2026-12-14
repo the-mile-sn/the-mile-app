@@ -12,6 +12,7 @@ FIELDS=("kcal","protein_g","carbs_g","fat_g")
 COLORS={"orange":"Plano laranja","yellow":"Plano amarelo",
         "blue":"Plano azul","green":"Plano verde","vp":"Plano verde preparação"}
 from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+from general_free_rollout_v2 import eligible
 if GENERAL_PLAN_ENABLED:
     COLORS["general"]="Plano geral"
 SLOTS={"breakfast":"pequeno almoco","lunch":"almoco","snack":"lanche",
@@ -82,7 +83,7 @@ def _approved(c,athlete_id,*,include_general=False,include_free=False):
         allowed=tuple(COLORS.values())+tuple(PERI_KINDS.values())
         if include_general: allowed += ("Plano geral",)
         if include_free: allowed += ("Plano livre",)
-        if name not in allowed:
+        if name not in allowed or (name in ("Plano geral", "Plano livre") and not eligible(athlete_id)):
             continue
         plans[name]={"content":plan,"published_at":row["published_at"],
                      "draft_id":row["draft_id"],
@@ -106,6 +107,8 @@ def approved_special_at(c, athlete_id, kind, day):
     from food_plan_history_v2 import TYPES, LISBON, as_of
     if kind not in TYPES:
         raise ValueError("unsupported_history_type")
+    if not eligible(athlete_id):
+        return None
     if not isinstance(day, str) or date.fromisoformat(day).isoformat() != day:
         raise ValueError("invalid_history_date")
     athlete = c.execute("SELECT id FROM v2_athletes WHERE id=? AND archived_at IS NULL",
@@ -439,7 +442,7 @@ def free_meal_payload(free):
 
 def dated_special_plans(c, athlete_id, days, language="pt"):
     """Calendar-only payload, with explicit empty entries for unavailable dates."""
-    if not history_enabled():
+    if not history_enabled() or not eligible(athlete_id):
         return None
     from free_plan_v2 import ENABLED as FREE_ENABLED
     if not GENERAL_PLAN_ENABLED and not FREE_ENABLED:
