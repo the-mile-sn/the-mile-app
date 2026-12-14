@@ -99,7 +99,11 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
       .replace("/player-plan-recipes.css?v=6","/player-plan-recipes.css?v=7")
       .replace('-plan-recipe-links-v7"','-plan-recipe-links-v7-single-option-title-v1"');
     const expectedHtml=generalPreview?singleOptionTitle.replace("jogador-v2.css?v=321-consulta-home",html.includes("-free-preview-v1")?"jogador-v2.css?v=323-general-free-preview":"jogador-v2.css?v=322-general-preview").replace('-single-option-title-v1"',html.includes("-free-preview-v1")?'-single-option-title-v1-general-preview-v1-free-preview-v1"':'-single-option-title-v1-general-preview-v1"'):singleOptionTitle;
-    assert.equal(html,expectedHtml,"Existing Player HTML changed outside approved scoped feature asset versions");
+    // The isolated Free save fix refreshes only the Player JS cache key.
+    // Keep the entire HTML and CSS comparison strict, including all other asset versions.
+    const freeSaveRefresh=priorHtml.includes('-free-preview-v1"')&&html.includes('-free-preview-v1-free-save-v2"');
+    const expectedWithFreeSave=freeSaveRefresh?expectedHtml.replace('-free-preview-v1"','-free-preview-v1-free-save-v2"'):expectedHtml;
+    assert.equal(html,expectedWithFreeSave,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),
