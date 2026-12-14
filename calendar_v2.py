@@ -136,15 +136,21 @@ def effective_colors(c, athlete_id, days, model_data=None):
         model_data = get_model(c, athlete_id)
     rows = {r["name"]: r["meals"] for r in model_data["classifications"]}
     from general_plan_v2 import ENABLED, general_fallback
-    general = None
+    general_by_day = {}
     service_mode = None
     if ENABLED:
-        from food_plan_player_v2 import general_plan
-        general = general_plan(c, athlete_id)
-        if general:
-            profile = c.execute("SELECT service_mode FROM v2_athletes WHERE id=?", (athlete_id,)).fetchone()
+        from food_plan_player_v2 import general_plan, history_enabled
+        if history_enabled():
+            general_by_day = {day["date"]: general_plan(c, athlete_id, day=day["date"])
+                              for day in days}
+        else:
+            general = general_plan(c, athlete_id)
+            general_by_day = {day["date"]: general for day in days}
+        if any(general_by_day.values()):
+            profile = c.execute("SELECT service_mode FROM v2_athletes WHERE id=?",
+                                (athlete_id,)).fetchone()
             service_mode = profile["service_mode"] if profile else None
-    row_details = {r["name"]: r for r in model_data["classifications"]} if general else {}
+    row_details = {r["name"]: r for r in model_data["classifications"]} if general_by_day else {}
     manual = {(r["meal_date"], r["meal"]): r["color"] for r in c.execute(
         "SELECT meal_date,meal,color FROM v2_day_meal_colors WHERE athlete_id=? "
         "AND meal_date>=? AND meal_date<=?",
@@ -152,6 +158,7 @@ def effective_colors(c, athlete_id, days, model_data=None):
     result = {}
     for day in days:
         day_key = day["date"]
+        general = general_by_day.get(day_key)
         baseline = rows.get(day["classification"] or "Geral", {})
         fallback = {}
         if general:
