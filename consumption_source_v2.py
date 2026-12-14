@@ -139,3 +139,37 @@ def available_alternative_colors(c, athlete_id, meal_date, meal_key, event_id=""
         if source and source["options"]:
             result.append(color)
     return result
+
+
+def free_actual_source(c, athlete_id, meal_date, meal_key):
+    """Resolve the current published free estimate for this athlete and date.
+
+    Separate from current_source: never returns prescribed or reference foods.
+    Both rollout gates must be enabled. Existing option-based callers cannot
+    accidentally opt in.
+    """
+    import os
+    from free_plan_v2 import ENABLED
+    if not ENABLED or os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") != "1":
+        return None
+    choices.valid_key(meal_date, meal_key, "")
+    if meal_key not in choices.BASIC:
+        return None
+    import calendar_v2
+    import microcycles_v2
+    model = microcycles_v2.get_model(c, athlete_id)
+    if not model:
+        return None
+    matches = microcycles_v2.list_matches(c, athlete_id)
+    days = calendar_v2.effective_days(c, athlete_id, calendar_v2.classify_range(
+        meal_date, meal_date, [m["match_date"] for m in matches]))
+    colors = calendar_v2.effective_colors(c, athlete_id, days, model)
+    if (colors.get(meal_date, {}).get(meal_key) or {}).get("color") != "free":
+        return None
+    published = plans.free_plan(c, athlete_id)
+    meal = (published or {}).get("meals", {}).get(meal_key)
+    if not meal:
+        return None
+    return {"draft_id": published["draft_id"],
+            "nutrition": dict(meal["nutrition"]),
+            "show_nutrition": meal["show_nutrition"]}

@@ -1938,6 +1938,11 @@ def application(env, start_response):
                 body=read_json(env)
                 if not isinstance(body,dict): raise Problem(400,'invalid_request')
                 try:
+                    if body.get('free_meal') is True:
+                        import free_consumption_service_v2
+                        result=free_consumption_service_v2.preview(c,link['athlete_id'],body)
+                        if result is None: raise Problem(409,'published_meal_unavailable')
+                        return respond(200,result)
                     source=consumption_source_v2.current_source(c,link['athlete_id'],body.get('date'),body.get('meal'),body.get('event_id',''),
                         consumed_color=body.get('consumed_color'))
                     if not source: raise Problem(409,'published_meal_unavailable')
@@ -1991,6 +1996,11 @@ def application(env, start_response):
                 meal_key=body.get('meal')
                 event_id=body.get('event_id', '')
                 try:
+                    if body.get('free_meal') is True:
+                        import free_consumption_service_v2
+                        result=free_consumption_service_v2.save(c,link['athlete_id'],body)
+                        if result is None: raise Problem(409,'published_meal_unavailable')
+                        return respond(200,result)
                     meal_option_selection_v2.valid_key(meal_date, meal_key, event_id)
                     source=consumption_source_v2.current_source(c, link['athlete_id'], meal_date, meal_key, event_id,
                         consumed_color=body.get('consumed_color'))
