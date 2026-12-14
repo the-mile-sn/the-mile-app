@@ -234,6 +234,21 @@ class FreePlayerPayloadTests(unittest.TestCase):
         self.assertEqual(self.c.execute("SELECT snapshot_json FROM v2_food_plan_editor_publications "
                                         "WHERE draft_id='free'").fetchone()["snapshot_json"],raw)
 
+    def test_startup_audit_accepts_empty_manual_option_but_rejects_bad_free_estimate(self):
+        raw = self.c.execute("SELECT snapshot_json FROM v2_food_plan_editor_publications "
+                             "WHERE draft_id='free'").fetchone()["snapshot_json"]
+        value = json.loads(raw)
+        value["meals"][0]["options"] = [{"foods":[],"notes":[]}]
+        self.c.execute("UPDATE v2_food_plan_editor_publications SET snapshot_json=? "
+                       "WHERE draft_id='free'", (json.dumps(value),))
+        result = player.audit_published_options(self.c)
+        self.assertEqual(result["bad_options"],0)
+        self.assertEqual(result["options"],0)
+        value["meals"][0]["free_meal"]={"mode":"foods"}
+        self.c.execute("UPDATE v2_food_plan_editor_publications SET snapshot_json=? "
+                       "WHERE draft_id='free'", (json.dumps(value),))
+        self.assertEqual(player.audit_published_options(self.c)["bad_options"],1)
+
     def test_draft_is_not_returned(self):
         self.c.execute("UPDATE v2_food_plan_editor_publications SET state='transitional' WHERE draft_id='free'")
         self.assertNotIn("free_meals",self.payload())
