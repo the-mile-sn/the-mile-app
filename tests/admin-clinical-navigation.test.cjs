@@ -717,7 +717,7 @@ test("Colour drafts preview the selected published meal, never the previous colo
  const section=admin.slice(start,end);
  assert.match(section,/stateText\.textContent="Por guardar"/);
  assert.doesNotMatch(section,/Valores e opções atualizados após guardar|Atuais · /);
- assert.match(section,/const liveMeal=pending\?\(displayColor==="none"\?null:liveColorPreviews\[displayColor\]\?\.\[entry\.meal\]\):savedMeal/);
+ assert.match(section,/const liveMeal=pending\?calendarColorPreview\(day\.date,displayColor,entry\.meal\):savedMeal/);
  assert.match(section,/macros\.textContent=calendarCompactNutrition\(newAverage\)/);
  assert.match(section,/if\(pending\)\{macros\.title="Pré-visualização da cor selecionada/);
  assert.match(section,/unavailable\.textContent=pending\?\(displayColor==="none"\?"—":"Valores por confirmar"\)/);
