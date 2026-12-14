@@ -31,6 +31,34 @@ class NutritionPreviewTests(unittest.TestCase):
         self.assertFalse(preview.totals({"lunch":"free"},plans,[],day,meals)["complete"])
         self.assertEqual(preview.delta(mixed,normal)["kcal"],-600)
 
+    def test_dated_simulation_uses_historical_general_and_free_without_current_fallback(self):
+        def option(kcal):
+            return {"totals":{"kcal":kcal,"protein_g":20,"carbs_g":40,"fat_g":10}}
+        def free(kcal):
+            return {"nutrition":{"kcal":kcal,"protein_g":50,"carbs_g":None,"fat_g":None}}
+        plans={"general":{"breakfast":[option(9999)]},"blue":{"lunch":[option(400)]}}
+        current_free={"lunch":free(9999)}
+        dated={
+            "2026-12-24":{"general_options":{},"free_meals":{}},
+            "2026-12-25":{"general_options":{"breakfast":[option(300)]},"free_meals":{"lunch":free(1200)}},
+            "2026-12-26":{"general_options":{"breakfast":[option(500)]},"free_meals":{"lunch":free(1500)}},
+        }
+        colors={"breakfast":"general","lunch":"free"}
+        meals=["breakfast","lunch"]
+        def total(day, selected=colors):
+            return preview.totals(selected,plans,[],day,meals,current_free,dated)
+        self.assertFalse(total("2026-12-24")["complete"])
+        self.assertFalse(total("2026-12-23")["complete"])
+        old=total("2026-12-25")
+        new=total("2026-12-26")
+        self.assertEqual(old["totals"],{"kcal":1500,"protein_g":70,"carbs_g":None,"fat_g":None})
+        self.assertEqual(new["totals"]["kcal"],2000)
+        alternate=total("2026-12-25",{"breakfast":"general","lunch":"blue"})
+        self.assertEqual(alternate["totals"]["kcal"],700)
+        self.assertEqual(preview.delta(old,alternate)["kcal"],-800)
+        self.assertIsNone(preview.delta(old,alternate)["carbs_g"])
+        self.assertEqual(plans["general"]["breakfast"][0]["totals"]["kcal"],9999)
+
     def test_manual_none_excludes_meal(self):
         result=preview.totals({"breakfast":None},{},[{"event_date":"2026-11-09","event_id":"m","phase":"pre","options":[{"totals":{"kcal":50,"protein_g":0,"carbs_g":12,"fat_g":0}}]}],"2026-11-09",["breakfast"])
         self.assertTrue(result["complete"])
