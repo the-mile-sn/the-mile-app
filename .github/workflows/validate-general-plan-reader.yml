@@ -12,7 +12,7 @@ jobs:
       - name: Checkout the matching staged admin revision
         uses: actions/checkout@v4
         with:
-          ref: 0fd27f0a9cca1b5ebec97c04479254901017971e
+          ref: fff3b959a31258ab8238cc5744e6e3ead90abd4f
           path: admin-free-parity
       - run: python -m pip install -r requirements.txt
       - run: python -m unittest -v test_general_plan_v2 test_free_estimate_v2 test_free_player_payload_v2 test_free_actual_consumption_v2 test_consumption_source_v2 test_consumption_nutrition_v2 test_free_consumption_service_v2 test_free_confirmed_estimate_v2 test_free_color_switch_v2 test_consumption_alternative_color_v2 test_consumption_persistence_v2 test_consumption_api_contract test_consumption_service_flow_v2 test_nutrition_preview_v2
