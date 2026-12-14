@@ -117,11 +117,59 @@ def player_check(page):
     expect(meal.locator(".free-meal-guidance")).to_have_text("Plano ainda não publicado.")
 
 
+
+def free_editor_save_check(page):
+    # Exercise the actual editor and its actual sheet bridge, not just payload helpers.
+    source=(ROOT/"static/jogador-v2.js").read_text()
+    sheet=extract(source,"let consumptionSheet=null;","function isSkippedMealRecord(")
+    editor=extract(source,"function freeFoodLogPayload(","let consumptionPilotAllowed=null;")
+    page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <main id="overview"><div id="day-details"><details open id="meal" class="daily-meal tone-free"><summary><strong>Jantar</strong></summary></details></div></main>""")
+    for css in ("jogador-v2.css","player-consumption.css"):
+        page.add_style_tag(path=str(ROOT/"static"/css))
+    page.add_script_tag(content=r"""
+      const playerText=(pt,en)=>pt,playerUiLanguage="pt",playerCsrf="synthetic";
+      const iso=d=>d.toISOString().slice(0,10),playerMacroAbbreviation=k=>k==="carbs_g"?"HC":"G";
+      const freeMeals={dinner:{edit_enabled:true}};
+      let requests=[],refreshes=0;
+      const api=async(path,init)=>{
+        if(path.startsWith("/api/v2/player/consumption-options?"))return {free_meal:true,color:"free",planned_color:"free"};
+        if(path.startsWith("/api/v2/player/consumption-records?"))return {records:[{meal_key:"dinner",event_id:"",status:"all",prescription:{origin:"free_estimate_confirmed",color:"free"},consumed_foods:[]}]};
+        if(path.startsWith("/api/v2/player/consumption-foods?"))return {foods:[{id:"rice",display_name:"Arroz"}]};
+        const body=JSON.parse(init.body);requests.push({path,body});
+        if(path.endsWith("consumption-preview"))return {nutrition:{kcal:195,protein_g:4,carbs_g:42,fat_g:1},planned:{kcal:982}};
+        if(path.endsWith("consumption-records"))return {saved:true};
+        throw Error("Unexpected request "+path);
+      };
+      const refreshAfterConsumption=async()=>{refreshes++};
+      const error=e=>{throw e};
+    """+sheet+editor)
+    page.evaluate("openConsumptionEditor(document.querySelector('#meal'),'2026-12-01','dinner','',null,'free')")
+    header=page.locator(".consumption-sheet-save")
+    expect(header).to_be_disabled()
+    page.locator(".consumption-add-trigger").click()
+    page.get_by_role("searchbox",name="Pesquisar alimento adicional").fill("arroz")
+    page.locator(".consumption-suggestions button").first.click()
+    page.get_by_label("Inserir porção em gramas").fill("150")
+    page.locator(".consumption-food-sheet-confirm").click()
+    expect(page.locator(".consumption-added-food")).to_contain_text("Arroz")
+    expect(header).to_be_enabled()
+    assert page.evaluate("consumptionSheet.dirty")
+    header.click()
+    page.wait_for_function("refreshes===1")
+    assert page.evaluate("requests.filter(x=>x.path.endsWith('consumption-records'))") == [{
+        "path":"/api/v2/player/consumption-records","body":{
+            "free_meal":True,"date":"2026-12-01","meal":"dinner","status":"partial",
+            "consumed_color":"free","additional":[{"id":"rice","grams":150}]}}]
+    expect(page.locator(".consumption-sheet")).to_have_count(0)
+    assert not page.evaluate("document.body.classList.contains('consumption-sheet-open')")
+
+
 def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
         for width,height in SIZES:
-            for check in (admin_check,player_check):
+            for check in (admin_check,player_check,free_editor_save_check):
                 page=browser.new_page(viewport={"width":width,"height":height})
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))
