@@ -73,6 +73,53 @@ class FreePlayerPayloadTests(unittest.TestCase):
         self.assertNotIn("free_meals",self.payload(athlete="a2"))
         self.assertNotIn("free_meals",self.payload(enabled=False))
 
+    def test_republication_does_not_recalculate_confirmed_consumption(self):
+        # Exercise the actual publication reader, Free service and record
+        # storage together. Only the unrelated calendar assignment is mocked.
+        from contextlib import ExitStack
+        import consumption_records_v2 as records
+        import free_consumption_service_v2 as service
+        records.initialize(self.c)
+        first_day, second_day = "2026-12-25", "2026-12-26"
+        flags = {"MILE_FREE_CONSUMPTION_ENABLED": "1",
+                 "MILE_FREE_ESTIMATE_CONFIRM_ENABLED": "1"}
+        body = {"free_meal": True, "date": first_day,
+                "meal": "lunch", "status": "all"}
+        with ExitStack() as stack:
+            stack.enter_context(patch("free_plan_v2.ENABLED", True))
+            stack.enter_context(patch.dict("os.environ", flags))
+            stack.enter_context(patch("microcycles_v2.get_model",
+                                      return_value={"classifications": []}))
+            stack.enter_context(patch("microcycles_v2.list_matches", return_value=[]))
+            stack.enter_context(patch("calendar_v2.classify_range", return_value=[]))
+            stack.enter_context(patch("calendar_v2.effective_days", return_value=[]))
+            stack.enter_context(patch("calendar_v2.effective_colors", return_value={
+                day: {"lunch": {"color": "free"}}
+                for day in (first_day, second_day)}))
+            self.assertTrue(service.save(self.c, "a1", body)["saved"])
+            before, = records.read_range(self.c, "a1", first_day, first_day)
+            self.assertEqual(before["nutrition"]["kcal"], 1200)
+            self.assertIsNone(before["nutrition"]["carbs_g"])
+            self.assertEqual(before["prescription"]["origin"], "free_estimate_confirmed")
+            self.assertEqual(before["consumed_foods"], [])
+            raw = self.c.execute(
+                "SELECT snapshot_json FROM v2_food_plan_editor_publications "
+                "WHERE draft_id='free'").fetchone()["snapshot_json"]
+            updated = json.loads(raw)
+            updated["meals"][0]["free_meal"]["manual_nutrition"]["kcal"] = 1500
+            self.c.execute(
+                "UPDATE v2_food_plan_editor_publications SET snapshot_json=?, published_at=? "
+                "WHERE draft_id='free'", (json.dumps(updated), 200))
+            self.assertEqual(player.free_plan(self.c, "a1")["meals"]["lunch"]["nutrition"]["kcal"], 1500)
+            self.assertEqual(records.read_range(self.c, "a1", first_day, first_day), [before])
+            self.assertTrue(service.save(self.c, "a1", {**body, "date": second_day})["saved"])
+            old, new = records.read_range(self.c, "a1", first_day, second_day)
+            self.assertEqual(old, before)
+            self.assertEqual(new["nutrition"]["kcal"], 1500)
+            self.assertIsNone(new["nutrition"]["carbs_g"])
+            self.assertEqual(new["consumed_foods"], [])
+            self.assertEqual(records.read_range(self.c, "a2", first_day, second_day), [])
+
     def test_draft_is_not_returned(self):
         self.c.execute("UPDATE v2_food_plan_editor_publications SET state='transitional' WHERE draft_id='free'")
         self.assertNotIn("free_meals",self.payload())
