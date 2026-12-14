@@ -177,6 +177,7 @@ async function updatePlayerLanguageChoice(code){
 
 let visualPortionsByColor={};
 let pendingIntraMatchExpansion=null;
+let datedSpecialPlans=null;
 let playerCsrf='',me=null,plans={},freeMeals={},periPlans={},model=[],meals=[],calendarEvents=[],periMeals=[],publishedMealChoices={},dayColorOverrides={},weeklyContext=null,day=new Date(),menuWeek=new Date(),menuSelectedDate=null,tab="overview",dishIndex=[],overviewMode="day",weeklySelection=null;
 const iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
 function monday(d){const x=new Date(d);x.setDate(x.getDate()-(x.getDay()+6)%7);return x;}
@@ -303,7 +304,7 @@ function revokePlayerView(){
  for(const value of dishPhotoCache.values())value.then(url=>{if(url)URL.revokeObjectURL(url);});
  dishPhotoCache.clear();document.body.classList.remove("profile-active");
  if(window.tmVisualPortions)window.tmVisualPortions.close();visualPortionsByColor={};
- me=null;playerCsrf='';profileUsername='';plans={};freeMeals={};periPlans={};model=[];meals=[];
+ me=null;playerCsrf='';profileUsername='';plans={};freeMeals={};periPlans={};datedSpecialPlans=null;model=[];meals=[];
  playerLanguageSaving=false;
  applyPlayerNativeLanguage("pt");
  syncPlayerLanguageSelector({enabled:false});
@@ -994,8 +995,9 @@ function assignedColor(date,meal,classification){
 }
 // Date-specific nutritionist choices are an opt-in overlay on immutable Planos.
  // No published choice (or a stale reference) means all Planos options remain.
-function datedPlanOptions(date,meal,color,assignments=publishedMealChoices){
- const options=plans[color]?.[meal]||[];
+function datedPlanOptions(date,meal,color,assignments=publishedMealChoices,dated=(typeof datedSpecialPlans==="undefined"?null:datedSpecialPlans)){
+ const special=color==="general"&&dated!==null;
+ const options=special?(dated[date]?.general_options?.[meal]||[]):(plans[color]?.[meal]||[]);
  const selected=assignments[date+"|"+meal];
  if(!selected||selected.source_color!==color)return options;
  const index=selected.option_index-1,choice=options[index];
@@ -1035,8 +1037,9 @@ function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys,fre
  return count?total:null;
 }
 // Free meals are a planned estimate, never a consumption option.
-function freeMealNutrition(meal,freeData=freeMeals){
- const value=freeData[meal]?.nutrition;
+function freeMealNutrition(meal,freeData=freeMeals,date=null,dated=(typeof datedSpecialPlans==="undefined"?null:datedSpecialPlans)){
+ const source=date&&dated!==null?(dated[date]?.free_meals||{}):freeData;
+ const value=source[meal]?.nutrition;
  if(!value||!Number.isFinite(value.kcal)||value.kcal<0)return null;
  const result={kcal:value.kcal};
  for(const k of ["protein_g","carbs_g","fat_g"]){
@@ -1044,8 +1047,9 @@ function freeMealNutrition(meal,freeData=freeMeals){
  }
  return result;
 }
-function appendFreeMealContent(host,meal){
- const value=freeMeals[meal];
+function appendFreeMealContent(host,meal,date=null){
+ const source=date&&typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
+ const value=source[meal];
  const content=document.createElement("div");content.className="free-meal-content";
  const label=document.createElement("strong");label.className="free-meal-label";label.textContent=playerText("Livre","Flexible");content.append(label);
  if(!value){
@@ -1078,7 +1082,7 @@ function dayNutritionTotal(entry){
  for(const meal of meals){
   const color=assignedColor(entry.date,meal,entry.classification);
   if(!color)continue;
-  const avg=color==="free"?freeMealNutrition(meal):average(datedPlanOptions(entry.date,meal,color));
+  const avg=color==="free"?freeMealNutrition(meal,freeMeals,entry.date):average(datedPlanOptions(entry.date,meal,color));
   if(!avg)return null;
   count++;for(const k in total)total[k]+=avg[k];
  }
@@ -1128,6 +1132,7 @@ function weeklySummary(data,relativeMeans={}){
 function plannedRecordItemsForDay(calendar,dateKey,freePlans){
  const day=calendar?.days?.find(x=>x.date===dateKey);if(!day)return [];
  const overrides=Object.fromEntries((calendar.meal_color_overrides||[]).map(x=>[x.meal_date+"|"+x.meal,x.color]));
+ if(calendar.dated_special_plans!=null)freePlans=calendar.dated_special_plans[dateKey]?.free_meals||{};
  const recordable=(color,meal)=>color==="free"?freePlans?.[meal]?.confirm_enabled===true:!!color&&color!=="none";
  const main=(calendar.meals||[]).filter(meal=>{
   const effective=calendar.effective_colors?.[dateKey]?.[meal];
@@ -1348,13 +1353,14 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
   if(meal==="lunch")appendWeeklyEvents(grid,dates,"morning");
   if(meal==="dinner")appendWeeklyEvents(grid,dates,"afternoon");
   for(let i=0;i<7;i++){
-   const color=assignedColor(dates[i],meal,r.days.find(e=>e.date===dates[i])?.classification),avg=color==="free"?freeMealNutrition(meal):color?average(datedPlanOptions(dates[i],meal,color)):null;
+   const dateFree=datedSpecialPlans!==null?(datedSpecialPlans[dates[i]]?.free_meals||{}):freeMeals;
+   const color=assignedColor(dates[i],meal,r.days.find(e=>e.date===dates[i])?.classification),avg=color==="free"?freeMealNutrition(meal,dateFree):color?average(datedPlanOptions(dates[i],meal,color)):null;
    if(!color){const empty=document.createElement("div");empty.className="weekly-empty";markWeeklyColumn(empty,dates[i]);grid.append(empty);continue;}
    const active=weeklySelection?.date===dates[i]&&weeklySelection?.meal===meal;
    const b=document.createElement("button");b.type="button";b.className="weekly-meal tone-"+color+(active?" is-active":"");markWeeklyColumn(b,dates[i]);
    const label=document.createElement("span");label.className="weekly-meal-name";label.textContent=meal==="breakfast"?playerText("Peq Alm.","Breakfast"):names[meal]||meal;b.append(label);
    if(color==="free"){const tag=document.createElement("span");tag.className="free-week-tag";tag.textContent=playerText("Livre","Flexible");b.append(tag);}
-   if(avg&&(color!=="free"||freeMeals[meal]?.show_nutrition)){const value=document.createElement("span");value.className="weekly-meal-kcal";value.textContent=fmtKcal(avg.kcal);b.append(value);}
+   if(avg&&(color!=="free"||dateFree[meal]?.show_nutrition)){const value=document.createElement("span");value.className="weekly-meal-kcal";value.textContent=fmtKcal(avg.kcal);b.append(value);}
    b.setAttribute("aria-label",(names[meal]||meal)+" "+dates[i]+playerText(" — abrir opções"," — open options"));b.setAttribute("aria-pressed",String(active));
    b.onclick=()=>{weeklySelection=active?null:{date:dates[i],meal,color};renderWeekly(mon,r,weekMenus,weeklyWeights);};grid.append(b);
   }
@@ -1377,13 +1383,14 @@ function renderWeekly(mon,r,weekMenus=[],weeklyWeights={}){
   const title=document.createElement("strong");title.textContent=names[meal]||meal;
   const close=document.createElement("button");close.type="button";close.textContent="×";close.setAttribute("aria-label",playerText("Fechar refeição","Close meal"));close.onclick=()=>{weeklySelection=null;renderWeekly(mon,r,weekMenus,weeklyWeights);};
   const titleGroup=document.createElement("div");titleGroup.className="weekly-detail-titles";titleGroup.append(caption,title);top.append(titleGroup,close);section.append(top);
-  const options=color==="free"?[]:datedPlanOptions(date,meal,color),avg=color==="free"?freeMealNutrition(meal):average(options);
-  if(avg&&(color!=="free"||freeMeals[meal]?.show_nutrition)){const line=document.createElement("div");line.className="weekly-meal-average";line.append(nutrition(avg));section.append(line);}
+  const dateFree=datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
+  const options=color==="free"?[]:datedPlanOptions(date,meal,color),avg=color==="free"?freeMealNutrition(meal,dateFree):average(options);
+  if(avg&&(color!=="free"||dateFree[meal]?.show_nutrition)){const line=document.createElement("div");line.className="weekly-meal-average";line.append(nutrition(avg));section.append(line);}
   if(meal==="lunch"||meal==="dinner"){
    const menu=weekMenus.find(x=>x.menu_date===date&&x.meal===meal);
    if(menu){const line=document.createElement("div");line.className="weekly-menu-line";line.textContent=playerMenuCategoryLabel(menu);section.append(line);}
   }
-  if(color==="free")appendFreeMealContent(section,meal);
+  if(color==="free")appendFreeMealContent(section,meal,date);
   else if(!options.length){const note=document.createElement("p");note.className="hint";note.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(note);}
   else if(options.length===1){
    appendSingleIntermediateOptionTitle(section,meal,options[0]);
@@ -3131,6 +3138,7 @@ async function overview(){
   }).catch(()=>{});
 
  }
+ datedSpecialPlans=r.dated_special_plans??null;
  publishedMealChoices=Object.fromEntries((r.meal_option_selections||[]).filter(choice=>!choice.event_id).map(choice=>[choice.meal_date+"|"+choice.meal_key,choice]));
  model=r.classifications;meals=r.meals;canonicalMealColorsByDay=r.effective_colors||{};dayColorOverrides=Object.fromEntries((r.meal_color_overrides||[]).map(e=>[e.meal_date+"|"+e.meal,e.color]));periMeals=r.peri_meals||[];supplementsByDay=r.supplements_by_day||{};calendarEvents=(r.events||[]).concat((r.matches||[]).map(m=>({id:m.id,event_date:m.match_date,kind:"match",session:!m.match_time||m.match_time<"15:00"?"morning":"afternoon",title:"Jogo"})));
  const isWeek=overviewMode==="week";
@@ -3357,7 +3365,8 @@ async function overview(){
       const effective=previousCalendar.effective_colors?.[priorSunday]?.[meal];
       const color=effective&&Object.prototype.hasOwnProperty.call(effective,"color")?effective.color:own==="none"?null:own||(previousCalendar.classifications||[]).find(x=>x.name===(last.classification||"Geral"))?.meals?.[meal];
       if(!color)continue;
-      const portion=color==="free"?freeMealNutrition(meal):average(datedPlanOptions(priorSunday,meal,color,priorSelections));
+      const priorDated=previousCalendar.dated_special_plans??null;
+      const portion=color==="free"?freeMealNutrition(meal,freeMeals,priorSunday,priorDated):average(datedPlanOptions(priorSunday,meal,color,priorSelections,priorDated));
       if(!portion)return;
       for(const nutrient in sum)sum[nutrient]+=portion[nutrient];
       assignedCount++;
@@ -3417,10 +3426,11 @@ async function overview(){
    head.append(badge);
   }
   section.append(head);
+  const dateFree=datedSpecialPlans!==null?(datedSpecialPlans[d]?.free_meals||{}):freeMeals;
   const options=color&&color!=="free"?datedPlanOptions(d,meal,color):[];
   if(color||menu){
-   const avg=color==="free"?freeMealNutrition(meal):average(options);
-   if(avg&&(color!=="free"||freeMeals[meal]?.show_nutrition)){const p=document.createElement("span");p.className="meal-average meal-average-inline";p.append(nutrition(avg));head.append(p);}
+   const avg=color==="free"?freeMealNutrition(meal,dateFree):average(options);
+   if(avg&&(color!=="free"||dateFree[meal]?.show_nutrition)){const p=document.createElement("span");p.className="meal-average meal-average-inline";p.append(nutrition(avg));head.append(p);}
    if(menu){
     const p=document.createElement("div");p.className="menu-line meal-menu-card";
     const name=document.createElement("span");name.className="daily-meal-menu-name";name.textContent=playerMenuCategoryLabel(menu);if(menu.kind==="text")name.classList.add("menu-free-text-value");
@@ -3436,7 +3446,7 @@ async function overview(){
      attachDailyDishPhoto(section,p,menu,epoch,requestId);
     }
    }
-   if(color==="free")appendFreeMealContent(section,meal);
+   if(color==="free")appendFreeMealContent(section,meal,d);
    else if(color&&!options.length){const p=document.createElement("p");p.className="hint";p.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");section.append(p);}
    const showOptionPortions=!!(color&&(meal==="lunch"||meal==="dinner")&&me?.visual_portions_enabled&&window.tmVisualPortions);
    const addOptionPortions=(card,option)=>{
