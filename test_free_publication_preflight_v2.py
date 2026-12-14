@@ -206,5 +206,27 @@ class PublicationHistoryWriterTests(unittest.TestCase):
         self.assertTrue(drafts.get(self.c, self.ident)["publication"]["pending_changes"])
 
 
+class FreeGuidanceTranslationTests(unittest.TestCase):
+    def test_guidance_is_private_version_bound_text_not_a_shared_suggestion(self):
+        import app_translation_plans_v2 as translations
+        import app_translation_recovery_v2 as recovery
+        plan = {"plan_type":"Plano livre","meals":[{"name":"Almoço",
+                "free_meal":{"guidance":"Desfruta da refeição.","mode":"manual",
+                             "manual_nutrition":{"kcal":1200}},
+                "options":[]}]}
+        fields, _, _ = translations._fields(plan,{})
+        self.assertEqual(len(fields),1)
+        field = fields[0]
+        self.assertEqual(field["field_path"],"meals/0/free_meal/guidance")
+        self.assertTrue(translations._PATH.fullmatch(field["field_path"]))
+        self.assertEqual(field["source_text"],"Desfruta da refeição.")
+        self.assertTrue(field["sensitive"])
+        self.assertEqual(field["field_kind"],"free_guidance")
+        self.assertIsNone(translations._group_identity(field,plan))
+        self.assertEqual(recovery._candidate(None,field,plan),(None,False))
+        plan["plan_type"]="Plano azul"
+        self.assertEqual(translations._fields(plan,{})[0],[])
+
+
 if __name__=="__main__":
     unittest.main()
