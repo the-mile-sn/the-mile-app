@@ -101,7 +101,7 @@ def _selected_meals(meals, keys):
 
 
 def _amount(i, amount):
-    return ("%.0f" if i == 0 else "%.1f") % amount
+    return "—" if amount is None else ("%.0f" if i == 0 else "%.1f") % amount
 
 
 def _style(name, size, leading, color=INK, bold=False, space_before=0, space_after=0,
@@ -259,7 +259,7 @@ class MacroPills(Flowable):
 
 def _share(numerator, denominator):
     """A percent of actual plan kcal, not the total grams of macros."""
-    if denominator is None or denominator <= 0:
+    if numerator is None or denominator is None or denominator <= 0:
         return 0.0
     return max(0.0, 100.0 * float(numerator) / float(denominator))
 
@@ -267,8 +267,8 @@ def _share(numerator, denominator):
 def _meal_shares(values):
     """Actual percentage of meal kcal supplied by each macro (4/4/9)."""
     energy = values[0]
-    return [_share(values[1]*4, energy), _share(values[2]*4, energy),
-            _share(values[3]*9, energy)]
+    return [_share(value*factor if value is not None else None, energy)
+            for value, factor in zip(values[1:], (4,4,9))]
 
 
 def _macro_ring_shares(values):
@@ -279,6 +279,8 @@ def _macro_ring_shares(values):
     the three sectors are normalised to their own energy sum. The centre still
     displays the plan's declared kcal total, without changing its value.
     """
+    if any(value is None for value in values[1:]):
+        return [0.0, 0.0, 0.0]
     parts = [max(0.0, float(values[1])*4),
              max(0.0, float(values[2])*4),
              max(0.0, float(values[3])*9)]
@@ -366,8 +368,9 @@ class NutritionDailyOverview(Flowable):
             c.drawRightString(right,y,_amount(1,value)+" g")
             c.setFillColor(colors.HexColor("#737780"))
             c.setFont("InterTight",9.5)
-            ratio = ("%.1f g/kg" % (value/self.weight_kg)) if self.weight_kg else "— g/kg"
-            c.drawRightString(right,y-15,ratio+"   ·   "+str(round(share*100))+"%")
+            ratio = ("%.1f g/kg" % (value/self.weight_kg)) if self.weight_kg and value is not None else "— g/kg"
+            percent = "—%" if any(v is None for v in grams) else str(round(share*100))+"%"
+            c.drawRightString(right,y-15,ratio+"   ·   "+percent)
             if i < 2:
                 c.setStrokeColor(colors.HexColor("#E7E8EA"))
                 c.setLineWidth(.5)
@@ -431,13 +434,21 @@ def render_editor_pdf(c, plan, selected_meal_keys=None):
     if not isinstance(meals, list) or not meals:
         raise ValueError("empty_plan")
     chosen_meals = _selected_meals(meals, selected_meal_keys)
-    identifiers = {f.get("id") for meal in meals for option in meal.get("options", [])
+    is_free = plan.get("plan_type") == "Plano livre"
+    if is_free:
+        from free_plan_v2 import validate_settings, meal_estimate
+        from food_plan_calendar_bridge_v2 import option_values
+    reference_meals = ([meal for _, _, meal in chosen_meals
+                        if (validate_settings(meal.get("free_meal", {}))["mode"] == "foods"
+                            or validate_settings(meal.get("free_meal", {}))["show_foods"])]
+                       if is_free else meals)
+    identifiers = {f.get("id") for meal in reference_meals for option in meal.get("options", [])
                    for f in option.get("foods", [])
                    if f.get("kind", "food") == "food" and f.get("id")}
     library = {}
     for fid in identifiers:
         row = c.execute("SELECT id,display_name,variant,edible_fraction,kcal,protein_g,carbs_g,fat_g "
-                        "FROM v2_food_library WHERE id=?", (fid,)).fetchone()
+                        "FROM v2_food_library WHERE id=?" + (" AND active=1" if is_free else ""), (fid,)).fetchone()
         if row:
             library[fid] = dict(row)
     if len(library) != len(identifiers):
@@ -466,45 +477,70 @@ def render_editor_pdf(c, plan, selected_meal_keys=None):
     meal_averages = []
     for _, name, meal in chosen_meals:
         options = meal.get("options") or []
-        if options:
-            option_values = [_option_average(opt, library) for opt in options]
-            average = [sum(values[i] for values in option_values)/len(option_values) for i in range(4)]
+        if is_free:
+            estimate, provisional = meal_estimate(meal, lambda opt: option_values(opt, library))
+            if provisional:
+                raise ValueError("incomplete_free_estimate")
+            average = [estimate[key] for key in KEYS]
+        elif options:
+            vectors = [_option_average(opt, library) for opt in options]
+            average = [sum(values[i] for values in vectors)/len(vectors) for i in range(4)]
         else:
             average = [0.0] * 4
-        meal_averages.append((name, average))
-        daily = [a + b for a, b in zip(daily, average)]
+        visible = not is_free or validate_settings(meal.get("free_meal", {}))["show_nutrition"]
+        meal_averages.append((name, average, visible))
+        daily = [None if a is None or b is None else a + b for a, b in zip(daily, average)]
 
     # Cover remains separate; the summary uses vector rings and bars.
     weight = _reference_weight(c, plan)
     story = [Spacer(1,1),PageBreak(),
         Paragraph("Resumo nutricional",summary_head),
-        Paragraph("Valores de referência: média das opções de cada refeição selecionada.",
+        Paragraph("Valores estimados das refeições livres selecionadas. — indica valores não definidos." if is_free else
+                  "Valores de referência: média das opções de cada refeição selecionada.",
                   summary_description),
         NutritionDailyOverview(daily,weight,cw),
         Paragraph("Distribuição pelas refeições", _style("meal_distribution", 15, 19,
                   color="#242831", bold=True, space_after=9))]
     # Compact meal flowables keep the entire normal daily selection on one A4 page.
     # For unusually large custom meal lists, ReportLab may paginate rather than clip.
-    for meal_index,(name,values) in enumerate(meal_averages):
-        story.append(NutritionMealOverview(name,values,daily[0],cw,
-                                           show_divider=meal_index < len(meal_averages)-1))
+    for meal_index,(name,values,visible) in enumerate(meal_averages):
+        if visible:
+            story.append(NutritionMealOverview(name,values,daily[0],cw,
+                                               show_divider=meal_index < len(meal_averages)-1))
+        else:
+            story.append(Paragraph(_text(name.replace("Pequeno almoço","Pequeno-almoço")), section))
+            story.append(Paragraph("Refeição livre", muted))
         story.append(Spacer(1,2*mm))
     story.append(PageBreak())
 
     for _, meal_name, meal in chosen_meals:
         meal_heading = Paragraph(_text(meal_name.replace("Pequeno almoço","Pequeno-almoço")), section)
         options = meal.get("options") or []
+        if is_free:
+            settings = validate_settings(meal.get("free_meal", {}))
+            story.append(meal_heading)
+            if settings["guidance"]:
+                story.append(Paragraph(_text(settings["guidance"]), regular))
+            else:
+                story.append(Paragraph("Refeição livre", muted))
+            if settings["show_nutrition"]:
+                estimate, _ = meal_estimate(meal, lambda opt: option_values(opt, library))
+                story.append(MacroPills([estimate[key] for key in KEYS], widths[2:]))
+            if not settings["show_foods"] or not options:
+                story.append(Spacer(1, 8*mm))
+                continue
+            story.append(Paragraph("Sugestão alimentar", muted))
         if not options:
             story.append(meal_heading)
             continue
         for oi, option in enumerate(options):
-            totals = _option_average(option, library)
+            totals = _option_average(option, library) if not is_free else None
             option_label = [
                 Paragraph("Opção " + str(oi + 1), option_index),
                 Paragraph(_text(option.get("title") or ""), option_title),
             ]
             option_header = Table(
-                [[option_label, MacroPills(totals, widths[2:])]],
+                [[option_label, "" if is_free else MacroPills(totals, widths[2:])]],
                 colWidths=[sum(widths[:2]), sum(widths[2:])], hAlign="LEFT")
             option_header.setStyle(TableStyle([
                 ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
@@ -513,7 +549,7 @@ def render_editor_pdf(c, plan, selected_meal_keys=None):
                 ("TOPPADDING", (0,0), (-1,-1), 0),
                 ("BOTTOMPADDING", (0,0), (-1,-1), 12),
             ]))
-            content = ([meal_heading] if oi == 0 else []) + [option_header]
+            content = ([meal_heading] if oi == 0 and not is_free else []) + [option_header]
             # The pill captions are the nutrient legend; no redundant header row.
             rows = []
             foods = option.get("foods") or []
@@ -543,12 +579,14 @@ def render_editor_pdf(c, plan, selected_meal_keys=None):
                     ref or {}).get("display_name") or "Alimento"
                 if food.get("alternative_to") is not None:
                     label = "Ou " + label
-                values = _nutrition(food, ref)
+                values = _nutrition(food, ref) if not is_free else None
                 line = [Paragraph(_text(quantity), muted), Paragraph(_text(label), regular)]
                 line.extend(Paragraph(_amount(i, value), right) if values is not None
-                            else Paragraph("-", right)
+                            else Paragraph("" if is_free else "-", right)
                             for i, value in enumerate(values if values is not None else [0,0,0,0]))
                 rows.append(line)
+            if not rows and is_free:
+                continue
             table = Table(rows, colWidths=widths, repeatRows=0, hAlign="LEFT", splitByRow=1)
             table.setStyle(TableStyle([
                 ("VALIGN", (0,0), (-1,-1), "TOP"),
