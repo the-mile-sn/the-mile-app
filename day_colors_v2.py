@@ -4,7 +4,7 @@ Only the selected athlete/date/meal is affected. Removing the exception
 restores the model's classification-based color without altering the model.
 """
 from datetime import date
-from general_free_rollout_v2 import require_color
+from general_free_rollout_v2 import require_color, allowed_color
 import time
 
 from microcycles_v2 import MEALS, COLORS
@@ -31,7 +31,10 @@ def list_colors(c, athlete_id, start, end):
     rows=c.execute("""SELECT meal_date,meal,color FROM v2_day_meal_colors
          WHERE athlete_id=? AND meal_date>=? AND meal_date<=?
          ORDER BY meal_date,meal""",(athlete_id,start,end)).fetchall()
-    return [dict(r) for r in rows]
+    # Do not expose a special colour to a profile outside the pilot. Preserve
+    # the explicit no-meal override until an administrator changes it.
+    return [dict(r, color=r["color"] if allowed_color(athlete_id, r["color"]) else "none")
+            for r in rows]
 
 def set_color(c, athlete_id, meal_date, meal, color, actor):
     try:
