@@ -119,10 +119,9 @@ const timingOrganizer=o=>{
 const nutrients=["kcal","protein_g","carbs_g","fat_g"];
 // Only free-plan drafts use this additional per-meal state.
 let freePublicationEnabled=false;
-let specialPlanPilotIds=new Set(),legacyGeneralDraftOwners={};
+let specialPlanPilotIds=new Set();
 const specialPlanType=t=>t==="Plano geral"||t==="Plano livre";
-const isLegacyGeneralEdit=(athlete,type,draftId="")=>type==="Plano geral"&&!!draftId&&legacyGeneralDraftOwners[String(draftId)]===String(athlete||"")&&!specialPlanPilotIds.has(String(athlete||""));
-const specialPublicationBlocked=(athlete,type,draftId="")=>specialPlanType(type)&&!isLegacyGeneralEdit(athlete,type,draftId)&&(!specialPlanPilotIds.has(String(athlete||""))||(type==="Plano livre"&&!freePublicationEnabled));
+const specialPublicationBlocked=(athlete,type)=>specialPlanType(type)&&(!specialPlanPilotIds.has(String(athlete||""))||(type==="Plano livre"&&!freePublicationEnabled));
 const specialPublicationHint="Geral e Livre ainda não estão ativos para este cliente. Podes guardar o rascunho.";
 const isFreePlan=()=>plan.plan_type==="Plano livre";
 const freeSettings=m=>m.free_meal||{mode:"foods",show_foods:false,show_nutrition:true,guidance:""};
@@ -217,7 +216,7 @@ function renderPersistence(){
  let display="new",caption="Rascunho",message="Rascunho",detail="Termina o plano para escolher o jogador e publicar.",symbol="○";
  if(!plan.id){display="new";caption="Rascunho";}
  else if(dirty){display="dirty";caption=state==="draft"?"Rascunho":"Alterações por publicar";message="Alterações por guardar";detail="Guarda primeiro o rascunho. O Planeamento mantém a última versão aprovada.";symbol="!";}
- else if(state==="published"&&!publicationState.pending_changes){display="published";caption="Publicado";message=window.matchMedia("(max-width:830px)").matches?"Publicado":"Plano publicado";detail=isLegacyGeneralEdit(plan.athlete_id,plan.plan_type,plan.id)?"Versão guardada. A nova cor Geral ainda não está ativa para este cliente.":"Versão aprovada disponível no Planeamento e na app do jogador.";symbol="✓";}
+ else if(state==="published"&&!publicationState.pending_changes){display="published";caption="Publicado";message=window.matchMedia("(max-width:830px)").matches?"Publicado":"Plano publicado";detail="Versão aprovada disponível no Planeamento e na app do jogador.";symbol="✓";}
  else if(state==="transitional"&&!publicationState.pending_changes){display="transitional";caption="Em uso no Planeamento";message="Guardado e já ligado ao Planeamento";detail="Plano existente preservado. Clica em Publicar para confirmar esta versão.";symbol="✓";}
  else if(publicationState.pending_changes){display="pending";caption="Alterações por publicar";message="Rascunho guardado · alterações por publicar";detail="O Planeamento e a app do jogador continuam a utilizar a última versão aprovada.";symbol="✓";}
  else {display="saved";caption="Rascunho guardado";message="Rascunho guardado com sucesso";detail="Ainda não aparece no Planeamento nem na app do jogador. Publica quando estiver validado.";symbol="✓";}
@@ -766,7 +765,7 @@ async function deletePlanById(id){const csrf=(await request("/api/me")).csrf||""
 $("delete-plan").onclick=async()=>{if(!plan.id&&$("draft-list").value)plan.id=$("draft-list").value;if(!plan.id)return;if(publicationState?.state!=="draft"){persistenceError="Este plano está em utilização no Planeamento. Não pode ser apagado sem retirar primeiro a publicação.";renderPersistence();return;}if(!confirm('Apagar definitivamente o plano «'+plan.name+'»? Esta ação não pode ser anulada.'))return;try{const csrf=(await request("/api/me")).csrf||"";await request("/api/v2/food-plan-drafts/"+encodeURIComponent(plan.id),{method:"DELETE",headers:{"X-CSRF-Token":csrf}});newPlan();await loadDrafts();showEntry("entry");status("Plano apagado.")}catch(err){status("Não foi possível apagar o plano: "+err.message)}};
 function newPlan(){$("meal-picker").hidden=true;document.body.classList.remove("plan-meal-picker-open");plan={id:"",name:"Novo plano alimentar",player_id:"",athlete_id:"",player_name:"",plan_type:"",meals:[]};savedSignature=null;publicationState={state:"draft",pending_changes:false,published_at:null};lastSavedAt=null;persistenceError="";active=-1;option=0;planAddOpen=false;draw();status("Novo plano iniciado.")}
 async function request(url,opts){const r=await fetch(url,{credentials:"same-origin",...opts});const data=await r.json().catch(()=>null);if(!r.ok)throw Error(data?.error||data?.code||"HTTP "+r.status);return data||{}}
-async function loadDrafts(){freePublicationEnabled=false;specialPlanPilotIds=new Set();legacyGeneralDraftOwners={};const data=await request("/api/v2/food-plan-drafts");freePublicationEnabled=data.free_publication_enabled===true;specialPlanPilotIds=new Set((data.special_plan_pilot_athlete_ids||[]).map(String));legacyGeneralDraftOwners=data.legacy_general_draft_owners||{};draftIndex=(data.drafts||[]).filter(d=>draftOwner(d));$("draft-list").innerHTML='<option value="">Selecionar plano guardado</option>'+draftIndex.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");$("draft-list").value=plan.id||"";$("draft-list").classList.toggle("has-selection",!!$("draft-list").value);if($("library-plan-rows"))populatePlanLibrary()}
+async function loadDrafts(){freePublicationEnabled=false;specialPlanPilotIds=new Set();const data=await request("/api/v2/food-plan-drafts");freePublicationEnabled=data.free_publication_enabled===true;specialPlanPilotIds=new Set((data.special_plan_pilot_athlete_ids||[]).map(String));draftIndex=(data.drafts||[]).filter(d=>draftOwner(d));$("draft-list").innerHTML='<option value="">Selecionar plano guardado</option>'+draftIndex.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");$("draft-list").value=plan.id||"";$("draft-list").classList.toggle("has-selection",!!$("draft-list").value);if($("library-plan-rows"))populatePlanLibrary()}
 const showEntry=mode=>{ $("plan-entry").hidden=mode!=="entry";$("plan-search-selection").hidden=mode!=="search";$("plan-editor").hidden=mode!=="editor";$("plan-preview").hidden=mode!=="preview";if(mode==="editor")refreshSelectDisplays();if(nativeRoot)document.dispatchEvent(new CustomEvent("tm:plan-view-changed",{detail:{mode}}));};
 const normalizeSearch=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
 const nameSearchRank=(name,q)=>{
@@ -1222,7 +1221,7 @@ pdfMealConfirm.onclick=async()=>{
 
 
 async function publishCurrentPlan(){
- if(specialPublicationBlocked(plan.athlete_id,plan.plan_type,plan.id)){persistenceError=specialPublicationHint;renderPersistence();return false;}
+ if(specialPublicationBlocked(plan.athlete_id,plan.plan_type)){persistenceError=specialPublicationHint;renderPersistence();return false;}
  if(!plan.id||planIsDirty()){persistenceError="Não foi possível guardar todas as alterações antes de publicar.";renderPersistence();return false;}
  if(publicationState?.state==="published"&&!publicationState.pending_changes)return true;
  persistenceError="";publishBusy=true;renderPersistence();
@@ -1235,7 +1234,7 @@ async function publishCurrentPlan(){
   publicationState=result.publication;publishBusy=false;persistenceError="";
   renderPersistence();
   await loadDrafts().catch(()=>status("Plano publicado. A lista não foi atualizada."));
-  status(isLegacyGeneralEdit(plan.athlete_id,plan.plan_type,plan.id)?"Plano geral anterior atualizado, sem ativar a nova cor.":"Plano guardado e publicado no Planeamento e na app do jogador.");return true;
+  status("Plano guardado e publicado no Planeamento e na app do jogador.");return true;
  }catch(err){
   publishBusy=false;
   const errors={
@@ -1302,7 +1301,7 @@ function openFinishSheet(mode){
  const q=sel=>layer.querySelector(sel),error=text=>{q("#plan-finish-error").textContent=text||""};
  const close=()=>{layer.remove();document.removeEventListener("keydown",onKey)};
  const onKey=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",onKey);
- const updateName=()=>{const p=players.find(x=>x.id===q("#plan-finish-player").value),t=q("#plan-finish-type").value;q("#plan-finish-name").textContent=p&&t?"Nome do plano: "+p.name+" - "+t:"";const blocked=!!p&&specialPublicationBlocked(p.athlete_id,t,plan.id);q("[data-finish-publish]").disabled=blocked;error(blocked?specialPublicationHint:"");};
+ const updateName=()=>{const p=players.find(x=>x.id===q("#plan-finish-player").value),t=q("#plan-finish-type").value;q("#plan-finish-name").textContent=p&&t?"Nome do plano: "+p.name+" - "+t:"";const blocked=!!p&&specialPublicationBlocked(p.athlete_id,t);q("[data-finish-publish]").disabled=blocked;error(blocked?specialPublicationHint:"");};
  q("#plan-finish-player").onchange=updateName;q("#plan-finish-type").onchange=updateName;updateName();
  q("[data-finish-close]").onclick=close;
  layer.addEventListener("click",e=>{if(e.target===layer)close()});
@@ -1320,12 +1319,12 @@ function openFinishSheet(mode){
   const configureFree=type==="Plano livre"&&plan.plan_type!==type;
   plan.plan_type=type;plan.name=plan.player_name+" - "+type;syncPlanSelectors();
   if(configureFree){close();draw();status("Configura as estimativas e a visibilidade de cada refeição.");return;}
-  if(publish&&specialPublicationBlocked(plan.athlete_id,plan.plan_type,plan.id)){error(specialPublicationHint);return;}
+  if(publish&&specialPublicationBlocked(plan.athlete_id,plan.plan_type)){error(specialPublicationHint);return;}
   const buttons=[...layer.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);error("");
   const target=publish?q("[data-finish-publish]"):q("[data-finish-draft]"),label=target.textContent;target.textContent=publish?"A publicar…":"A guardar…";
   const done=await saveCurrentDraft()&&(!publish||await publishCurrentPlan());
-  if(!done){error(persistenceError||"Não foi possível concluir.");persistenceError="";renderPersistence();buttons.forEach(b=>b.disabled=false);q("[data-finish-publish]").disabled=specialPublicationBlocked(plan.athlete_id,plan.plan_type,plan.id);target.textContent=label;return}
-  close();leaveEditor();status(publish?(isLegacyGeneralEdit(plan.athlete_id,plan.plan_type,plan.id)?"Plano geral anterior atualizado, sem ativar a nova cor.":"Plano publicado no Planeamento e na app do jogador."):"Rascunho guardado.");
+  if(!done){error(persistenceError||"Não foi possível concluir.");persistenceError="";renderPersistence();buttons.forEach(b=>b.disabled=false);q("[data-finish-publish]").disabled=specialPublicationBlocked(plan.athlete_id,plan.plan_type);target.textContent=label;return}
+  close();leaveEditor();status(publish?"Plano publicado no Planeamento e na app do jogador.":"Rascunho guardado.");
  };
  q("[data-finish-draft]").onclick=()=>finish(false);
  q("[data-finish-publish]").onclick=()=>finish(true);
