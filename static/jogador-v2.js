@@ -1021,7 +1021,12 @@ function nutritionPreviewParity(local,remote){
  }
  return {matches:Object.values(differences).every(value=>value===null||Math.abs(value)<0.01),differences};
 }
-function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys,freeData={}){
+function previewNutritionForColors(entry,colorMap,planData,periData,mealKeys,freeData={},dated=null){
+ if(dated!==null){
+  const version=dated[entry.date]||{};
+  planData={...planData,general:version.general_options||{}};
+  freeData=version.free_meals||{};
+ }
  const total={kcal:0,protein_g:0,carbs_g:0,fat_g:0};let count=0;
  for(const meal of mealKeys){
   const color=colorMap?.[meal];
@@ -3129,8 +3134,8 @@ async function overview(){
    for(const entry of preview.days||[]){
     if(!entry.date||!entry.simulated_colors||!entry.colors)continue;
     effectiveScenarioColorsByDay[entry.date]=entry.simulated_colors;
-    const current=previewNutritionForColors(entry,entry.colors,plans,periMeals,meals,freeMeals);
-    const simulated=previewNutritionForColors(entry,entry.simulated_colors,plans,periMeals,meals,freeMeals);
+    const current=previewNutritionForColors(entry,entry.colors,plans,periMeals,meals,freeMeals,r.dated_special_plans??null);
+    const simulated=previewNutritionForColors(entry,entry.simulated_colors,plans,periMeals,meals,freeMeals,r.dated_special_plans??null);
     const currentParity=nutritionPreviewParity(current,entry.current_nutrition);
     const simulatedParity=nutritionPreviewParity(simulated,entry.simulated_nutrition);
     scenarioNutritionParityByDay[entry.date]={current:currentParity,simulated:simulatedParity,
