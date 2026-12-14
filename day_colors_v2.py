@@ -4,6 +4,7 @@ Only the selected athlete/date/meal is affected. Removing the exception
 restores the model's classification-based color without altering the model.
 """
 from datetime import date
+from general_free_rollout_v2 import require_color
 import time
 
 from microcycles_v2 import MEALS, COLORS
@@ -40,6 +41,7 @@ def set_color(c, athlete_id, meal_date, meal, color, actor):
         raise ValueError("invalid_date")
     if meal not in MEALS or color not in (*COLORS,"none",None):
         raise ValueError("invalid_color")
+    require_color(athlete_id, color)
     if not c.execute("SELECT 1 FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone():
         return None
     c.execute("""DELETE FROM v2_day_meal_colors
