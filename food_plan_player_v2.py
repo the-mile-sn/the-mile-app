@@ -364,6 +364,8 @@ def player_plans(c,athlete_id,language="pt"):
                            and os.environ.get("MILE_FREE_CONFIRM_UI_ENABLED") == "1")
             result["free_meals"] = {
                 slot: dict(value, confirm_enabled=bool(can_confirm and not value.get("provisional")),
+                           edit_enabled=bool(can_confirm and not value.get("provisional")
+                               and os.environ.get("MILE_FREE_EDIT_UI_ENABLED") == "1"),
                            meal_menu_enabled=bool(can_confirm and not value.get("provisional")
                                and os.environ.get("MILE_FREE_MEAL_MENU_UI_ENABLED") == "1"),
                            color_switch_enabled=bool(can_confirm and not value.get("provisional")

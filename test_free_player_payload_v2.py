@@ -61,6 +61,14 @@ class FreePlayerPayloadTests(unittest.TestCase):
                 self.assertFalse(meal["meal_menu_enabled"])
                 self.assertFalse(meal["color_switch_enabled"])
 
+    def test_food_edit_ui_is_opt_in(self):
+        flags={"MILE_FREE_CONSUMPTION_ENABLED":"1","MILE_FREE_ESTIMATE_CONFIRM_ENABLED":"1",
+               "MILE_FREE_CONFIRM_UI_ENABLED":"1","MILE_FREE_EDIT_UI_ENABLED":"1"}
+        with patch.dict("os.environ",flags):
+            self.assertTrue(self.payload()["free_meals"]["lunch"]["edit_enabled"])
+            with patch.dict("os.environ",{"MILE_FREE_EDIT_UI_ENABLED":"0"}):
+                self.assertFalse(self.payload()["free_meals"]["lunch"]["edit_enabled"])
+
     def test_no_other_athlete_or_disabled_flag(self):
         self.assertNotIn("free_meals",self.payload(athlete="a2"))
         self.assertNotIn("free_meals",self.payload(enabled=False))
