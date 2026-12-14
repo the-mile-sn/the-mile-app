@@ -189,6 +189,53 @@ class PublicationHistoryWriterTests(unittest.TestCase):
         self.assertEqual(publications.publication_for_draft(self.c, self.ident)["plan_type"],
                          "Plano geral")
 
+    def test_free_publication_requires_all_gates_and_preserves_history(self):
+        import json
+        for column, value in (("variant","TEXT DEFAULT 'plain'"),
+                              ("edible_fraction","REAL DEFAULT 1"),
+                              ("kcal","REAL DEFAULT 250"),
+                              ("protein_g","REAL DEFAULT 10"),
+                              ("carbs_g","REAL DEFAULT 50"),
+                              ("fat_g","REAL DEFAULT 2")):
+            self.c.execute("ALTER TABLE v2_food_library ADD COLUMN "+column+" "+value)
+        data = drafts.get(self.c, self.ident)
+        data["plan_type"] = "Plano livre"
+        data["meals"] = [{"name":"Almoço","options":[{"foods":[],"notes":[]}],
+                          "free_meal":{"mode":"manual","manual_nutrition":{"kcal":1200},
+                                       "show_foods":False,"show_nutrition":False}}]
+        drafts.save(self.c, data)
+        flags = {"MILE_FREE_PLAN_ENABLED":"1","MILE_GENERAL_FREE_HISTORY_ENABLED":"1",
+                 "MILE_FREE_PUBLICATION_ENABLED":"1"}
+        for key in flags:
+            with patch.dict("os.environ",{**flags,key:"0"}):
+                self.assertFalse(publications.free_publication_enabled())
+                with self.assertRaisesRegex(ValueError,"free_plan_rollout_pending"):
+                    self.publish(13)
+                self.assertIsNone(publications.publication_for_draft(self.c,self.ident))
+        with patch.dict("os.environ",flags):
+            self.assertTrue(publications.free_publication_enabled())
+            self.publish(13)
+            first = self.history.as_of(self.c,"a","Plano livre","2026-12-13")
+            self.assertEqual(json.loads(first["snapshot_json"])["meals"][0]["free_meal"]["manual_nutrition"]["kcal"],1200)
+            self.assertIsNone(self.history.as_of(self.c,"a","Plano livre","2026-12-12"))
+            updated = drafts.get(self.c,self.ident)
+            updated["meals"][0]["free_meal"]["manual_nutrition"]["kcal"] = 1500
+            drafts.save(self.c,updated)
+            self.assertEqual(self.history.as_of(self.c,"a","Plano livre","2026-12-15"),first)
+            self.publish(15)
+            self.assertEqual(self.history.as_of(self.c,"a","Plano livre","2026-12-14"),first)
+            second = self.history.as_of(self.c,"a","Plano livre","2026-12-15")
+            self.assertEqual(second["revision"],2)
+            self.assertEqual(json.loads(second["snapshot_json"])["meals"][0]["free_meal"]["manual_nutrition"]["kcal"],1500)
+            self.assertEqual(publications.publication_for_draft(self.c,self.ident)["snapshot_json"],second["snapshot_json"])
+            updated = drafts.get(self.c,self.ident)
+            updated["meals"][0]["free_meal"]={"mode":"foods"}
+            drafts.save(self.c,updated)
+            with self.assertRaisesRegex(ValueError,"missing_free_estimate"):
+                self.publish(16)
+            self.assertEqual(self.history.as_of(self.c,"a","Plano livre","2026-12-16"),second)
+            self.assertEqual(publications.publication_for_draft(self.c,self.ident)["snapshot_json"],second["snapshot_json"])
+
     def test_history_failure_rolls_back_publication_in_caller_transaction(self):
         self.publish(13)
         before = dict(publications.publication_for_draft(self.c, self.ident))
