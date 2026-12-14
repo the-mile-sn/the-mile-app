@@ -53,6 +53,40 @@ class FreeCalendarBridgeTests(unittest.TestCase):
         self.drafts["Plano livre"][0]["publication_state"]="transitional"
         self.assertEqual(self.resolve(True)["days"]["2026-12-25"]["meals"]["lunch"]["status"],"missing_plan")
 
+    def test_date_effective_free_versions_and_dated_alternatives(self):
+        import json
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        import food_plan_history_v2 as history
+        self.c.executescript("""
+            CREATE TABLE v2_athletes(id TEXT,archived_at BIGINT);
+            INSERT INTO v2_athletes VALUES ('a',NULL);
+            CREATE TABLE v2_player_links(athlete_id TEXT,user_id TEXT);
+            INSERT INTO v2_player_links VALUES ('a','u');
+        """)
+        history.initialize(self.c)
+        def publication(day, kcal):
+            plan = {"plan_type":"Plano livre","athlete_id":"a","player_id":"u",
+                    "meals":[{"name":"Almoço","options":[],
+                    "free_meal":{"mode":"manual","manual_nutrition":{"kcal":kcal}}}]}
+            return {"draft_id":"free","athlete_id":"a","plan_type":"Plano livre",
+                    "state":"published","snapshot_json":json.dumps(plan),
+                    "published_at":int(datetime(2026,12,day,12,
+                    tzinfo=ZoneInfo("Europe/Lisbon")).timestamp())}
+        first, second = publication(24,1200), publication(26,1500)
+        history.record_transition(self.c,None,first)
+        history.record_transition(self.c,first,second)
+        self.colors = {day:{"breakfast":{"color":"blue"},"lunch":{"color":"free"}}
+                       for day in ("2026-12-23","2026-12-25","2026-12-26")}
+        with patch.dict("os.environ",{"MILE_GENERAL_FREE_HISTORY_ENABLED":"1"}):
+            result=self.resolve(True)
+        self.assertEqual(result["days"]["2026-12-23"]["meals"]["lunch"]["status"],"missing_plan")
+        self.assertEqual(result["days"]["2026-12-25"]["nutrition"]["kcal"],1450)
+        self.assertEqual(result["days"]["2026-12-26"]["nutrition"]["kcal"],1750)
+        self.assertEqual(result["dated_color_previews"]["2026-12-25"]["free"]["lunch"]["nutrition"]["kcal"],1200)
+        self.assertEqual(result["dated_color_previews"]["2026-12-26"]["free"]["lunch"]["nutrition"]["kcal"],1500)
+        self.assertEqual(self.resolve(True)["days"]["2026-12-26"]["nutrition"]["kcal"],1450)
+
     def test_invalid_manual_estimate_fails_closed(self):
         self.drafts["Plano livre"][0]["draft"]["meals"][0]["free_meal"]["manual_nutrition"]["kcal"]=-1
         day=self.resolve(True)["days"]["2026-12-25"]
