@@ -184,30 +184,6 @@ def free_publication_enabled():
         "MILE_FREE_PUBLICATION_ENABLED"))
 
 
-def legacy_general_drafts(c):
-    """Existing General snapshots retain their old editor workflow.
-
-    A history revision means the new rollout has already tracked that athlete
-    and type: never treat a tracked plan as legacy, even if a flag is disabled.
-    """
-    import sqlite3
-    if isinstance(c, sqlite3.Connection):
-        has_history = c.execute(
-            "SELECT name FROM sqlite_master WHERE type='table' AND name='v2_general_free_publication_history'").fetchone()
-    else:
-        has_history = c.execute(
-            "SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema() "
-            "AND table_name='v2_general_free_publication_history'").fetchone()
-    sql = ("SELECT p.draft_id,p.athlete_id FROM v2_food_plan_editor_publications p "
-           "JOIN v2_athletes a ON a.id=p.athlete_id "
-           "WHERE a.archived_at IS NULL AND p.plan_type='Plano geral' "
-           "AND p.state IN ('published','transitional')")
-    if has_history:
-        sql += (" AND NOT EXISTS (SELECT 1 FROM v2_general_free_publication_history h "
-                "WHERE h.athlete_id=p.athlete_id AND h.plan_type=p.plan_type)")
-    return {str(row["draft_id"]): str(row["athlete_id"]) for row in c.execute(sql).fetchall()}
-
-
 def publish(c, draft_id, expected_updated_at=None):
     """Explicit admin-only action: approve saved snapshot for Planeamento.
 
@@ -239,11 +215,8 @@ def publish(c, draft_id, expected_updated_at=None):
                          (user_id,)).fetchone()
         if not link or str(link["athlete_id"]) != aid:
             raise ValueError("player_athlete_mismatch")
-    from general_free_rollout_v2 import require_plan, eligible
-    legacy_general_edit = (data["plan_type"] == "Plano geral" and not eligible(aid)
-                           and legacy_general_drafts(c).get(str(draft_id)) == aid)
-    if not legacy_general_edit:
-        require_plan(aid, data["plan_type"])
+    from general_free_rollout_v2 import require_plan
+    require_plan(aid, data["plan_type"])
     if data["plan_type"] == "Plano livre":
         if not free_publication_enabled():
             raise ValueError("free_plan_rollout_pending")
@@ -286,7 +259,7 @@ def publish(c, draft_id, expected_updated_at=None):
     # The history write shares the caller's existing publication transaction.
     # An error must roll back both the current snapshot and its history.
     # Never activate this gate until both date-aware readers are ready.
-    if not legacy_general_edit and os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+    if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
         import food_plan_history_v2 as history
         if data["plan_type"] in history.TYPES or (previous and previous["plan_type"] in history.TYPES):
             history.record_transition(c, previous, publication_for_draft(c, draft_id))
