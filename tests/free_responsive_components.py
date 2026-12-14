@@ -76,7 +76,7 @@ def player_check(page):
     content=extract(source,"function appendFreeMealContent(","// Preserve the distinction")
     confirm=extract(source,"function appendFreeConfirmation(","function updateOfficialIcons(")
     page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
-        <main class="shell"><section id="overview"><div id="day-details"><details open id="meal" class="daily-meal tone-free"><summary class="daily-meal-head"><strong>Almoço</strong><span class="free-head-tag">Livre</span></summary></details></div></section></main>""")
+        <main class="shell"><section id="overview"><div id="day-details"><details open id="meal" class="daily-meal tone-free"><summary class="daily-meal-head"><strong>Almoço</strong><span class="free-head-tag">Livre</span><span class="meal-registered-badge meal-registered-meal-badge">✓</span><span class="meal-average meal-average-inline"><span class="macro"><span class="kcal">982 kcal</span><span class="protein">65 g</span></span></span></summary></details></div></section></main>""")
     for css in ("jogador-v2.css","player-consumption.css"):
         page.add_style_tag(path=str(ROOT/"static"/css))
     page.add_script_tag(content=r"""
@@ -101,6 +101,14 @@ def player_check(page):
     expect(meal.locator(".free-head-tag")).not_to_be_visible()
     page.evaluate("host.open=false")
     expect(meal.locator(".free-head-tag")).to_be_visible()
+    tag=meal.locator(".free-head-tag")
+    kcal=meal.locator(".kcal")
+    for prop in ("font-size","font-weight","line-height"):
+        assert tag.evaluate("(el,p)=>getComputedStyle(el).getPropertyValue(p)",prop)==kcal.evaluate("(el,p)=>getComputedStyle(el).getPropertyValue(p)",prop),prop
+    a,b=tag.bounding_box(),kcal.bounding_box()
+    assert abs((a["y"]+a["height"]/2)-(b["y"]+b["height"]/2))<=1.5,(a,b)
+    assert a["x"]+a["width"]<=b["x"]+1,(a,b)
+    no_overflow(meal)
     page.evaluate("host.open=true")
     actions=meal.locator(".consumption-quick-actions")
     expect(actions).to_have_css("margin-left","17px")

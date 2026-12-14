@@ -6091,3 +6091,22 @@ body:has(#login-panel:not([hidden])){padding-top:0}
 #overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-add-trigger{color:#f1f1f4!important}
 #overview #day-details .consumption-sheet.tone-free:not(.is-native-picker) .consumption-editor .consumption-save-feedback:not(:empty){color:#f1f1f4!important}
 .consumption-sheet.tone-free:not(.is-native-picker) .consumption-sheet-save:not(:disabled){background:#fff!important;color:#171717!important}
+
+/* Closed Free meal: match the kcal typography and centre both line boxes.
+   Leave the common title, registered mark, chevron and header insets unchanged. */
+#overview #day-details .daily-meal.tone-free:not([open])>.daily-meal-head>.free-head-tag,
+#overview #day-details .daily-meal.tone-free:not([open])>.daily-meal-head .meal-average-inline .macro>.kcal{
+ font-family:inherit!important;font-size:var(--day-kcal-size,11px)!important;
+ font-weight:var(--day-kcal-weight,500)!important;line-height:1.12!important;
+ white-space:nowrap;letter-spacing:normal;
+}
+#overview #day-details .daily-meal.tone-free:not([open])>.daily-meal-head>.free-head-tag{
+ display:inline-flex!important;align-items:center;align-self:center;flex:none;order:1;
+ margin:0;padding:0;
+}
+#overview #day-details .daily-meal.tone-free:not([open])>.daily-meal-head .meal-average-inline{
+ display:flex!important;align-items:center;align-self:center;
+}
+#overview #day-details .daily-meal.tone-free:not([open])>.daily-meal-head .meal-average-inline .macro{
+ display:flex!important;align-items:center;line-height:1.12!important;
+}

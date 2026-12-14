@@ -59,7 +59,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     // Preserve all existing CSS byte for byte; subsequent PRs remain strict.
     const generalPreview=!priorHtml.includes("-general-preview-v1")&&html.includes("-general-preview-v1");
     const freeVisual=!priorHtml.includes("-free-visual-v1")&&html.includes("-free-visual-v1");
-    if(freeVisual){
+    const freeHeader=priorHtml.includes("jogador-v2.css?v=324-free-visual")&&html.includes("jogador-v2.css?v=325-free-header");
+    if(freeVisual||freeHeader){
       assert.ok(css.startsWith(priorCss),"Free visual changes must append only");
       const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
       const rules=[...added.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
@@ -111,7 +112,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const freeSaveRefresh=priorHtml.includes('-free-preview-v1"')&&html.includes('-free-preview-v1-free-save-v2"');
     const expectedWithFreeSave=freeSaveRefresh?expectedHtml.replace('-free-preview-v1"','-free-preview-v1-free-save-v2"'):expectedHtml;
     const expectedWithFreeVisual=freeVisual?expectedWithFreeSave.replace("jogador-v2.css?v=323-general-free-preview","jogador-v2.css?v=324-free-visual").replace('-free-save-v2"','-free-save-v2-free-visual-v1"'):expectedWithFreeSave;
-    assert.equal(html,expectedWithFreeVisual,"Existing Player HTML changed outside approved scoped feature asset versions");
+    const expectedWithFreeHeader=freeHeader?expectedWithFreeVisual.replace("jogador-v2.css?v=324-free-visual","jogador-v2.css?v=325-free-header"):expectedWithFreeVisual;
+    assert.equal(html,expectedWithFreeHeader,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),
