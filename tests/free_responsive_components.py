@@ -1,0 +1,130 @@
+"""Real Chromium DOM and CSS checks for staged Free components.
+
+Uses only synthetic data and component boundary doubles; no network or user
+accounts. This supplements (does not replace) the full cross-service SQL test.
+"""
+from pathlib import Path
+import tempfile
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+ADMIN = ROOT / "admin-free-parity"
+SIZES = ((375,812),(390,844),(1280,900))
+
+
+def extract(text, start, end):
+    return text[text.index(start):text.index(end,text.index(start))]
+
+
+def no_overflow(locator):
+    assert locator.evaluate("(el) => el.scrollWidth <= el.clientWidth + 2"), "Horizontal overflow"
+
+
+def admin_check(page):
+    source=(ADMIN/"static/create-plan.js").read_text()
+    component=extract(source,'const nutrients=["kcal"', "const foodNutrients=")
+    page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <main class="shell"><div id="plan-editor"><div id="test-meal"></div></div></main>""")
+    for css in ("create-plan.css","create-plan-editor.css"):
+        page.add_style_tag(path=str(ADMIN/"static"/css))
+    page.add_script_tag(content=r"""
+      const plan={plan_type:"Plano livre",meals:[{}]};
+      let active=0, changes=0;
+      const query=s=>document.querySelector(s),queryAll=s=>document.querySelectorAll(s);
+      const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+      const renderPersistence=()=>{changes++};
+      function draw(){query("#test-meal").innerHTML=freeMealFields(plan.meals[0]);bindFreeMealFields();}
+    """+component+"\ndraw();")
+    expect(page.locator("[data-free-mode]")).to_have_value("foods")
+    expect(page.locator('[data-free-visibility="show_foods"]')).not_to_be_checked()
+    expect(page.locator('[data-free-visibility="show_nutrition"]')).to_be_checked()
+    page.locator("[data-free-mode]").select_option("manual")
+    kcal=page.locator('[data-free-nutrient="kcal"]')
+    kcal.fill("1200")
+    kcal.press("Tab")
+    expect(kcal).to_have_value("1200")
+    protein=page.locator('[data-free-nutrient="protein_g"]')
+    expect(protein).to_have_value("")
+    page.locator('[data-free-visibility="show_foods"]').check()
+    page.locator('[data-free-visibility="show_nutrition"]').uncheck()
+    page.locator("[data-free-guidance]").fill("Desfruta da refeição. <b>Texto literal</b>")
+    assert page.evaluate("plan.meals[0].free_meal") == {
+        "mode":"manual","show_foods":True,"show_nutrition":False,
+        "guidance":"Desfruta da refeição. <b>Texto literal</b>",
+        "manual_nutrition":{"kcal":1200,"protein_g":None,"carbs_g":None,"fat_g":None}}
+    assert page.evaluate("freeHasEstimate(plan.meals[0])")
+    page.evaluate("draw()")
+    expect(page.locator("[data-free-guidance]")).to_have_value("Desfruta da refeição. <b>Texto literal</b>")
+    assert page.locator(".free-meal-settings b").count()==0
+    no_overflow(page.locator(".free-meal-settings"))
+    no_overflow(page.locator(".free-meal-macros"))
+    page.locator("[data-free-mode]").select_option("foods")
+    assert page.evaluate("!('manual_nutrition' in plan.meals[0].free_meal)")
+    assert page.locator("[data-free-nutrient]").count()==0
+
+
+def player_check(page):
+    source=(ROOT/"static/jogador-v2.js").read_text()
+    content=extract(source,"function appendFreeMealContent(","// Preserve the distinction")
+    confirm=extract(source,"function appendFreeConfirmation(","function updateOfficialIcons(")
+    page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <main class="shell"><section id="overview"><div id="day-details"><div id="meal" class="tone-free"></div></div></section></main>""")
+    for css in ("jogador-v2.css","player-consumption.css"):
+        page.add_style_tag(path=str(ROOT/"static"/css))
+    page.add_script_tag(content=r"""
+      let requests=[],edits=[],refreshes=0,playerCsrf="synthetic",playerSessionEpoch=1;
+      const day="2026-12-01",future="2099-12-01",host=document.getElementById("meal");
+      let freeMeals={lunch:{show_foods:false,show_nutrition:false,
+        guidance:"<b>Desfruta da refeição.</b>",
+        reference_options:[{items:[{name:"PRIVATE FOOD"}]}],
+        confirm_enabled:true,edit_enabled:true}};
+      let datedSpecialPlans={[day]:{free_meals:freeMeals},[future]:{free_meals:freeMeals}};
+      const playerText=(pt,en)=>pt;
+      const iso=d=>d.toISOString().slice(0,10);
+      function appendPlanMealItems(h,o){for(const i of o.items){const p=document.createElement("p");p.textContent=i.name;h.append(p)}}
+      function consumptionActionLabel(el,n,t){el.textContent=t;}
+      const api=async(path,init)=>{requests.push({path,body:JSON.parse(init.body)});return {saved:true}};
+      const refreshAfterConsumption=async()=>{refreshes++};
+      const openConsumptionEditor=(...args)=>{edits.push(args.slice(1))};
+      const error=e=>{throw e};
+    """+content+confirm+"\nappendFreeMealContent(host,'lunch',day);appendFreeConfirmation(host,day,'lunch',null);")
+    meal=page.locator("#meal")
+    expect(meal.locator(".free-meal-label")).to_have_text("Livre")
+    expect(meal.locator(".free-meal-guidance")).to_have_text("<b>Desfruta da refeição.</b>")
+    assert meal.locator("b").count()==0
+    assert "PRIVATE FOOD" not in meal.inner_text()
+    assert meal.locator('input[type="number"]').count()==0
+    no_overflow(meal)
+    page.get_by_role("button",name="Editar consumo").click()
+    assert page.evaluate("edits[0]") == ["2026-12-01","lunch","",None,"free"]
+    page.get_by_role("button",name="Cumpri").click()
+    assert page.evaluate("requests") == [{"path":"/api/v2/player/consumption-records","body":{
+        "free_meal":True,"date":"2026-12-01","meal":"lunch","status":"all"}}]
+    assert page.evaluate("refreshes")==1
+    page.evaluate("host.replaceChildren();freeMeals.lunch.show_foods=true;appendFreeMealContent(host,'lunch',day);appendFreeConfirmation(host,future,'lunch',null);")
+    expect(meal.locator(".free-meal-example-title")).to_have_text("Sugestão alimentar")
+    assert "PRIVATE FOOD" in meal.inner_text()
+    assert meal.get_by_role("button",name="Cumpri").count()==0
+    page.evaluate("host.replaceChildren();appendFreeMealContent(host,'lunch','2026-11-30')")
+    expect(meal.locator(".free-meal-guidance")).to_have_text("Plano ainda não publicado.")
+
+
+def main():
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(headless=True)
+        for width,height in SIZES:
+            for check in (admin_check,player_check):
+                page=browser.new_page(viewport={"width":width,"height":height})
+                errors=[]
+                page.on("pageerror",lambda e: errors.append(str(e)))
+                try:
+                    check(page)
+                    assert not errors, errors
+                    print(f"{check.__name__}: {width}x{height} passed")
+                finally:
+                    page.close()
+        browser.close()
+
+
+if __name__=="__main__":
+    main()
