@@ -6124,3 +6124,11 @@ body:has(#login-panel:not([hidden])){padding-top:0}
 #weekly-view .weekly-color-detail.tone-free>.weekly-menu-line small{
  color:var(--meal-free-text)!important;
 }
+
+/* Menus: light Free cards require dark title and secondary text.
+   Other meal tones, category icons and dish photos stay unchanged. */
+#menus .menu-week-row.tone-free .menu-week-name{color:var(--meal-free-text)}
+#menus .menu-week-row.tone-free .menu-week-recipe,
+#menus .menu-week-row.tone-free .menu-week-changed,
+#menus .menu-week-row.tone-free .menu-week-change-hint{color:#52545b}
+#menus .menu-week-row.tone-free .menu-week-change-hint{text-decoration-color:rgba(37,38,43,.35)}

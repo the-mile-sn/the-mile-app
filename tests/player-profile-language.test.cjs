@@ -61,7 +61,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const freeVisual=!priorHtml.includes("-free-visual-v1")&&html.includes("-free-visual-v1");
     const freeHeader=priorHtml.includes("jogador-v2.css?v=324-free-visual")&&html.includes("jogador-v2.css?v=325-free-header");
     const freeMenu=priorHtml.includes("jogador-v2.css?v=325-free-header")&&html.includes("jogador-v2.css?v=326-free-menu");
-    if(freeVisual||freeHeader||freeMenu){
+    const freeMenuContrast=priorHtml.includes("jogador-v2.css?v=326-free-menu")&&html.includes("jogador-v2.css?v=327-free-menu-contrast");
+    if(freeVisual||freeHeader||freeMenu||freeMenuContrast){
       assert.ok(css.startsWith(priorCss),"Free visual changes must append only");
       const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
       const rules=[...added.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
@@ -115,7 +116,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const expectedWithFreeVisual=freeVisual?expectedWithFreeSave.replace("jogador-v2.css?v=323-general-free-preview","jogador-v2.css?v=324-free-visual").replace('-free-save-v2"','-free-save-v2-free-visual-v1"'):expectedWithFreeSave;
     const expectedWithFreeHeader=freeHeader?expectedWithFreeVisual.replace("jogador-v2.css?v=324-free-visual","jogador-v2.css?v=325-free-header"):expectedWithFreeVisual;
     const expectedWithFreeMenu=freeMenu?expectedWithFreeHeader.replace("jogador-v2.css?v=325-free-header","jogador-v2.css?v=326-free-menu"):expectedWithFreeHeader;
-    assert.equal(html,expectedWithFreeMenu,"Existing Player HTML changed outside approved scoped feature asset versions");
+    const expectedWithFreeMenuContrast=freeMenuContrast?expectedWithFreeMenu.replace("jogador-v2.css?v=326-free-menu","jogador-v2.css?v=327-free-menu-contrast"):expectedWithFreeMenu;
+    assert.equal(html,expectedWithFreeMenuContrast,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),

@@ -240,11 +240,33 @@ def free_recorded_actions_check(page):
     no_overflow(free)
 
 
+def free_menu_contrast_check(page):
+    page.set_content("""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+      <main class="shell"><section id="menus"><div class="menu-week-list">
+      <button id="free-category" class="menu-week-row tone-free"><span class="menu-week-thumb is-icon"></span><span class="menu-week-text"><span class="menu-week-meal">Jantar</span><span class="menu-week-name">Livre</span><span class="menu-week-changed">Alterado por ti</span></span></button>
+      <button id="free-dish" class="menu-week-row tone-free"><span class="menu-week-thumb"><img alt=""></span><span class="menu-week-text"><span class="menu-week-meal">Almoço</span><span class="menu-week-name">Frango</span><span class="menu-week-recipe">Receita</span></span></button>
+      <button id="free-text" class="menu-week-row tone-free"><span class="menu-week-text"><span class="menu-week-name is-free-text">Jantar de Natal</span></span></button>
+      <button id="general" class="menu-week-row tone-general"><span class="menu-week-text"><span class="menu-week-name">Carne branca</span></span></button>
+      <button id="unassigned" class="menu-week-row tone-neutral is-unassigned"><span class="menu-week-text"><span class="menu-week-name">Menu por atribuir</span></span></button>
+      </div></section></main>""")
+    page.add_style_tag(path=str(ROOT/"static"/"jogador-v2.css"))
+    for name in ("free-category","free-dish","free-text"):
+        row=page.locator("#"+name)
+        expect(row).to_have_css("background-color","rgb(247, 247, 248)")
+        expect(row.locator(".menu-week-name")).to_have_css("color","rgb(37, 38, 43)")
+        no_overflow(row)
+    expect(page.locator("#free-category .menu-week-changed")).to_have_css("color","rgb(82, 84, 91)")
+    expect(page.locator("#free-dish .menu-week-recipe")).to_have_css("color","rgb(82, 84, 91)")
+    expect(page.locator("#general .menu-week-name")).to_have_css("color","rgb(244, 244, 247)")
+    expect(page.locator("#unassigned .menu-week-name")).to_have_css("color","rgb(170, 170, 180)")
+    expect(page.locator("#free-dish img")).to_have_css("object-fit","contain")
+
+
 def main():
     with sync_playwright() as pw:
         browser=pw.chromium.launch(headless=True)
         for width,height in SIZES:
-            for check in (admin_check,player_check,free_editor_save_check,free_recorded_actions_check):
+            for check in (admin_check,player_check,free_editor_save_check,free_recorded_actions_check,free_menu_contrast_check):
                 page=browser.new_page(viewport={"width":width,"height":height})
                 errors=[]
                 page.on("pageerror",lambda e: errors.append(str(e)))
