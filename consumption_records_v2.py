@@ -66,7 +66,7 @@ def save_record(connection, *, athlete_id, meal_date, meal_key, event_id="",
                       or meal_key not in ("breakfast", "lunch", "snack", "dinner", "supper")
                       or consumed_foods or prescription.get("option") is not None
                       or prescription.get("color") != "free"
-                      or prescription.get("planned_color") != "free"
+                      or prescription.get("planned_color") not in ("free", "orange", "yellow", "blue", "green", "vp", "red", "general")
                       or not source_draft_id or prescription.get("draft_id") != source_draft_id
                       or prescription.get("skipped") is not False):
         raise ValueError("invalid_confirmed_estimate")

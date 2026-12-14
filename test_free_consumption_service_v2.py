@@ -83,7 +83,7 @@ class FreeSourceTests(unittest.TestCase):
                 plan.assert_not_called()
                 colors.return_value={"2026-12-25":{"lunch":{"color":"free"}}}
                 result=free_actual_source(None,"a","2026-12-25","lunch")
-                self.assertEqual(result,{"draft_id":"free","nutrition":{"kcal":1200},"show_nutrition":False,"provisional":False})
+                self.assertEqual(result,{"draft_id":"free","nutrition":{"kcal":1200},"show_nutrition":False,"provisional":False,"planned_color":"free"})
                 plan.assert_called_once_with(None,"a")
                 plan.return_value=None
                 self.assertIsNone(free_actual_source(None,"a","2026-12-25","lunch"))

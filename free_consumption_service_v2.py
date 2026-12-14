@@ -7,8 +7,8 @@ import consumption_records_v2 as records
 
 def prepare(c, athlete_id, body):
     # Reject option references, prescribed edits, client macros, athlete IDs,
-    # alternative colours and event/timing fields rather than ignoring them.
-    allowed = {"free_meal", "date", "meal", "status", "additional", "skipped"}
+    # unrelated colours and event/timing fields rather than ignoring them.
+    allowed = {"free_meal", "date", "meal", "status", "additional", "skipped", "consumed_color"}
     if not isinstance(body, dict) or body.get("free_meal") is not True or set(body) - allowed:
         raise ValueError("invalid_free_consumption_request")
     date, meal = body.get("date"), body.get("meal")
@@ -25,7 +25,11 @@ def prepare(c, athlete_id, body):
         # both apps' consumption readers and summaries have been validated.
         if os.environ.get("MILE_FREE_ESTIMATE_CONFIRM_ENABLED") != "1":
             return None
-    current = source.free_actual_source(c, athlete_id, date, meal)
+    selected = body.get("consumed_color")
+    if selected not in (None, "free"):
+        raise ValueError("invalid_consumed_color")
+    current = (source.free_actual_source(c, athlete_id, date, meal, consumed_color=selected)
+               if selected is not None else source.free_actual_source(c, athlete_id, date, meal))
     if not current:
         return None
     if confirmed_estimate:
@@ -54,11 +58,17 @@ def preview(c, athlete_id, body):
     if prepared is None:
         return None
     current, actual = prepared
+    visible = current["nutrition"] if current["show_nutrition"] else None
+    planned = visible
+    if current.get("planned_color", "free") != "free":
+        original = source.current_source(c, athlete_id, body["date"], body["meal"])
+        if not original:
+            return None
+        # Use the same first-option fallback as the ordinary colour preview.
+        planned = nutrition.calculate(original["options"][0], nutrition.active_library(c), "all")["nutrition"]
     if body["status"] == "all":
-        visible = current["nutrition"] if current["show_nutrition"] else None
-        return {"nutrition": visible, "planned": visible, "estimated": True}
-    return {"nutrition": actual["nutrition"],
-            "planned": current["nutrition"] if current["show_nutrition"] else None}
+        return {"nutrition": visible, "planned": planned, "estimated": True}
+    return {"nutrition": actual["nutrition"], "planned": planned}
 
 
 def save(c, athlete_id, body):
@@ -67,7 +77,7 @@ def save(c, athlete_id, body):
         return None
     current, actual = prepared
     estimated = body["status"] == "all"
-    prescription = {"option": None, "color": "free", "planned_color": "free",
+    prescription = {"option": None, "color": "free", "planned_color": current.get("planned_color", "free"),
                     "draft_id": current["draft_id"],
                     "origin": "free_estimate_confirmed" if estimated else "free_actual",
                     "skipped": body.get("skipped") is True}

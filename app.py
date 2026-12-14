@@ -1894,8 +1894,18 @@ def application(env, start_response):
                 meal_key=(query.get('meal') or [''])[0]
                 event_id=(query.get('event_id') or [''])[0]
                 try:
+                    requested_color=(query.get('consumed_color') or [None])[0]
                     source=consumption_source_v2.current_source(c, link['athlete_id'], meal_date, meal_key, event_id,
-                        consumed_color=(query.get('consumed_color') or [None])[0])
+                        consumed_color=requested_color) if requested_color!='free' else None
+                    if (not source and requested_color in (None,'free') and not event_id
+                            and meal_key in meal_option_selection_v2.BASIC
+                            and not query.get('timing') and not query.get('extra_timing')):
+                        free=consumption_source_v2.free_actual_source(c,link['athlete_id'],meal_date,meal_key,consumed_color=requested_color)
+                        if free:
+                            return respond(200,{'date':meal_date,'meal':meal_key,'event_id':'',
+                                'options':[],'free_meal':True,'color':'free','planned_color':free['planned_color'],
+                                'show_nutrition':free['show_nutrition'],
+                                'alternative_colors':consumption_source_v2.available_alternative_colors(c,link['athlete_id'],meal_date,meal_key)})
                 except ValueError:
                     raise Problem(400, 'invalid_meal_key')
                 if not source: raise Problem(404, 'published_meal_unavailable')
@@ -1966,6 +1976,11 @@ def application(env, start_response):
                     actual=consumption_nutrition_v2.calculate(option,library,body.get('status'),body.get('edits'),body.get('additional'))
                     planned_source=consumption_source_v2.current_source(
                         c,link['athlete_id'],body.get('date'),body.get('meal'),body.get('event_id',''))
+                    if not planned_source and source.get('planned_color')=='free' and timing is None:
+                        free=consumption_source_v2.free_actual_source(c,link['athlete_id'],body.get('date'),body.get('meal'))
+                        if not free: raise Problem(409,'published_meal_unavailable')
+                        return respond(200,{'nutrition':actual['nutrition'],
+                            'planned':free['nutrition'] if free['show_nutrition'] else None})
                     if not planned_source: raise Problem(409,'published_meal_unavailable')
                     if timing is not None:
                         if extra_timing:
