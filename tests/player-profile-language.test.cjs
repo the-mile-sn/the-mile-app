@@ -58,7 +58,14 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     // The independently approved General plan adds scoped neutral rules only.
     // Preserve all existing CSS byte for byte; subsequent PRs remain strict.
     const generalPreview=!priorHtml.includes("-general-preview-v1")&&html.includes("-general-preview-v1");
-    if(generalPreview){
+    const freeVisual=!priorHtml.includes("-free-visual-v1")&&html.includes("-free-visual-v1");
+    if(freeVisual){
+      assert.ok(css.startsWith(priorCss),"Free visual changes must append only");
+      const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
+      const rules=[...added.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
+      assert.ok(rules.length>0);
+      for(const [,selectors] of rules)for(const selector of selectors.split(","))assert.match(selector,/\.tone-free\b/,"Free visual rules must be scoped");
+    }else if(generalPreview){
       assert.ok(css.startsWith(priorCss),"General must not change existing CSS");
       const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
       const rules=[...added.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
@@ -103,7 +110,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     // Keep the entire HTML and CSS comparison strict, including all other asset versions.
     const freeSaveRefresh=priorHtml.includes('-free-preview-v1"')&&html.includes('-free-preview-v1-free-save-v2"');
     const expectedWithFreeSave=freeSaveRefresh?expectedHtml.replace('-free-preview-v1"','-free-preview-v1-free-save-v2"'):expectedHtml;
-    assert.equal(html,expectedWithFreeSave,"Existing Player HTML changed outside approved scoped feature asset versions");
+    const expectedWithFreeVisual=freeVisual?expectedWithFreeSave.replace("jogador-v2.css?v=323-general-free-preview","jogador-v2.css?v=324-free-visual").replace('-free-save-v2"','-free-save-v2-free-visual-v1"'):expectedWithFreeSave;
+    assert.equal(html,expectedWithFreeVisual,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),
