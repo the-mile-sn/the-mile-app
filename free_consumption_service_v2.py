@@ -1,4 +1,5 @@
 """Explicit Free actual-consumption request contract, separate from estimates."""
+import os
 import consumption_source_v2 as source
 import consumption_nutrition_v2 as nutrition
 import consumption_records_v2 as records
@@ -16,9 +17,29 @@ def prepare(c, athlete_id, body):
             raise ValueError("invalid_skipped_meal")
     elif "skipped" in body:
         raise ValueError("invalid_skipped_meal")
+    confirmed_estimate = body.get("status") == "all"
+    if confirmed_estimate:
+        if body.get("additional") not in (None, []):
+            raise ValueError("unexpected_edits")
+        # A separate gate prevents writing nullable estimated macros before
+        # both apps' consumption readers and summaries have been validated.
+        if os.environ.get("MILE_FREE_ESTIMATE_CONFIRM_ENABLED") != "1":
+            return None
     current = source.free_actual_source(c, athlete_id, date, meal)
     if not current:
         return None
+    if confirmed_estimate:
+        if current.get("provisional"):
+            raise ValueError("invalid_free_estimate")
+        values = current["nutrition"]
+        if not isinstance(values, dict) or any(
+            key not in values or not (
+                (key != "kcal" and values[key] is None)
+                or (type(values[key]) in (int, float) and 0 <= values[key] < 1000000)
+            ) for key in records.NUTRIENTS
+        ):
+            raise ValueError("invalid_free_estimate")
+        return current, {"foods": [], "nutrition": {k: values[k] for k in records.NUTRIENTS}}
     library = nutrition.active_library(c)
     actual = nutrition.calculate_free_consumption(
         library, body.get("status"), additional=body.get("additional"))
@@ -33,6 +54,9 @@ def preview(c, athlete_id, body):
     if prepared is None:
         return None
     current, actual = prepared
+    if body["status"] == "all":
+        visible = current["nutrition"] if current["show_nutrition"] else None
+        return {"nutrition": visible, "planned": visible, "estimated": True}
     return {"nutrition": actual["nutrition"],
             "planned": current["nutrition"] if current["show_nutrition"] else None}
 
@@ -42,14 +66,19 @@ def save(c, athlete_id, body):
     if prepared is None:
         return None
     current, actual = prepared
+    estimated = body["status"] == "all"
     prescription = {"option": None, "color": "free", "planned_color": "free",
-                    "draft_id": current["draft_id"], "origin": "free_actual",
+                    "draft_id": current["draft_id"],
+                    "origin": "free_estimate_confirmed" if estimated else "free_actual",
                     "skipped": body.get("skipped") is True}
-    # Reuse the existing single-record store. No estimated nutrition or
-    # reference foods are copied into the persisted actual intake.
+    # One record per meal. A confirmed estimate stores only the numeric
+    # snapshot and provenance, never the reference-food list.
     records.save_record(c, athlete_id=athlete_id, meal_date=body["date"],
                         meal_key=body["meal"], status=body["status"],
                         option_ref=None, source_draft_id=current["draft_id"],
                         prescription=prescription, consumed_foods=actual["foods"],
                         nutrition=actual["nutrition"])
+    if estimated:
+        return {"saved": True, "estimated": True,
+                "nutrition": actual["nutrition"] if current["show_nutrition"] else None}
     return {"saved": True, "nutrition": actual["nutrition"]}

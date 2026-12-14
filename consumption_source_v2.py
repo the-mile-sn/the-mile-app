@@ -172,4 +172,5 @@ def free_actual_source(c, athlete_id, meal_date, meal_key):
         return None
     return {"draft_id": published["draft_id"],
             "nutrition": dict(meal["nutrition"]),
-            "show_nutrition": meal["show_nutrition"]}
+            "show_nutrition": meal["show_nutrition"],
+            "provisional": bool(meal.get("provisional"))}
