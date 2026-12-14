@@ -10,6 +10,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from tests.test_food_plan_player_v2 import PlayerPlanPublicationTests, plan, meal, opt, f
 import food_plan_player_v2 as player
+import microcycles_v2
 
 day="2026-12-25"
 general=plan("Plano geral",[meal("Pequeno almoço",opt(f("bread",100)),opt(f("bread",200)))])
@@ -28,7 +29,7 @@ fixture.setUp()
 try:
     for ident,content in rows:
         fixture.add(content,ident)
-    with patch.dict(player.COLORS,{"general":"Plano geral"}),patch("free_plan_v2.ENABLED",True):
+    with patch.dict(player.COLORS,{"general":"Plano geral"}),patch.object(microcycles_v2,"COLORS",tuple(dict.fromkeys((*microcycles_v2.COLORS,"general","free")))),patch("free_plan_v2.ENABLED",True):
         payload=player.player_plans(fixture.c,"a1")
         events=player.player_peri_days(fixture.c,"a1",day,day,events=[event],matches=[])
     foods=[dict(row) for row in fixture.c.execute("SELECT * FROM v2_food_library")]
