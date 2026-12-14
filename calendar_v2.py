@@ -158,13 +158,18 @@ def effective_colors(c, athlete_id, days, model_data=None):
         model_data = get_model(c, athlete_id)
     rows = {r["name"]: r["meals"] for r in model_data["classifications"]}
     from general_plan_v2 import ENABLED, general_fallback
-    general = None
+    general_by_day = {}
     service_mode = None
     if ENABLED:
-        from food_plan_calendar_bridge_v2 import available_drafts, slots
-        entries = [e for e in available_drafts(c, athlete_id).get("Plano geral", [])
-                   if e["publication_state"] == "published"]
-        if len(entries) == 1:
+        from food_plan_calendar_bridge_v2 import available_drafts, dated_drafts, slots
+        current = available_drafts(c, athlete_id)
+        daily = dated_drafts(c, athlete_id, [day["date"] for day in days],
+                             current, plan_types=("Plano geral",))
+        for day_key, plans in daily.items():
+            entries = [e for e in plans.get("Plano geral", [])
+                       if e["publication_state"] == "published"]
+            if len(entries) != 1:
+                continue
             entry = entries[0]
             seen = set()
             ambiguous = set()
@@ -175,10 +180,12 @@ def effective_colors(c, athlete_id, days, model_data=None):
                     if slot in seen:
                         ambiguous.add(slot)
                     seen.add(slot)
-            general = {"slots": seen - ambiguous, "published_at": entry["updated_at"]}
+            general_by_day[day_key] = {"slots": seen - ambiguous,
+                                       "published_at": entry["updated_at"]}
+        if general_by_day:
             profile = c.execute("SELECT service_mode FROM v2_athletes WHERE id=?", (athlete_id,)).fetchone()
             service_mode = profile["service_mode"] if profile else None
-    row_details = {r["name"]: r for r in model_data["classifications"]} if general else {}
+    row_details = {r["name"]: r for r in model_data["classifications"]} if general_by_day else {}
     first, last = days[0]["date"], days[-1]["date"]
     manual = {(r["meal_date"], r["meal"]): r["color"] for r in c.execute(
         "SELECT meal_date,meal,color FROM v2_day_meal_colors WHERE athlete_id=? "
@@ -186,6 +193,7 @@ def effective_colors(c, athlete_id, days, model_data=None):
     result = {}
     for day in days:
         date_value = day["date"]
+        general = general_by_day.get(date_value)
         base = rows.get(day["classification"] or "Geral", {})
         fallback = {}
         if general:
