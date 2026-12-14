@@ -118,6 +118,7 @@ const timingOrganizer=o=>{
 };
 const nutrients=["kcal","protein_g","carbs_g","fat_g"];
 // Only free-plan drafts use this additional per-meal state.
+let freePublicationEnabled=false;
 const isFreePlan=()=>plan.plan_type==="Plano livre";
 const freeSettings=m=>m.free_meal||{mode:"foods",show_foods:false,show_nutrition:true,guidance:""};
 const manualValues=m=>nutrients.map(k=>freeSettings(m).manual_nutrition?.[k]??NaN);
@@ -760,7 +761,7 @@ async function deletePlanById(id){const csrf=(await request("/api/me")).csrf||""
 $("delete-plan").onclick=async()=>{if(!plan.id&&$("draft-list").value)plan.id=$("draft-list").value;if(!plan.id)return;if(publicationState?.state!=="draft"){persistenceError="Este plano está em utilização no Planeamento. Não pode ser apagado sem retirar primeiro a publicação.";renderPersistence();return;}if(!confirm('Apagar definitivamente o plano «'+plan.name+'»? Esta ação não pode ser anulada.'))return;try{const csrf=(await request("/api/me")).csrf||"";await request("/api/v2/food-plan-drafts/"+encodeURIComponent(plan.id),{method:"DELETE",headers:{"X-CSRF-Token":csrf}});newPlan();await loadDrafts();showEntry("entry");status("Plano apagado.")}catch(err){status("Não foi possível apagar o plano: "+err.message)}};
 function newPlan(){$("meal-picker").hidden=true;document.body.classList.remove("plan-meal-picker-open");plan={id:"",name:"Novo plano alimentar",player_id:"",athlete_id:"",player_name:"",plan_type:"",meals:[]};savedSignature=null;publicationState={state:"draft",pending_changes:false,published_at:null};lastSavedAt=null;persistenceError="";active=-1;option=0;planAddOpen=false;draw();status("Novo plano iniciado.")}
 async function request(url,opts){const r=await fetch(url,{credentials:"same-origin",...opts});const data=await r.json().catch(()=>null);if(!r.ok)throw Error(data?.error||data?.code||"HTTP "+r.status);return data||{}}
-async function loadDrafts(){const data=await request("/api/v2/food-plan-drafts");draftIndex=(data.drafts||[]).filter(d=>draftOwner(d));$("draft-list").innerHTML='<option value="">Selecionar plano guardado</option>'+draftIndex.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");$("draft-list").value=plan.id||"";$("draft-list").classList.toggle("has-selection",!!$("draft-list").value);if($("library-plan-rows"))populatePlanLibrary()}
+async function loadDrafts(){freePublicationEnabled=false;const data=await request("/api/v2/food-plan-drafts");freePublicationEnabled=data.free_publication_enabled===true;draftIndex=(data.drafts||[]).filter(d=>draftOwner(d));$("draft-list").innerHTML='<option value="">Selecionar plano guardado</option>'+draftIndex.map(d=>'<option value="'+esc(d.id)+'">'+esc(d.name)+'</option>').join("");$("draft-list").value=plan.id||"";$("draft-list").classList.toggle("has-selection",!!$("draft-list").value);if($("library-plan-rows"))populatePlanLibrary()}
 const showEntry=mode=>{ $("plan-entry").hidden=mode!=="entry";$("plan-search-selection").hidden=mode!=="search";$("plan-editor").hidden=mode!=="editor";$("plan-preview").hidden=mode!=="preview";if(mode==="editor")refreshSelectDisplays();if(nativeRoot)document.dispatchEvent(new CustomEvent("tm:plan-view-changed",{detail:{mode}}));};
 const normalizeSearch=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim().replace(/\s+/g," ");
 const nameSearchRank=(name,q)=>{
@@ -1216,7 +1217,7 @@ pdfMealConfirm.onclick=async()=>{
 
 
 async function publishCurrentPlan(){
- if(isFreePlan()){persistenceError="Plano livre em validação. O rascunho está disponível, mas a publicação ainda não está ativa.";renderPersistence();return false;}
+ if(isFreePlan()&&!freePublicationEnabled){persistenceError="Plano livre em validação. O rascunho está disponível, mas a publicação ainda não está ativa.";renderPersistence();return false;}
  if(!plan.id||planIsDirty()){persistenceError="Não foi possível guardar todas as alterações antes de publicar.";renderPersistence();return false;}
  if(publicationState?.state==="published"&&!publicationState.pending_changes)return true;
  persistenceError="";publishBusy=true;renderPersistence();
@@ -1238,7 +1239,11 @@ async function publishCurrentPlan(){
    missing_food:"Existe um alimento sem referência ativa na biblioteca.",
    another_plan_active:"Já existe um plano ativo deste tipo para o jogador. Revê a associação.",
    empty_plan:"O plano ainda não tem refeições.",
-   empty_option:"Existe uma opção vazia."
+   empty_option:"Existe uma opção vazia.",
+   free_plan_rollout_pending:"Plano livre em validação. Guarda como rascunho.",
+   missing_free_estimate:"Define a estimativa de cada refeição livre antes de publicar.",
+   ambiguous_free_meal:"Existe uma refeição repetida ou sem correspondência. Revê o plano.",
+   invalid_free_estimate:"Revê os valores e alimentos da estimativa antes de publicar."
   };
   persistenceError=errors[err.message]||"Publicação não concluída: "+err.message;
   renderPersistence();status(persistenceError);return false;
@@ -1309,7 +1314,7 @@ function openFinishSheet(mode){
   const configureFree=type==="Plano livre"&&plan.plan_type!==type;
   plan.plan_type=type;plan.name=plan.player_name+" - "+type;syncPlanSelectors();
   if(configureFree){close();draw();status("Configura as estimativas e a visibilidade de cada refeição.");return;}
-  if(isFreePlan()&&publish){error("Plano livre em validação. Guarda como rascunho.");return;}
+  if(isFreePlan()&&publish&&!freePublicationEnabled){error("Plano livre em validação. Guarda como rascunho.");return;}
   const buttons=[...layer.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);error("");
   const target=publish?q("[data-finish-publish]"):q("[data-finish-draft]"),label=target.textContent;target.textContent=publish?"A publicar…":"A guardar…";
   const done=await saveCurrentDraft()&&(!publish||await publishCurrentPlan());
