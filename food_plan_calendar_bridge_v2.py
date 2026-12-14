@@ -3,6 +3,7 @@ import json
 
 COLOR_TYPES = {'orange': 'Plano laranja', 'yellow': 'Plano amarelo', 'blue': 'Plano azul', 'green': 'Plano verde', 'vp': 'Plano verde preparação'}
 from general_plan_v2 import ENABLED as GENERAL_PLAN_ENABLED
+from general_free_rollout_v2 import eligible, filter_colors, SPECIAL_TYPES, allowed_color
 if GENERAL_PLAN_ENABLED:
     COLOR_TYPES['general'] = 'Plano geral'
 from free_plan_v2 import ENABLED as FREE_PLAN_ENABLED
@@ -23,7 +24,8 @@ def available_drafts(c, athlete_id):
         (athlete_id,)).fetchone()
     if not athlete:
         return {}
-    return published_for_athlete(c, athlete_id)
+    result = published_for_athlete(c, athlete_id)
+    return result if eligible(athlete_id) else {k: v for k, v in result.items() if k not in SPECIAL_TYPES}
 
 
 def dated_drafts(c, athlete_id, days, current, *, plan_types=None):
@@ -34,6 +36,9 @@ def dated_drafts(c, athlete_id, days, current, *, plan_types=None):
     publication date only. No writes or historical guesses.
     """
     import os
+    if not eligible(athlete_id):
+        ordinary = {k: v for k, v in current.items() if k not in SPECIAL_TYPES}
+        return {day: ordinary for day in days}
     if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") != "1":
         return {day: current for day in days}
     from datetime import datetime
@@ -374,6 +379,8 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
         for slot in MEALS:
             color_info = colors.get(slot) or {}
             color = color_info.get("color") if isinstance(color_info, dict) else color_info
+            if not allowed_color(athlete_id, color):
+                color = None
             preview = _resolve_color_meal(daily_drafts[day], library, recipes, slot, color)
             meals[slot] = preview
             if preview["status"] in ("ok", "provisional"):
@@ -402,10 +409,10 @@ def resolve(c, athlete_id, colors_by_day, events=None, matches=None, match_overr
         result["color_previews"] = {
             color: {slot: _compact_color_preview(_resolve_color_meal(drafts, library, None, slot, color))
                     for slot in MEALS}
-            for color in COLOR_TYPES
+            for color in filter_colors(athlete_id, COLOR_TYPES)
         }
         import os
-        if os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
+        if eligible(athlete_id) and os.environ.get("MILE_GENERAL_FREE_HISTORY_ENABLED") == "1":
             result["dated_color_previews"] = {
                 day: {color: {slot: _compact_color_preview(
                     _resolve_color_meal(daily, library, recipes, slot, color))
