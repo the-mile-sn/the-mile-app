@@ -2080,7 +2080,8 @@ def application(env, start_response):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
                 if method == 'GET':
-                    return respond(200,{'drafts':food_plan_drafts_v2.list_drafts(c)})
+                    return respond(200,{'drafts':food_plan_drafts_v2.list_drafts(c),
+                                        **({'free_publication_enabled':True} if food_plan_publications_v2.free_publication_enabled() else {})})
                 try: ident=food_plan_drafts_v2.save(c,read_json(env))
                 except ValueError as error:
                     if str(error) in ('plan_type_exists','plan_type_has_timings'):
