@@ -87,11 +87,28 @@
  document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCalendar();});
 
  updateDate();
- function values(n){
+ function values(n,allowUnknown=false){
   if(!n||typeof n!=="object")return null;
   const result={};
-  for(const [k] of keys){const v=numeric(n[k]);if(v===null||v<0)return null;result[k]=v;}
+  for(const [k] of keys){
+   if(allowUnknown&&k!=="kcal"&&n[k]===null){result[k]=null;continue;}
+   const v=numeric(n[k]);if(v===null||v<0)return null;result[k]=v;
+  }
   return result;
+ }
+ function isConfirmedFreeEstimate(record){
+  return record?.prescription?.origin==="free_estimate_confirmed"&&record.status==="all";
+ }
+ function recordedValues(record){
+  return values(record.nutrition,isConfirmedFreeEstimate(record));
+ }
+ function recordedTotals(records){
+  const consumed=Object.fromEntries(keys.map(([k])=>[k,0]));
+  for(const record of records){
+   const n=recordedValues(record);
+   if(n)for(const [k] of keys)consumed[k]=consumed[k]===null||n[k]===null?null:consumed[k]+n[k];
+  }
+  return consumed;
  }
  function exactPlan(record){
   const p=record?.prescription||{};
@@ -181,21 +198,21 @@
  function metric(k,n){return n&&numeric(n[k])!==null?(k==="kcal"?kcal(n[k]):num(n[k])):"—";}
  function progressCircle(key,consumed,planned,index){
   const palette=["#65dfae","#47b7f5","#ff9872","#eed072"];
-  const ratio=planned&&planned[key]>0?Math.max(0,Math.min(1,consumed[key]/planned[key])):0;
+  const known=planned&&numeric(planned[key])!==null&&numeric(consumed[key])!==null;
+  const ratio=known&&planned[key]>0?Math.max(0,Math.min(1,consumed[key]/planned[key])):0;
   const radius=72-index*15;
   const circumference=2*Math.PI*radius;
   return '<circle class="tm-record-arc-track" cx="94" cy="94" r="'+radius+'"/>'+
-    '<circle class="tm-record-arc-fill" cx="94" cy="94" r="'+radius+'" stroke="'+palette[index]+'" stroke-dasharray="'+circumference.toFixed(2)+'" stroke-dashoffset="'+(circumference*(1-ratio)).toFixed(2)+'"/>';
+    (known?'<circle class="tm-record-arc-fill" cx="94" cy="94" r="'+radius+'" stroke="'+palette[index]+'" stroke-dasharray="'+circumference.toFixed(2)+'" stroke-dashoffset="'+(circumference*(1-ratio)).toFixed(2)+'"/>':'');
  }
  function summary(records,microcycle){
-  const consumed=Object.fromEntries(keys.map(([k])=>[k,0]));
-  for(const record of records){
-   const n=values(record.nutrition);
-   if(n)for(const [k] of keys)consumed[k]+=n[k];
-  }
-  // Preserve the existing Microciclos goal and its option-average policy unchanged.
-  const planned=microcycle?.state==="complete"?values(microcycle.nutrition):null;
+  const consumed=recordedTotals(records);
+  // Only free estimates may carry explicitly unknown planned macros.
+  const hasFree=Object.values(microcycle?.meals||{}).some(m=>m.estimated===true);
+  const planned=microcycle?.state==="complete"?values(microcycle.nutrition,hasFree):null;
+  const estimatedCount=records.filter(isConfirmedFreeEstimate).length;
   const changed=records.filter(r=>{
+   if(r.prescription?.origin==="free_actual")return false;
    const entries=Array.isArray(r.timing_records)?r.timing_records:[r];
    return entries.some(entry=>{const diff=changes(entry);return displayStatus(entry,diff)==="partial"||(diff?.length>0);});
   }).length;
@@ -214,7 +231,8 @@
     '<div class="tm-record-kcal-caption">kcal</div>'+
     '<div class="tm-record-kcal-value"><strong>'+kcal(consumed.kcal)+'</strong><span> / '+kcalTotal+'</span></div>'+
     '<div class="tm-record-counts"><span>'+records.length+' '+(records.length===1?'refeição registada':'refeições registadas')+'</span>'+
-    (changed?'<span>'+changed+' com alterações ou consumo parcial</span>':'')+'</div>'+
+    (changed?'<span>'+changed+' com alterações ou consumo parcial</span>':'')+
+    (estimatedCount?'<span>'+estimatedCount+' '+(estimatedCount===1?'estimativa confirmada':'estimativas confirmadas')+'</span>':'')+'</div>'+
     '</div>'+
     '<div class="tm-record-macros">'+
      metric("protein_g","Proteína","#47b7f5")+
@@ -225,6 +243,7 @@
   '</section>';
  }
  function optionLabel(r,microcycle){
+  if(["free_actual","free_estimate_confirmed"].includes(r.prescription?.origin))return "Livre";
   const option=r.prescription?.option||{};
   const name=String(option.title||"").trim();
   const savedIndex=[r.option_index,r.prescription?.option_index,r.prescription?.selected_option_index,option.option_index,option.number].find(v=>Number.isInteger(Number(v))&&Number(v)>=1&&Number(v)<=30&&v!=null);
@@ -300,11 +319,13 @@
  function card(r,microcycle){
   if(Array.isArray(r.timing_records)&&r.timing_records.length)return timingCard(r);
   const diff=changes(r),shownStatus=displayStatus(r,diff);
-  const status={all:"Consumido",partial:"Parcial",none:"Não consumido"}[shownStatus]||"Registado";
+  const estimated=isConfirmedFreeEstimate(r);
+  const freeActual=r.prescription?.origin==="free_actual";
+  const status=estimated?"Estimativa confirmada":freeActual&&r.status!=="none"?"Registado":({all:"Consumido",partial:"Parcial",none:"Não consumido"}[shownStatus]||"Registado");
   const changed=diff&&diff.length>0;
-  const showDetails=shownStatus!=="all"||changed;
+  const showDetails=estimated||freeActual||shownStatus!=="all"||changed;
   const option=r.prescription?.option||{};
-  const taken=values(r.nutrition);
+  const taken=recordedValues(r);
   const reference=exactPlan(r);
   const badges='<span class="tm-consumption-status" data-state="'+esc(shownStatus)+'">'+status+'</span>'+(changed?'<span class="tm-record-edited">Alterações</span>':'');
   const headline='<div class="tm-record-meal-title"><strong>'+esc(names[r.meal_key]||r.meal_key||"Refeição")+'</strong><span>'+esc(optionLabel(r,microcycle))+'</span></div>';
@@ -312,8 +333,9 @@
   if(!showDetails)return '<article class="tm-consumption-card tm-record-compact"><div class="tm-consumption-head">'+headline+'<div class="tm-record-head-right">'+badges+mini+'</div></div></article>';
   return '<details class="tm-consumption-card tm-record-expandable"><summary class="tm-record-card-summary">'+headline+'<div class="tm-record-head-right">'+badges+mini+'<span class="tm-record-chevron" aria-hidden="true">⌄</span></div></summary>'+
     '<div class="tm-record-card-body"><div class="tm-record-meal-metrics">'+keys.map(([k,label,unit])=>'<div><small>'+label+'</small><strong>'+metric(k,taken)+' '+unit+'</strong></div>').join("")+'</div>'+
-    (diff===null?'<p class="tm-record-detail-note">As diferenças exatas não podem ser identificadas com segurança neste registo.</p>':'')+
-    foodDetails(r)+'</div></details>';
+    (estimated?'<p class="tm-record-detail-note">Estimativa nutricional confirmada pelo jogador.</p>':
+     (!freeActual&&diff===null?'<p class="tm-record-detail-note">As diferenças exatas não podem ser identificadas com segurança neste registo.</p>':'')+
+     (freeActual&&r.status==="none"?'':foodDetails(r)))+'</div></details>';
  }
  async function load(){
   const seq=++requestNumber;
