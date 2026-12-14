@@ -90,6 +90,9 @@ def current_source(c, athlete_id, meal_date, meal_key, event_id="", consumed_col
     if consumed_color is not None and (not isinstance(consumed_color, str) or consumed_color not in plans.COLORS):
         raise ValueError("invalid_consumed_color")
     selected_color = consumed_color if consumed_color is not None else color
+    from general_free_rollout_v2 import allowed_color
+    if not allowed_color(athlete_id, selected_color):
+        return None
     # Free-plan foods are estimates or suggestions, never prescribed consumption
     # options. Keep this explicit even if the free colour is later added to COLORS.
     if selected_color == "free":
@@ -171,7 +174,8 @@ def free_actual_source(c, athlete_id, meal_date, meal_key, consumed_color=None):
     """
     import os
     from free_plan_v2 import ENABLED
-    if not ENABLED or os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") != "1":
+    from general_free_rollout_v2 import eligible
+    if not eligible(athlete_id) or not ENABLED or os.environ.get("MILE_FREE_CONSUMPTION_ENABLED") != "1":
         return None
     choices.valid_key(meal_date, meal_key, "")
     if meal_key not in choices.BASIC:
