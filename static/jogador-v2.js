@@ -1057,7 +1057,6 @@ function appendFreeMealContent(host,meal,date=null){
  const source=date&&typeof datedSpecialPlans!=="undefined"&&datedSpecialPlans!==null?(datedSpecialPlans[date]?.free_meals||{}):freeMeals;
  const value=source[meal];
  const content=document.createElement("div");content.className="free-meal-content";
- const label=document.createElement("strong");label.className="free-meal-label";label.textContent=playerText("Livre","Flexible");content.append(label);
  if(!value){
   const pending=document.createElement("p");pending.className="free-meal-guidance";pending.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");content.append(pending);
  }else{
@@ -1067,7 +1066,7 @@ function appendFreeMealContent(host,meal,date=null){
    for(const option of value.reference_options){appendPlanMealItems(content,option);}
   }
  }
- host.append(content);
+ if(content.childElementCount)host.append(content);
 }
 // Preserve the distinction between confirmed estimates and exact food logs.
 function recordedConsumptionTotals(records){
