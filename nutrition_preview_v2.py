@@ -48,7 +48,11 @@ def delta(current,alternative):
     return {key:None if current["totals"][key] is None or alternative["totals"][key] is None
             else alternative["totals"][key]-current["totals"][key] for key in KEYS}
 
-def totals(colors,plans,peri,day,meals,free_meals=None):
+def totals(colors,plans,peri,day,meals,free_meals=None,dated_special_plans=None):
+    if dated_special_plans is not None:
+        dated = dated_special_plans.get(day, {})
+        plans = dict(plans, general=dated.get("general_options", {}))
+        free_meals = dated.get("free_meals", {})
     total={key:0.0 for key in KEYS}
     selected=0
     missing=[]
