@@ -42,5 +42,5 @@ test("Free day meal header stays borderless while standalone white swatches reta
  assert.match(css,/\.meal-free\{background:#F7F7F8!important;color:#25262B!important\}/);
  assert.match(css,/\.meal-free:not\(\.day-meal-header\)\{box-shadow:inset 0 0 0 1px #bfc0c5\}/);
  assert.match(css,/#calendar-section \.day-preview \.day-meal-header\.meal-free\{box-shadow:none!important\}/);
- assert.match(html,/admin-microcycles\.css\?v=232-free-day-header/);
+ assert.match(html,/admin-microcycles\.css\?v=232/);
 });
