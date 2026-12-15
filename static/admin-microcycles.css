@@ -4643,6 +4643,9 @@ html[data-admin-theme] #admin-workspace #menus-panel #menu-picker #menu-picker-c
 html[data-admin-theme="light"] #calendar-section .calendar-wide-options[data-palette="general"]{--food-opt-bg:#e5e5e8;--food-opt-fg:#303139;--food-opt-inner:#f4f4f6}
 
 /* White identity only for the new Free plan. */
-.meal-free{background:#F7F7F8!important;color:#25262B!important;box-shadow:inset 0 0 0 1px #bfc0c5}
+.meal-free{background:#F7F7F8!important;color:#25262B!important}
+/* The daily meal header is transparent; only standalone colour swatches need an edge. */
+.meal-free:not(.day-meal-header){box-shadow:inset 0 0 0 1px #bfc0c5}
+#calendar-section .day-preview .day-meal-header.meal-free{box-shadow:none!important}
 #calendar-section .calendar-wide-options[data-palette="free"]{--food-opt-bg:#f7f7f8;--food-opt-fg:#25262b;--food-opt-inner:#e6e6e9}
 #calendar-section .calendar-wide-options[data-palette="free"] .calendar-free-reference{display:grid;gap:4px;padding:10px 0}
