@@ -1,0 +1,14 @@
+name: Validate General and Free rollout scope
+on:
+  pull_request:
+    branches: [main, production/the-mile-admin]
+  push:
+    branches: [main, production/the-mile-admin]
+jobs:
+  scope-contract:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v test_general_free_global_scope_v2
