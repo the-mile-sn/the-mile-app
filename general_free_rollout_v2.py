@@ -2,11 +2,13 @@
 
 The global feature switches remain separate. On Render, absence of an explicit
 athlete allowlist is fail-closed. Local fixtures retain their existing defaults.
-The two services must receive the same allowlist before a production pilot.
+Both services must use the same explicit all-athletes switch or pilot allowlist.
+The all-athletes switch defaults off and does not change publication controls.
 """
 import os
 
 SCOPE_KEY = "MILE_GENERAL_FREE_PILOT_ATHLETE_IDS"
+ALL_KEY = "MILE_GENERAL_FREE_ALL_ATHLETES_ENABLED"
 SPECIAL_COLORS = frozenset(("general", "free"))
 SPECIAL_TYPES = frozenset(("Plano geral", "Plano livre"))
 
@@ -15,6 +17,8 @@ def eligible(athlete_id):
     """Exact, case-sensitive athlete identifier; never a player username."""
     if athlete_id is None or not str(athlete_id).strip():
         return False
+    if os.environ.get(ALL_KEY) == "1":
+        return True
     scope = os.environ.get(SCOPE_KEY)
     if scope is None:
         return not bool(os.environ.get("RENDER_SERVICE_ID"))
