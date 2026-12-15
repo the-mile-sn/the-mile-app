@@ -9,7 +9,7 @@ def overview(c, today, access_is_valid):
     rows = c.execute("""
         SELECT a.id, a.name, a.weight_kg AS profile_weight,
                l.user_id, u.username, u.active, u.role,
-               (u.photo IS NOT NULL) AS has_photo, a.followup_renewal_date, a.service_mode
+               (u.photo IS NOT NULL OR (l.user_id IS NULL AND EXISTS (SELECT 1 FROM v2_athlete_profile_photos ph WHERE ph.athlete_id=a.id))) AS has_photo, a.followup_renewal_date, a.service_mode
           FROM v2_athletes a
           LEFT JOIN v2_player_links l ON l.athlete_id=a.id
           LEFT JOIN users u ON u.id=l.user_id AND u.role='player'

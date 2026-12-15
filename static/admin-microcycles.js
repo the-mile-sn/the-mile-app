@@ -282,7 +282,7 @@ function updatePlanningPlayerControls(){
  const name=select.value?(select.selectedOptions[0]?.textContent||""):"";
  avatar.hidden=!name.trim();
  avatar.textContent=name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(v=>v[0]).join("").toLocaleUpperCase("pt-PT");
- const chosen=select.selectedOptions[0];if(chosen?.dataset.hasPhoto==="true"&&chosen.dataset.userId){const img=document.createElement("img");img.className="tm-picker-photo";img.src="/api/players/"+encodeURIComponent(chosen.dataset.userId)+"/photo?thumb=1";img.alt="";img.addEventListener("error",()=>img.remove());avatar.append(img);}
+ const chosen=select.selectedOptions[0];if(chosen?.dataset.hasPhoto==="true"&&chosen.value){const img=document.createElement("img");img.className="tm-picker-photo";img.src=chosen.dataset.userId?"/api/players/"+encodeURIComponent(chosen.dataset.userId)+"/photo?thumb=1":"/api/v2/athletes/"+encodeURIComponent(chosen.value)+"/profile-photo?thumb=1";img.alt="";img.addEventListener("error",()=>img.remove());avatar.append(img);}
  planningSearch.value=name;
  updatePlanningClear();
  closePlanningResults();
@@ -1419,7 +1419,7 @@ window.tmSyncPlanningAthleteProfile=athlete=>{
  if(!athlete)return;
  if(model?.athlete?.id===athlete.id){model.athlete=athlete;if(!profileEditing)renderProfileSummary();}
  const choice=Array.from($("athlete").options).find(option=>option.value===athlete.id);
- if(choice)choice.textContent=athlete.name;
+ if(choice){choice.textContent=athlete.name;if(Object.hasOwn(athlete,"has_photo"))choice.dataset.hasPhoto=String(!!athlete.has_photo);if(Object.hasOwn(athlete,"user_id"))choice.dataset.userId=athlete.user_id||"";}
 };
 $("edit-athlete-profile").addEventListener("click",()=>{profileEditing=true;renderProfileSummary();});
 $("cancel-athlete-profile").addEventListener("click",()=>{profileEditing=false;renderProfileSummary();});

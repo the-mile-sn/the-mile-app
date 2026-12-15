@@ -1,0 +1,14 @@
+name: Validate client profile photos without app
+on:
+  pull_request:
+    branches: [production/the-mile-admin]
+jobs:
+  photo-contract:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m unittest -v test_client_profile_photos_v2 test_player_account_creation_v2
+      - run: python -m py_compile app.py athlete_profile_photo_v2.py consult_app_link_v2.py admin_players_v2.py
+      - run: node --check static/admin-dashboard.js && node --check static/admin-microcycles.js
