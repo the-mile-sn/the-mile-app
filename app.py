@@ -17,6 +17,7 @@ import re
 import secrets
 import sqlite3
 import microcycles_v2
+import athlete_profile_photo_v2
 import consult_app_link_v2
 import chef_accounts_v2
 import chef_collaboration_v2
@@ -3244,6 +3245,18 @@ def application(env, start_response):
                     return respond(200,{'consult_client_id':consult_app_link_v2.ensure_for_athlete(c,parts[3],user['id'])})
                 except LookupError: raise Problem(404,'not_found')
                 except ValueError as exc: raise Problem(400,str(exc))
+            # Private, admin-only profile photographs for clients without app access.
+            if path.startswith('/api/v2/athletes/') and path.endswith('/profile-photo') and method == 'GET':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                parts=path.strip('/').split('/')
+                if len(parts)!=5: raise Problem(404,'not_found')
+                target=athlete_profile_photo_v2.get(c,parts[3])
+                if not target: raise Problem(404,'not_found')
+                data=bytes(target['photo'])
+                if parse_qs(env.get('QUERY_STRING','')).get('thumb')==['1']:
+                    return respond(200,admin_library_thumbnail(data,160),'image/webp')
+                return respond(200,data,target['photo_mime'])
             if path.startswith('/api/v2/athletes/') and path.endswith('/profile') and method in ('GET', 'PUT'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
@@ -3252,7 +3265,7 @@ def application(env, start_response):
                 details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode,ethnicity FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
                 if details is None: raise Problem(404,'not_found')
                 if method=='GET':
-                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime']),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id),**_consult_fallback(c,athlete_id,linked)}})
+                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime'] or not linked and athlete_profile_photo_v2.has_pending(c,athlete_id)),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id),**_consult_fallback(c,athlete_id,linked)}})
                 body=read_json(env)
                 # Omitted by older Planning profile forms: preserve the saved preference.
                 selection_enabled=body.get('meal_option_selection_enabled',bool(details['meal_option_selection_enabled']))
@@ -3286,7 +3299,7 @@ def application(env, start_response):
                     photo_bytes,photo_mime=parse_photo(photo)
                 consult_row=consult_app_link_v2.consult_for_athlete(c,athlete_id)
                 # Sem login, o nascimento fica na ficha de Consulta ligada (a mesma pessoa).
-                if (photo is not None or (birth is not None and not consult_row)) and linked is None: raise Problem(409,'player_account_not_linked')
+                if birth is not None and not consult_row and linked is None: raise Problem(409,'player_account_not_linked')
                 current=c.execute('SELECT field_position,arm_point,thigh_point FROM v2_athletes WHERE id=?',(athlete_id,)).fetchone()
                 try:
                     athlete=microcycles_v2.update_athlete_profile(c,athlete_id,body.get('name'),body.get('weight_kg'),body.get('height_cm'),body.get('profile_notes',''),body.get('sex'),body.get('field_position', current['field_position']),body.get('arm_point', current['arm_point']),body.get('thigh_point', current['thigh_point']),commit=False)
@@ -3304,8 +3317,10 @@ def application(env, start_response):
                 if linked:
                     if birth is not None:c.execute("UPDATE users SET birth_date=? WHERE id=? AND role='player'",(birth,linked['id']))
                     if photo_bytes is not None:c.execute("UPDATE users SET photo=?,photo_mime=? WHERE id=? AND role='player'",(photo_bytes,photo_mime,linked['id']))
+                elif photo_bytes is not None:
+                    athlete_profile_photo_v2.save_pending(c,athlete_id,photo_bytes,photo_mime)
                 c.commit()
-                athlete.update({'ethnicity':ethnicity,'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime']),'user_id':linked['id'] if linked else None})
+                athlete.update({'ethnicity':ethnicity,'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime'] or not linked and athlete_profile_photo_v2.has_pending(c,athlete_id)),'user_id':linked['id'] if linked else None})
                 return respond(200,{'athlete':athlete})
             if path.startswith('/api/v2/athletes/') and path.endswith('/menus/batch') and method == 'PUT':
                 if not user: raise Problem(401, 'unauthorized')
@@ -4021,10 +4036,11 @@ def application(env, start_response):
                                WHERE u.role='player'"""
                         ).fetchall()
                     }
+                    pending_photos=athlete_profile_photo_v2.pending_ids(c)
                     for athlete in roster:
                         linked = linked_photos.get(athlete['id'])
                         athlete['user_id'] = linked['user_id'] if linked else None
-                        athlete['has_photo'] = bool(linked and linked['has_photo'])
+                        athlete['has_photo'] = bool(linked and linked['has_photo'] or not linked and athlete['id'] in pending_photos)
                     return respond(200, {'athletes': roster})
                 if method == 'POST':
                     body=read_json(env)
@@ -4110,6 +4126,7 @@ def application(env, start_response):
                     c.execute("""INSERT INTO users(id,name,email,username,role,password,active)
                                  VALUES(?,?,?,?,?,?,1)""",(uid,athlete['name'],email,username,'player',password_hash(password)))
                     c.execute("INSERT INTO v2_player_links(user_id,athlete_id,linked_at) VALUES(?,?,?)",(uid,aid,int(time.time())))
+                    athlete_profile_photo_v2.attach_to_account(c,aid,uid)
                     c.commit()
                     return respond(201,{'access':{'id':uid,'username':username,'active':1}})
                 if method=='PUT':

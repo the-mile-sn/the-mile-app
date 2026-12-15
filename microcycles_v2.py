@@ -1,6 +1,7 @@
 """The Mile v2: isolated athlete microcycle model (no writes to legacy tables)."""
 from general_free_rollout_v2 import filter_colors, require_color, allowed_color
 import json
+import athlete_profile_photo_v2
 import re
 import secrets
 import time
@@ -102,6 +103,7 @@ def initialize(c):
         athlete_id TEXT NOT NULL UNIQUE REFERENCES v2_athletes(id),
         linked_at BIGINT NOT NULL
     )""")
+    athlete_profile_photo_v2.initialize(c)
     athlete_columns = _table_columns(c, "v2_athletes")
     if "weight_kg" not in athlete_columns:
         c.execute("ALTER TABLE v2_athletes ADD COLUMN weight_kg REAL")

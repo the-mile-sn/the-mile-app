@@ -19,6 +19,7 @@ from datetime import date
 
 import consult_clients_v2 as clients
 import microcycles_v2
+import athlete_profile_photo_v2
 from appointments_catalog_v2 import ORG_ID
 
 
@@ -264,6 +265,7 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
                row["birth_date"] or None))
     c.execute("INSERT INTO v2_player_links(user_id,athlete_id,linked_at) VALUES(?,?,?)",
               (uid, athlete["id"], now))
+    athlete_profile_photo_v2.attach_to_account(c,athlete["id"],uid)
     c.execute("UPDATE v2_athletes SET service_mode='consulta',height_cm=? WHERE id=?",
               (row["height_cm"], athlete["id"]))
     c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "

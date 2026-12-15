@@ -518,8 +518,8 @@ test("Dashboard uses photo metadata, with initials fallback, and MD-green game e
  const lightCss=fs.readFileSync("static/admin-light-theme.css","utf8");
  assert.match(py,/u\.photo IS NOT NULL/);
  assert.match(py,/week_rows\.append\(\{"id": aid,[\s\S]*?"has_photo": False/);
- assert.match(dashboard,/if\(player\.has_photo&&player\.user_id\)/);
- assert.ok(dashboard.includes('img.src="/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1"'));
+ assert.match(dashboard,/if\(player\.has_photo&&player\.id\)/);
+ assert.ok(dashboard.includes('img.src=player.user_id?"/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1":"/api/v2/athletes/"+encodeURIComponent(player.id)+"/profile-photo?thumb=1"'));
  assert.match(dashboard,/img\.addEventListener\("error",\(\)=>img\.remove\(\)\)/);
  assert.match(dashboard,/item\.classification==="MD"\?" tm-db-match"/);
  assert.match(dark,/\.tm-db-cell\.tm-db-match\{background:#193126!important/);
@@ -527,10 +527,12 @@ test("Dashboard uses photo metadata, with initials fallback, and MD-green game e
  assert.match(html,/admin-dashboard\.js\?v=\d+/);
 });
 
-test("Player picker photos share linked account metadata while retaining initials fallback",()=>{
+test("Player picker photos support both account and client photos while retaining initials fallback",()=>{
  const app=fs.readFileSync("app.py","utf8");
  const css=fs.readFileSync("static/admin-microcycles.css","utf8");
- assert.match(app,/athlete\['has_photo'\] = bool\(linked and linked\['has_photo'\]\)/);
+ assert.match(app,/athlete\['has_photo'\] = bool\(linked and linked\['has_photo'\] or not linked and athlete\['id'\] in pending_photos\)/);
+ assert.ok(admin.includes('chosen.dataset.userId?"/api/players/"+encodeURIComponent(chosen.dataset.userId)+"/photo?thumb=1":"/api/v2/athletes/"+encodeURIComponent(chosen.value)+"/profile-photo?thumb=1"'));
+ assert.ok(dashboard.includes('option.dataset.userId?"/api/players/"+encodeURIComponent(option.dataset.userId)+"/photo":"/api/v2/athletes/"+encodeURIComponent(option.value)+"/profile-photo"'));
  assert.match(admin,/o\.dataset\.userId=a\.user_id\|\|""/);
  assert.match(admin,/chosen\?\.dataset\.hasPhoto==="true"/);
  assert.match(dashboard,/o\.dataset\.userId=option\.dataset\.userId\|\|""/);
