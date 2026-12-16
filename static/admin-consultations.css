@@ -864,3 +864,10 @@ html[data-admin-theme="dark"] #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .
 .tm-cq-evolution-mount .tm-as{margin:0}
 /* Na consulta, a evolução é para ver e apresentar: sem «+ Nova» nem eliminar (fazem-se no passo Avaliação ou em Avaliações). */
 .tm-cq-evolution :is(.tm-as-new,.tm-as-icon-btn.is-danger){display:none!important}
+/* Resultados: hoje, anterior e variação (16/12/2026). */
+.tm-cq-res-row{display:grid;grid-template-columns:minmax(0,1.6fr) 64px 64px 58px;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--tm-ui-divider);font-size:14px}
+.tm-cq-res-row.is-head{border-top:0;padding-top:0;font-size:12px;color:var(--tm-ui-muted)}
+.tm-cq-res-row>:not(:first-child){text-align:right;justify-self:end}
+.tm-cq-res-row strong{font-weight:500}
+.tm-cq-res-label{color:var(--tm-ui-text)}
+.tm-cq-res-prev{color:var(--tm-ui-muted)}

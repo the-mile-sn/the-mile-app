@@ -1392,6 +1392,23 @@
    results.replaceChildren(el("h3", "", "Resultados"));
    const cur = k => r ? (k.startsWith("c.") ? (r.corrected || {})[k.slice(2)] : r[k]) ?? null : null;
    const old = k => (k.startsWith("c.") ? (prevR.corrected || {})[k.slice(2)] : prevR[k]) ?? null;
+   // Como nas medições: hoje, avaliação anterior e variação (16/12/2026).
+   if (prev) {
+    const hd = el("div", "tm-cq-res-row is-head");
+    hd.append(el("span"), el("span", "", "Hoje"), el("span", "", prevLabel), el("span", "", "Δ"));
+    results.append(hd);
+    for (const [label, key, unit, lowerIsBetter] of [["Massa gorda", "fat_kg", "kg", true], ["Massa muscular (Lee)", "muscle_kg", "kg", false],
+      ["IMC", "bmi", "", null], ["Músculo do braço", "c.arm", "cm", false], ["Músculo da coxa", "c.thigh", "cm", false],
+      ["Músculo do gémeo", "c.calf", "cm", false], ["Soma de perímetros", "girth_sum", "cm", null]]) {
+     const v = cur(key), o = old(key);
+     const row = el("div", "tm-cq-res-row");
+     row.append(el("span", "tm-cq-res-label", label + (unit ? " (" + unit + ")" : "")),
+      el("strong", "", v == null ? "—" : num(v)), el("span", "tm-cq-res-prev", o == null ? "—" : num(o)),
+      v != null && o != null ? delta(v, o, lowerIsBetter) : el("span", "tm-cq-muted", ""));
+     results.append(row);
+    }
+    return;
+   }
    for (const [label, key, unit, lowerIsBetter] of [["Massa gorda", "fat_kg", "kg", true], ["Massa muscular (Lee)", "muscle_kg", "kg", false],
      ["IMC", "bmi", "", null], ["Músculo do braço", "c.arm", "cm", false], ["Músculo da coxa", "c.thigh", "cm", false],
      ["Músculo do gémeo", "c.calf", "cm", false], ["Soma de perímetros", "girth_sum", "cm", null]]) {
