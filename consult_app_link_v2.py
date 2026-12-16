@@ -215,6 +215,7 @@ def link(c, client_id, athlete_id, actor, org_id=ORG_ID, now=None):
               "WHERE org_id=? AND id=?", (athlete_id, actor, now, org_id, client_id))
     c.execute("UPDATE v2_athletes SET service_mode='consulta' WHERE id=?", (athlete_id,))
     clients._audit(c, org_id, client_id, actor, "app_linked", {"athlete_id": athlete_id}, now)
+    clients.confirm_if_pending(c, client_id, actor, org_id, now, "app_linked")
     _join_assessments(c, client_id, athlete_id, org_id)
     return app_status(c, client_id, org_id)
 
