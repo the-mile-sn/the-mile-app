@@ -121,7 +121,17 @@ def _linked_bookings(c, org_id, client_id=None):
         JOIN appt_services s ON s.org_id=h.org_id AND s.id=h.service_id
         JOIN appt_professionals p ON p.org_id=h.org_id AND p.id=h.professional_id
         WHERE l.org_id=? AND l.booking_kind='shopify' AND h.status='confirmed'{extra}""", args).fetchall()
-    return [dict(r) for r in list(manual) + list(paid)]
+    out = [dict(r) for r in list(manual) + list(paid)]
+    # Tipo corrigido à mão na agenda/consulta (16/12/2026) prevalece sobre o nome do serviço.
+    try:
+        import appointments_bookings_v2 as bookings_v2
+        fixed = bookings_v2.visit_kind_overrides(c, org_id, [b["id"] for b in out])
+    except Exception:
+        fixed = {}
+    for b in out:
+        b["first_visit"] = fixed.get((b["kind"], b["id"]), _first_visit(b["service_name"]))
+        b["first_visit_changed"] = (b["kind"], b["id"]) in fixed
+    return out
 
 
 def _sessions_by_booking(c, org_id, client_id=None):
@@ -155,7 +165,8 @@ def _item(b, names, session):
         "mode": b["mode"], "service_name": b["service_name"],
         "professional_name": b["professional_name"], "professional_id": b["professional_id"],
         "service_id": b.get("service_id"),
-        "first_visit": _first_visit(b["service_name"]),
+        "first_visit": b["first_visit"] if "first_visit" in b else _first_visit(b["service_name"]),
+        "first_visit_changed": bool(b.get("first_visit_changed")),
         "session_id": session["id"] if session else None,
         "session_status": session["status"] if session else None,
     }

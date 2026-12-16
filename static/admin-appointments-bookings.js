@@ -487,6 +487,15 @@
   if(missedLine(item))box.append(popLine("is-muted tm-appt-missed",missedLine(item)));
   {const rename=make("button","tm-appt-pop-note is-empty",item.display_name?"Mudar nome na agenda":"Nome na agenda");rename.type="button";
    rename.addEventListener("click",()=>{closeWeekPop();openName(item);});box.append(rename);}
+  // Tipo de consulta (16/12/2026): só para o backoffice; a encomenda fica igual.
+  if(item.status!=="cancelled"&&typeof item.first_visit==="boolean"){
+   if(item.first_visit_changed)box.append(popLine("is-muted",item.first_visit?"Tratada como 1.ª consulta":"Tratada como seguimento"));
+   const kind=make("button","tm-appt-pop-note is-empty",item.first_visit?"Mudar para seguimento":"Mudar para 1.ª consulta");kind.type="button";
+   kind.addEventListener("click",async()=>{kind.disabled=true;
+    try{await api("/bookings/"+encodeURIComponent(item.id)+"/visit-kind","POST",{source:item.source||"manual",first_visit:!item.first_visit});
+     closeWeekPop();await afterChange(item.first_visit?"Passou a seguimento.":"Passou a 1.ª consulta.");}
+    catch(error){kind.disabled=false;feedback(error.message,true);}});
+   box.append(kind);}
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
   if(contacts)box.append(popLine("is-muted",contacts));
   if(item.source==="shopify"&&item.shopify_order_id)box.append(popLine("is-muted","Encomenda "+item.shopify_order_id));
@@ -1474,7 +1483,7 @@
  // Histórico de cada marcação (16/12/2026): carrega quando se abre.
  const HIST={created:"Marcada no backoffice",paid:"Paga no site",rescheduled:"Reagendada",cancelled:"Cancelada",
   refunded:"Reembolsada no Shopify",order_cancelled:"Encomenda cancelada no Shopify",confirmed:"Presença confirmada",
-  no_show:"Faltou",renamed:"Nome na agenda"};
+  no_show:"Faltou",renamed:"Nome na agenda",visit_kind:"Tipo de consulta"};
  const histWhen=w=>{if(!w)return "";const d=new Date(w.day+"T00:00:00");return d.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}).replace(/\./g,"")+", "+w.start;};
  function historyBlock(item){
   const box=make("details","tm-appt-history");
@@ -1491,6 +1500,7 @@
      if(e.action==="rescheduled"&&e.from&&e.to)text+=": "+histWhen(e.from)+" → "+histWhen(e.to);
      if(e.action==="no_show"&&e.to)text+=" ("+histWhen(e.to)+")";
      if(e.action==="renamed"&&e.name)text+=": "+e.name;
+     if(e.action==="visit_kind")text+=": "+(e.first_visit?"1.ª consulta":"seguimento");
      const row=make("p","tm-appt-history-row");
      const at=new Date(e.at*1000);
      row.append(make("span","tm-appt-history-at",at.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}).replace(/\./g,"")+" "+at.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})),

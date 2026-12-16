@@ -312,7 +312,7 @@
 
   const HIST = {created: "Marcada no backoffice", paid: "Paga no site", rescheduled: "Reagendada", cancelled: "Cancelada",
     refunded: "Reembolsada no Shopify", order_cancelled: "Encomenda cancelada no Shopify", confirmed: "Presença confirmada",
-    no_show: "Faltou", renamed: "Nome na agenda"};
+    no_show: "Faltou", renamed: "Nome na agenda", visit_kind: "Tipo de consulta"};
   async function loadHistory(bk, host) {
     host.dataset.loaded = "1"; host.replaceChildren(el("p", "tm-pf-empty", "A carregar…"));
     try {
@@ -324,6 +324,7 @@
         if (e.action === "rescheduled" && e.from && e.to) text += `: ${w(e.from)} → ${w(e.to)}`;
         if (e.action === "no_show" && e.to) text += ` (${w(e.to)})`;
         if (e.action === "renamed" && e.name) text += `: ${e.name}`;
+        if (e.action === "visit_kind") text += `: ${e.first_visit ? "1.ª consulta" : "seguimento"}`;
         const at = new Date(e.at * 1000);
         const p = el("p", "tm-pf-history-row");
         p.append(el("span", "tm-pf-history-at", `${at.getDate()} ${MONTHS[at.getMonth()]} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`), el("span", "", text + (e.by ? ` · ${e.by}` : "")));
