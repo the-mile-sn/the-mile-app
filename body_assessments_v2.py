@@ -236,6 +236,7 @@ def profile(c, ids, org_id=ORG_ID):
         "key": person_key(ids.get("athlete_id"), ids.get("consult_client_id")),
         "athlete_id": ids.get("athlete_id"), "consult_client_id": ids.get("consult_client_id"),
         "name": first.get("name", ""), "kind": "athlete" if athlete else "consult",
+        "service": _service(athlete),
         "sex": sex, "birth_date": pick("birth_date") or "", "height_cm": pick("height_cm"),
         "ethnicity": pick("ethnicity") or "none", "field_position": position,
         "arm_point_cm": pick("arm_point_cm", "arm_point"), "thigh_point_cm": pick("thigh_point_cm", "thigh_point"),
@@ -287,19 +288,28 @@ def _team_exclusion(c, column):
     return " AND NOT EXISTS (SELECT 1 FROM v2_report_client_services ts WHERE ts.athlete_id="+column+" AND ts.individual_followup=0 AND ts.individual_consultation=0 AND EXISTS (SELECT 1 FROM v2_report_memberships tm WHERE tm.athlete_id=ts.athlete_id))"
 
 
+def _service(athlete):
+    """Tipo de cliente para mostrar: Consulta (sem perfil, ou perfil de consulta) ou Acompanhamento."""
+    if not athlete:
+        return "consulta"
+    return "consulta" if (athlete.get("service_mode") or "") in ("consulta", "wellness") else "acompanhamento"
+
+
 def search_people(c, query, org_id=ORG_ID, limit=20):
     """Pesquisa por nome em jogadores e clientes (uma entrada por pessoa)."""
     q = "%" + str(query or "").strip().lower()[:80] + "%"
     out = []
-    for r in c.execute("""SELECT id,name,athlete_id FROM consult_clients
+    for r in c.execute("""SELECT id,name,athlete_id,(SELECT service_mode FROM v2_athletes a WHERE a.id=consult_clients.athlete_id) AS mode FROM consult_clients
             WHERE org_id=? AND status<>'archived' AND merged_into IS NULL AND LOWER(name) LIKE ?""" + _team_exclusion(c,"consult_clients.athlete_id") + " ORDER BY name LIMIT ?", (org_id, q, limit)).fetchall():
         out.append({"key": "c:" + r["id"], "name": r["name"],
-                    "kind": "athlete" if r["athlete_id"] else "consult"})
+                    "kind": "athlete" if r["athlete_id"] else "consult",
+                    "service": _service({"service_mode": r["mode"]} if r["athlete_id"] else None)})
     linked = {r["athlete_id"] for r in c.execute(
         "SELECT athlete_id FROM consult_clients WHERE org_id=? AND athlete_id IS NOT NULL", (org_id,)).fetchall()}
-    for r in c.execute("""SELECT id,name FROM v2_athletes WHERE archived_at IS NULL AND LOWER(name) LIKE ?""" + _team_exclusion(c,"v2_athletes.id") + " ORDER BY name LIMIT ?", (q, limit)).fetchall():
+    for r in c.execute("""SELECT id,name,service_mode FROM v2_athletes WHERE archived_at IS NULL AND LOWER(name) LIKE ?""" + _team_exclusion(c,"v2_athletes.id") + " ORDER BY name LIMIT ?", (q, limit)).fetchall():
         if r["id"] not in linked:
-            out.append({"key": "a:" + r["id"], "name": r["name"], "kind": "athlete"})
+            out.append({"key": "a:" + r["id"], "name": r["name"], "kind": "athlete",
+                        "service": _service({"service_mode": r["service_mode"]})})
     out.sort(key=lambda p: p["name"].lower())
     return out[:limit]
 
@@ -421,7 +431,7 @@ def list_page(c, query="", page=1, org_id=ORG_ID):
         LEFT JOIN consult_clients cl ON cl.org_id=? AND cl.id=b.consult_client_id
         WHERE LOWER(COALESCE(cl.name,a.name,'')) LIKE ?""" + _team_exclusion(c,"b.athlete_id")
     total = c.execute("SELECT COUNT(*) AS n " + base, (org_id, q)).fetchone()["n"]
-    rows = c.execute("SELECT b.*,COALESCE(cl.name,a.name,'') AS person_name " + base +
+    rows = c.execute("SELECT b.*,COALESCE(cl.name,a.name,'') AS person_name,a.service_mode AS person_mode " + base +
                      " ORDER BY b.assessed_on DESC,b.created_at DESC LIMIT ? OFFSET ?",
                      (org_id, q, PAGE_SIZE, (page - 1) * PAGE_SIZE)).fetchall()
     items = []
@@ -431,6 +441,7 @@ def list_page(c, query="", page=1, org_id=ORG_ID):
         items.append({"id": rec["id"], "assessed_on": rec["assessed_on"], "name": r["person_name"],
                       "person": person_key(rec["athlete_id"], rec["consult_client_id"]),
                       "kind": "athlete" if rec["athlete_id"] else "consult", "status": rec["status"],
+                      "service": _service({"service_mode": r["person_mode"]} if rec["athlete_id"] else None),
                       "source": rec["source"], "weight_kg": rec["measures"].get("weight_kg"),
                       "height_cm": rec.get("height_cm"), "height_from": rec.get("height_from"),
                       "measures": rec["measures"],
