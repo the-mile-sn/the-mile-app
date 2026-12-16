@@ -366,14 +366,13 @@
   fact("Quando",agendaDateLabel(item.date)+", "+item.start+"–"+item.end);
   const prof=make("span","tm-appt-detail-prof");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));fact("Profissional",prof);
   fact("Formato",mode(item));
-  {const nm=make("span","tm-appt-detail-name");nm.append(document.createTextNode(shownName(item)+" "));
-   const ed=make("button","tm-appt-link-button","Editar");ed.type="button";ed.addEventListener("click",()=>openName(item));nm.append(ed);fact("Na agenda",nm);}
+  {const nm=make("span","tm-appt-detail-name");nm.append(make("span","",shownName(item)));
+   nm.append(factPencil("Alterar nome",()=>openName(item)));fact("Na agenda",nm);dl.lastChild.previousSibling.classList.add("is-action");}
   if(item.display_name)fact("Marcada por",item.customer_name);
   // Tipo de consulta (16/12/2026): corrigível aqui também (vista de telemóvel).
   if(item.status!=="cancelled"&&typeof item.first_visit==="boolean"){
-   const tp=make("span","tm-appt-detail-name");tp.append(document.createTextNode((item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" (corrigido) ":" ")));
-   const sw=make("button","tm-appt-link-button",item.first_visit?"Mudar para seguimento":"Mudar para 1.ª consulta");sw.type="button";
-   sw.addEventListener("click",()=>switchVisitKind(item,sw));tp.append(sw);fact("Tipo",tp);}
+   const tp=make("span","tm-appt-detail-name");tp.append(make("span","",(item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" · corrigido":"")));
+   const sw=factPencil("Alterar tipo de consulta",()=>switchVisitKind(item,sw,true));tp.append(sw);fact("Tipo",tp);dl.lastChild.previousSibling.classList.add("is-action");}
   if(missedLine(item))fact("Faltas",missedLine(item).replace(/^Faltou /,""));const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
   if(item.source==="shopify"&&item.shopify_order_id)fact("Encomenda",item.shopify_order_id);
   box.append(dl);
@@ -482,7 +481,12 @@
  }
  function popLine(cls,text){return make("p","tm-appt-pop-line "+(cls||""),text);}
  // Cartão da marcação na Semana/Dia (08/12/2026): translúcido, ✎ e X no topo, nota discreta.
- async function switchVisitKind(item,btn){
+ function factPencil(label,onClick){
+  const b=make("button","tm-appt-fact-pencil");b.type="button";b.innerHTML=ICON_EDIT;
+  b.setAttribute("aria-label",label);b.title=label;b.addEventListener("click",onClick);return b;
+ }
+ async function switchVisitKind(item,btn,ask){
+  if(ask&&!confirm(item.first_visit?"Passar esta consulta a seguimento?":"Passar esta consulta a 1.ª consulta?"))return;
   btn.disabled=true;
   try{await api("/bookings/"+encodeURIComponent(item.id)+"/visit-kind","POST",{source:item.source||"manual",first_visit:!item.first_visit});
    closeWeekPop();await afterChange(item.first_visit?"Passou a seguimento.":"Passou a 1.ª consulta.");}
@@ -496,14 +500,12 @@
   const prof=make("p","tm-appt-pop-line");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));box.append(prof);
   if(item.display_name)box.append(popLine("is-muted","Marcada por "+item.customer_name));
   if(missedLine(item))box.append(popLine("is-muted tm-appt-missed",missedLine(item)));
-  {const rename=make("button","tm-appt-pop-note is-empty",item.display_name?"Mudar nome na agenda":"Nome na agenda");rename.type="button";
-   rename.addEventListener("click",()=>{closeWeekPop();openName(item);});box.append(rename);}
+  {const line=popLine("is-muted tm-appt-pop-kind","Nome na agenda");
+   line.append(factPencil("Alterar nome na agenda",()=>{closeWeekPop();openName(item);}));box.append(line);}
   // Tipo de consulta (16/12/2026): só para o backoffice; a encomenda fica igual.
   if(item.status!=="cancelled"&&typeof item.first_visit==="boolean"){
-   if(item.first_visit_changed)box.append(popLine("is-muted",item.first_visit?"Tratada como 1.ª consulta":"Tratada como seguimento"));
-   const kind=make("button","tm-appt-pop-note is-empty",item.first_visit?"Mudar para seguimento":"Mudar para 1.ª consulta");kind.type="button";
-   kind.addEventListener("click",()=>switchVisitKind(item,kind));
-   box.append(kind);}
+   const line=popLine("is-muted tm-appt-pop-kind",(item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" · corrigido":""));
+   const kind=factPencil("Alterar tipo de consulta",()=>switchVisitKind(item,kind,true));line.append(kind);box.append(line);}
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
   if(contacts)box.append(popLine("is-muted",contacts));
   if(item.source==="shopify"&&item.shopify_order_id)box.append(popLine("is-muted","Encomenda "+item.shopify_order_id));

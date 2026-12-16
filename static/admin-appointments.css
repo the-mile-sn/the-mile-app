@@ -1392,3 +1392,9 @@ html[data-admin-theme="dark"] .tm-appt-calendar-event.is-no-show{background:rgba
 .tm-appt-history-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--tm-ui-subcard,#f3f3f5)}
 .tm-appt-history-row{display:flex;gap:10px;margin:0;font-size:12px;line-height:1.4;color:var(--tm-ui-text,#2b2d31)}
 .tm-appt-history-at{flex:none;min-width:86px;color:var(--tm-ui-muted,#7a7f88)}
+/* Ações nos dados da marcação (16/12/2026): texto e lápis lado a lado (o lápis é o círculo
+   de editar comum a todo o backoffice, via data-tm-ib). Margem negativa para não alargar a linha. */
+.tm-appt-detail-facts .tm-appt-detail-name,.tm-appt-pop-kind{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.tm-appt-detail-facts dt.is-action{align-self:center}
+.tm-appt-pop-kind{margin-top:-4px;margin-bottom:-4px}
+.tm-appt-detail-facts .tm-appt-detail-name>span{min-width:0}
