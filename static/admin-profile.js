@@ -235,7 +235,13 @@
           el("span", "", [bk.service_name, bk.mode === "online" ? "Online" : "Presencial", bk.professional_name].filter(Boolean).join(" · ")));
         const tag = bk.status === "cancelled" ? "Cancelada" : bk.no_show ? "Faltou" : bk.day >= today ? "Próxima" : (bk.kind === "shopify" ? "Paga no site" : "Marcada no backoffice");
         row.append(left, el("span", "tm-pf-pill" + (bk.status === "cancelled" ? " is-muted" : bk.no_show ? " is-missed" : bk.day >= today ? " is-ok" : ""), tag));
-        list.append(row);
+        // Histórico da marcação (faltas, reagendamentos…): abre ao tocar.
+        const hist = el("div", "tm-pf-booking-history"); hist.hidden = true;
+        row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", "false");
+        const toggle = () => { hist.hidden = !hist.hidden; row.setAttribute("aria-expanded", String(!hist.hidden)); if (!hist.hidden && !hist.dataset.loaded) loadHistory(bk, hist); };
+        row.addEventListener("click", toggle);
+        row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+        list.append(row, hist);
       }
       if (!list.childElementCount) list.append(el("p", "tm-pf-empty", "Sem consultas."));
       g.append(list);
@@ -243,6 +249,29 @@
     }
     paintAccess(b, state, c);
     paintManage(b, c);
+  }
+
+  const HIST = {created: "Marcada no backoffice", paid: "Paga no site", rescheduled: "Reagendada", cancelled: "Cancelada",
+    refunded: "Reembolsada no Shopify", order_cancelled: "Encomenda cancelada no Shopify", confirmed: "Presença confirmada",
+    no_show: "Faltou", renamed: "Nome na agenda"};
+  async function loadHistory(bk, host) {
+    host.dataset.loaded = "1"; host.replaceChildren(el("p", "tm-pf-empty", "A carregar…"));
+    try {
+      const data = await api(`/api/v2/admin/appointments/bookings/${encodeURIComponent(bk.id)}/history?source=${bk.kind === "shopify" ? "shopify" : "manual"}`);
+      host.replaceChildren();
+      const w = x => x ? `${fmtDay(x.day)}, ${x.start}` : "";
+      for (const e of data.events) {
+        let text = HIST[e.action] || e.action;
+        if (e.action === "rescheduled" && e.from && e.to) text += `: ${w(e.from)} → ${w(e.to)}`;
+        if (e.action === "no_show" && e.to) text += ` (${w(e.to)})`;
+        if (e.action === "renamed" && e.name) text += `: ${e.name}`;
+        const at = new Date(e.at * 1000);
+        const p = el("p", "tm-pf-history-row");
+        p.append(el("span", "tm-pf-history-at", `${at.getDate()} ${MONTHS[at.getMonth()]} ${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`), el("span", "", text + (e.by ? ` · ${e.by}` : "")));
+        host.append(p);
+      }
+      if (!data.events.length) host.append(el("p", "tm-pf-empty", "Sem histórico."));
+    } catch (err) { host.replaceChildren(el("p", "tm-pf-empty", err.message)); delete host.dataset.loaded; }
   }
 
   // Sem login: «Criar acesso» na própria ficha (mesmo pedido que a ficha de Consulta usava).

@@ -1648,6 +1648,17 @@ def application(env, start_response):
                     raise Problem(409 if str(exc) == 'stale_booking' else 400, str(exc))
                 return respond(200, {'ok': True})
             if (path.startswith('/api/v2/admin/appointments/bookings/')
+                    and path.endswith('/history') and method == 'GET'):
+                # Histórico de uma marcação (só leitura).
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                identifier = path.rsplit('/',2)[-2]
+                source = (parse_qs(env.get('QUERY_STRING','')).get('source') or [''])[0]
+                try:
+                    return respond(200, appointments_bookings_v2.booking_history(c, identifier, source))
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+            if (path.startswith('/api/v2/admin/appointments/bookings/')
                     and path.endswith('/no-show') and method == 'POST'):
                 # Falta (só indicação da equipa): não mexe em pagamento nem confirmação.
                 if not user: raise Problem(401, 'unauthorized')

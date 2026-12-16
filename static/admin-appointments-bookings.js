@@ -382,6 +382,7 @@
   noteEdit.addEventListener("click",()=>openNote(item));noteHead.append(noteEdit);
   note.append(noteHead,make("p",item.note?"tm-appt-detail-note-text":"tm-appt-muted",item.note||"Sem nota."));
   box.append(note);
+  box.append(historyBlock(item));
   const actions=make("div","tm-appt-detail-actions");
   if(item.status!=="cancelled"){
    if(item.confirmed){
@@ -496,6 +497,7 @@
   note.textContent=item.note?item.note:"+ Nota";note.title=item.note?"Editar nota":"Adicionar nota";
   note.addEventListener("click",()=>{closeWeekPop();openNote(item);});
   box.append(note);
+  box.append(historyBlock(item));
   const actions=make("div","tm-appt-pop-actions");
   if(item.status!=="cancelled"){
    if(item.confirmed){
@@ -1468,6 +1470,37 @@
   feedback(message);
   document.dispatchEvent(new CustomEvent("tm:appointments-bookings-updated"));
   await refreshBookings();
+ }
+ // Histórico de cada marcação (16/12/2026): carrega quando se abre.
+ const HIST={created:"Marcada no backoffice",paid:"Paga no site",rescheduled:"Reagendada",cancelled:"Cancelada",
+  refunded:"Reembolsada no Shopify",order_cancelled:"Encomenda cancelada no Shopify",confirmed:"Presença confirmada",
+  no_show:"Faltou",renamed:"Nome na agenda"};
+ const histWhen=w=>{if(!w)return "";const d=new Date(w.day+"T00:00:00");return d.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}).replace(/\./g,"")+", "+w.start;};
+ function historyBlock(item){
+  const box=make("details","tm-appt-history");
+  box.append(make("summary","","Histórico"));
+  const list=make("div","tm-appt-history-list");box.append(list);
+  box.addEventListener("toggle",async()=>{
+   if(!box.open||box.dataset.loaded)return;
+   box.dataset.loaded="1";list.replaceChildren(make("p","tm-appt-muted","A carregar…"));
+   try{
+    const data=await api("/bookings/"+encodeURIComponent(item.id)+"/history?source="+(item.source==="shopify"?"shopify":"manual"));
+    list.replaceChildren();
+    for(const e of data.events){
+     let text=HIST[e.action]||e.action;
+     if(e.action==="rescheduled"&&e.from&&e.to)text+=": "+histWhen(e.from)+" → "+histWhen(e.to);
+     if(e.action==="no_show"&&e.to)text+=" ("+histWhen(e.to)+")";
+     if(e.action==="renamed"&&e.name)text+=": "+e.name;
+     const row=make("p","tm-appt-history-row");
+     const at=new Date(e.at*1000);
+     row.append(make("span","tm-appt-history-at",at.toLocaleDateString("pt-PT",{day:"numeric",month:"short"}).replace(/\./g,"")+" "+at.toLocaleTimeString("pt-PT",{hour:"2-digit",minute:"2-digit"})),
+      make("span","",text+(e.by?" · "+e.by:"")));
+     list.append(row);
+    }
+    if(!data.events.length)list.append(make("p","tm-appt-muted","Sem histórico."));
+   }catch(error){list.replaceChildren(make("p","tm-appt-muted",error.message));delete box.dataset.loaded;}
+  });
+  return box;
  }
  // Faltas (12/12/2026): só indicação da equipa; reagendar continua possível.
  const canMarkNoShow=item=>item.status!=="cancelled"&&item.date<=isoToday();
