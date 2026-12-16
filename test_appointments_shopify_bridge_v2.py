@@ -429,6 +429,8 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
         with app.connect() as c:
             change=c.execute("SELECT action,reason FROM appt_shopify_booking_changes").fetchone()
         self.assertEqual((change["action"],change["reason"]),("released","backoffice"))
+        hist=self.admin.request("/api/v2/admin/appointments/bookings/"+cart["hold_id"]+"/history?source=shopify")["body"]["events"]
+        self.assertEqual([e["action"] for e in hist],["paid","cancelled"])
         # Ficha de Consulta: a marcação reembolsada/cancelada fica como cancelada e não conta.
         clients=self.admin.request("/api/v2/admin/consult-clients?status=all")["body"]["clients"]
         mine=[x for x in clients if x["id"]==before[0]["id"]]

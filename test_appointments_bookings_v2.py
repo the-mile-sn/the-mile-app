@@ -141,6 +141,23 @@ class ManualBookingsTests(unittest.TestCase):
         with appmod.connect() as c:
             self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_no_shows WHERE booking_id=?",(bid,)).fetchone())
 
+    def test_booking_history_lists_what_happened(self):
+        bid=self.book()["body"]["id"]
+        data=self.query()["body"]["bookings"][0]
+        change=self.payload(start="11:00"); change["version"]=data["version"]
+        self.assertEqual(self.req("/bookings/"+bid,"PUT",change)["status"],200)
+        self.req("/bookings/"+bid+"/confirmation","POST",{"source":"manual","confirmed":True})
+        self.req("/bookings/"+bid+"/display-name","POST",{"source":"manual","name":"Ana Filha"})
+        hist=self.req("/bookings/"+bid+"/history?source=manual")
+        self.assertEqual(hist["status"],200,hist)
+        actions=[e["action"] for e in hist["body"]["events"]]
+        self.assertEqual(actions[:2],["created","rescheduled"])
+        self.assertIn("confirmed",actions); self.assertIn("renamed",actions)
+        moved=[e for e in hist["body"]["events"] if e["action"]=="rescheduled"][0]
+        self.assertEqual((moved["from"]["start"],moved["to"]["start"]),("09:00","11:00"))
+        self.assertEqual(self.req("/bookings/"+bid+"/history?source=shopify")["status"],404)
+        self.assertEqual(self.req("/bookings/"+bid+"/history")["status"],404)
+
     def test_backoffice_any_professional_and_outside_hours(self):
         other=self.req("/professionals","POST",{"name":"Sem Este Serviço","email":"",
             "active":True,"presencial_enabled":True,"online_enabled":True,

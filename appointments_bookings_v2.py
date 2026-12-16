@@ -274,6 +274,68 @@ def _attach_no_shows(c, org_id, items):
     return items
 
 
+def booking_history(c, identifier, source, org_id=ORG_ID):
+    """Histórico de uma marcação (16/12/2026): criação, reagendamentos, cancelamento,
+    confirmação, faltas e nome na agenda, do mais antigo para o mais recente."""
+    if source not in SOURCES or not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise LookupError("booking_not_found")
+    row, _active = _booking_slot(c, source, identifier, org_id)
+    if row is None:
+        raise LookupError("booking_not_found")
+    names = {}
+
+    def who(uid):
+        if not uid:
+            return ""
+        if uid not in names:
+            u = c.execute("SELECT name FROM users WHERE id=?", (uid,)).fetchone()
+            names[uid] = (u["name"] if u else "") or ""
+        return names[uid]
+
+    def when(day, start):
+        return {"day": day, "start": start} if day else None
+
+    events = []
+    if source == "manual":
+        for h in c.execute("""SELECT action,actor_id,previous_day,previous_start,current_day,current_start,created_at
+                FROM appt_booking_history WHERE org_id=? AND booking_id=? ORDER BY created_at""",
+                (org_id, identifier)).fetchall():
+            events.append({"action": h["action"], "at": h["created_at"], "by": who(h["actor_id"]),
+                           "from": when(h["previous_day"], h["previous_start"]),
+                           "to": when(h["current_day"], h["current_start"])})
+    else:
+        paid = c.execute("""SELECT created_at FROM appt_shopify_confirmations WHERE org_id=? AND hold_id=?""",
+                         (org_id, identifier)).fetchone()
+        if paid:
+            events.append({"action": "paid", "at": paid["created_at"], "by": ""})
+        for h in c.execute("""SELECT action,reason,actor_id,previous_day,previous_start_minute,
+                current_day,current_start_minute,created_at FROM appt_shopify_booking_changes
+                WHERE org_id=? AND hold_id=? ORDER BY created_at""", (org_id, identifier)).fetchall():
+            action = "rescheduled" if h["action"] == "rescheduled" else (
+                "refunded" if h["reason"] == "shopify_refund" else
+                "order_cancelled" if h["reason"] == "shopify_order_cancelled" else "cancelled")
+            fmt = availability.display_time
+            events.append({"action": action, "at": h["created_at"], "by": who(h["actor_id"]),
+                           "from": when(h["previous_day"], fmt(h["previous_start_minute"]) if h["previous_start_minute"] is not None else None),
+                           "to": when(h["current_day"], fmt(h["current_start_minute"]) if h["current_start_minute"] is not None else None)})
+    conf = c.execute("""SELECT method,confirmed_by,confirmed_at FROM appt_booking_attendance
+        WHERE org_id=? AND booking_source=? AND booking_id=?""", (org_id, source, identifier)).fetchone()
+    if conf:
+        events.append({"action": "confirmed", "at": conf["confirmed_at"],
+                       "by": "cliente" if conf["method"] == "client" else who(conf["confirmed_by"])})
+    for m in c.execute("""SELECT missed_day,missed_start_minute,marked_by,marked_at FROM appt_booking_no_shows
+            WHERE org_id=? AND booking_source=? AND booking_id=?""", (org_id, source, identifier)).fetchall():
+        events.append({"action": "no_show", "at": m["marked_at"], "by": who(m["marked_by"]),
+                       "to": when(m["missed_day"], availability.display_time(m["missed_start_minute"]))})
+    named = c.execute("""SELECT display_name,updated_by,updated_at FROM appt_booking_names
+        WHERE org_id=? AND booking_source=? AND booking_id=?""", (org_id, source, identifier)).fetchone()
+    if named:
+        events.append({"action": "renamed", "at": named["updated_at"], "by": who(named["updated_by"]),
+                       "name": named["display_name"]})
+    events.sort(key=lambda e: e["at"])
+    return {"id": identifier, "source": source, "events": events}
+
+
 def set_display_name(c, identifier, payload, actor, org_id=ORG_ID):
     """Grava (ou apaga, se vazio ou igual ao da marcação) o nome que aparece na agenda."""
     if not isinstance(payload, dict) or set(payload) - {"source", "name"}:

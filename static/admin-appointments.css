@@ -1370,10 +1370,25 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 /* Nome na agenda (12/12/2026). */
 .tm-appt-name-input{width:100%;box-sizing:border-box;min-height:44px;resize:none}
 .tm-appt-detail-name{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
-/* Faltas (12/12/2026): só indicação; a marcação continua na agenda. */
-.tm-appt-state.is-no-show{background:#f6e3ea;color:#8e2f55}
-html[data-admin-theme="dark"] .tm-appt-state.is-no-show{background:#3a1f2a;color:#f0a9c4}
-:is(.tm-appt-wk-item,.tm-appt-calendar-event).is-no-show{opacity:.6}
-:is(.tm-appt-wk-item,.tm-appt-calendar-event).is-no-show :is(.tm-appt-wk-title,strong){text-decoration:line-through;text-decoration-thickness:1px}
-.tm-appt-calendar-event.is-no-show{text-decoration:line-through;text-decoration-thickness:1px}
+/* Faltas (16/12/2026): vermelho semi-transparente; o tracejado mantém a cor da
+   nutricionista, para se ver de quem é a marcação. A marcação continua na agenda. */
+.tm-appt-state.is-no-show{background:#fbe1e1;color:#9b2c33}
+html[data-admin-theme="dark"] .tm-appt-state.is-no-show{background:rgba(232,92,98,.22);color:#f5b3b6}
+.tm-appt-wk-item.is-no-show,.tm-appt-wk-item.is-no-show.is-pending{
+ background:rgba(214,64,69,.14);color:#9b2c33;border:1.5px dashed var(--wk-c,#9aa0aa);border-left:3px dashed var(--wk-c,#9aa0aa);
+}
+html[data-admin-theme="dark"] .tm-appt-wk-item.is-no-show{background:rgba(232,92,98,.2);color:#f5b3b6}
+.tm-appt-wk-item.is-no-show.is-open{background:rgba(214,64,69,.32)}
+.tm-appt-calendar-event.is-no-show{background:rgba(214,64,69,.14)!important;color:#9b2c33!important;border-left-style:dashed!important;border-radius:0 6px 6px 0}
+html[data-admin-theme="dark"] .tm-appt-calendar-event.is-no-show{background:rgba(232,92,98,.2)!important;color:#f5b3b6!important}
 .tm-appt-missed{font-style:italic}
+.tm-appt-wk-item.is-no-show :is(.tm-appt-wk-title,.tm-appt-wk-sub,.tm-appt-wk-time){color:inherit}
+/* Histórico de cada marcação (16/12/2026). */
+.tm-appt-history{margin:8px 0 0}
+.tm-appt-history summary{cursor:pointer;list-style:none;font-size:12px;color:var(--tm-ui-muted,#7a7f88)}
+.tm-appt-history summary::-webkit-details-marker{display:none}
+.tm-appt-history summary::before{content:"›";display:inline-block;margin-right:6px;transition:transform .15s}
+.tm-appt-history[open] summary::before{transform:rotate(90deg)}
+.tm-appt-history-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--tm-ui-subcard,#f3f3f5)}
+.tm-appt-history-row{display:flex;gap:10px;margin:0;font-size:12px;line-height:1.4;color:var(--tm-ui-text,#2b2d31)}
+.tm-appt-history-at{flex:none;min-width:86px;color:var(--tm-ui-muted,#7a7f88)}

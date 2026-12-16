@@ -303,5 +303,11 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team bu
 /* A carregar: sem mostrar a ficha anterior nem passos intermédios; entra suavemente. */
 html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-body,.tm-pf-meta,.tm-pf-head-actions,#tm-players-profile-photo){transition:opacity .16s ease}
 html[data-admin-theme] #tm-players-profile.tm-pf.tm-pf-loading :is(.tm-pf-body,.tm-pf-meta,.tm-pf-head-actions,#tm-players-profile-photo){opacity:0;pointer-events:none;transition:none}
-html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-missed{--ink:#a3335f}
-html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-missed{--ink:#f0a9c4}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-missed{--ink:#b3343c}
+html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-missed{--ink:#f5b3b6}
+/* Histórico de cada consulta na ficha (16/12/2026). */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking{cursor:pointer}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking:focus-visible{outline:2px solid color-mix(in srgb,var(--tm-ui-text) 30%,transparent);outline-offset:2px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking-history:not([hidden]){display:flex;flex-direction:column;gap:6px;margin:-2px 0 4px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--tm-ui-subcard) 55%,transparent)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history-row{display:flex;gap:10px;margin:0;font-size:12px;line-height:1.4;color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history-at{flex:none;min-width:86px;color:var(--tm-ui-muted)}
