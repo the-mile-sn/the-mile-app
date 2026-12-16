@@ -366,13 +366,14 @@
   fact("Quando",agendaDateLabel(item.date)+", "+item.start+"–"+item.end);
   const prof=make("span","tm-appt-detail-prof");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));fact("Profissional",prof);
   fact("Formato",mode(item));
-  {const nm=make("span","tm-appt-detail-name");nm.append(document.createTextNode(shownName(item)+" "));
-   const ed=make("button","tm-appt-link-button","Editar");ed.type="button";ed.addEventListener("click",()=>openName(item));nm.append(ed);fact("Na agenda",nm);}
+  {const nm=make("span","tm-appt-detail-name");nm.append(make("span","",shownName(item)));
+   const ed=make("button","tm-appt-fact-btn","Alterar nome");ed.type="button";ed.addEventListener("click",()=>openName(item));nm.append(ed);fact("Na agenda",nm);}
   if(item.display_name)fact("Marcada por",item.customer_name);
   // Tipo de consulta (16/12/2026): corrigível aqui também (vista de telemóvel).
   if(item.status!=="cancelled"&&typeof item.first_visit==="boolean"){
-   const tp=make("span","tm-appt-detail-name");tp.append(document.createTextNode((item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" (corrigido) ":" ")));
-   const sw=make("button","tm-appt-link-button",item.first_visit?"Mudar para seguimento":"Mudar para 1.ª consulta");sw.type="button";
+   const tp=make("span","tm-appt-detail-name");tp.append(make("span","",(item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" · corrigido":"")));
+   const sw=make("button","tm-appt-fact-btn","Alterar tipo de consulta");sw.type="button";
+   sw.title=item.first_visit?"Passar a seguimento":"Passar a 1.ª consulta";
    sw.addEventListener("click",()=>switchVisitKind(item,sw));tp.append(sw);fact("Tipo",tp);}
   if(missedLine(item))fact("Faltas",missedLine(item).replace(/^Faltou /,""));const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");if(contacts)fact("Contacto",contacts);
   if(item.source==="shopify"&&item.shopify_order_id)fact("Encomenda",item.shopify_order_id);
@@ -500,8 +501,9 @@
    rename.addEventListener("click",()=>{closeWeekPop();openName(item);});box.append(rename);}
   // Tipo de consulta (16/12/2026): só para o backoffice; a encomenda fica igual.
   if(item.status!=="cancelled"&&typeof item.first_visit==="boolean"){
-   if(item.first_visit_changed)box.append(popLine("is-muted",item.first_visit?"Tratada como 1.ª consulta":"Tratada como seguimento"));
-   const kind=make("button","tm-appt-pop-note is-empty",item.first_visit?"Mudar para seguimento":"Mudar para 1.ª consulta");kind.type="button";
+   box.append(popLine("is-muted",(item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" · corrigido":"")));
+   const kind=make("button","tm-appt-pop-note is-empty","Alterar tipo de consulta");kind.type="button";
+   kind.title=item.first_visit?"Passar a seguimento":"Passar a 1.ª consulta";
    kind.addEventListener("click",()=>switchVisitKind(item,kind));
    box.append(kind);}
   const contacts=[item.customer_email,item.customer_phone].filter(Boolean).join(" · ");
