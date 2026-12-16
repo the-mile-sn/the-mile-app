@@ -871,3 +871,24 @@ html[data-admin-theme="dark"] #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .
 .tm-cq-res-row strong{font-weight:500}
 .tm-cq-res-label{color:var(--tm-ui-text)}
 .tm-cq-res-prev{color:var(--tm-ui-muted)}
+/* Notas: consultas anteriores por baixo das notas de hoje (16/12/2026). */
+.tm-cq-notes-drawer{flex-direction:column;gap:10px}
+.tm-cq-notes-drawer .tm-cq-card.tm-cq-notes{flex:0 0 auto}
+.tm-cq-notes-drawer .tm-cq-notes .tm-cq-textarea{flex:none;min-height:180px;resize:vertical}
+.tm-cq-notes-drawer .tm-cq-card.tm-cq-past{flex:1 1 auto;min-height:120px;overflow:auto;gap:8px;padding:18px 20px}
+.tm-cq-past-title{margin:0 0 2px;font-size:13px;color:var(--tm-ui-muted)}
+.tm-cq-past-item{border-radius:14px;background:var(--tm-ui-subcard)}
+.tm-cq-past-head{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:11px 14px;border:0;background:none;color:var(--tm-ui-text);text-align:left;cursor:pointer;font:inherit}
+.tm-cq-past-when{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500}
+.tm-cq-past-tag{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;font-size:11px;font-weight:400;background:color-mix(in srgb,#c48a2c 16%,transparent);color:#8a5a10}
+html[data-admin-theme="dark"] .tm-cq-past-tag{color:#e7b56a}
+.tm-cq-past-preview{max-width:100%;font-size:12px;color:var(--tm-ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-cq-past-item.is-open .tm-cq-past-preview{display:none}
+.tm-cq-past-body{display:none;padding:0 14px 12px;flex-direction:column;align-items:flex-start;gap:8px}
+.tm-cq-past-item.is-open .tm-cq-past-body{display:flex}
+.tm-cq-past-text{margin:0;font-size:14px;line-height:1.55;white-space:pre-wrap;color:var(--tm-ui-text)}
+@media (max-width:760px){
+ .tm-cq-notes-drawer{overflow:auto;height:auto;max-height:calc(100vh - 110px);top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+ .tm-cq-notes-drawer .tm-cq-notes .tm-cq-textarea{min-height:130px}
+ .tm-cq-notes-drawer .tm-cq-card.tm-cq-past{flex:none;overflow:visible}
+}

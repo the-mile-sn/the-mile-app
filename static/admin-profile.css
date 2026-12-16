@@ -311,3 +311,15 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking:focus-visible{ou
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-booking-history:not([hidden]){display:flex;flex-direction:column;gap:6px;margin:-2px 0 4px;padding:10px 14px;border-radius:14px;background:color-mix(in srgb,var(--tm-ui-subcard) 55%,transparent)}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history-row{display:flex;gap:10px;margin:0;font-size:12px;line-height:1.4;color:var(--tm-ui-text)}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history-at{flex:none;min-width:86px;color:var(--tm-ui-muted)}
+/* Registos de consultas anteriores (16/12/2026). */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-bookings .tm-pf-group-head{flex-wrap:wrap}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-add-past{margin-left:auto}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-form:not([hidden]){display:grid;gap:8px;margin:10px 0 4px;padding:12px;border-radius:14px;background:var(--tm-ui-subcard)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-form :is(input,textarea){box-sizing:border-box;width:100%;border:0;border-radius:10px;padding:9px 12px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:400 14px/1.5 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-form input{max-width:200px;min-height:38px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-preview{display:block;max-width:52ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-pill.is-past{--ink:#a86b12}
+html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-past{--ink:#e7b56a}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-text{margin:0;font-size:14px;line-height:1.55;white-space:pre-wrap;color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-open .tm-pf-btn{justify-self:start;align-self:flex-start}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-btn.is-danger{background:color-mix(in srgb,#c2414f 12%,transparent);color:#b0333f}

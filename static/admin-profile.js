@@ -228,7 +228,16 @@
         editing, null, editing ? [["", "Sem nutricionista"], ...profs.filter(p => p.active || p.id === c.active_professional_id).map(p => [p.id, p.name])] : null));
       const list = el("div", "tm-pf-booking-list");
       const today = new Date().toISOString().slice(0, 10);
-      for (const bk of [...(c.bookings || [])].reverse()) {
+      // Registos de consultas anteriores (16/12/2026): só data e notas, na mesma lista.
+      const addPast = el("button", "tm-pf-btn tm-pf-add-past", "+ Consulta anterior"); addPast.type = "button";
+      head.append(addPast);
+      const pastForm = noteForm(c, null); pastForm.hidden = true; g.append(pastForm);
+      addPast.addEventListener("click", e => { e.stopPropagation(); pastForm.hidden = !pastForm.hidden; if (!pastForm.hidden) pastForm.querySelector("input")?.focus(); });
+      const entries = [...(c.bookings || [])].map(bk => ({day: bk.day, min: bk.start_minute, bk}))
+        .concat((c.history_notes || []).map(n => ({day: n.day, min: -1, n})))
+        .sort((x, y) => y.day.localeCompare(x.day) || y.min - x.min);
+      for (const {bk, n} of entries) {
+        if (n) { list.append(...pastRow(c, n)); continue; }
         const row = el("div", "tm-pf-booking" + (bk.day >= today && bk.status !== "cancelled" ? " is-next" : ""));
         const left = el("div", "tm-pf-booking-copy");
         left.append(el("strong", "", `${fmtDay(bk.day)} · ${fmtTime(bk.start_minute)}`),
@@ -249,6 +258,56 @@
     }
     paintAccess(b, state, c);
     paintManage(b, c);
+  }
+
+  // Registo anterior: linha (abre as notas) e formulário (criar/editar).
+  function refreshConsult() {
+    cache = null;
+    const host = $("tm-players-profile-fields");
+    host?.querySelectorAll(".tm-pf-consult, .tm-pf-consult-field").forEach(n => n.remove());
+    const st = window.tmProfileState?.(); if (st) window.tmProfileLayout(st);
+  }
+  function noteForm(c, n) {
+    const f = el("form", "tm-pf-past-form");
+    const d = el("input"); d.type = "date"; d.required = true; d.max = new Date().toISOString().slice(0, 10); d.value = n ? n.day : ""; d.setAttribute("aria-label", "Data da consulta");
+    const t = el("textarea"); t.rows = 4; t.required = true; t.placeholder = "Notas da consulta"; t.value = n ? n.note : ""; t.setAttribute("aria-label", "Notas da consulta");
+    const acts = el("div", "tm-pf-form-actions");
+    const msg = el("p", "tm-pf-msg");
+    const cancel = el("button", "tm-pf-btn", "Cancelar"); cancel.type = "button";
+    const save = el("button", "tm-pf-btn is-primary", "Guardar"); save.type = "submit";
+    if (n) { const del = el("button", "tm-pf-btn is-danger", "Apagar"); del.type = "button"; acts.append(del);
+      del.addEventListener("click", async () => { if (!confirm("Apagar este registo anterior?")) return; try { await api(`${API}/${c.id}/history-notes/${n.id}`, {method: "DELETE"}); refreshConsult(); } catch (e) { msg.textContent = e.message; } }); }
+    acts.append(cancel, save);
+    f.append(d, t, acts, msg);
+    f.addEventListener("click", e => e.stopPropagation());
+    cancel.addEventListener("click", () => { f.hidden = true; if (!n) { d.value = ""; t.value = ""; } msg.textContent = ""; });
+    f.addEventListener("submit", async e => {
+      e.preventDefault(); save.disabled = true; msg.textContent = "";
+      try {
+        const body = {day: d.value, note: t.value};
+        if (n) await api(`${API}/${c.id}/history-notes/${n.id}`, {method: "PUT", body: JSON.stringify({...body, version: n.version})});
+        else await api(`${API}/${c.id}/history-notes`, {method: "POST", body: JSON.stringify(body)});
+        refreshConsult();
+      } catch (err) { msg.textContent = err.code === "invalid_date" ? "Escolhe uma data até hoje." : err.code === "invalid_note" ? "Escreve as notas." : err.message; save.disabled = false; }
+    });
+    return f;
+  }
+  function pastRow(c, n) {
+    const row = el("div", "tm-pf-booking is-past");
+    const left = el("div", "tm-pf-booking-copy");
+    left.append(el("strong", "", fmtDay(n.day)), el("span", "tm-pf-past-preview", n.note.split("\n")[0]));
+    row.append(left, el("span", "tm-pf-pill is-past", "Registo anterior"));
+    const box = el("div", "tm-pf-booking-history tm-pf-past-open"); box.hidden = true;
+    const text = el("p", "tm-pf-past-text", n.note);
+    const edit = el("button", "tm-pf-btn", "Editar"); edit.type = "button";
+    const form = noteForm(c, n); form.hidden = true;
+    edit.addEventListener("click", e => { e.stopPropagation(); form.hidden = false; text.hidden = true; edit.hidden = true; });
+    box.append(text, edit, form);
+    row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", "false");
+    const toggle = () => { box.hidden = !box.hidden; row.setAttribute("aria-expanded", String(!box.hidden)); };
+    row.addEventListener("click", toggle);
+    row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    return [row, box];
   }
 
   const HIST = {created: "Marcada no backoffice", paid: "Paga no site", rescheduled: "Reagendada", cancelled: "Cancelada",

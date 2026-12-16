@@ -37,6 +37,7 @@ import appointments_shopify_paid_booking_smoke_v2
 import appointments_storefront_preview_v2
 import consult_clients_v2
 import consult_sessions_v2
+import consult_history_v2
 import consult_forms_v2
 import consumption_records_v2
 import recipe_library_v2
@@ -324,6 +325,7 @@ def initialize():
         if SITE_ROLE != 'player':
             consult_clients_v2.initialize(c)
             consult_sessions_v2.initialize(c)
+            consult_history_v2.initialize(c)
             consult_forms_v2.initialize(c)
             consult_app_link_v2.initialize(c)
             consult_app_link_v2.backfill_profiles(c)
@@ -1754,6 +1756,9 @@ def application(env, start_response):
                         return respond(200, consult_sessions_v2.workspace(c, lisbon_today))
                     if len(parts) == 2 and parts[0] == 'clients' and method == 'GET':
                         return respond(200, consult_sessions_v2.client_view(c, parts[1], lisbon_today))
+                    if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'past-notes' and method == 'GET':
+                        exclude = (parse_qs(env.get('QUERY_STRING', '')).get('exclude') or [None])[0]
+                        return respond(200, consult_history_v2.past_notes(c, parts[1], exclude))
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'anamnesis' and method == 'GET':
                         return respond(200, consult_forms_v2.anamnesis(c, parts[1]))
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'anamnesis' and method == 'PUT':
@@ -1843,6 +1848,15 @@ def application(env, start_response):
                             if str(exc) in ('already_linked', 'athlete_already_linked'): raise Problem(409, str(exc))
                             raise
                         return respond(200, {'app': status})
+                    # Registos de consultas anteriores (só data e notas).
+                    if len(parts) == 2 and parts[1] == 'history-notes' and method == 'GET':
+                        return respond(200, {'notes': consult_history_v2.for_client(c, parts[0])})
+                    if len(parts) == 2 and parts[1] == 'history-notes' and method == 'POST':
+                        return respond(201, {'note': consult_history_v2.create(c, parts[0], read_json(env), user['id'])})
+                    if len(parts) == 3 and parts[1] == 'history-notes' and method == 'PUT':
+                        return respond(200, {'note': consult_history_v2.update(c, parts[0], parts[2], read_json(env), user['id'])})
+                    if len(parts) == 3 and parts[1] == 'history-notes' and method == 'DELETE':
+                        return respond(200, consult_history_v2.delete(c, parts[0], parts[2]))
                     if len(parts) == 1 and method == 'DELETE':
                         # Eliminar de vez: só registos sem dados (os outros arquivam-se).
                         # As marcações do backoffice ligadas (só da agenda) são apagadas também.
@@ -1869,7 +1883,7 @@ def application(env, start_response):
                 except LookupError as exc:
                     raise Problem(404, str(exc))
                 except ValueError as exc:
-                    raise Problem(409 if str(exc) in ('stale_client', 'client_archived') else 400, str(exc))
+                    raise Problem(409 if str(exc) in ('stale_client', 'client_archived', 'stale_note') else 400, str(exc))
                 raise Problem(404, 'not_found')
             if path.startswith('/api/v2/admin/appointments/'):
                 if not user: raise Problem(401, 'unauthorized')
