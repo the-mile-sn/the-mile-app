@@ -500,8 +500,8 @@
   const prof=make("p","tm-appt-pop-line");prof.append(personDot(item.professional_name),document.createTextNode(item.professional_name));box.append(prof);
   if(item.display_name)box.append(popLine("is-muted","Marcada por "+item.customer_name));
   if(missedLine(item))box.append(popLine("is-muted tm-appt-missed",missedLine(item)));
-  {const rename=make("button","tm-appt-pop-note is-empty",item.display_name?"Mudar nome na agenda":"Nome na agenda");rename.type="button";
-   rename.addEventListener("click",()=>{closeWeekPop();openName(item);});box.append(rename);}
+  {const line=popLine("is-muted tm-appt-pop-kind","Nome na agenda");
+   line.append(factPencil("Alterar nome na agenda",()=>{closeWeekPop();openName(item);}));box.append(line);}
   // Tipo de consulta (16/12/2026): só para o backoffice; a encomenda fica igual.
   if(item.status!=="cancelled"&&typeof item.first_visit==="boolean"){
    const line=popLine("is-muted tm-appt-pop-kind",(item.first_visit?"1.ª consulta":"Seguimento")+(item.first_visit_changed?" · corrigido":""));
