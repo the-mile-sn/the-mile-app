@@ -209,6 +209,8 @@ def client_view(c, client_id, today=None, org_id=ORG_ID):
     items = [_item(b, names, sessions.get((b["kind"], b["id"]))) for b in bookings]
     iso = today.isoformat()
     upcoming = [i for i in items if i["date"] >= iso and i["session_status"] != "closed"]
+    # Consultas de dias anteriores ainda por fechar: têm de continuar acessíveis na ficha.
+    pending = [i for i in reversed(items) if i["date"] < iso and i["session_status"] != "closed"]
     history = []
     for i in reversed(items):
         s = sessions.get((i["kind"], i["booking_id"]))
@@ -225,7 +227,7 @@ def client_view(c, client_id, today=None, org_id=ORG_ID):
               "sum8": a["results"].get("sum8"), "smi": a["results"].get("smi")}
              for a in series]
     return {"profile": profile, "assessments": trend, "form": forms.for_client(c, client_id, org_id), "next": upcoming[0] if upcoming else None,
-            "upcoming": upcoming, "history": history,
+            "upcoming": upcoming, "pending": pending, "history": history,
             "total": len(items), "closed": len(history)}
 
 
