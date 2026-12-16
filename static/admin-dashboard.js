@@ -783,7 +783,7 @@ function ensurePlanningOnlyView(){
   const groups=[
    ["Dados pessoais",["name","sex","birth_date"],true],
    ["Medidas de base",["height_cm","weight_kg","ethnicity"],true],
-   ["Acompanhamento",["followup_plan","followup_renewal_date","field_position"],!isConsulta||playerProfileEditing],
+   ["Acompanhamento",["followup_plan","followup_renewal_date","field_position"],!isConsulta],
    ["Notas internas",["profile_notes"],true]
   ];
   const labels={name:"Nome",sex:"Sexo",birth_date:"Data de nascimento",height_cm:"Altura (cm)",weight_kg:"Peso de referência (kg)",ethnicity:"Etnia",followup_plan:"Plano de acompanhamento",followup_renewal_date:"Renovação",field_position:"Posição em campo",profile_notes:"Notas internas"};
@@ -1238,7 +1238,7 @@ function ensurePlanningOnlyView(){
   playerSearchActive=-1;
   playerSearchInput.removeAttribute("aria-activedescendant");
   if(!playerSearchMatches.length){
-   playerSearchOptions.append(el("p","tm-player-search-empty",playersLoaded?"Nenhum jogador encontrado.":"A carregar jogadores…"));
+   playerSearchOptions.append(el("p","tm-player-search-empty",playersLoaded?"Nenhum cliente encontrado.":"A carregar clientes…"));
   }
   for(const [index,player] of playerSearchMatches.entries()){
    const option=el("button","tm-player-search-option");

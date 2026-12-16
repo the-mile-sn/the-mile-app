@@ -1822,7 +1822,8 @@ def application(env, start_response):
                     if not parts and method == 'POST':
                         new_id = consult_clients_v2.create(c, read_json(env), user['id'])
                         consult_app_link_v2.ensure_profile(c, new_id, user['id'])  # quem está em Clientes está em tudo
-                        return respond(201, {'id': new_id})
+                        athlete = c.execute("SELECT athlete_id FROM consult_clients WHERE id=?", (new_id,)).fetchone()
+                        return respond(201, {'id': new_id, 'athlete_id': athlete['athlete_id'] if athlete else None})
                     if parts == ['unassigned'] and method == 'GET':
                         consult_clients_v2.sync(c)
                         return respond(200, consult_clients_v2.unassigned(c))

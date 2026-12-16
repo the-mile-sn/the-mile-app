@@ -216,12 +216,12 @@ function renderPersistence(){
  let display="new",caption="Rascunho",message="Rascunho",detail="Termina o plano para escolher o jogador e publicar.",symbol="○";
  if(!plan.id){display="new";caption="Rascunho";}
  else if(dirty){display="dirty";caption=state==="draft"?"Rascunho":"Alterações por publicar";message="Alterações por guardar";detail="Guarda primeiro o rascunho. O Planeamento mantém a última versão aprovada.";symbol="!";}
- else if(state==="published"&&!publicationState.pending_changes){display="published";caption="Publicado";message=window.matchMedia("(max-width:830px)").matches?"Publicado":"Plano publicado";detail="Versão aprovada disponível no Planeamento e na app do jogador.";symbol="✓";}
+ else if(state==="published"&&!publicationState.pending_changes){display="published";caption="Publicado";message=window.matchMedia("(max-width:830px)").matches?"Publicado":"Plano publicado";detail="Versão aprovada disponível no Planeamento e na app do cliente.";symbol="✓";}
  else if(state==="transitional"&&!publicationState.pending_changes){display="transitional";caption="Em uso no Planeamento";message="Guardado e já ligado ao Planeamento";detail="Plano existente preservado. Clica em Publicar para confirmar esta versão.";symbol="✓";}
  else if(publicationState.pending_changes){display="pending";caption="Alterações por publicar";message="Rascunho guardado · alterações por publicar";detail="O Planeamento e a app do jogador continuam a utilizar a última versão aprovada.";symbol="✓";}
- else {display="saved";caption="Rascunho guardado";message="Rascunho guardado com sucesso";detail="Ainda não aparece no Planeamento nem na app do jogador. Publica quando estiver validado.";symbol="✓";}
+ else {display="saved";caption="Rascunho guardado";message="Rascunho guardado com sucesso";detail="Ainda não aparece no Planeamento nem na app do cliente. Publica quando estiver validado.";symbol="✓";}
  if(saveBusy){display="saving";caption="A guardar…";message="A guardar alterações…";detail="A confirmar o registo na base de dados.";symbol="…";}
- if(publishBusy){display="saving";caption="A publicar…";message="A publicar para Planeamento e jogador…";detail="A confirmar a versão aprovada.";symbol="…";}
+ if(publishBusy){display="saving";caption="A publicar…";message="A publicar para Planeamento e cliente…";detail="A confirmar a versão aprovada.";symbol="…";}
  if(persistenceError){display="error";caption="Ação não concluída";message="Não foi possível concluir a ação";detail=persistenceError;symbol="!";}
  panel.dataset.state=display;chip.dataset.state=display;chip.textContent=caption;
  title.textContent=message;desc.textContent=detail;icon.textContent=symbol;
@@ -799,7 +799,7 @@ const draftMeta=d=>{
  const origin=d.legacy_migration?"Cópia antiga":d.origin==="json_import"?"Importado · JSON":"Plano guardado";
  const pub=d.publication||{state:"draft",pending_changes:false};
  const state=pub.pending_changes?"pending":pub.state;
- const caption=state==="published"?"Publicado · Planeamento e jogador":state==="transitional"?"Em uso no Planeamento":state==="pending"?"Alterações por publicar":"Rascunho · por publicar";
+ const caption=state==="published"?"Publicado · Planeamento e cliente":state==="transitional"?"Em uso no Planeamento":state==="pending"?"Alterações por publicar":"Rascunho · por publicar";
  return '<small style="display:block;opacity:.7;margin-top:6px;font-weight:400">'+esc(origin)+" · Guardado "+esc(date)+'</small>'+
   '<span class="plan-publication-label" data-state="'+esc(state)+'">'+esc(caption)+'</span>';
 };
@@ -809,7 +809,7 @@ const renderPlanLibrary=()=>{
  const query=normalizeSearch($("library-plan-search").value.trim()),playerId=window.matchMedia("(max-width:830px)").matches?"":$("library-player-filter").value,type=$("library-type-filter").value;
  const rows=draftIndex.map(d=>({draft:d,owner:draftOwner(d),type:planTypeOf(d)})).filter(x=>x.owner&&(!playerId||String(x.owner?.id)===String(playerId))&&(!type||x.type===type)&&(!query||Number.isFinite(draftSearchRank(x,query)))).sort((a,b)=>draftSearchRank(a,query)-draftSearchRank(b,query)||(a.owner?.name||a.draft.player_name||"").localeCompare(b.owner?.name||b.draft.player_name||"","pt")||a.type.localeCompare(b.type,"pt")||Number(b.draft.created_at||0)-Number(a.draft.created_at||0));
  $("library-plan-count").textContent=rows.length+" resultado"+(rows.length===1?"":"s");
- $("library-plan-rows").innerHTML=rows.map(x=>{const pub=x.draft.publication||{};const state=pub.pending_changes?"pending":pub.state||"draft";const labels={published:"Publicado",pending:"Alterações por publicar",transitional:"Em uso no Planeamento",draft:"Rascunho"};const palette=previewPalette(x.type);const typeName=String(x.type||"Plano geral").replace(/^Plano\s+/i,"").replace(/^./u,letter=>letter.toLocaleUpperCase("pt-PT"));return '<tr'+(x.draft.legacy_migration?' class="plan-library-legacy-draft"':'')+' data-plan-open-id="'+esc(x.draft.id)+'" tabindex="0" aria-label="Visualizar plano de '+esc(x.owner?.name||"jogador")+' — '+esc(typeName)+'"><td><strong>'+esc(x.owner?.name||"Jogador não associado")+'</strong></td><td><span class="plan-type-tag" data-palette="'+palette+'">'+planTypeIcon(x.type)+esc(typeName)+'</span></td><td><span class="plan-state-label" data-state="'+esc(state)+'">'+esc(labels[state]||"Rascunho")+'</span></td><td><div class="plan-library-row-actions"><span class="plan-more-wrap plan-library-more"><button type="button" class="plan-library-more-button" data-library-more aria-label="Ações do plano" title="Ações" aria-expanded="false">⋯</button><span class="plan-more-menu" hidden><button type="button" data-edit-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg><span>Editar</span></button><button type="button" data-export-pdf-id="'+esc(x.draft.id)+'">'+pdf01IconSvg+'<span>Gerar PDF</span></button><button type="button" data-change-type-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span>Alterar tipo de plano</span></button>'+(x.draft.legacy_migration?'<button type="button" class="plan-more-danger" data-delete-legacy-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Eliminar cópia antiga</span></button>':'<button type="button" class="plan-more-danger" data-delete-plan-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Apagar plano</span></button>')+'</span></span></div></td></tr>';}).join("")||'<tr><td colspan="4" class="plan-library-empty">Nenhum plano encontrado.</td></tr>';
+ $("library-plan-rows").innerHTML=rows.map(x=>{const pub=x.draft.publication||{};const state=pub.pending_changes?"pending":pub.state||"draft";const labels={published:"Publicado",pending:"Alterações por publicar",transitional:"Em uso no Planeamento",draft:"Rascunho"};const palette=previewPalette(x.type);const typeName=String(x.type||"Plano geral").replace(/^Plano\s+/i,"").replace(/^./u,letter=>letter.toLocaleUpperCase("pt-PT"));return '<tr'+(x.draft.legacy_migration?' class="plan-library-legacy-draft"':'')+' data-plan-open-id="'+esc(x.draft.id)+'" tabindex="0" aria-label="Visualizar plano de '+esc(x.owner?.name||"cliente")+' — '+esc(typeName)+'"><td><strong>'+esc(x.owner?.name||"Jogador não associado")+'</strong></td><td><span class="plan-type-tag" data-palette="'+palette+'">'+planTypeIcon(x.type)+esc(typeName)+'</span></td><td><span class="plan-state-label" data-state="'+esc(state)+'">'+esc(labels[state]||"Rascunho")+'</span></td><td><div class="plan-library-row-actions"><span class="plan-more-wrap plan-library-more"><button type="button" class="plan-library-more-button" data-library-more aria-label="Ações do plano" title="Ações" aria-expanded="false">⋯</button><span class="plan-more-menu" hidden><button type="button" data-edit-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5l4 4M5 19l1-4L16 5a1.4 1.4 0 0 1 2 0l1 1a1.4 1.4 0 0 1 0 2L9 18Z"/></svg><span>Editar</span></button><button type="button" data-export-pdf-id="'+esc(x.draft.id)+'">'+pdf01IconSvg+'<span>Gerar PDF</span></button><button type="button" data-change-type-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h13l-3-3M20 17H7l3 3"/></svg><span>Alterar tipo de plano</span></button>'+(x.draft.legacy_migration?'<button type="button" class="plan-more-danger" data-delete-legacy-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Eliminar cópia antiga</span></button>':'<button type="button" class="plan-more-danger" data-delete-plan-id="'+esc(x.draft.id)+'"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1.5M6.5 6.5l.8 12a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-12M10 10.5v6M14 10.5v6"/></svg><span>Apagar plano</span></button>')+'</span></span></div></td></tr>';}).join("")||'<tr><td colspan="4" class="plan-library-empty">Nenhum plano encontrado.</td></tr>';
  /* Render native mobile articles from the same sanitized table rows.
     They share the existing plan data, actions, states and nutrient badges. */
  const mobileCards=$("library-plan-cards");
@@ -850,7 +850,7 @@ const renderPlanLibrary=()=>{
  $("plan-entry").querySelectorAll("[data-delete-legacy-id]").forEach(b=>b.onclick=async()=>{
   const item=draftIndex.find(d=>d.id===b.dataset.deleteLegacyId);
   if(!item?.legacy_migration)return;
-  if(!confirm("Eliminar definitivamente esta cópia antiga de "+(item.player_name||"jogador")+" — "+item.plan_type+"?\\n\\nEsta operação elimina apenas o rascunho antigo. Não altera a publicação nem os planos JSON importados."))return;
+  if(!confirm("Eliminar definitivamente esta cópia antiga de "+(item.player_name||"cliente")+" — "+item.plan_type+"?\\n\\nEsta operação elimina apenas o rascunho antigo. Não altera a publicação nem os planos JSON importados."))return;
   b.disabled=true;
   try{const csrf=(await request("/api/me")).csrf||"";await request("/api/v2/food-plan-drafts/"+encodeURIComponent(item.id),{method:"DELETE",headers:{"X-CSRF-Token":csrf}});await loadDrafts();status("Cópia antiga eliminada. Não voltará a ser gerada automaticamente.")}
   catch(err){b.disabled=false;status("Não foi possível eliminar: "+err.message)}
@@ -901,7 +901,7 @@ function openChangeTypeSheet(id){
    status("Tipo de plano alterado para "+type+(published?" e publicado.":"."));
   }catch(e){
    save.disabled=false;
-   err.textContent=({plan_type_exists:"Já existe um plano deste tipo para este jogador.",plan_type_has_timings:"Este plano tem timings de peri-jogo. Revê-os no editor antes de mudar o tipo."})[e.message]||"Não foi possível alterar: "+e.message;
+   err.textContent=({plan_type_exists:"Já existe um plano deste tipo para este cliente.",plan_type_has_timings:"Este plano tem timings de peri-jogo. Revê-os no editor antes de mudar o tipo."})[e.message]||"Não foi possível alterar: "+e.message;
   }
  };
  select.focus();
@@ -1008,7 +1008,7 @@ if(nativeRoot)window.tmReturnToPlanLibrary=returnToPlanLibrary;
 $("back-from-search").onclick=returnToPlanLibrary;
 $("back-from-editor").onclick=returnToPlanLibrary;
 $("new-plan").onclick=()=>{if(!confirm("Criar outro plano? Guarda primeiro as alterações que pretendes manter."))return;newPlan();showEntry("entry")};
-const loadExistingPlan=async(id,{keepList=false}={})=>{const index=draftIndex.find(d=>String(d.id)===String(id));if(!index)throw Error("Plano não encontrado.");const data=await request("/api/v2/food-plan-drafts/"+encodeURIComponent(id));const loaded=data.draft;const owner=draftOwner(index);if(!owner)throw Error("O jogador associado a este plano não existe na base de dados. É necessário rever a associação antes de editar.");if(loaded.athlete_id&&String(loaded.athlete_id)!==String(owner.athlete_id))throw Error("Inconsistência no perfil associado.");if(loaded.player_id&&String(loaded.player_id)!==String(owner.user_id||""))throw Error("Inconsistência no ID do utilizador.");loaded.id=id;loaded.athlete_id=owner.athlete_id;loaded.player_id=owner.user_id||"";loaded.player_name=owner.name;loaded.plan_type=index.plan_type;loaded.name=owner.name+" - "+index.plan_type;loaded.meals.forEach(m=>m.options.forEach(o=>o.notes=o.notes||[]));plan=loaded;publicationState=loaded.publication||index.publication||{state:"draft",pending_changes:false};lastSavedAt=loaded.updated_at||index.updated_at||null;savedSignature=planSignature();persistenceError="";active=-1;option=0;draw();savedSignature=planSignature();renderPersistence();syncPlanSelectors();if(!keepList)showEntry("editor");status("")};
+const loadExistingPlan=async(id,{keepList=false}={})=>{const index=draftIndex.find(d=>String(d.id)===String(id));if(!index)throw Error("Plano não encontrado.");const data=await request("/api/v2/food-plan-drafts/"+encodeURIComponent(id));const loaded=data.draft;const owner=draftOwner(index);if(!owner)throw Error("O cliente associado a este plano não existe na base de dados. É necessário rever a associação antes de editar.");if(loaded.athlete_id&&String(loaded.athlete_id)!==String(owner.athlete_id))throw Error("Inconsistência no perfil associado.");if(loaded.player_id&&String(loaded.player_id)!==String(owner.user_id||""))throw Error("Inconsistência no ID do utilizador.");loaded.id=id;loaded.athlete_id=owner.athlete_id;loaded.player_id=owner.user_id||"";loaded.player_name=owner.name;loaded.plan_type=index.plan_type;loaded.name=owner.name+" - "+index.plan_type;loaded.meals.forEach(m=>m.options.forEach(o=>o.notes=o.notes||[]));plan=loaded;publicationState=loaded.publication||index.publication||{state:"draft",pending_changes:false};lastSavedAt=loaded.updated_at||index.updated_at||null;savedSignature=planSignature();persistenceError="";active=-1;option=0;draw();savedSignature=planSignature();renderPersistence();syncPlanSelectors();if(!keepList)showEntry("editor");status("")};
 const planTypeIcon=type=>{const t=String(type||"").toLowerCase();if(t.includes("peri-jogo"))return "<svg class=\"plan-peri-icon\" data-icon=\"FootballIcon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M22 12C22 17.5228 17.5228 22 12 22C6.47715 22 2 17.5228 2 12C2 6.47715 6.47715 2 12 2C17.5228 2 22 6.47715 22 12Z\"/><path d=\"M11.7077 9.34893C11.882 9.21702 12.118 9.21702 12.2923 9.34893L14.545 11.054C14.7193 11.1859 14.7922 11.4197 14.7256 11.6332L13.8652 14.3921C13.7986 14.6055 13.6077 14.75 13.3923 14.75H10.6077C10.3923 14.75 10.2014 14.6055 10.1348 14.3921L9.27437 11.6332C9.20781 11.4197 9.28073 11.1859 9.45499 11.054L11.7077 9.34893Z\"/><path d=\"M12 9V5M15 11L19 9.5M14 15L16 18M10 14.5L8 17M9 11.5L5 10.5\"/><path d=\"M9 2.5L12.0165 4.62241L15 2.5M2 12.7998L5.19655 10.4388L3.55548 6.72045M19.4703 18.8531L15.6158 18.1555L14.2655 22M20.0298 6.19586L18.8035 9.38978L22 11.7507M8.00992 21.4059L8.05142 17.1665L4.00331 17.21\"/></svg> ";if(t.includes("peri-treino"))return "<svg class=\"plan-peri-icon\" data-icon=\"SoftDrink01Icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 7V4.34832C12 2.1606 12.3737 1.6318 14.4968 2.22769L18 3.21095\"/><path d=\"M6 7L7.1398 18.1606C7.31099 19.8368 7.39658 20.6749 7.96796 21.1813C9.1458 22.225 14.7472 22.3198 16.032 21.1813C16.6034 20.6749 16.689 19.8368 16.8602 18.1606L18 7\"/><path d=\"M5 7H19\"/><path d=\"M7 12H17\"/><path d=\"M7 16H17\"/></svg> ";return "";};
 const previewPalette=type=>{
  const key=String(type||"").toLowerCase();
@@ -1090,7 +1090,7 @@ $("plan-type").onchange=e=>{
  const owner=players.find(p=>String(p.athlete_id)===String(plan.athlete_id));
  const original=draftIndex.find(d=>String(d.id)===String(plan.id));
  if(plan.id&&type!==original?.plan_type&&owner&&plansForPlayer(owner.id).some(d=>String(d.id)!==String(plan.id)&&d.plan_type===type)){
-  syncPlanSelectors();status("Já existe um plano deste tipo para este jogador.");alert("Já existe um plano deste tipo para este jogador. O plano atual não foi alterado.");return;
+  syncPlanSelectors();status("Já existe um plano deste tipo para este cliente.");alert("Já existe um plano deste tipo para este cliente. O plano atual não foi alterado.");return;
  }
  if(plan.plan_type==="Plano Peri-jogo"&&type!=="Plano Peri-jogo"&&plan.meals.some(m=>m.options.some(o=>o.timing_groups?.length||o.foods.some(f=>f.timing||f.timing_splits?.length)))){
   syncPlanSelectors();status("Este plano contém timings de peri-jogo.");alert("Este plano contém timings específicos de peri-jogo. Revê-os antes de alterar o tipo para não perder informação.");return;
@@ -1100,7 +1100,7 @@ $("plan-type").onchange=e=>{
  persistenceError="";draw();syncPlanSelectors();
  if(plan.id)status("Tipo de plano alterado. Guarda as alterações antes de publicar.");
 };
-$("plan-player").onchange=async e=>{const id=e.target.value;if(plan.id){const matches=plansForPlayer(id);if(!matches.length){status("Este jogador não tem planos guardados. Usa Pesquisar plano ou Criar novo.");draw();return}const target=matches.find(d=>d.plan_type===plan.plan_type)||matches[0];try{await loadExistingPlan(target.id)}catch(err){status("Não foi possível mudar de jogador: "+err.message)}return}const owner=players.find(p=>p.id===id);plan.player_id=owner?.user_id||"";plan.athlete_id=owner?.athlete_id||"";plan.player_name=owner?.name||"";plan.name=plan.player_name&&plan.plan_type?plan.player_name+" - "+plan.plan_type:"Novo plano alimentar";renderPersistence();ensurePlanReference()};
+$("plan-player").onchange=async e=>{const id=e.target.value;if(plan.id){const matches=plansForPlayer(id);if(!matches.length){status("Este cliente não tem planos guardados. Usa Pesquisar plano ou Criar novo.");draw();return}const target=matches.find(d=>d.plan_type===plan.plan_type)||matches[0];try{await loadExistingPlan(target.id)}catch(err){status("Não foi possível mudar de cliente: "+err.message)}return}const owner=players.find(p=>p.id===id);plan.player_id=owner?.user_id||"";plan.athlete_id=owner?.athlete_id||"";plan.player_name=owner?.name||"";plan.name=plan.player_name&&plan.plan_type?plan.player_name+" - "+plan.plan_type:"Novo plano alimentar";renderPersistence();ensurePlanReference()};
 $("draft-list").onchange=async e=>{if(!e.target.value)return;try{await loadExistingPlan(e.target.value)}catch(err){status("Não foi possível abrir o plano: "+err.message)}};
 async function saveCurrentDraft(){
  if(!plan.athlete_id||!plan.plan_type){
@@ -1131,7 +1131,7 @@ async function saveCurrentDraft(){
   await loadDrafts().catch(()=>status("Rascunho guardado. A lista não foi atualizada."));
   status("Rascunho guardado na base de dados.");return true;
  }catch(err){
-  saveBusy=false;persistenceError=({plan_type_exists:"Já existe um plano deste tipo para este jogador.",plan_type_has_timings:"Guarda primeiro a revisão dos timings de peri-jogo."})[err.message]||"Não foi possível guardar o rascunho: "+err.message;
+  saveBusy=false;persistenceError=({plan_type_exists:"Já existe um plano deste tipo para este cliente.",plan_type_has_timings:"Guarda primeiro a revisão dos timings de peri-jogo."})[err.message]||"Não foi possível guardar o rascunho: "+err.message;
   renderPersistence();status(persistenceError);return false;
  }
 }
@@ -1234,7 +1234,7 @@ async function publishCurrentPlan(){
   publicationState=result.publication;publishBusy=false;persistenceError="";
   renderPersistence();
   await loadDrafts().catch(()=>status("Plano publicado. A lista não foi atualizada."));
-  status("Plano guardado e publicado no Planeamento e na app do jogador.");return true;
+  status("Plano guardado e publicado no Planeamento e na app do cliente.");return true;
  }catch(err){
   publishBusy=false;
   const errors={
@@ -1292,7 +1292,7 @@ function openFinishSheet(mode){
   '<label>Jogador<select id="plan-finish-player"'+(existing?' disabled':'')+'>'+playerOptions+'</select></label>'+
   '<label>Tipo de plano<select id="plan-finish-type">'+typeOptions+'</select></label>'+
   '<p class="plan-finish-name" id="plan-finish-name"></p>'+
-  (published?'<p class="plan-finish-hint">'+esc(plan.player_name||"O jogador")+' continua a ver a versão publicada até publicares.</p>':'')+
+  (published?'<p class="plan-finish-hint">'+esc(plan.player_name||"O cliente")+' continua a ver a versão publicada até publicares.</p>':'')+
   '<p class="plan-popup-error" id="plan-finish-error" role="alert"></p>'+
   '<div class="plan-popup-actions"><button type="button" data-finish-draft>Guardar rascunho</button><button type="button" class="plan-popup-save" data-finish-publish>'+(published?'Publicar alterações':'Publicar')+'</button></div>'+
   (mode==="leave"?'<button type="button" class="plan-finish-discard" data-finish-discard>Sair sem guardar</button>':'')+
@@ -1312,7 +1312,7 @@ function openFinishSheet(mode){
   if(!plan.meals.length){error("Adiciona pelo menos uma refeição.");return}
   const owner=players.find(p=>p.id===pid);
   if(type!==plan.plan_type){
-   if(owner&&plansForPlayer(owner.id).some(d=>String(d.id)!==String(plan.id)&&d.plan_type===type)){error("Já existe um plano deste tipo para este jogador.");return}
+   if(owner&&plansForPlayer(owner.id).some(d=>String(d.id)!==String(plan.id)&&d.plan_type===type)){error("Já existe um plano deste tipo para este cliente.");return}
    if(plan.plan_type==="Plano Peri-jogo"&&plan.meals.some(m=>m.options.some(o=>o.timing_groups?.length||o.foods.some(f=>f.timing||f.timing_splits?.length)))){error("Este plano tem timings de peri-jogo. Revê-os antes de mudar o tipo.");return}
   }
   if(!existing&&owner){plan.player_id=owner.user_id||"";plan.athlete_id=owner.athlete_id||"";plan.player_name=owner.name||""}
@@ -1324,7 +1324,7 @@ function openFinishSheet(mode){
   const target=publish?q("[data-finish-publish]"):q("[data-finish-draft]"),label=target.textContent;target.textContent=publish?"A publicar…":"A guardar…";
   const done=await saveCurrentDraft()&&(!publish||await publishCurrentPlan());
   if(!done){error(persistenceError||"Não foi possível concluir.");persistenceError="";renderPersistence();buttons.forEach(b=>b.disabled=false);q("[data-finish-publish]").disabled=specialPublicationBlocked(plan.athlete_id,plan.plan_type);target.textContent=label;return}
-  close();leaveEditor();status(publish?"Plano publicado no Planeamento e na app do jogador.":"Rascunho guardado.");
+  close();leaveEditor();status(publish?"Plano publicado no Planeamento e na app do cliente.":"Rascunho guardado.");
  };
  q("[data-finish-draft]").onclick=()=>finish(false);
  q("[data-finish-publish]").onclick=()=>finish(true);
