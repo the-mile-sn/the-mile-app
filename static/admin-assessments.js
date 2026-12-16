@@ -17,7 +17,8 @@
  const dateLabel = iso => { if (!iso) return ""; const [y, m, d] = iso.split("-"); return Number(d) + " " + MONTHS[Number(m) - 1] + " " + y; };
  const initials = name => String(name || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toLocaleUpperCase("pt-PT") || "—";
  const message = e => ERRORS[e.message] || e.message;
- const kindLabel = k => k === "athlete" ? "Jogador" : "Cliente";
+ // Tipo de cliente (16/12/2026): Acompanhamento ou Consulta (antes dizia «Jogador» para todos com perfil).
+ const kindLabel = p => p && p.service ? (p.service === "consulta" ? "Consulta" : "Acompanhamento") : (p && p.kind === "athlete" ? "Acompanhamento" : "Consulta");
  const api = (path, method, body) => request(API + path, method ? {method, body: body ? JSON.stringify(body) : undefined} : {});
 
  page.replaceChildren();
@@ -79,7 +80,7 @@
    if (it.source === "consult") name.append(el("span", "tm-as-tag", "Consulta"));
    const state = el("td"); state.append(el("span", "tm-as-pill" + (it.status === "published" ? " is-on" : ""), it.status === "published" ? "Publicada" : "Rascunho"));
    if (it.incomplete) state.append(el("span", "tm-as-pill is-warn", "Pregas em falta"));
-   tr.append(el("td", "tm-as-date", dateLabel(it.assessed_on)), name, el("td", "tm-as-muted", kindLabel(it.kind)), state);
+   tr.append(el("td", "tm-as-date", dateLabel(it.assessed_on)), name, el("td", "tm-as-muted", kindLabel(it)), state);
    for (const [, get] of cols) tr.append(el("td", "tm-as-num", get(it)));
    tb.append(tr);
   }
@@ -726,7 +727,7 @@
     for (const person of r.people) {
      const b = button("tm-as-pick-item", "", () => openForm(null, person.key));
      b.setAttribute("role", "option");
-     b.append(el("span", "tm-as-avatar is-small", initials(person.name)), el("strong", "", person.name), el("span", "tm-as-muted", kindLabel(person.kind)));
+     b.append(el("span", "tm-as-avatar is-small", initials(person.name)), el("strong", "", person.name), el("span", "tm-as-muted", kindLabel(person)));
      results.append(b);
     }
     if (!r.people.length) results.append(el("p", "tm-as-muted", "Ninguém encontrado."));
@@ -745,7 +746,7 @@
   let equation = (record && record.equation) || p.default_equation, assessedOn = (record && record.assessed_on) || (teamContext && teamContext.day) || new Date().toISOString().slice(0, 10);
   const prevOf = () => list.filter(a => a.assessed_on < assessedOn && (!record || a.id !== record.id)).at(-1) || null;
   const fromConsult = record && record.source === "consult";
-  const sub = el("p", "tm-as-muted", p.name + " · " + kindLabel(p.kind) + (fromConsult ? " · registada numa consulta" : ""));
+  const sub = el("p", "tm-as-muted", p.name + " · " + kindLabel(p) + (fromConsult ? " · registada numa consulta" : ""));
   content.append(sub);
   const notice = el("p", "tm-as-notice"); content.append(notice);
   const line = el("div", "tm-as-form-top");
