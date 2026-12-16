@@ -855,3 +855,12 @@ html[data-admin-theme="dark"] #tm-cq-focus .tm-cq-focus-content>.tm-cq-actions .
  #tm-cq-focus{padding-bottom:24px}
 }
 @media (max-width:620px){#tm-cq-focus .tm-cq-stepbar-step{padding:0 10px;font-size:13px;gap:6px}}
+/* Bonecos: ícone de expandir em vez de «Ecrã inteiro» (16/12/2026). */
+#tm-cq-focus .tm-cq-expand{display:inline-grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-muted);cursor:pointer}
+#tm-cq-focus .tm-cq-expand:hover{color:var(--tm-ui-text)}
+/* Evolução (gráficos de Avaliações) dentro da consulta. */
+.tm-cq-evo-btn{display:inline-flex;align-items:center;gap:6px}
+.tm-cq-evolution .tm-cq-evolution-box{width:min(1180px,96vw);max-height:92vh;overflow:auto;padding:18px 22px 24px}
+.tm-cq-evolution-mount .tm-as{margin:0}
+/* Na consulta, a evolução é para ver e apresentar: sem «+ Nova» nem eliminar (fazem-se no passo Avaliação ou em Avaliações). */
+.tm-cq-evolution :is(.tm-as-new,.tm-as-icon-btn.is-danger){display:none!important}

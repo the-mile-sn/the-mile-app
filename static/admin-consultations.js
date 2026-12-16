@@ -32,6 +32,16 @@
  const ageOf = birth => { if (!birth) return ""; const b = new Date(birth + "T12:00:00"), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a + " anos"; };
  const feedback = (msg, error) => { const f = $("tm-cq-feedback"); f.textContent = msg || ""; f.classList.toggle("is-error", !!error); };
 
+ // Avaliações (admin-assessments.js) usam um «request» global; nesta página não existe.
+ if (!window.request) window.request = async (path, opts = {}) => {
+  const write = opts.method && opts.method !== "GET";
+  if (write && !csrf) { const me = await fetch("/api/me", {credentials: "same-origin"}).then(r => r.json()).catch(() => ({})); csrf = me.csrf || ""; }
+  const res = await fetch(path, {credentials: "same-origin", cache: "no-store", ...opts,
+   headers: {"Accept": "application/json", ...(opts.body ? {"Content-Type": "application/json"} : {}), ...(write ? {"X-CSRF-Token": csrf} : {})}});
+  const out = await res.json().catch(() => ({error: "Resposta inválida do servidor"}));
+  if (!res.ok) throw Error(out.error || "Pedido falhou");
+  return out;
+ };
  async function api(path, options = {}) {
   const write = options.method && options.method !== "GET";
   const res = await fetch(path, {credentials: "same-origin", cache: "no-store", ...options,
@@ -1196,6 +1206,17 @@
   const cls = d === 0 || lowerIsBetter == null ? "" : (d < 0) === lowerIsBetter ? " is-good" : " is-up";
   return el("span", "tm-cq-delta" + cls, (d > 0 ? "+" : d < 0 ? "−" : "±") + num(Math.abs(d)));
  }
+ function openEvolution(clientId, name) {
+  const scrim = el("div", "tm-cq-fullfig tm-cq-evolution"); scrim.setAttribute("role", "dialog"); scrim.setAttribute("aria-label", "Evolução de " + (name || "cliente"));
+  const box = el("div", "tm-cq-fullfig-box tm-cq-evolution-box");
+  const mount = el("div", "tm-cq-evolution-mount");
+  box.append(mount); scrim.append(box);
+  const done = () => { document.removeEventListener("keydown", onKey); if (scrim.isConnected) { scrim.remove(); window.TmAssessments.leaveEmbed(); } };
+  const onKey = e => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) done(); };
+  scrim.addEventListener("click", e => { if (e.target === scrim) done(); });
+  document.addEventListener("keydown", onKey); document.body.append(scrim);
+  window.TmAssessments.openEmbedded({mount, key: "c:" + clientId, backLabel: "Voltar à consulta", onBack: () => { document.removeEventListener("keydown", onKey); scrim.remove(); }});
+ }
  function fullFigure(title, svg) {
   const scrim = el("div", "tm-cq-fullfig"); scrim.setAttribute("role", "dialog"); scrim.setAttribute("aria-label", title);
   const box = el("div", "tm-cq-fullfig-box");
@@ -1309,12 +1330,24 @@
   // Todas as equações aparecem; as que não se aplicam a esta pessoa ficam bloqueadas com o motivo.
   for (const e of focus.equations || []) { const o = el("option", "", e.available === false ? e.label + " · " + e.reason : e.label); o.value = e.key; o.disabled = e.available === false; eqSel.append(o); }
   eqSel.value = equation; eqWrap.append(eqSel); tools.append(pointsBtn, eqWrap);
+  // Evolução (16/12/2026): os gráficos de Avaliações › Composição corporal desta cliente,
+  // aqui mesmo, para comparar com as anteriores sem sair da consulta.
+  const evoId = focus.booking && focus.booking.client_id;
+  if (evoId && window.TmAssessments) {
+   const evo = pillBtn("", "is-quiet tm-cq-evo-btn", () => openEvolution(evoId, focus.booking.client_name));
+   evo.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Evolução</span>';
+   tools.append(evo);
+  }
   tiles.after(tools);
   window.TmBodyFigures.advanceOnEnter(grid, "input.tm-cq-num"); // Enter passa à medição seguinte
   const fig = figureFor(client.sex);
   const sumOf = src => FIELDS.skinfolds.every(([k]) => src[k]) ? FIELDS.skinfolds.reduce((t, [k]) => t + src[k], 0) : null;
   function figureHead(card, title, svg) {
-   const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", title), pillBtn("Ecrã inteiro", "is-quiet is-small", () => fullFigure(title, svg)));
+   const expand = el("button", "tm-cq-icon-btn tm-cq-expand"); expand.type = "button";
+   expand.setAttribute("aria-label", "Ver " + title.toLowerCase() + " em ecrã inteiro"); expand.title = "Ecrã inteiro";
+   expand.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+   expand.addEventListener("click", () => fullFigure(title, svg));
+   const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", title), expand);
    card.append(h, svg);
   }
   function drawVisuals() {
