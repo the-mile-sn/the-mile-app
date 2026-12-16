@@ -529,7 +529,40 @@
   x.addEventListener("click", () => d.remove());
   card.querySelector(".tm-cq-section-head").append(x);
   d.append(card); document.body.append(d);
+  // Consultas anteriores (16/12/2026): a última aberta, as outras por data.
+  const past = el("section", "tm-cq-card tm-cq-past"); d.append(past);
+  loadPastNotes(past);
   card.querySelector("textarea").focus();
+ }
+ async function loadPastNotes(host) {
+  const b = focus && focus.booking; if (!b) return;
+  host.replaceChildren(el("p", "tm-cq-muted", "A carregar consultas anteriores…"));
+  try {
+   const data = await api(`${API}/clients/${encodeURIComponent(b.client_id)}/past-notes?exclude=${encodeURIComponent(focus.session.id)}`);
+   host.replaceChildren(el("p", "tm-cq-past-title", "Consultas anteriores"));
+   if (!data.notes.length) { host.append(el("p", "tm-cq-muted", "Sem notas de consultas anteriores.")); return; }
+   const items = data.notes.map((n, i) => {
+    const item = el("div", "tm-cq-past-item" + (i === 0 ? " is-open" : ""));
+    const head = el("button", "tm-cq-past-head"); head.type = "button"; head.setAttribute("aria-expanded", String(i === 0));
+    const when = el("span", "tm-cq-past-when", dayLabel(n.day) + " " + n.day.slice(0, 4) + (n.source === "session" ? " · " + (n.first_visit ? "Primeira" : "Seguimento") : ""));
+    if (n.source === "history") when.append(el("span", "tm-cq-past-tag", "Registo anterior"));
+    head.append(when, el("span", "tm-cq-past-preview", n.note.split("\n")[0]));
+    const body = el("div", "tm-cq-past-body");
+    body.append(el("p", "tm-cq-past-text", n.note));
+    if (n.assessment_id && window.TmAssessments) {
+     const link = pillBtn("Avaliação deste dia", "is-quiet is-small", () => openEvolution(b.client_id, b.client_name, n.assessment_id));
+     body.append(link);
+    }
+    head.addEventListener("click", () => { const open = item.classList.toggle("is-open"); head.setAttribute("aria-expanded", String(open)); });
+    item.append(head, body);
+    return item;
+   });
+   items.forEach((it, i) => { if (i >= 3) it.hidden = true; host.append(it); });
+   if (items.length > 3) {
+    const more = pillBtn("Ver mais " + (items.length - 3), "is-quiet is-small", () => { items.forEach(it => { it.hidden = false; }); more.remove(); });
+    host.append(more);
+   }
+  } catch (e) { host.replaceChildren(el("p", "tm-cq-muted", e.message)); }
  }
 
 
@@ -1206,7 +1239,7 @@
   const cls = d === 0 || lowerIsBetter == null ? "" : (d < 0) === lowerIsBetter ? " is-good" : " is-up";
   return el("span", "tm-cq-delta" + cls, (d > 0 ? "+" : d < 0 ? "−" : "±") + num(Math.abs(d)));
  }
- function openEvolution(clientId, name) {
+ function openEvolution(clientId, name, selectedId) {
   const scrim = el("div", "tm-cq-fullfig tm-cq-evolution"); scrim.setAttribute("role", "dialog"); scrim.setAttribute("aria-label", "Evolução de " + (name || "cliente"));
   const box = el("div", "tm-cq-fullfig-box tm-cq-evolution-box");
   const mount = el("div", "tm-cq-evolution-mount");
@@ -1215,7 +1248,7 @@
   const onKey = e => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) done(); };
   scrim.addEventListener("click", e => { if (e.target === scrim) done(); });
   document.addEventListener("keydown", onKey); document.body.append(scrim);
-  window.TmAssessments.openEmbedded({mount, key: "c:" + clientId, backLabel: "Voltar à consulta", onBack: () => { document.removeEventListener("keydown", onKey); scrim.remove(); }});
+  window.TmAssessments.openEmbedded({mount, key: "c:" + clientId, selectedId, backLabel: "Voltar à consulta", onBack: () => { document.removeEventListener("keydown", onKey); scrim.remove(); }});
  }
  function fullFigure(title, svg) {
   const scrim = el("div", "tm-cq-fullfig"); scrim.setAttribute("role", "dialog"); scrim.setAttribute("aria-label", title);

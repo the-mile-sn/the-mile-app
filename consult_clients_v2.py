@@ -384,6 +384,9 @@ def merge(c, source_id, target_id, actor, org_id=ORG_ID, now=None):
         raise ValueError("invalid_merge")
     moved = c.execute("""UPDATE consult_client_bookings SET client_id=?,linked_by='manual',linked_at=?
         WHERE org_id=? AND client_id=?""", (target_id, now, org_id, source_id)).rowcount
+    import consult_history_v2
+    if "consult_history_notes" in __import__("body_assessments_v2")._tables(c):
+        consult_history_v2.move(c, source_id, target_id, org_id)
     c.execute("""UPDATE consult_clients SET status='archived',merged_into=?,version=version+1,
         updated_by=?,updated_at=? WHERE org_id=? AND id=?""",
               (target_id, actor, now, org_id, source_id))
@@ -630,6 +633,8 @@ def get_client(c, client_id, org_id=ORG_ID, today=None):
     data = _public(row, _summary(bookings, today))
     data["bookings"] = bookings
     data["events"] = events
+    import consult_history_v2
+    data["history_notes"] = consult_history_v2.for_client(c, client_id, org_id)
     reason, manual = delete_check(c, client_id, org_id)
     data["can_delete"] = reason is None
     data["delete_blocked_by"] = reason
@@ -665,6 +670,9 @@ def delete_check(c, client_id, org_id=ORG_ID):
     if "body_assessments" in tables and c.execute(
             "SELECT 1 FROM body_assessments WHERE consult_client_id=?", (client_id,)).fetchone():
         return "client_has_assessments", []
+    if "consult_history_notes" in tables and c.execute(
+            "SELECT 1 FROM consult_history_notes WHERE org_id=? AND client_id=?", (org_id, client_id)).fetchone():
+        return "client_has_history", []
     return None, [l["booking_id"] for l in links]
 
 

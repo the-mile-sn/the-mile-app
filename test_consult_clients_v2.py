@@ -181,6 +181,35 @@ class ConsultClientsTests(unittest.TestCase):
         d3 = self.req("/" + made["body"]["id"])["body"]
         self.assertEqual(d3["delete_blocked_by"], "client_confirmed")
 
+    def test_history_notes_for_previous_consultations(self):
+        made = self.req("", "POST", {"name": "Com Historico"})
+        cid = made["body"]["id"]
+        base = "/" + cid + "/history-notes"
+        for bad in ({"day": "2026-13-01", "note": "x"}, {"day": "2099-01-01", "note": "x"}, {"day": "2026-01-01", "note": "  "}, {"day": "2026-01-01"}):
+            self.assertEqual(self.req(base, "POST", bad)["status"], 400, bad)
+        first = self.req(base, "POST", {"day": "2026-03-05", "note": "Objetivo: baixar massa gorda."})
+        self.assertEqual(first["status"], 201, first)
+        self.req(base, "POST", {"day": "2026-07-03", "note": "Férias: manter estrutura."})
+        listed = self.req(base)["body"]["notes"]
+        self.assertEqual([n["day"] for n in listed], ["2026-07-03", "2026-03-05"])
+        note = first["body"]["note"]
+        stale = self.req(base + "/" + note["id"], "PUT", {"day": "2026-03-06", "note": "Mudou", "version": note["version"] + 1})
+        self.assertEqual(stale["status"], 409)
+        ok = self.req(base + "/" + note["id"], "PUT", {"day": "2026-03-06", "note": "Mudou", "version": note["version"]})
+        self.assertEqual((ok["status"], ok["body"]["note"]["day"]), (200, "2026-03-06"))
+        detail = self.req("/" + cid)["body"]
+        self.assertEqual(len(detail["history_notes"]), 2)
+        self.assertFalse(detail["can_delete"])
+        past = self.admin.request("/api/v2/admin/consultations/clients/" + cid + "/past-notes")
+        self.assertEqual(past["status"], 200, past)
+        self.assertEqual([(n["source"], n["day"]) for n in past["body"]["notes"]], [("history", "2026-07-03"), ("history", "2026-03-06")])
+        self.assertEqual(self.req(base + "/" + note["id"], "DELETE")["status"], 200)
+        self.assertEqual(self.req(base + "/" + note["id"], "DELETE")["status"], 404)
+        # Juntar perfis: os registos passam para o perfil que fica.
+        other = self.req("", "POST", {"name": "Outro Perfil"})["body"]["id"]
+        self.assertEqual(self.req("/" + cid + "/merge", "POST", {"target_id": other})["status"], 200)
+        self.assertEqual(len(self.req("/" + other + "/history-notes")["body"]["notes"]), 1)
+
     def test_requires_session(self):
         self.assertEqual(fixtures.Client().request(self.base)["status"], 401)
 
