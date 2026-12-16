@@ -364,16 +364,18 @@
    const title = el("strong", "", (it.first_visit ? "Primeira consulta" : "Seguimento") + " · " + (it.mode === "online" ? "online" : "presencial"));
    if (it.edited_at) title.append(el("small", "tm-cf-edited", "editada"));
    if (kind === "next") title.append(el("small", "tm-cf-edited is-next", it.session_status === "open" ? "em curso" : "marcada"));
+   if (kind === "pending") title.append(el("small", "tm-cf-edited is-pending", "por fechar"));
    c.append(title);
-   const summary = kind === "next" ? (it.start + " · " + it.professional_name) : (it.note_text || (it.objectives || []).join(" · ") || it.plan_changes || "Sem notas");
+   const summary = kind !== "past" ? (it.start + " · " + it.professional_name) : (it.note_text || (it.objectives || []).join(" · ") || it.plan_changes || "Sem notas");
    c.append(el("span", "tm-cf-visit-note", summary.length > 140 ? summary.slice(0, 138) + "…" : summary));
    b.append(c, el("span", "tm-cf-visit-go", "›"));
-   b.addEventListener("click", () => kind === "next" ? startConsultation(it.kind, it.booking_id) : viewConsultation(it.kind, it.booking_id));
+   b.addEventListener("click", () => kind !== "past" ? startConsultation(it.kind, it.booking_id) : viewConsultation(it.kind, it.booking_id));
    return b;
   };
+  for (const it of view.pending || []) path.append(row(it, "pending"));
   for (const it of (view.upcoming || []).slice(0, 2)) path.append(row(it, "next"));
   for (const h of view.history) path.append(row(h, "past"));
-  if (!view.history.length && !(view.upcoming || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
+  if (!view.history.length && !(view.upcoming || []).length && !(view.pending || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
   host.append(path);
  }
 

@@ -75,6 +75,23 @@ class ConsultSessionsTests(unittest.TestCase):
         self.assertEqual(detail["body"]["history"][0]["note_text"], "Correu bem.")
         self.assertIsNone(detail["body"]["next"])
 
+    def test_past_unclosed_consultation_stays_in_client_view(self):
+        import consult_sessions_v2 as cs
+        from datetime import date as real_date
+        client_id = self.req()["body"]["upcoming"][0]["client_id"]
+        later = real_date.fromisoformat(self.day) + timedelta(days=1)
+        with app.connect() as c:
+            view = cs.client_view(c, client_id, later)
+        self.assertEqual(view["upcoming"], [])
+        self.assertEqual([x["booking_id"] for x in view["pending"]], [self.booking])
+        sid = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]["session"]
+        closed = self.req(f"/sessions/{sid['id']}/close", "POST", {"version": sid["version"]})
+        self.assertEqual(closed["status"], 200, closed)
+        with app.connect() as c:
+            view = cs.client_view(c, client_id, later)
+        self.assertEqual(view["pending"], [])
+        self.assertEqual(view["closed"], 1)
+
     def test_closed_session_can_be_reopened_edited_and_never_discarded(self):
         client_id = self.req()["body"]["upcoming"][0]["client_id"]
         started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]["session"]

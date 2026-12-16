@@ -892,3 +892,5 @@ html[data-admin-theme="dark"] .tm-cq-past-tag{color:#e7b56a}
  .tm-cq-notes-drawer .tm-cq-notes .tm-cq-textarea{min-height:130px}
  .tm-cq-notes-drawer .tm-cq-card.tm-cq-past{flex:none;overflow:visible}
 }
+.tm-cf-edited.is-pending{background:color-mix(in srgb,#c48a2c 16%,transparent);color:#8a5a10}
+html[data-admin-theme="dark"] .tm-cf-edited.is-pending{color:#e7b56a}
