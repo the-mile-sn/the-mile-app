@@ -68,6 +68,9 @@ def initialize(c):
                          ("materials_json", "'[]'"), ("meal_notes_json", "'{}'")):
         if col not in have:
             c.execute(f"ALTER TABLE consult_sessions ADD COLUMN {col} TEXT NOT NULL DEFAULT {default}")
+    # Perfis «por confirmar» com que a equipa já trabalhou passam a confirmados (16/12/2026).
+    import consult_clients_v2
+    consult_clients_v2.confirm_worked_on(c)
 
 
 def _columns(c, table):
@@ -618,6 +621,8 @@ def close(c, session_id, version, actor, org_id=ORG_ID, now=None):
                             (actor, now, actor, now, org_id, session_id, version))
     if changed.rowcount != 1:
         raise ValueError("stale_session")
+    import consult_clients_v2
+    consult_clients_v2.confirm_if_pending(c, row["client_id"], actor, org_id, now, "consultation_closed")
     return version + 1
 
 

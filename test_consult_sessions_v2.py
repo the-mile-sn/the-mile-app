@@ -104,6 +104,9 @@ class ConsultSessionsTests(unittest.TestCase):
             view = cs.client_view(c, client_id, later)
         self.assertEqual(view["pending"], [])
         self.assertEqual(view["closed"], 1)
+        # Fechar uma consulta confirma o perfil que veio do site.
+        status = self.admin.request(f"/api/v2/admin/consult-clients/{client_id}", "GET")["body"]["status"]
+        self.assertEqual(status, "confirmed")
 
     def test_closed_session_can_be_reopened_edited_and_never_discarded(self):
         client_id = self.req()["body"]["upcoming"][0]["client_id"]

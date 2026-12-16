@@ -470,6 +470,35 @@ def link_booking(c, kind, booking_id, client_id, actor, org_id=ORG_ID, now=None)
            {"kind": kind, "booking": booking_id,
             "from": previous["client_id"] if previous else None}, now)
     _fill_professional(c, client_id, kind, booking_id, org_id, now)
+    confirm_if_pending(c, client_id, actor, org_id, now, "booking_linked")
+
+
+def confirm_if_pending(c, client_id, actor, org_id=ORG_ID, now=None, reason=""):
+    """Perfil criado por uma marcação do site («por confirmar») passa a confirmado quando a
+    equipa trabalha com ele: associa uma marcação, liga à app ou fecha uma consulta (16/12/2026)."""
+    row = c.execute("SELECT status,merged_into FROM consult_clients WHERE org_id=? AND id=?",
+                    (org_id, client_id)).fetchone()
+    if not row or row["status"] != "pending" or row["merged_into"]:
+        return False
+    now = now or int(time.time())
+    c.execute("""UPDATE consult_clients SET status='confirmed',version=version+1,updated_by=?,updated_at=?
+        WHERE org_id=? AND id=? AND status='pending'""", (actor, now, org_id, client_id))
+    _audit(c, org_id, client_id, actor, "status", {"from": "pending", "to": "confirmed", "reason": reason}, now)
+    return True
+
+
+def confirm_worked_on(c, org_id=ORG_ID):
+    """Migração repetível: confirma perfis «por confirmar» com que a equipa já trabalhou
+    (marcação associada à mão ou consulta fechada no backoffice)."""
+    rows = c.execute("""SELECT k.id FROM consult_clients k WHERE k.org_id=? AND k.status='pending'
+        AND k.merged_into IS NULL AND (
+          EXISTS(SELECT 1 FROM consult_client_bookings l WHERE l.org_id=k.org_id AND l.client_id=k.id
+                 AND l.linked_by='manual')
+          OR EXISTS(SELECT 1 FROM consult_sessions s WHERE s.org_id=k.org_id AND s.client_id=k.id
+                 AND s.closed_at IS NOT NULL))""", (org_id,)).fetchall()
+    for r in rows:
+        confirm_if_pending(c, r["id"], "system", org_id, reason="worked_on")
+    return len(rows)
 
 
 # ---------- ligação automática ----------

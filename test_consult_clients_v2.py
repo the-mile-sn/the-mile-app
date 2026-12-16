@@ -53,6 +53,24 @@ class ConsultClientsTests(unittest.TestCase):
         self.assertEqual(detail["status"], 200, detail)
         self.assertEqual(len(detail["body"]["bookings"]), 2)
 
+    def test_team_work_confirms_pending_profile(self):
+        booking = self.book("09:00", "rita@example.pt", "Rita Sá")
+        client = self.req()["body"]["clients"][0]
+        self.assertEqual(client["status"], "pending")
+        linked = self.req("/link", "POST", {"kind": "manual", "booking_id": booking, "client_id": client["id"]})
+        self.assertEqual(linked["status"], 200, linked)
+        self.assertEqual(self.req("/" + client["id"])["body"]["status"], "confirmed")
+        import app as appmod, consult_clients_v2 as cc
+        with appmod.connect() as c:
+            c.execute("UPDATE consult_clients SET status='pending' WHERE id=?", (client["id"],))
+            self.assertEqual(cc.confirm_worked_on(c), 1)
+            self.assertEqual(cc.confirm_worked_on(c), 0)
+        self.assertEqual(self.req("/" + client["id"])["body"]["status"], "confirmed")
+        # Ligação automática por si só não confirma.
+        self.book("10:00", "outra@example.pt", "Outra Pessoa")
+        other = [x for x in self.req()["body"]["clients"] if x["name"] == "Outra Pessoa"][0]
+        self.assertEqual(other["status"], "pending")
+
     def test_guardian_email_links_to_existing_profile(self):
         created = self.req("", "POST", {"name": "Tomás Silva", "birth_date": "2011-03-12",
                                         "guardian_name": "Marta Silva", "guardian_email": "marta@example.pt",
