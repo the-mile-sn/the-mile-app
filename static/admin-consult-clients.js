@@ -355,24 +355,38 @@
     return section;
   }
 
+  // Nova consulta (16/12/2026): janela igual à de «Novo acompanhamento»; ao criar abre a ficha.
+  const ERR = {invalid_name: "Escreve o nome.", invalid_email: "Confirma o email.", invalid_phone: "Confirma o telefone.",
+    invalid_birth_date: "Confirma a data de nascimento.", invalid_sex: "Escolhe o sexo."};
   function openCreate() {
-    const detail = panel.querySelector(".tm-cc-detail");
-    panel.classList.add("is-detail"); detail.replaceChildren();
-    const back = el("button", "tm-cc-back", "‹ Consultas"); back.type = "button";
-    back.addEventListener("click", () => { panel.classList.remove("is-detail"); detail.replaceChildren(); });
-    const form = el("form", "tm-cc-form"); const s = el("section", "tm-cc-section"); const h = el("div", "tm-cc-section-head"); h.append(el("h4", "", "Novo cliente de consulta")); s.append(h);
-    const g = el("div", "tm-cc-grid");
-    g.append(field("Nome", "name", ""), field("Email", "email", "", {type: "email"}), field("Telefone", "phone", "", {type: "tel"}), field("Data de nascimento", "birth_date", "", {type: "date"}),
-      field("Nutricionista ativa", "active_professional_id", "", {options: [["", "Sem nutricionista"], ...professionals.filter(p => p.active).map(p => [p.id, p.name])]}));
-    s.append(g); form.append(s);
-    const btn = el("button", "tm-cc-primary", "Criar perfil"); btn.type = "submit"; const save = el("div", "tm-cc-save"); save.append(btn); form.append(save);
-    form.addEventListener("submit", async ev => {
-      ev.preventDefault(); const payload = {}; for (const i of form.querySelectorAll("[name]")) payload[i.name] = i.value;
-      btn.disabled = true;
-      try { const r = await api(API, {method: "POST", body: JSON.stringify(payload)}); state.open = r.id; load(); }
-      catch (e) { feedback(e.message, true); } finally { btn.disabled = false; }
-    });
-    detail.append(back, form);
+    const dlg = document.getElementById("tm-consult-create-form");
+    if (!dlg) return;
+    const form = dlg.querySelector("form"), msg = dlg.querySelector(".tm-player-create-feedback");
+    const submit = form.querySelector("[type=submit]");
+    form.reset(); msg.textContent = ""; submit.disabled = false;
+    form.elements.birth_date.max = new Date().toISOString().slice(0, 10);
+    const sel = form.elements.active_professional_id;
+    sel.replaceChildren(new Option("Sem nutricionista", ""), ...professionals.filter(p => p.active).map(p => new Option(p.name, p.id)));
+    if (!dlg.dataset.ready) {
+      dlg.dataset.ready = "1";
+      dlg.querySelector("[data-consult-cancel]").addEventListener("click", () => dlg.close());
+      form.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const payload = {};
+        for (const i of form.querySelectorAll("[name]")) payload[i.name] = i.value.trim();
+        if (!payload.name) { msg.textContent = ERR.invalid_name; form.elements.name.focus(); return; }
+        payload.full_name = payload.name;
+        submit.disabled = true; msg.textContent = "";
+        try {
+          const r = await api(API, {method: "POST", body: JSON.stringify(payload)});
+          dlg.close();
+          if (r.athlete_id && window.tmOpenPlayerProfile) window.tmOpenPlayerProfile(r.athlete_id);
+          else { state.open = r.id; load(); }
+        } catch (e) { msg.textContent = ERR[e.code] || e.message; submit.disabled = false; }
+      });
+    }
+    dlg.showModal();
+    form.elements.name.focus();
   }
 
   // Usa a pesquisa e o botão "Novo cliente" que já existem em Clientes.

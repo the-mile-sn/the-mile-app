@@ -76,6 +76,7 @@ class ConsultClientsTests(unittest.TestCase):
                                         "guardian_name": "Marta Silva", "guardian_email": "marta@example.pt",
                                         "guardian_relation": "Mãe"})
         self.assertEqual(created["status"], 201, created)
+        self.assertTrue(created["body"].get("athlete_id"))  # a ficha nova abre logo
         self.book("09:00", "marta@example.pt", "Marta Silva")
         clients = self.req()["body"]["clients"]
         self.assertEqual(len(clients), 1)

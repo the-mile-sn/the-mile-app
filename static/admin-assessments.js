@@ -26,8 +26,8 @@
  const head = el("header", "tm-as-head");
  head.append(el("h2", "", "Avaliações"));
  const tools = el("div", "tm-as-tools");
- const search = el("input", "tm-as-search"); search.type = "search"; search.placeholder = "Pesquisar jogador ou cliente"; search.autocomplete = "off";
- search.setAttribute("aria-label", "Pesquisar avaliações por jogador ou cliente");
+ const search = el("input", "tm-as-search"); search.type = "search"; search.placeholder = "Pesquisar cliente"; search.autocomplete = "off";
+ search.setAttribute("aria-label", "Pesquisar avaliações por cliente");
  // Um só «+ Nova avaliação»: na ficha de uma pessoa abre já para essa pessoa.
  tools.append(search, button("tm-action-new tm-as-new", "+ Nova avaliação", () => openForm(null, current ? current.key : null)));
  head.append(tools);
@@ -717,7 +717,7 @@
   if (!key) {
    // Escolher a pessoa: jogadores e clientes na mesma pesquisa.
    const pick = el("div", "tm-as-pick");
-   const input = el("input", "tm-as-search"); input.type = "search"; input.placeholder = "Pesquisar jogador ou cliente"; input.autocomplete = "off";
+   const input = el("input", "tm-as-search"); input.type = "search"; input.placeholder = "Pesquisar cliente"; input.autocomplete = "off";
    input.setAttribute("aria-label", "Pessoa da avaliação");
    const results = el("div", "tm-as-pick-list"); results.setAttribute("role", "listbox");
    let t = null;

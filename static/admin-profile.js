@@ -395,3 +395,28 @@
     }
   }
 })();
+
+/* Ao editar a ficha (16/12/2026): «Guardar alterações» fica sempre à vista no fundo do ecrã
+   e sair com alterações por guardar pede confirmação. */
+(() => {
+  const panel = document.getElementById("tm-players-profile");
+  if (!panel) return;
+  let dirty = false;
+  const mark = e => { if (panel.classList.contains("is-editing") && e.target.closest?.("input,select,textarea")) dirty = true; };
+  panel.addEventListener("input", mark, true);
+  panel.addEventListener("change", mark, true);
+  new MutationObserver(() => { if (!panel.classList.contains("is-editing")) dirty = false; })
+    .observe(panel, {attributes: true, attributeFilter: ["class", "hidden"]});
+  const guard = e => {
+    if (!dirty || !panel.classList.contains("is-editing") || panel.hidden) return;
+    if (confirm("Tens alterações por guardar. Sair sem guardar?")) { dirty = false; return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  document.getElementById("tm-players-profile-back")?.addEventListener("click", guard, true);
+  // Menu lateral e barra de baixo: mesma pergunta antes de mudar de área.
+  document.addEventListener("click", e => {
+    const nav = e.target.closest?.(".tm-admin-sidebar a, .tm-admin-sidebar button, .tm-tabbar a, .tm-tabbar > button, #tm-dashboard-return button");
+    if (nav) guard(e);
+  }, true);
+  window.addEventListener("beforeunload", e => { if (dirty && panel.classList.contains("is-editing") && !panel.hidden) { e.preventDefault(); e.returnValue = ""; } });
+})();

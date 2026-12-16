@@ -323,3 +323,7 @@ html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-pill.is-past{--in
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-text{margin:0;font-size:14px;line-height:1.55;white-space:pre-wrap;color:var(--tm-ui-text)}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-past-open .tm-pf-btn{justify-self:start;align-self:flex-start}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-btn.is-danger{background:color-mix(in srgb,#c2414f 12%,transparent);color:#b0333f}
+/* A editar: «Guardar alterações» / «Cancelar» fixos no fundo do ecrã (16/12/2026). */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf.is-editing .tm-player-profile-actions{position:sticky;bottom:16px;z-index:30;width:max-content;max-width:100%;margin:18px 0 0;padding:8px;border-radius:999px;
+ background:color-mix(in srgb,var(--tm-ui-card,#fff) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.12)}
+@media (max-width:760px){html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf.is-editing .tm-player-profile-actions{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}

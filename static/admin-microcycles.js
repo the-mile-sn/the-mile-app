@@ -311,7 +311,7 @@ function renderPlanningResults(){
   });
   planningResults.append(item);count++;
  }
- if(!count){const empty=document.createElement("div");empty.className="tm-planning-result-empty";empty.textContent="Nenhum jogador encontrado.";planningResults.append(empty);}
+ if(!count){const empty=document.createElement("div");empty.className="tm-planning-result-empty";empty.textContent="Nenhum cliente encontrado.";planningResults.append(empty);}
  planningResults.hidden=false;planningSearch.setAttribute("aria-expanded","true");
 }
 planningSearch.addEventListener("focus",renderPlanningResults);

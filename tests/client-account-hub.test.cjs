@@ -40,7 +40,7 @@ test("Chefs creation sits only in Clientes; Planning retains only history",()=>{
 
 test("Consultations do not masquerade as an active authentication flow",()=>{
   assert.match(html,/id="tm-clients-consultations-panel"/);
-  assert.match(html,/em preparação/);
+  assert.match(html,/Perfil para consultas/);
   assert.match(html,/href="\/appointments"/);
   assert.doesNotMatch(clients,/\/api\/v2\/admin\/consultations/);
 });
