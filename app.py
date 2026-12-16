@@ -1689,6 +1689,20 @@ def application(env, start_response):
                     raise Problem(400, str(exc))
                 return respond(200, result)
             if (path.startswith('/api/v2/admin/appointments/bookings/')
+                    and path.endswith('/visit-kind') and method == 'POST'):
+                # 1.ª consulta / seguimento só no backoffice; a encomenda não muda.
+                if not user: raise Problem(401, 'unauthorized')
+                admin(user)
+                identifier = path.rsplit('/',2)[-2]
+                try:
+                    result = appointments_bookings_v2.set_visit_kind(
+                        c, identifier, read_json(env), user['id'])
+                except LookupError as exc:
+                    raise Problem(404, str(exc))
+                except ValueError as exc:
+                    raise Problem(400, str(exc))
+                return respond(200, result)
+            if (path.startswith('/api/v2/admin/appointments/bookings/')
                     and path.endswith('/note') and method == 'POST'):
                 # Nota interna da marcação (backoffice e pagas no site).
                 if not user: raise Problem(401, 'unauthorized')

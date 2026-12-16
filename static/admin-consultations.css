@@ -894,3 +894,6 @@ html[data-admin-theme="dark"] .tm-cq-past-tag{color:#e7b56a}
 }
 .tm-cf-edited.is-pending{background:color-mix(in srgb,#c48a2c 16%,transparent);color:#8a5a10}
 html[data-admin-theme="dark"] .tm-cf-edited.is-pending{color:#e7b56a}
+/* Tipo da consulta no cabeçalho: toque troca 1.ª consulta ⇄ seguimento. */
+.tm-cq-kind{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-right:1px;border:0;border-radius:999px;background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:inherit;font:inherit;cursor:pointer}
+.tm-cq-kind:hover{color:var(--tm-ui-text)}

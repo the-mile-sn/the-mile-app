@@ -388,6 +388,18 @@
    renderFocus();
   } catch (e) { feedback(e.message, true); }
  }
+ async function switchVisitKind(b) {
+  const to = !b.first_visit;
+  if (!confirm(to ? "Passar esta consulta a 1.ª consulta?" : "Passar esta consulta a Seguimento?")) return;
+  try {
+   await flush();
+   await api(`/api/v2/admin/appointments/bookings/${encodeURIComponent(b.booking_id)}/visit-kind`,
+    {method: "POST", body: JSON.stringify({source: b.kind === "shopify" ? "shopify" : "manual", first_visit: to})});
+   const s = await api(`${API}/bookings/${b.kind}/${encodeURIComponent(b.booking_id)}`);
+   focus = {...s, step: firstStep(s)};
+   renderFocus();
+  } catch (e) { feedback(e.message, true); }
+ }
  async function reopenFocus() {
   try {
    await api(`${API}/sessions/${focus.session.id}/reopen`, {method: "POST", body: JSON.stringify({version: focus.session.version})});
@@ -470,8 +482,13 @@
   back.addEventListener("click", () => closeFocus(false));
   const who = el("div", "tm-cq-focus-who");
   who.append(el("span", "tm-cq-avatar", initials(b.client_name)));
-  const t = el("div"); t.append(el("strong", "", b.client_name),
-   el("small", "tm-cq-muted", (b.first_visit ? "1.ª consulta" : "Seguimento") + " · " + (b.date === (data && data.date) ? "hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
+  // Tipo da consulta (16/12/2026): tocar troca 1.ª consulta ⇄ seguimento só no backoffice.
+  const kindBtn = el("button", "tm-cq-kind", b.first_visit ? "1.ª consulta" : "Seguimento"); kindBtn.type = "button";
+  kindBtn.title = b.first_visit ? "Mudar para Seguimento" : "Mudar para 1.ª consulta";
+  kindBtn.addEventListener("click", () => switchVisitKind(b));
+  const sub = el("small", "tm-cq-muted");
+  sub.append(kindBtn, document.createTextNode(" · " + (b.date === (data && data.date) ? "hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
+  const t = el("div"); t.append(el("strong", "", b.client_name), sub);
   who.append(t);
   const stamp = s.edited_at ? "Fechada · editada a " + dayLabel(new Date(s.edited_at * 1000).toISOString().slice(0, 10)) : "Fechada";
   const tools = el("div", "tm-cq-focus-tools");

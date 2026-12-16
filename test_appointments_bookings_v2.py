@@ -111,6 +111,31 @@ class ManualBookingsTests(unittest.TestCase):
         with appmod.connect() as c:
             self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_names WHERE booking_id=?",(bid,)).fetchone())
 
+    def test_visit_kind_fix_only_in_backoffice(self):
+        """1.ª consulta / seguimento corrigido à mão; o serviço da marcação não muda."""
+        bid=self.book()["body"]["id"]
+        item=self.query()["body"]["bookings"][0]
+        auto=item["first_visit"]; service=item["service_id"]
+        self.assertFalse(item["first_visit_changed"])
+        url="/bookings/"+bid+"/visit-kind"
+        for bad in ({"source":"manual","first_visit":"sim"},{"source":"outra","first_visit":True},{"source":"manual"},{"source":"manual","first_visit":True,"x":1}):
+            self.assertEqual(self.req(url,"POST",bad)["status"],400,bad)
+        self.assertEqual(self.req("/bookings/"+"0"*32+"/visit-kind","POST",{"source":"manual","first_visit":True})["status"],404)
+        ok=self.req(url,"POST",{"source":"manual","first_visit":not auto})
+        self.assertEqual((ok["status"],ok["body"]["first_visit_changed"]),(200,True),ok)
+        item=self.query()["body"]["bookings"][0]
+        self.assertEqual((item["first_visit"],item["first_visit_changed"],item["service_id"]),(not auto,True,service))
+        hist=self.req("/bookings/"+bid+"/history?source=manual")["body"]["events"]
+        self.assertIn("visit_kind",[e["action"] for e in hist])
+        back=self.req(url,"POST",{"source":"manual","first_visit":auto})
+        self.assertFalse(back["body"]["first_visit_changed"])
+        self.assertFalse(self.query()["body"]["bookings"][0]["first_visit_changed"])
+        self.req(url,"POST",{"source":"manual","first_visit":not auto})
+        self.assertEqual(self.req("/bookings/"+bid,"DELETE",{})["status"],200)
+        import app as appmod
+        with appmod.connect() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM appt_booking_visit_kinds WHERE booking_id=?",(bid,)).fetchone())
+
     def test_no_show_is_an_indication_and_reschedule_keeps_history(self):
         bid=self.book()["body"]["id"]
         url="/bookings/"+bid+"/no-show"

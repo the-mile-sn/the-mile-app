@@ -114,6 +114,19 @@ def initialize(c):
         PRIMARY KEY(org_id, booking_source, booking_id)
     );
 
+    -- Tipo de consulta (16/12/2026): 1.ª consulta ou seguimento, quando o serviço
+    -- escolhido no site não corresponde. Só muda o percurso da consulta no backoffice;
+    -- a encomenda, o preço e a fatura ficam como estão.
+    CREATE TABLE IF NOT EXISTS appt_booking_visit_kinds (
+        org_id TEXT NOT NULL,
+        booking_source TEXT NOT NULL CHECK(booking_source IN ('manual','shopify')),
+        booking_id TEXT NOT NULL,
+        first_visit INTEGER NOT NULL CHECK(first_visit IN (0,1)),
+        updated_by TEXT,
+        updated_at BIGINT NOT NULL,
+        PRIMARY KEY(org_id, booking_source, booking_id)
+    );
+
     -- Nota interna de cada marcação (07/12/2026), para as do backoffice e as
     -- pagas no site. Só a equipa vê; nunca vai para o site nem para a Shopify.
     CREATE TABLE IF NOT EXISTS appt_booking_notes (
@@ -332,8 +345,69 @@ def booking_history(c, identifier, source, org_id=ORG_ID):
     if named:
         events.append({"action": "renamed", "at": named["updated_at"], "by": who(named["updated_by"]),
                        "name": named["display_name"]})
+    kind = c.execute("""SELECT first_visit,updated_by,updated_at FROM appt_booking_visit_kinds
+        WHERE org_id=? AND booking_source=? AND booking_id=?""", (org_id, source, identifier)).fetchone()
+    if kind:
+        events.append({"action": "visit_kind", "at": kind["updated_at"], "by": who(kind["updated_by"]),
+                       "first_visit": bool(kind["first_visit"])})
     events.sort(key=lambda e: e["at"])
     return {"id": identifier, "source": source, "events": events}
+
+
+def service_first_visit(service_name):
+    """Pelo nome do serviço: «Primeira consulta …» é 1.ª consulta; o resto é seguimento."""
+    return "primeira" in (service_name or "").lower()
+
+
+def set_visit_kind(c, identifier, payload, actor, org_id=ORG_ID):
+    """Corrige o tipo (1.ª consulta / seguimento) só para o backoffice. Igual ao do serviço → apaga."""
+    if not isinstance(payload, dict) or set(payload) - {"source", "first_visit"}:
+        raise ValueError("invalid_request")
+    source, first = payload.get("source"), payload.get("first_visit")
+    if source not in SOURCES or not isinstance(first, bool):
+        raise ValueError("invalid_request")
+    if not isinstance(identifier, str) or not re.fullmatch(r"[0-9a-f]{32}", identifier):
+        raise LookupError("booking_not_found")
+    table = "appt_bookings" if source == "manual" else "appt_checkout_holds"
+    row = c.execute(f"""SELECT s.name FROM {table} b JOIN appt_services s ON s.org_id=b.org_id AND s.id=b.service_id
+        WHERE b.org_id=? AND b.id=?""", (org_id, identifier)).fetchone()
+    if row is None:
+        raise LookupError("booking_not_found")
+    auto = service_first_visit(row["name"])
+    if first == auto:
+        c.execute("""DELETE FROM appt_booking_visit_kinds
+            WHERE org_id=? AND booking_source=? AND booking_id=?""", (org_id, source, identifier))
+    else:
+        c.execute("""INSERT INTO appt_booking_visit_kinds
+            (org_id,booking_source,booking_id,first_visit,updated_by,updated_at) VALUES(?,?,?,?,?,?)
+            ON CONFLICT(org_id,booking_source,booking_id)
+            DO UPDATE SET first_visit=excluded.first_visit, updated_by=excluded.updated_by,
+                updated_at=excluded.updated_at""",
+            (org_id, source, identifier, int(first), actor, int(time.time())))
+    return {"id": identifier, "source": source, "first_visit": first, "first_visit_changed": first != auto}
+
+
+def visit_kind_overrides(c, org_id, ids):
+    """{(source, id): bool} das marcações com o tipo corrigido à mão."""
+    found = {}
+    ids = list(ids)
+    for start in range(0, len(ids), 200):
+        chunk = ids[start:start + 200]
+        marks = ",".join("?" for _ in chunk)
+        for row in c.execute(f"""SELECT booking_source,booking_id,first_visit FROM appt_booking_visit_kinds
+                WHERE org_id=? AND booking_id IN ({marks})""", (org_id, *chunk)).fetchall():
+            found[(row["booking_source"], row["booking_id"])] = bool(row["first_visit"])
+    return found
+
+
+def _attach_visit_kinds(c, org_id, items):
+    found = visit_kind_overrides(c, org_id, [i["id"] for i in items])
+    for item in items:
+        auto = service_first_visit(item.get("service_name"))
+        key = (item.get("source") or "manual", item["id"])
+        item["first_visit"] = found.get(key, auto)
+        item["first_visit_changed"] = key in found
+    return items
 
 
 def set_display_name(c, identifier, payload, actor, org_id=ORG_ID):
@@ -697,6 +771,8 @@ def delete(c, identifier, actor, org_id=ORG_ID):
         WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("""DELETE FROM appt_booking_no_shows
         WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
+    c.execute("""DELETE FROM appt_booking_visit_kinds
+        WHERE org_id=? AND booking_source='manual' AND booking_id=?""", (org_id, identifier))
     c.execute("DELETE FROM appt_booking_history WHERE org_id=? AND booking_id=?",
               (org_id, identifier))
     c.execute("DELETE FROM appt_bookings WHERE org_id=? AND id=?", (org_id, identifier))
@@ -813,6 +889,7 @@ def list_bookings(c, from_day, to_day, professional_id="", service_id="", status
     _attach_notes(c, org_id, local + paid)
     _attach_display_names(c, org_id, local + paid)
     _attach_no_shows(c, org_id, local + paid)
+    _attach_visit_kinds(c, org_id, local + paid)
     all_rows = sorted(local + paid, key=lambda x: (
         x["date"], x["start"], x["id"]))
     return {

@@ -134,7 +134,7 @@ def past_notes(c, client_id, exclude_session=None, org_id=ORG_ID):
         if not b:
             continue
         out.append({"source": "session", "id": s["id"], "day": b["day"], "note": s["note_text"],
-                    "first_visit": sessions._first_visit(b["service_name"]),
+                    "first_visit": b["first_visit"],
                     "professional_name": b["professional_name"]})
     for h in for_client(c, client_id, org_id):
         out.append({"source": "history", "id": h["id"], "day": h["day"], "note": h["note"]})

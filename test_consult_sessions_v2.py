@@ -75,6 +75,19 @@ class ConsultSessionsTests(unittest.TestCase):
         self.assertEqual(detail["body"]["history"][0]["note_text"], "Correu bem.")
         self.assertIsNone(detail["body"]["next"])
 
+    def test_visit_kind_fix_changes_consultation_steps(self):
+        item = self.req()["body"]["upcoming"][0]
+        auto = item["first_visit"]
+        r = self.admin.request(self.appt + f"/bookings/{self.booking}/visit-kind", "POST",
+                               {"source": "manual", "first_visit": not auto})
+        self.assertEqual(r["status"], 200, r)
+        item = self.req()["body"]["upcoming"][0]
+        self.assertEqual((item["first_visit"], item["first_visit_changed"]), (not auto, True))
+        started = self.req(f"/bookings/manual/{self.booking}/start", "POST", {})["body"]
+        self.assertEqual(started["booking"]["first_visit"], not auto)
+        view = self.req(f"/clients/{item['client_id']}")["body"]
+        self.assertEqual(view["upcoming"][0]["first_visit"], not auto)
+
     def test_past_unclosed_consultation_stays_in_client_view(self):
         import consult_sessions_v2 as cs
         from datetime import date as real_date
