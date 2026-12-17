@@ -248,6 +248,13 @@ def _clean(c, payload, org_id, partial=False):
     return out
 
 
+def team_sync(c, client_id, actor="system"):
+    """Nutricionista das consultas → responsável da Equipa da cliente (a mesma atribuição)."""
+    import athlete_care_team_v2 as team
+    if team._has_table(c, "v2_client_team"):
+        team.from_consult(c, client_id, actor)
+
+
 def _audit(c, org_id, client_id, actor, action, detail=None, now=None):
     c.execute("""INSERT INTO consult_client_audit
         (id,org_id,client_id,actor,action,detail,created_at) VALUES(?,?,?,?,?,?,?)""",
@@ -318,6 +325,8 @@ def update(c, client_id, payload, actor, org_id=ORG_ID, now=None):
     c.execute(f"""UPDATE consult_clients SET {assignments},version=version+1,
         updated_by=?,updated_at=? WHERE org_id=? AND id=? AND version=?""",
               (*changed.values(), actor, now, org_id, client_id, version))
+    if "active_professional_id" in changed:
+        team_sync(c, client_id, actor)
     # Regista os campos alterados; o ajuste da equação fica com valor (só equipa clínica).
     detail = {"fields": sorted(changed)}
     if "ethnicity" in changed:
@@ -426,6 +435,7 @@ def _fill_professional(c, client_id, kind, booking_id, org_id, now):
                         (pid, now, org_id, client_id))
     if changed.rowcount:
         _audit(c, org_id, client_id, "system", "professional_auto", {"professional": pid}, now)
+        team_sync(c, client_id)
 
 
 def birthdays(c, day, org_id=ORG_ID):

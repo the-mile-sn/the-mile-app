@@ -327,3 +327,19 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-btn.is-
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf.is-editing .tm-player-profile-actions{position:sticky;bottom:16px;z-index:30;width:max-content;max-width:100%;margin:18px 0 0;padding:8px;border-radius:999px;
  background:color-mix(in srgb,var(--tm-ui-card,#fff) 72%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 30px rgba(0,0,0,.12)}
 @media (max-width:760px){html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf.is-editing .tm-player-profile-actions{bottom:calc(92px + env(safe-area-inset-bottom,0px))}}
+/* Definições › Equipa (17/12/2026). */
+#tm-settings-team-list{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+#tm-settings-team .tm-team-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:12px 14px;border-radius:18px;background:var(--tm-ui-subcard,rgba(127,127,127,.08))}
+#tm-settings-team .tm-team-who{display:flex;align-items:center;gap:12px;min-width:0}
+#tm-settings-team .tm-team-avatar{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--tm-ui-card,#fff);font-size:13px;font-weight:600;flex:none}
+#tm-settings-team .tm-team-copy{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+#tm-settings-team .tm-team-copy strong{font-weight:500}
+#tm-settings-team .tm-team-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:12px}
+#tm-settings-team .tm-team-pill.is-linked{background:color-mix(in srgb,#2f6b45 14%,transparent);color:#2f6b45}
+#tm-settings-team .tm-team-pill.is-none{background:color-mix(in srgb,var(--tm-ui-text,#1d1d1f) 8%,transparent);color:var(--tm-ui-muted,#6e6e73)}
+html[data-admin-theme="dark"] #tm-settings-team .tm-team-pill.is-linked{color:#8fd0a6}
+#tm-settings-team .tm-team-field{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--tm-ui-muted,#6e6e73)}
+#tm-settings-team .tm-team-select{appearance:none;border:0;border-radius:999px;padding:9px 34px 9px 16px;font:inherit;font-size:14px;color:var(--tm-ui-text,#1d1d1f);background-color:var(--tm-ui-card,#fff);
+ background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 19px) 55%,calc(100% - 14px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+#tm-settings-team-feedback:empty{display:none}
+#tm-settings-team-feedback{margin:10px 0 0;font-size:13px;color:var(--tm-ui-muted,#6e6e73)}

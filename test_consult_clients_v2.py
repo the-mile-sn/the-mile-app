@@ -53,6 +53,44 @@ class ConsultClientsTests(unittest.TestCase):
         self.assertEqual(detail["status"], 200, detail)
         self.assertEqual(len(detail["body"]["bookings"]), 2)
 
+    def test_one_assignment_team_and_consult_nutritionist(self):
+        """Equipa da cliente = nutricionista das consultas (17/12/2026), nos dois sentidos."""
+        import app as appmod
+        created = self.req("", "POST", {"name": "Equipa Única", "active_professional_id": self.pid})
+        self.assertEqual(created["status"], 201, created)
+        cid, aid = created["body"]["id"], created["body"]["athlete_id"]
+        team = self.admin.request(f"/api/v2/athletes/{aid}/care-team")["body"]
+        self.assertEqual(team["primary_id"], "p:" + self.pid)  # criada com nutricionista → responsável
+        self.assertIn("p:" + self.pid, [o["id"] for o in team["professionals"]])
+        # Mudar a responsável na Equipa muda a nutricionista das consultas.
+        other = self.admin.request(self.appt + "/professionals", "POST", {
+            "name": "Outra Prof", "email": "outra-prof@test.invalid", "active": True,
+            "presencial_enabled": True, "online_enabled": True, "service_ids": [self.service["id"]]})["body"]["id"]
+        saved = self.admin.request(f"/api/v2/athletes/{aid}/care-team", "PUT", {
+            "primary_id": "p:" + other, "additional_ids": [], "expected_primary_id": team["primary_id"],
+            "expected_additional_ids": team["additional_ids"]})
+        self.assertEqual(saved["status"], 200, saved)
+        self.assertEqual(self.req("/" + cid)["body"]["active_professional_id"], other)
+        # E ao contrário: mudar na Consulta muda a responsável (a anterior fica como adicional).
+        row = self.req("/" + cid)["body"]
+        self.req("/" + cid, "PUT", {"version": row["version"], "active_professional_id": self.pid})
+        team = self.admin.request(f"/api/v2/athletes/{aid}/care-team")["body"]
+        self.assertEqual((team["primary_id"], team["additional_ids"]), ("p:" + self.pid, ["p:" + other]))
+        # Ligar a profissional à conta: «Meus» dessa conta passa a incluir a cliente.
+        with appmod.connect() as c:
+            admin_id = c.execute("SELECT id FROM users WHERE role='admin' AND active=1 ORDER BY id LIMIT 1").fetchone()["id"]
+        links = self.admin.request("/api/v2/admin/team-links", "PUT", {"professional_id": self.pid, "user_id": admin_id})
+        self.assertEqual(links["status"], 200, links)
+        self.assertEqual([p["user_id"] for p in links["body"]["professionals"] if p["id"] == self.pid], [admin_id])
+        import athlete_care_team_v2 as care
+        with appmod.connect() as c:
+            self.assertIn(aid, care.mine(c, admin_id))
+        # A conta ligada deixa de aparecer em separado nas opções.
+        options = [o["id"] for o in self.admin.request(f"/api/v2/athletes/{aid}/care-team")["body"]["professionals"]]
+        self.assertNotIn(admin_id, options)
+        bad = self.admin.request("/api/v2/admin/team-links", "PUT", {"professional_id": "nope", "user_id": None})
+        self.assertEqual(bad["status"], 404)
+
     def test_team_work_confirms_pending_profile(self):
         booking = self.book("09:00", "rita@example.pt", "Rita Sá")
         client = self.req()["body"]["clients"][0]

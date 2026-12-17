@@ -28,6 +28,10 @@ def initialize(c):
         c.execute("ALTER TABLE consult_clients ADD COLUMN athlete_id TEXT")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS consult_clients_by_athlete "
               "ON consult_clients(athlete_id) WHERE athlete_id IS NOT NULL")
+    # Equipa da cliente (17/12/2026): a nutricionista das consultas passa a responsável.
+    import athlete_care_team_v2
+    if athlete_care_team_v2._has_table(c, "v2_client_team_migrations"):
+        athlete_care_team_v2.migrate_consult(c)
     # Fotografia de quem ainda não tem conta na app (17/12/2026). Ao criar o acesso,
     # passa para a conta (users.photo) e sai daqui.
     c.execute("""CREATE TABLE IF NOT EXISTS v2_athlete_photos (
@@ -53,11 +57,11 @@ def athletes_with_photo(c):
 
 
 def _has_photo_table(c):
-    try:
-        c.execute("SELECT 1 FROM v2_athlete_photos LIMIT 1").fetchall()
-        return True
-    except Exception:
-        return False
+    # Sem SELECT a uma tabela que pode faltar: no Postgres isso estragava a transação.
+    if hasattr(c, "conn"):
+        return bool(c.execute("SELECT 1 FROM information_schema.tables WHERE table_schema=current_schema() "
+                              "AND table_name='v2_athlete_photos'").fetchone())
+    return bool(c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='v2_athlete_photos'").fetchone())
 
 
 def photo_urls(c, athlete_ids=None):
@@ -197,6 +201,7 @@ def ensure_profile(c, client_id, actor, org_id=ORG_ID, now=None):
               "WHERE org_id=? AND id=?", (athlete_id, actor, now, org_id, client_id))
     clients._audit(c, org_id, client_id, actor, "profile_created", {"athlete_id": athlete_id}, now)
     _join_assessments(c, client_id, athlete_id, org_id)
+    clients.team_sync(c, client_id, actor)
     return "created"
 
 
@@ -272,6 +277,7 @@ def link(c, client_id, athlete_id, actor, org_id=ORG_ID, now=None):
     c.execute("UPDATE v2_athletes SET service_mode='consulta' WHERE id=?", (athlete_id,))
     clients._audit(c, org_id, client_id, actor, "app_linked", {"athlete_id": athlete_id}, now)
     clients.confirm_if_pending(c, client_id, actor, org_id, now, "app_linked")
+    clients.team_sync(c, client_id, actor)
     _join_assessments(c, client_id, athlete_id, org_id)
     return app_status(c, client_id, org_id)
 
@@ -329,6 +335,7 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
     c.execute("UPDATE v2_athletes SET ethnicity=? WHERE id=?", (row["ethnicity"] or "none", athlete["id"]))
     clients._audit(c, org_id, client_id, actor, "app_access_created",
                    {"athlete_id": athlete["id"], "username": username}, now)
+    clients.team_sync(c, client_id, actor)
     _join_assessments(c, client_id, athlete["id"], org_id)
     return app_status(c, client_id, org_id)
 
@@ -352,6 +359,7 @@ def ensure_for_athlete(c, athlete_id, actor, org_id=ORG_ID):
               (athlete_id, _athlete_ethnicity(athlete), org_id, client_id))
     clients._audit(c, org_id, client_id, actor, "app_linked",
                    {"athlete_id": athlete_id, "from": "acompanhamento"})
+    clients.team_sync(c, client_id, actor)
     _join_assessments(c, client_id, athlete_id, org_id)
     return client_id
 

@@ -696,7 +696,7 @@ function ensurePlanningOnlyView(){
   if(!athleteId)return;
   const section=el("section","tm-player-language-default tm-player-care-team");
   const heading=el("div","tm-player-permissions-heading");
-  heading.append(el("h4","tm-player-permissions-title","Equipa de acompanhamento"));
+  heading.append(el("h4","tm-player-permissions-title","Equipa da cliente"));
   const body=el("div","tm-player-language-default-body");
   const feedback=el("p","tm-player-settings-feedback","A consultar…");feedback.setAttribute("role","status");
   section.append(heading,body,feedback);slot.append(section);

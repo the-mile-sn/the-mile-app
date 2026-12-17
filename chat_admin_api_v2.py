@@ -27,8 +27,6 @@ def _scoped_inbox(c,actor_id,scope):
     allowed=care_team.mine(c,actor_id) if scope=="mine" else None
     rows=c.execute("""SELECT v.id,v.chef_id,u.name AS chef_name,
         v.updated_at,a.id AS athlete_id,a.name AS athlete_name,
-        CASE WHEN EXISTS(SELECT 1 FROM v2_athlete_care_team t
-            WHERE t.athlete_id=a.id AND t.staff_id=?) THEN 1 ELSE 0 END AS is_mine,
         CASE WHEN EXISTS(SELECT 1 FROM v2_chat_memberships m
             WHERE m.conversation_id=v.id AND m.user_id=?
               AND m.member_type='staff' AND m.revoked_at IS NULL) THEN 1 ELSE 0 END AS is_member
@@ -37,10 +35,12 @@ def _scoped_inbox(c,actor_id,scope):
         JOIN v2_chef_links l ON l.user_id=u.id AND l.archived_at IS NULL
         JOIN v2_athletes a ON a.id=l.athlete_id AND a.archived_at IS NULL
         WHERE v.closed_at IS NULL ORDER BY v.updated_at DESC,v.id""",
-        (actor_id,actor_id)).fetchall()
+        (actor_id,)).fetchall()
+    mine=care_team.mine(c,actor_id) if allowed is None else allowed
     assigned=[]
     for r in rows:
         item=dict(r)
+        item["is_mine"]=int(item["athlete_id"] in mine)
         if allowed is not None and item["athlete_id"] not in allowed:
             continue
         if item["is_member"]:

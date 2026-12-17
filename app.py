@@ -3242,6 +3242,18 @@ def application(env, start_response):
                 return respond(200,image_data,'image/webp')
             # Admin sets only the INITIAL language; the player's own selection is separate.
             # This endpoint never edits v2_player_language_preferences or prescriptions.
+            # Definições › Equipa (17/12/2026): ligar cada profissional da agenda à sua conta.
+            if path == '/api/v2/admin/team-links' and method in ('GET','PUT'):
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try:
+                    result=(athlete_care_team_v2.links_view(c,user['id']) if method=='GET'
+                            else athlete_care_team_v2.link(c,user['id'],read_json(env)))
+                    if method=='PUT': c.commit()
+                except LookupError as exc: raise Problem(404,str(exc))
+                except PermissionError: raise Problem(403,'forbidden')
+                except ValueError as exc: raise Problem(400,str(exc))
+                return respond(200,result)
             if path.startswith('/api/v2/athletes/') and path.endswith('/care-team') and method in ('GET','PUT'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
