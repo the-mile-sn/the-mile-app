@@ -27,6 +27,13 @@
 
  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
  const initials = name => (name || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+ // Avatar com fotografia quando existe (17/12/2026); sem fotografia ficam as iniciais.
+ function avatar(name, url, cls) {
+  const a = el("span", "tm-cq-avatar" + (cls ? " " + cls : ""), initials(name));
+  if (url) { const img = el("img"); img.src = url; img.alt = ""; img.loading = "lazy"; img.addEventListener("error", () => img.remove()); a.append(img); }
+  return a;
+ }
+ const photoOf = clientId => ((data && data.clients) || []).find(x => x.id === clientId)?.photo_url || "";
  const dayLabel = iso => { const d = new Date(iso + "T12:00:00Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
  const longDay = iso => { const d = new Date(iso + "T12:00:00Z"); return `${WEEKDAYS[d.getUTCDay()]}, ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
  const ageOf = birth => { if (!birth) return ""; const b = new Date(birth + "T12:00:00"), n = new Date(); let a = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) a--; return a + " anos"; };
@@ -111,7 +118,7 @@
   for (const r of rows) {
    const b = el("button", "tm-cd-row" + (openClient === r.c.id ? " is-active" : "")); b.type = "button";
    const who = el("span", "tm-cd-who");
-   who.append(el("span", "tm-cq-avatar", initials(r.c.name)));
+   who.append(avatar(r.c.name, r.c.photo_url));
    const copy = el("span", "tm-cd-who-copy");
    copy.append(el("strong", "", r.c.name));
    if (r.c.status === "pending") copy.append(el("small", "tm-cq-muted", "Perfil por confirmar"));
@@ -286,7 +293,7 @@
   back.addEventListener("click", () => showDirectory(true));
   host.append(back);
   const head = el("header", "tm-cq-person tm-cf-head");
-  head.append(el("span", "tm-cq-avatar is-large", initials(p.name)));
+  head.append(avatar(p.name, p.photo_url, "is-large"));
   const who = el("div", "tm-cq-person-copy");
   who.append(el("h2", "", p.name));
   const meta = [ageOf(p.birth_date), p.phone, p.email].filter(Boolean).join(" · ");
@@ -481,7 +488,7 @@
   const back = el("button", "tm-cq-back", "‹"); back.type = "button"; back.setAttribute("aria-label", "Voltar à ficha"); back.title = "Ficha";
   back.addEventListener("click", () => closeFocus(false));
   const who = el("div", "tm-cq-focus-who");
-  who.append(el("span", "tm-cq-avatar", initials(b.client_name)));
+  who.append(avatar(b.client_name, photoOf(b.client_id)));
   // Tipo da consulta (16/12/2026): tocar troca 1.ª consulta ⇄ seguimento só no backoffice.
   const kindBtn = el("button", "tm-cq-kind", b.first_visit ? "1.ª consulta" : "Seguimento"); kindBtn.type = "button";
   kindBtn.title = b.first_visit ? "Mudar para Seguimento" : "Mudar para 1.ª consulta";

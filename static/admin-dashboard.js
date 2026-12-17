@@ -763,8 +763,9 @@ function ensurePlanningOnlyView(){
   const photoHost=$("tm-players-profile-photo");photoHost.replaceChildren();
   const accountId=playerDetails?.user_id;
   const avatar=el("span","tm-player-photo-placeholder",(athlete.name||"").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase());
-  if(accountId&&playerDetails.has_photo){
-   const img=el("img","tm-player-photo-preview");img.src="/api/players/"+encodeURIComponent(accountId)+"/photo?reload="+Date.now();img.alt="Fotografia de "+athlete.name;img.onerror=()=>img.remove();avatar.append(img);
+  // Com ou sem conta na app (17/12/2026): a fotografia vem da ficha.
+  if(playerDetails?.has_photo){
+   const img=el("img","tm-player-photo-preview");img.src=(accountId?"/api/players/"+encodeURIComponent(accountId)+"/photo":"/api/v2/athletes/"+encodeURIComponent(athlete.id)+"/photo")+"?reload="+Date.now();img.alt="Fotografia de "+athlete.name;img.onerror=()=>img.remove();avatar.append(img);
   }
   photoHost.append(avatar);
   refreshPlayerLoadingPhoto();
@@ -1338,8 +1339,8 @@ function ensurePlanningOnlyView(){
    const identity=el("div","tm-player-card-identity");
    const link=el("button","tm-p-player");link.type="button";link.setAttribute("aria-label","Abrir perfil de "+p.name);
    const avatar=el("span","tm-p-avatar",p.name.split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase());
-   if(p.has_photo&&p.user_id){
-    const img=el("img");img.src="/api/players/"+encodeURIComponent(p.user_id)+"/photo?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);
+   if(p.has_photo){
+    const img=el("img");img.src=(p.user_id?"/api/players/"+encodeURIComponent(p.user_id)+"/photo":"/api/v2/athletes/"+encodeURIComponent(p.id)+"/photo")+"?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);
    }
    const person=el("span","tm-p-identity");person.append(el("strong","",p.name),el("small","",p.username?"@"+p.username:"Conta ainda não criada"));
    const isConsult=p.service_mode==="consulta",typeLabel=isConsult?"Consulta":"Acompanhamento",typeClass=isConsult?"tm-client-type-consulta":"tm-client-type-acompanhamento";
@@ -1609,7 +1610,7 @@ function ensurePlanningOnlyView(){
  search.autocomplete="off";search.value=playerQuery;
  searchWrap.append(glyph,search);name.append(searchWrap);header.append(name);
  const days=Array.from({length:7},(_,i)=>shifted(weekMonday,i));for(const [i,day] of days.entries()){const th=el("th",day===today?"tm-db-today":"");const lab=el("div","tm-db-date",["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"][i]);const d=el("div","tm-db-day",dateLabel(day));const ico=el("div","tm-db-five-cols tm-db-icon-row");for(const kind of icons){const slot=el("span");slot.append(hugeIcon(kind));ico.append(slot);}th.append(lab,d,ico);header.append(th);}head.append(header);
- for(const player of data.players||[]){const tr=el("tr");tr.dataset.name=player.name;const first=el("td","tm-db-name-cell");const btn=el("button","tm-db-player-name");const avatar=el("span","tm-db-avatar");avatar.setAttribute("aria-hidden","true");avatar.textContent=player.name.split(/\s+/).slice(0,2).map(n=>n[0]||"").join("").toUpperCase();if(player.has_photo&&player.user_id){const img=el("img","tm-db-avatar-photo");img.src="/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);}btn.append(avatar,el("span","tm-db-player-text",player.name));btn.addEventListener("click",()=>openPlayers(player.id));first.append(btn);tr.append(first);for(const item of player.days){const td=el("td",item.date===today?"tm-db-today":"");const isOff=Boolean(item.is_off)||["Off","Off (+1)","Off (+2)"].includes(item.classification);
+ for(const player of data.players||[]){const tr=el("tr");tr.dataset.name=player.name;const first=el("td","tm-db-name-cell");const btn=el("button","tm-db-player-name");const avatar=el("span","tm-db-avatar");avatar.setAttribute("aria-hidden","true");avatar.textContent=player.name.split(/\s+/).slice(0,2).map(n=>n[0]||"").join("").toUpperCase();if(player.has_photo&&(player.user_id||player.photo_url)){const img=el("img","tm-db-avatar-photo");img.src=player.photo_url||"/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);}btn.append(avatar,el("span","tm-db-player-text",player.name));btn.addEventListener("click",()=>openPlayers(player.id));first.append(btn);tr.append(first);for(const item of player.days){const td=el("td",item.date===today?"tm-db-today":"");const isOff=Boolean(item.is_off)||["Off","Off (+1)","Off (+2)"].includes(item.classification);
  const state=item.classification==="MD"?" tm-db-match":isOff?" tm-db-off":item.classification==="Geral"?" tm-db-general":"";
  const pendingGeneral=Boolean(item.needs_confirmation)&&item.classification==="Geral";
  const cell=el("button","tm-db-cell"+state+(pendingGeneral?" tm-db-general-pending":""));cell.type="button";
@@ -1667,7 +1668,7 @@ function ensurePlanningOnlyView(){
     const who=el("button","tm-db-mw-who");who.type="button";
     const avatar=el("span","tm-db-avatar");avatar.setAttribute("aria-hidden","true");
     avatar.textContent=player.name.split(/\s+/).slice(0,2).map(n=>n[0]||"").join("").toUpperCase();
-    if(player.has_photo&&player.user_id){const img=el("img","tm-db-avatar-photo");img.src="/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);}
+    if(player.has_photo&&(player.user_id||player.photo_url)){const img=el("img","tm-db-avatar-photo");img.src=player.photo_url||"/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1";img.alt="";img.loading="lazy";img.addEventListener("error",()=>img.remove());avatar.append(img);}
     who.append(avatar,el("span","tm-db-mw-name",player.name));
     who.addEventListener("click",()=>openPlayers(player.id));
     const isOff=Boolean(item.is_off)||["Off","Off (+1)","Off (+2)"].includes(item.classification);
