@@ -28,6 +28,39 @@ def initialize(c):
         c.execute("ALTER TABLE consult_clients ADD COLUMN athlete_id TEXT")
     c.execute("CREATE UNIQUE INDEX IF NOT EXISTS consult_clients_by_athlete "
               "ON consult_clients(athlete_id) WHERE athlete_id IS NOT NULL")
+    # Fotografia de quem ainda não tem conta na app (17/12/2026). Ao criar o acesso,
+    # passa para a conta (users.photo) e sai daqui.
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_athlete_photos (
+        athlete_id TEXT PRIMARY KEY,
+        photo BYTEA NOT NULL,
+        photo_mime TEXT,
+        updated_at BIGINT NOT NULL)""")
+
+
+def save_athlete_photo(c, athlete_id, photo, mime, now=None):
+    c.execute("""INSERT INTO v2_athlete_photos(athlete_id,photo,photo_mime,updated_at) VALUES(?,?,?,?)
+        ON CONFLICT(athlete_id) DO UPDATE SET photo=excluded.photo,photo_mime=excluded.photo_mime,
+          updated_at=excluded.updated_at""", (athlete_id, photo, mime, now or int(time.time())))
+
+
+def athlete_photo(c, athlete_id):
+    return c.execute("SELECT photo,photo_mime FROM v2_athlete_photos WHERE athlete_id=?",
+                     (athlete_id,)).fetchone()
+
+
+def athletes_with_photo(c):
+    return {r["athlete_id"] for r in c.execute("SELECT athlete_id FROM v2_athlete_photos").fetchall()}
+
+
+def adopt_photo(c, athlete_id, user_id):
+    """Ao criar a conta: a fotografia guardada na ficha passa a ser a da conta."""
+    row = athlete_photo(c, athlete_id)
+    if not row:
+        return False
+    c.execute("UPDATE users SET photo=?,photo_mime=? WHERE id=? AND role='player' AND photo IS NULL",
+              (row["photo"], row["photo_mime"], user_id))
+    c.execute("DELETE FROM v2_athlete_photos WHERE athlete_id=?", (athlete_id,))
+    return True
 
 
 def _norm(name):
@@ -265,6 +298,7 @@ def create_app_access(c, client_id, payload, actor, password_hash, org_id=ORG_ID
                row["birth_date"] or None))
     c.execute("INSERT INTO v2_player_links(user_id,athlete_id,linked_at) VALUES(?,?,?)",
               (uid, athlete["id"], now))
+    adopt_photo(c, athlete["id"], uid)
     c.execute("UPDATE v2_athletes SET service_mode='consulta',height_cm=? WHERE id=?",
               (row["height_cm"], athlete["id"]))
     c.execute("UPDATE consult_clients SET athlete_id=?,version=version+1,updated_by=?,updated_at=? "

@@ -109,6 +109,28 @@ class AdminClientTypeTests(unittest.TestCase):
         with app.connect() as c:
             self.assertEqual(c.execute("SELECT weight_kg FROM v2_athletes WHERE id=?", (app_state['athlete_id'],)).fetchone()['weight_kg'], 62)
 
+    def test_photo_without_app_account_is_kept_and_moves_to_account(self):
+        import base64, io
+        from PIL import Image
+        buf = io.BytesIO(); Image.new("RGB", (40, 40), (200, 80, 120)).save(buf, format="PNG")
+        photo = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+        cid = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Foto Consulta', 'sex': 'F'})['body']['id']
+        aid = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app')['body']['app']['athlete_id']
+        base = '/api/v2/athletes/'+aid+'/profile'
+        core = {'name': 'Foto Consulta', 'weight_kg': None, 'height_cm': None, 'profile_notes': '', 'sex': 'F'}
+        saved = self.admin.request(base, 'PUT', {**core, 'photo': photo})
+        self.assertEqual(saved['status'], 200, saved)
+        self.assertTrue(self.admin.request(base)['body']['details']['has_photo'])
+        self.assertEqual(self.admin.request('/api/v2/athletes/'+aid+'/photo')['status'], 200)
+        overview = self.admin.request('/api/v2/admin/players-overview')['body']['players']
+        self.assertTrue([p for p in overview if p['id'] == aid][0]['has_photo'])
+        made = self.admin.request('/api/v2/admin/consult-clients/'+cid+'/app-access', 'POST', {'username': 'fotoconsulta', 'password': 'password-secure-123', 'weight_kg': 60})
+        self.assertEqual(made['status'], 201, made)
+        with app.connect() as c:
+            self.assertIsNotNone(c.execute("SELECT u.photo FROM v2_player_links l JOIN users u ON u.id=l.user_id WHERE l.athlete_id=?", (aid,)).fetchone()['photo'])
+            self.assertIsNone(c.execute("SELECT 1 FROM v2_athlete_photos WHERE athlete_id=?", (aid,)).fetchone())
+        self.assertEqual(self.admin.request('/api/v2/athletes/'+aid+'/photo')['status'], 200)
+
     def test_app_access_uses_initial_weight_from_profile(self):
         created = self.admin.request('/api/v2/admin/consult-clients', 'POST', {'name': 'Rita Peso', 'sex': 'F', 'weight_kg': 58})
         self.assertEqual(created['status'], 201, created)
