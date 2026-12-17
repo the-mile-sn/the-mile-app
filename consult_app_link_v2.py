@@ -52,6 +52,29 @@ def athletes_with_photo(c):
     return {r["athlete_id"] for r in c.execute("SELECT athlete_id FROM v2_athlete_photos").fetchall()}
 
 
+def _has_photo_table(c):
+    try:
+        c.execute("SELECT 1 FROM v2_athlete_photos LIMIT 1").fetchall()
+        return True
+    except Exception:
+        return False
+
+
+def photo_urls(c, athlete_ids=None):
+    """{athlete_id: url da miniatura} de quem tem fotografia (da conta ou guardada na ficha)."""
+    urls = {}
+    for r in c.execute("""SELECT l.athlete_id,u.id AS user_id FROM v2_player_links l
+            JOIN users u ON u.id=l.user_id AND u.role='player' WHERE u.photo IS NOT NULL""").fetchall():
+        urls[r["athlete_id"]] = "/api/players/" + r["user_id"] + "/photo?thumb=1"
+    if _has_photo_table(c):
+        for aid in athletes_with_photo(c):
+            urls.setdefault(aid, "/api/v2/athletes/" + aid + "/photo?thumb=1")
+    if athlete_ids is not None:
+        wanted = set(athlete_ids)
+        urls = {k: v for k, v in urls.items() if k in wanted}
+    return urls
+
+
 def adopt_photo(c, athlete_id, user_id):
     """Ao criar a conta: a fotografia guardada na ficha passa a ser a da conta."""
     row = athlete_photo(c, athlete_id)

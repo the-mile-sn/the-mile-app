@@ -75,6 +75,20 @@ class ConsultSessionsTests(unittest.TestCase):
         self.assertEqual(detail["body"]["history"][0]["note_text"], "Correu bem.")
         self.assertIsNone(detail["body"]["next"])
 
+    def test_client_photo_reaches_consultations(self):
+        import consult_app_link_v2 as link
+        ws = self.req()["body"]
+        client = ws["clients"][0]
+        self.assertEqual(client["photo_url"], "")
+        with app.connect() as c:
+            c.execute("UPDATE consult_clients SET status='confirmed' WHERE id=?", (client["id"],))
+            link.ensure_profile(c, client["id"], "system")
+            aid = c.execute("SELECT athlete_id FROM consult_clients WHERE id=?", (client["id"],)).fetchone()["athlete_id"]
+            link.save_athlete_photo(c, aid, b"x", "image/webp"); c.commit()
+        url = [x for x in self.req()["body"]["clients"] if x["id"] == client["id"]][0]["photo_url"]
+        self.assertEqual(url, "/api/v2/athletes/" + aid + "/photo?thumb=1")
+        self.assertEqual(self.req(f"/clients/{client['id']}")["body"]["profile"]["photo_url"], url)
+
     def test_visit_kind_fix_changes_consultation_steps(self):
         item = self.req()["body"]["upcoming"][0]
         auto = item["first_visit"]

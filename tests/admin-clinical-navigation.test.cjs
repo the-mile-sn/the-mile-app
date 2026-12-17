@@ -518,8 +518,8 @@ test("Dashboard uses photo metadata, with initials fallback, and MD-green game e
  const lightCss=fs.readFileSync("static/admin-light-theme.css","utf8");
  assert.match(py,/u\.photo IS NOT NULL/);
  assert.match(py,/week_rows\.append\(\{"id": aid,[\s\S]*?"has_photo": False/);
- assert.match(dashboard,/if\(player\.has_photo&&player\.user_id\)/);
- assert.ok(dashboard.includes('img.src="/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1"'));
+ assert.match(dashboard,/if\(player\.has_photo&&\(player\.user_id\|\|player\.photo_url\)\)/);
+ assert.ok(dashboard.includes('img.src=player.photo_url||"/api/players/"+encodeURIComponent(player.user_id)+"/photo?thumb=1"'));
  assert.match(dashboard,/img\.addEventListener\("error",\(\)=>img\.remove\(\)\)/);
  assert.match(dashboard,/item\.classification==="MD"\?" tm-db-match"/);
  assert.match(dark,/\.tm-db-cell\.tm-db-match\{background:#193126!important/);

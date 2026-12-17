@@ -245,8 +245,7 @@ def profile(c, ids, org_id=ORG_ID):
         "skinfold_colors_default": colors_default, "skinfold_colors_custom": colors_set is not None,
         "default_equation": default_equation(athlete is not None, sex),
         # Fotografia do jogador (a mesma do Backoffice); clientes só de consulta ficam com as iniciais.
-        "photo_url": ("/api/players/" + athlete["user_id"] + "/photo")
-        if athlete and athlete.get("user_id") and athlete.get("has_photo") else "",
+        "photo_url": _photo_url(c, athlete),
     }
 
 
@@ -286,6 +285,22 @@ def _team_exclusion(c, column):
     if "v2_report_client_services" not in _tables(c):
         return ""
     return " AND NOT EXISTS (SELECT 1 FROM v2_report_client_services ts WHERE ts.athlete_id="+column+" AND ts.individual_followup=0 AND ts.individual_consultation=0 AND EXISTS (SELECT 1 FROM v2_report_memberships tm WHERE tm.athlete_id=ts.athlete_id))"
+
+
+def _photo_url(c, athlete):
+    """A da conta; sem conta, a guardada na ficha (17/12/2026)."""
+    if not athlete:
+        return ""
+    if athlete.get("user_id") and athlete.get("has_photo"):
+        return "/api/players/" + athlete["user_id"] + "/photo"
+    if not athlete.get("user_id"):
+        try:
+            import consult_app_link_v2
+            if consult_app_link_v2._has_photo_table(c) and consult_app_link_v2.athlete_photo(c, athlete["id"]):
+                return "/api/v2/athletes/" + athlete["id"] + "/photo"
+        except Exception:
+            return ""
+    return ""
 
 
 def _service(athlete):

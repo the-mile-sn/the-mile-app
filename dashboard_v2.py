@@ -116,6 +116,16 @@ def snapshot(c, week, today, athlete_ids=None):
                WHERE u.role='player'"""
         ).fetchall()
     }
+    # Sem conta na app: fotografia guardada na ficha (17/12/2026).
+    try:
+        import consult_app_link_v2
+        if consult_app_link_v2._has_photo_table(c):
+            for aid in consult_app_link_v2.athletes_with_photo(c):
+                if not photos.get(aid, {}).get("has_photo"):
+                    photos[aid] = {"user_id": None, "has_photo": True,
+                                   "photo_url": "/api/v2/athletes/" + aid + "/photo?thumb=1"}
+    except Exception:
+        pass
     week_rows = []
     todays_games = []
     todays_events = []

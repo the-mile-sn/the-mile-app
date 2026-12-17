@@ -197,8 +197,23 @@ def workspace(c, today=None, org_id=ORG_ID):
     for key in out:
         out[key].sort(key=lambda x: (x["date"], x["start"]), reverse=(key == "pending"))
     out["clients"] = clients.list_clients(c, "", "active", org_id, iso)["clients"]
+    _attach_photos(c, out["clients"], org_id)
     out["date"] = iso
     return out
+
+
+def _attach_photos(c, rows, org_id=ORG_ID):
+    """Fotografia (miniatura) de cada cliente de consulta, quando existe (17/12/2026)."""
+    try:
+        import consult_app_link_v2
+        link = {r["id"]: r["athlete_id"] for r in c.execute(
+            "SELECT id,athlete_id FROM consult_clients WHERE org_id=? AND athlete_id IS NOT NULL", (org_id,)).fetchall()}
+        urls = consult_app_link_v2.photo_urls(c, set(link.values()))
+    except Exception:
+        link, urls = {}, {}
+    for r in rows:
+        r["photo_url"] = urls.get(link.get(r["id"]), "")
+    return rows
 
 
 def _public(s):
@@ -217,6 +232,7 @@ def client_view(c, client_id, today=None, org_id=ORG_ID):
     """Ficha do cliente na página Consultas: perfil, consultas e percurso."""
     today = today or date.today()
     profile = clients.get_client(c, client_id, org_id, today.isoformat())
+    _attach_photos(c, [profile], org_id)
     sessions = _sessions_by_booking(c, org_id, client_id)
     bookings = sorted(_linked_bookings(c, org_id, client_id), key=lambda b: (b["day"], b["start_minute"]))
     names = {client_id: profile.get("name", "")}
