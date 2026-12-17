@@ -219,13 +219,9 @@
       if (c.notes || (editing && c.notes)) {
         notes?.querySelector(".tm-pf-grid")?.append(fieldCard("notes", "Da ficha de Consulta", c.notes, editing, "textarea"));
       }
-      // Consultas: nutricionista e marcações.
+      // Consultas: marcações. A nutricionista é a responsável da Equipa (17/12/2026): uma só atribuição.
       const [g, grid, head] = groupBox("Consultas", "tm-pf-bookings");
       head.append(el("span", "tm-pf-chip", `${c.bookings_count || 0} no total`));
-      const profs = professionals || [];
-      grid.append(fieldCard("active_professional_id", "Nutricionista das consultas",
-        editing ? c.active_professional_id : (profs.find(p => p.id === c.active_professional_id)?.name || "Sem nutricionista"),
-        editing, null, editing ? [["", "Sem nutricionista"], ...profs.filter(p => p.active || p.id === c.active_professional_id).map(p => [p.id, p.name])] : null));
       const list = el("div", "tm-pf-booking-list");
       const today = new Date().toISOString().slice(0, 10);
       // Registos de consultas anteriores (16/12/2026): só data e notas, na mesma lista.
@@ -419,4 +415,60 @@
     if (nav) guard(e);
   }, true);
   window.addEventListener("beforeunload", e => { if (dirty && panel.classList.contains("is-editing") && !panel.hidden) { e.preventDefault(); e.returnValue = ""; } });
+})();
+
+/* Definições › Equipa (17/12/2026): cada profissional da agenda ligada à sua conta do backoffice.
+   Só administradores. Uma profissional ligada passa a ser a mesma pessoa na Equipa de cada cliente. */
+(() => {
+  const host = document.getElementById("tm-settings-team-list");
+  const page = document.getElementById("tm-admin-settings");
+  if (!host || !page) return;
+  const feedback = document.getElementById("tm-settings-team-feedback");
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  let csrf = "", loading = false;
+  async function api(options = {}) {
+    if (!csrf) { const me = await fetch("/api/me", {cache: "no-store", credentials: "same-origin"}); csrf = (await me.json().catch(() => ({}))).csrf || ""; }
+    const write = options.method && options.method !== "GET";
+    const res = await fetch("/api/v2/admin/team-links", {credentials: "same-origin", cache: "no-store", ...options,
+      headers: {"Accept": "application/json", ...(write ? {"Content-Type": "application/json", "X-CSRF-Token": csrf} : {})}});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Error("Não foi possível guardar. Tenta novamente.");
+    return data;
+  }
+  const initials = n => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
+  function paint(data) {
+    host.replaceChildren();
+    const profs = (data.professionals || []).filter(p => p.active || p.user_id);
+    if (!profs.length) { host.append(el("p", "tm-team-empty", "Ainda não há profissionais na agenda.")); return; }
+    for (const p of profs) {
+      const row = el("div", "tm-team-row");
+      const who = el("div", "tm-team-who");
+      who.append(el("span", "tm-team-avatar", initials(p.name)));
+      const copy = el("div", "tm-team-copy");
+      copy.append(el("strong", "", p.name), el("span", "tm-team-pill " + (p.user_id ? "is-linked" : "is-none"), p.user_id ? "Com conta" : "Sem conta"));
+      who.append(copy);
+      const label = el("label", "tm-team-field");
+      label.append(el("span", "", "Conta do backoffice"));
+      const select = el("select", "tm-team-select");
+      select.append(new Option("Sem conta", ""));
+      for (const a of data.accounts || []) select.append(new Option(a.name || a.email || "Conta", a.id));
+      select.value = p.user_id || "";
+      select.addEventListener("change", async () => {
+        select.disabled = true; feedback.textContent = "";
+        try { paint(await api({method: "PUT", body: JSON.stringify({professional_id: p.id, user_id: select.value || null})})); feedback.textContent = "Guardado."; }
+        catch (e) { feedback.textContent = e.message; select.disabled = false; select.value = p.user_id || ""; }
+      });
+      label.append(select);
+      row.append(who, label);
+      host.append(row);
+    }
+  }
+  async function load() {
+    if (loading || page.hidden) return;
+    loading = true;
+    try { paint(await api()); } catch (e) { feedback.textContent = "Não foi possível carregar a equipa."; }
+    finally { loading = false; }
+  }
+  new MutationObserver(load).observe(page, {attributes: true, attributeFilter: ["hidden"]});
+  load();
 })();

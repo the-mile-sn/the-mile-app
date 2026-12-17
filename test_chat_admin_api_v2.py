@@ -126,6 +126,16 @@ class CareTeamChatTests(unittest.TestCase):
         with self.assertRaises(api.ChatApiError):
             self.call("admin-b","/open","POST",{"conversation_id":self.a})
 
+    def test_old_team_is_copied_once(self):
+        self.c.execute("DELETE FROM v2_client_team")
+        self.c.execute("DELETE FROM v2_client_team_migrations")
+        self.c.execute("INSERT INTO v2_athlete_care_team VALUES('a','admin-b',1,1,'admin-a')")
+        self.team.initialize(self.c)
+        self.assertEqual(self.team.get(self.c,"a","admin-a")["primary_id"],"admin-b")
+        self.assign(None,[])
+        self.team.initialize(self.c)  # não volta a copiar o que foi retirado
+        self.assertIsNone(self.team.get(self.c,"a","admin-a")["primary_id"])
+
     def test_dashboard_filters_preserve_non_scope_metadata(self):
         data={"week_start":"2026-11-23","players":[{"id":"a"},{"id":"b"}],
               "today_events":{"games":[{"athlete_id":"b"}],"recent_responses":[{"athlete_id":"a"},{"athlete_id":"b"}]}}
