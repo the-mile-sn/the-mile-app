@@ -287,6 +287,7 @@
  }
  async function refreshEvents(){
   if(!page)return;
+  if(window.tmApptMe&&(await window.tmApptMe)?.user?.role==="nutritionist")return;   // eventos internos: só administradores
   const dates=selectedDates();
   if(!dates.length)return;
   const token=++eventRequest;

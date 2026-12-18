@@ -26,8 +26,9 @@ AREAS = {
 DEFAULT_ACCESS = {key: values[0] for key, values in AREAS.items()}
 # O que uma conta de nutricionista pode pedir à API. Tudo o resto é recusado antes de chegar às rotas.
 OPEN_PATHS = frozenset({"/api/me", "/api/login", "/api/logout", "/api/change-password"})
-OPEN_PREFIXES = ("/api/v2/admin/consultations",)
-OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),)
+OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/")
+OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
+                 re.compile(r"^/api/v2/admin/consult-clients/(link|[0-9a-f]{32})$"))
 
 
 def path_open(path):
@@ -285,3 +286,103 @@ def consult_scope(c, user):
 def require_client(allowed, client_id):
     if allowed is not None and client_id not in allowed:
         raise LookupError("not_found")   # 404: não revela que a cliente existe
+
+
+# ---------- Agenda (parte 2b) ----------
+
+_APPT = "/api/v2/admin/appointments/"
+_BOOKING_ACTIONS = ("cancel", "no-show", "display-name", "visit-kind", "note", "confirmation")
+
+
+def booking_professional(c, identifier):
+    for table in ("appt_bookings", "appt_checkout_holds"):
+        row = c.execute(f"SELECT professional_id FROM {table} WHERE id=?", (identifier,)).fetchone()
+        if row:
+            return row["professional_id"]
+    raise LookupError("not_found")
+
+
+def _own_booking(c, pid, identifier):
+    if booking_professional(c, identifier) != pid:
+        raise LookupError("not_found")
+
+
+def agenda_guard(c, user, path, method, query, body):
+    """Decide se um pedido de uma nutricionista à Agenda (ou à ligação de uma marcação a uma
+    cliente) pode seguir. Devolve a query a usar (pode forçar a profissional). Recusa:
+    PermissionError (403) para o que não é dela fazer; LookupError (404) para o que não é dela."""
+    level = area(c, user, "agenda")
+    pid = professional_of(c, user["id"])
+    own = level == "own"
+    if own and not pid:
+        raise PermissionError("forbidden")   # «Só a sua» sem profissional ligada: nada para ver
+
+    def same_pro(value):
+        if own and value != pid:
+            raise LookupError("not_found")
+
+    # Marcar a próxima consulta a partir de Consultas.
+    if path == "/api/v2/admin/consult-clients/link" and method == "POST":
+        allowed = consult_scope(c, user)
+        if (body or {}).get("kind") != "manual":
+            raise PermissionError("forbidden")
+        _own_booking(c, pid, (body or {}).get("booking_id")) if own else booking_professional(c, (body or {}).get("booking_id"))
+        require_client(allowed, (body or {}).get("client_id"))
+        return query
+    if path.startswith("/api/v2/admin/consult-clients/") and method == "GET":
+        parts = path.strip("/").split("/")
+        if len(parts) != 5:
+            raise PermissionError("forbidden")
+        require_client(consult_scope(c, user), parts[4])
+        return query
+    if not path.startswith(_APPT):
+        raise PermissionError("forbidden")
+    rest = path[len(_APPT):].split("/")
+    if rest == ["catalog"] and method == "GET":
+        return query
+    if rest[0] in ("schedule", "calendar-month", "slots-preview") and len(rest) == 1 and method == "GET":
+        if (query.get("any_professional") or [""])[0] == "1" and own:
+            raise PermissionError("forbidden")
+        same_pro((query.get("professional_id") or [""])[0])
+        return query
+    if rest == ["bookings"] and method == "GET":
+        if own:
+            query = {**query, "professional_id": [pid]}
+        return query
+    if rest == ["bookings"] and method == "POST":
+        same_pro((body or {}).get("professional_id"))
+        consult_id = (body or {}).get("consult_client_id")
+        if consult_id:
+            try:
+                require_client(consult_scope(c, user), consult_id)
+            except PermissionError:
+                raise LookupError("not_found")
+        return query
+    # Disponibilidades (18/12/2026): cada uma define os seus horários e bloqueios.
+    if rest in (["availability"], ["blocks"], ["availability", "copy"]) and method == "POST":
+        same_pro((body or {}).get("professional_id"))
+        return query
+    if rest[0] in ("availability", "blocks") and len(rest) == 2 and method == "DELETE":
+        if own:
+            table = "appt_availability_periods" if rest[0] == "availability" else "appt_manual_blocks"
+            row = c.execute(f"SELECT professional_id FROM {table} WHERE id=?", (rest[1],)).fetchone()
+            if not row or row["professional_id"] != pid:
+                raise LookupError("not_found")
+        return query
+    if rest[0] == "bookings" and len(rest) >= 2:
+        paid = rest[1] == "paid"
+        ident = rest[2] if paid and len(rest) >= 3 else rest[1]
+        tail = rest[3:] if paid else rest[2:]
+        if method == "DELETE":
+            raise PermissionError("forbidden")   # eliminar de vez: só administradores
+        ok = ((method == "POST" and len(tail) == 1 and tail[0] in _BOOKING_ACTIONS and (not paid or tail[0] == "cancel"))
+              or (method == "GET" and tail == ["history"] and not paid)
+              or (method == "PUT" and not tail))
+        if not ok:
+            raise PermissionError("forbidden")
+        if own:
+            _own_booking(c, pid, ident)
+            if method == "PUT" and "professional_id" in (body or {}):
+                same_pro((body or {}).get("professional_id"))
+        return query
+    raise PermissionError("forbidden")

@@ -63,7 +63,7 @@
   $("tm-appt-google-save").disabled=!state.id||!configured;
  }
  function updateCatalog(data){
-  if(!Array.isArray(data?.professionals))return;
+  if(!Array.isArray(data?.professionals)||window.tmStaffAgenda)return;
   state.catalog=data;
   const old=state.id;
   root.replaceChildren();
