@@ -1820,3 +1820,6 @@ html[data-admin-theme="light"] #plan-entry .plan-type-tag[data-palette="vp"]{col
 
 /* Standalone Planos shared library panels, same card rule as embedded editor. */
 .tm-library-layout :is(.panel,.stat){border:0!important;box-shadow:none!important;}
+
+/* Página Planos isolada (18/12/2026): as barras do telemóvel entram na grelha e empurravam a lista para baixo. */
+@media(min-width:831px){body>.tm-library-layout>.tm-admin-sidebar{grid-column:1;grid-row:1}body>.tm-library-layout>main.shell{grid-column:2;grid-row:1;align-self:start;margin-top:0}body>.tm-library-layout>.tm-tabbar-nutrition,body>.tm-library-layout>.tm-tabbar-head{display:none}}

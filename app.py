@@ -1334,8 +1334,11 @@ def application(env, start_response):
             # Agenda e ligação de marcações para nutricionistas (18/12/2026). O pedido só segue se
             # staff_accounts_v2.agenda_guard o aceitar (zona, profissional, marcação); a partir daí é
             # tratado como um pedido de administrador só para estas rotas da Agenda.
+            # Planos (18/12/2026): mesmo modelo, com staff_accounts_v2.plans_guard; as listas
+            # (planos e perfis) são filtradas pela rota com user['staff_plan_athletes'].
+            staff_plans = bool(user and user['role'] == 'nutritionist' and staff_accounts_v2.is_plan_path(path))
             if (user and user['role'] == 'nutritionist'
-                    and (path.startswith('/api/v2/admin/appointments/')
+                    and (staff_plans or path.startswith('/api/v2/admin/appointments/')
                          or path.startswith('/api/v2/admin/consult-clients/'))):
                 guard_body = None
                 if method in ('POST', 'PUT'):
@@ -1348,14 +1351,19 @@ def application(env, start_response):
                     if not isinstance(guard_body, dict):
                         raise Problem(400, 'invalid_request')
                 guard_query = parse_qs(env.get('QUERY_STRING', ''))
+                plan_scope = None
                 try:
-                    new_query = staff_accounts_v2.agenda_guard(c, user, path, method, guard_query, guard_body)
+                    if staff_plans:
+                        new_query = guard_query
+                        plan_scope = staff_accounts_v2.plans_guard(c, user, path, method, guard_query, guard_body)
+                    else:
+                        new_query = staff_accounts_v2.agenda_guard(c, user, path, method, guard_query, guard_body)
                 except PermissionError:
                     raise Problem(403, 'forbidden')
                 except LookupError:
                     raise Problem(404, 'not_found')
                 env['QUERY_STRING'] = urlencode(new_query, doseq=True)
-                user = {**dict(user), 'role': 'admin', 'staff_role': 'nutritionist'}
+                user = {**dict(user), 'role': 'admin', 'staff_role': 'nutritionist', 'staff_plan_athletes': plan_scope}
             if path == '/api/v2/admin/appointments/catalog' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 admin(user)
@@ -2177,7 +2185,12 @@ def application(env, start_response):
                     pilot_ids = [str(row['id']) for row in c.execute(
                         "SELECT id FROM v2_athletes WHERE archived_at IS NULL").fetchall()
                         if eligible(row['id'])]
-                    return respond(200,{'drafts':food_plan_drafts_v2.list_drafts(c),
+                    scope=user.get('staff_plan_athletes') if hasattr(user,'get') else None
+                    drafts=food_plan_drafts_v2.list_drafts(c)
+                    if scope is not None:
+                        drafts=[d for d in drafts if d['athlete_id'] in scope]
+                        pilot_ids=[a for a in pilot_ids if a in scope]
+                    return respond(200,{'drafts':drafts,
                                         'special_plan_pilot_athlete_ids':pilot_ids,
                                         **({'free_publication_enabled':True} if food_plan_publications_v2.free_publication_enabled() else {})})
                 try: ident=food_plan_drafts_v2.save(c,read_json(env))
@@ -4143,6 +4156,9 @@ def application(env, start_response):
                                WHERE u.role='player'"""
                         ).fetchall()
                     }
+                    scope = user.get('staff_plan_athletes') if hasattr(user, 'get') else None
+                    if scope is not None:   # nutricionista com Planos «Só os seus»
+                        roster = [a for a in roster if a['id'] in scope]
                     for athlete in roster:
                         linked = linked_photos.get(athlete['id'])
                         athlete['user_id'] = linked['user_id'] if linked else None

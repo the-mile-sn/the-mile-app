@@ -352,3 +352,64 @@ class StaffAssessmentsTests(StaffConsultationsTests):
             # A ficha e o planeamento do jogador continuam fechados.
             self.assertEqual(self.nutri.request(f"/api/v2/athletes/{self.athlete}/profile")["status"], 403)
         self.assertEqual(self.nutri.request(self.B + "/review")["status"], 403)
+
+
+class StaffPlansTests(StaffConsultationsTests):
+    """Parte 2d: Planos — «Só os seus» (perfis da sua Equipa e das suas clientes) ou «Todos»."""
+    D = "/api/v2/food-plan-drafts"
+
+    def setUp(self):
+        super().setUp()
+        with app.connect() as c:
+            for aid, name in (("perfil-meu", "Perfil Meu"), ("perfil-outro", "Perfil Outro")):
+                c.execute("INSERT INTO v2_athletes(id,name,created_at) VALUES(?,?,1)", (aid, name))
+            c.execute("INSERT INTO v2_client_team(athlete_id,member_id,is_primary,assigned_at,assigned_by) VALUES('perfil-meu',?,1,1,'t')",
+                      (self.uid,))
+            import food_plan_publications_v2
+            food_plan_publications_v2.initialize(c)   # no backoffice real é criado ao arrancar
+            c.commit()
+
+    def save(self, who, athlete, ident=None):
+        body = {"name": "x", "plan_type": "Plano geral", "athlete_id": athlete, "meals": []}
+        if ident:
+            body["id"] = ident
+        return who.request(self.D, "POST", body)
+
+    def test_none_is_closed(self):
+        for path in (self.D, "/api/v2/athletes", "/api/v2/food-library", "/api/v2/recipes"):
+            self.assertEqual(self.nutri.request(path)["status"], 403, path)
+
+    def test_own_only_her_profiles(self):
+        self.set_access(consultas="own", planos="own")
+        theirs = self.save(self.admin, "perfil-outro")
+        self.assertEqual(theirs["status"], 200, theirs)
+        mine = self.save(self.nutri, "perfil-meu")
+        self.assertEqual(mine["status"], 200, mine)
+        self.assertEqual(self.save(self.nutri, "perfil-outro")["status"], 404)
+        # Não pode «apanhar» um plano de outra pessoa mudando o perfil no pedido.
+        self.assertEqual(self.save(self.nutri, "perfil-meu", theirs["body"]["id"])["status"], 404)
+        listed = self.nutri.request(self.D)["body"]["drafts"]
+        self.assertEqual({d["athlete_id"] for d in listed}, {"perfil-meu"})
+        roster = {a["id"] for a in self.nutri.request("/api/v2/athletes")["body"]["athletes"]}
+        self.assertIn("perfil-meu", roster)
+        self.assertNotIn("perfil-outro", roster)
+        tid = theirs["body"]["id"]
+        for path, method in ((f"{self.D}/{tid}", "GET"), (f"{self.D}/{tid}", "DELETE"), (f"{self.D}/{tid}/pdf", "GET"),
+                             (f"{self.D}/{tid}/publish", "POST")):
+            self.assertEqual(self.nutri.request(path, method, {} if method != "GET" else None)["status"], 404, path)
+        self.assertEqual(self.nutri.request(f"{self.D}/{mine['body']['id']}")["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/perfil-outro/reference-weights?start=2026-01-01&end=2026-01-01")["status"], 404)
+        self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 200)
+        self.assertEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/recipes")["status"], 200)
+        self.assertEqual(self.nutri.request(self.D + "/post-training-transfer", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/athletes", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request(f"{self.D}/{mine['body']['id']}", "DELETE", {})["status"], 200)
+
+    def test_all_sees_every_plan(self):
+        self.set_access(consultas="own", planos="all")
+        self.assertEqual(self.save(self.admin, "perfil-outro")["status"], 200)
+        self.assertEqual(self.save(self.nutri, "perfil-outro")["status"], 200)
+        listed = {d["athlete_id"] for d in self.nutri.request(self.D)["body"]["drafts"]}
+        self.assertEqual(listed, {"perfil-outro"})
+        self.assertEqual(self.nutri.request(self.D + "/post-training-transfer", "POST", {})["status"], 403)

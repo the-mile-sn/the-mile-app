@@ -18,6 +18,8 @@
  // Conta de nutricionista (18/12/2026): só o que os acessos dela permitem; administradores veem tudo.
  let ME = null;
  const can = area => !ME || ME.role === "admin" || (ME.access && ME.access[area] && ME.access[area] !== "none");
+ // Nutricionistas abrem Planos na página própria (/create-plan), sem o resto do backoffice.
+ const planBase = () => ME && ME.role === "nutritionist" ? "/create-plan?" : "/?nav=create-plan&";
  const MONTHS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
  const WEEKDAYS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
  const INDICATORS = [["adherence","Adesão ao plano"],["energy","Energia nos treinos"],["sleep","Sono"],
@@ -948,7 +950,7 @@
   const plans = focus.plans || []; if (!plans.length) return null;
   const card = el("section", "tm-cq-card tm-cq-aside");
   const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", plans.length > 1 ? "Planos" : "Plano atual"));
-  if (can("planos")) { const a = el("a", "tm-cq-link", "Planos ↗"); a.href = "/?nav=create-plan"; a.target = "_blank"; a.rel = "noopener"; h.append(a); }
+  if (can("planos")) { const a = el("a", "tm-cq-link", "Planos ↗"); a.href = planBase().slice(0, -1); a.target = "_blank"; a.rel = "noopener"; h.append(a); }
   card.append(h);
   for (const p of plans) card.append(el("p", "tm-cq-muted tm-cq-plan-line", p.plan_type + " · " + planLine(p)));
   return card;
@@ -1047,8 +1049,8 @@
   if (plan) t.append(el("p", "tm-cq-muted", (plans.length > 1 ? "" : plan.plan_type + " · ") + planLine(plan)));
   // «Editar plano» abre o plano escolhido em Planos (separador novo); sem plano, começa um para esta pessoa.
   const open = el("a", "tm-cq-primary tm-cq-primary-sm", plan ? "Editar plano ↗" : "Criar plano ↗");
-  open.href = plan ? "/?nav=create-plan&plan=" + encodeURIComponent(plan.draft_id)
-   : "/?nav=create-plan&newfor=" + encodeURIComponent(focus.plan_athlete_id || "-");
+  open.href = planBase() + (plan ? "plan=" + encodeURIComponent(plan.draft_id)
+   : "newfor=" + encodeURIComponent(focus.plan_athlete_id || "-"));
   open.target = "_blank"; open.rel = "noopener";
   open.addEventListener("click", () => { flush(); });
   h.append(t); if (can("planos")) h.append(open); card.append(h);

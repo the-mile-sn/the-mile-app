@@ -75,7 +75,7 @@
    e a que tem acesso. As restantes continuam fechadas no servidor. */
 window.tmStaffNav=function(user){
  if(!user||user.role!=="nutritionist")return;
- const OPEN={consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments"};
+ const OPEN={consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan"};
  // Avaliações têm uma página própria para as nutricionistas (sem o resto do backoffice).
  const asLink=document.getElementById("tm-admin-nav-assessments");if(asLink&&asLink.tagName==="A")asLink.setAttribute("href","/admin-avaliacoes");
  const access=user.access||{};
@@ -84,7 +84,7 @@ window.tmStaffNav=function(user){
   const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none");
   if(!ok){a.setAttribute("data-staff-off","");a.style.setProperty("display","none","important");}
  });
- const home=access.consultas&&access.consultas!=="none"?"/admin-consultas":access.agenda&&access.agenda!=="none"?"/admin-appointments":"/admin-avaliacoes";
+ const home=access.consultas&&access.consultas!=="none"?"/admin-consultas":access.agenda&&access.agenda!=="none"?"/admin-appointments":access.avaliacoes&&access.avaliacoes!=="none"?"/admin-avaliacoes":"/create-plan";
  document.querySelectorAll(".tm-admin-brand-home").forEach(a=>a.setAttribute("href",home));
  const hideHeadings=()=>document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-heading").forEach(h=>h.style.setProperty("display","none","important"));
  hideHeadings();setTimeout(hideHeadings,300);window.addEventListener("load",hideHeadings,{once:true});

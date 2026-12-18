@@ -26,12 +26,15 @@ AREAS = {
 DEFAULT_ACCESS = {key: values[0] for key, values in AREAS.items()}
 # O que uma conta de nutricionista pode pedir à API. Tudo o resto é recusado antes de chegar às rotas.
 OPEN_PATHS = frozenset({"/api/me", "/api/login", "/api/logout", "/api/change-password"})
-OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/", "/api/v2/body-assessments")
+OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/", "/api/v2/body-assessments",
+                 "/api/v2/food-plan-drafts")
 OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
                  re.compile(r"^/api/v2/admin/consult-clients/(link|[0-9a-f]{32})$"))
 
 
 def path_open(path):
+    if is_plan_path(path):
+        return True
     return (path in OPEN_PATHS or any(path.startswith(p) for p in OPEN_PREFIXES)
             or any(p.match(path) for p in OPEN_PATTERNS))
 
@@ -46,7 +49,7 @@ def can_see_athlete(c, user, athlete_id):
     if athlete_id in own_athletes(c, user["id"]):
         return True
     # Avaliações «Todas» (18/12/2026): vê a fotografia de qualquer pessoa avaliada.
-    if access_of(c, user["id"]).get("avaliacoes") == "all":
+    if "all" in (access_of(c, user["id"]).get("avaliacoes"), access_of(c, user["id"]).get("planos")):
         return True
     try:
         allowed = consult_scope(c, user)
@@ -429,3 +432,91 @@ def assessment_person(c, assessment_id):
     if not row:
         raise LookupError("assessment_not_found")
     return ("c:" + row["consult_client_id"]) if row["consult_client_id"] else ("a:" + row["athlete_id"])
+
+
+# ---------- Planos (parte 2d) ----------
+
+PLAN_PATHS = ("/api/v2/food-plan-drafts", "/api/v2/food-library", "/api/v2/recipes", "/api/v2/athletes")
+
+
+def is_plan_path(path):
+    return path in PLAN_PATHS or path.startswith("/api/v2/food-plan-drafts/") or (
+        path.startswith("/api/v2/athletes/") and path.endswith("/reference-weights"))
+
+
+def plan_athletes(c, user):
+    """None = todos; senão os perfis (athlete_id) cujos planos a conta pode ver e editar:
+    os seus jogadores e os perfis das suas clientes de consulta."""
+    level = area(c, user, "planos")
+    if level in (None, "all"):
+        return None
+    athletes = set(own_athletes(c, user["id"]))
+    try:
+        clients = consult_scope(c, user)
+    except PermissionError:
+        clients = set()
+    if clients:
+        marks = ",".join("?" for _ in clients)
+        athletes |= {r["athlete_id"] for r in c.execute(
+            f"SELECT athlete_id FROM consult_clients WHERE id IN ({marks}) AND athlete_id IS NOT NULL",
+            sorted(clients)).fetchall()}
+    return athletes
+
+
+def _draft_athlete(c, ident):
+    import food_plan_drafts_v2
+    draft = food_plan_drafts_v2.get(c, ident)
+    if draft is None:
+        raise LookupError("not_found")
+    return str(draft.get("athlete_id") or "")
+
+
+def _body_athlete(c, body):
+    athlete = str((body or {}).get("athlete_id") or "").strip()
+    player = str((body or {}).get("player_id") or "").strip()
+    if not athlete and player:
+        row = c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?", (player,)).fetchone()
+        athlete = row["athlete_id"] if row else ""
+    return athlete
+
+
+def plans_guard(c, user, path, method, query, body):
+    """Planos para nutricionistas. Devolve o conjunto de perfis permitidos (None = todos), que a
+    rota usa para filtrar listas. PermissionError → 403; LookupError → 404."""
+    allowed = plan_athletes(c, user)
+
+    def need(athlete):
+        if allowed is not None and athlete not in allowed:
+            raise LookupError("not_found")
+
+    if path in ("/api/v2/food-library", "/api/v2/recipes", "/api/v2/athletes"):
+        if method != "GET":
+            raise PermissionError("forbidden")   # biblioteca e perfis: só leitura
+        return allowed
+    if path.startswith("/api/v2/athletes/"):
+        if method != "GET":
+            raise PermissionError("forbidden")
+        need(path.split("/")[4])
+        return allowed
+    if path == "/api/v2/food-plan-drafts":
+        if method == "POST":
+            if (body or {}).get("id"):
+                try:
+                    need(_draft_athlete(c, str(body["id"])))
+                except LookupError:
+                    if allowed is not None:
+                        raise
+            need(_body_athlete(c, body))
+        elif method != "GET":
+            raise PermissionError("forbidden")
+        return allowed
+    rest = path[len("/api/v2/food-plan-drafts/"):].split("/")
+    if rest == ["post-training-transfer"]:
+        raise PermissionError("forbidden")   # transferência em lote: só administradores
+    ok = ((len(rest) == 1 and method in ("GET", "DELETE"))
+          or (len(rest) == 2 and rest[1] == "pdf" and method == "GET")
+          or (len(rest) == 2 and rest[1] == "publish" and method == "POST"))
+    if not ok:
+        raise PermissionError("forbidden")
+    need(_draft_athlete(c, rest[0]))
+    return allowed

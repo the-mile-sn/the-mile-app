@@ -1385,7 +1385,17 @@ if(nativeRoot){
  window.addEventListener("beforeunload",event=>{
   if(!nativeRoot.hidden&&!$("plan-editor").hidden&&(planIsDirty()||saveBusy||publishBusy)){event.preventDefault();event.returnValue="";}
  });
-}else activatePlanModule().catch(err=>{showEntry("entry");status("Não foi possível carregar os planos: "+err.message+". Verifica a sessão ou tenta atualizar a página.");});
+}else{
+ // Conta de nutricionista (18/12/2026): só a página Planos, sem a transferência em lote.
+ request("/api/me").then(me=>{
+  const user=me&&me.user;if(!user||user.role!=="nutritionist")return;
+  const level=(user.access||{}).planos;
+  if(!level||level==="none"){location.replace("/");return;}
+  movePostButton.style.setProperty("display","none","important");
+  window.tmStaffNav?.(user);
+ }).catch(()=>{});
+ activatePlanModule().catch(err=>{showEntry("entry");status("Não foi possível carregar os planos: "+err.message+". Verifica a sessão ou tenta atualizar a página.");});
+}
 })();
 
 /* Decorate only Planos selects when mounted inside the Backoffice. */
