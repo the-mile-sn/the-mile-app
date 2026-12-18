@@ -15,6 +15,9 @@
  }, 0);
  if (!root || !auth) return;
  const API = "/api/v2/admin/consultations";
+ // Conta de nutricionista (18/12/2026): só o que os acessos dela permitem; administradores veem tudo.
+ let ME = null;
+ const can = area => !ME || ME.role === "admin" || (ME.access && ME.access[area] && ME.access[area] !== "none");
  const MONTHS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
  const WEEKDAYS = ["domingo","segunda","terça","quarta","quinta","sexta","sábado"];
  const INDICATORS = [["adherence","Adesão ao plano"],["energy","Energia nos treinos"],["sleep","Sono"],
@@ -490,9 +493,12 @@
   const who = el("div", "tm-cq-focus-who");
   who.append(avatar(b.client_name, photoOf(b.client_id)));
   // Tipo da consulta (16/12/2026): tocar troca 1.ª consulta ⇄ seguimento só no backoffice.
-  const kindBtn = el("button", "tm-cq-kind", b.first_visit ? "1.ª consulta" : "Seguimento"); kindBtn.type = "button";
-  kindBtn.title = b.first_visit ? "Mudar para Seguimento" : "Mudar para 1.ª consulta";
-  kindBtn.addEventListener("click", () => switchVisitKind(b));
+  const kindBtn = el(can("agenda") ? "button" : "span", "tm-cq-kind", b.first_visit ? "1.ª consulta" : "Seguimento");
+  if (can("agenda")) {
+   kindBtn.type = "button";
+   kindBtn.title = b.first_visit ? "Mudar para Seguimento" : "Mudar para 1.ª consulta";
+   kindBtn.addEventListener("click", () => switchVisitKind(b));
+  }
   const sub = el("small", "tm-cq-muted");
   sub.append(kindBtn, document.createTextNode(" · " + (b.date === (data && data.date) ? "hoje " : dayLabel(b.date) + " ") + b.start + " · " + (b.mode === "online" ? "online" : "presencial") + " · " + b.professional_name));
   const t = el("div"); t.append(el("strong", "", b.client_name), sub);
@@ -503,7 +509,7 @@
   if (closed) tools.append(pillBtn("Editar", "is-quiet", reopenFocus));
   tools.append(pillBtn("Notas", "is-quiet", openNotes));
   if (!b.first_visit) tools.append(pillBtn("Anamnese", "is-green", () => openAnamnesis(b.client_id, b.client_name, false)));
-  if (!closed && !s.closed_at) tools.append(pillBtn("Descartar", "is-quiet is-danger", () => discardFocus(true)));
+  if (!closed && !s.closed_at && (!ME || ME.role === "admin")) tools.append(pillBtn("Descartar", "is-quiet is-danger", () => discardFocus(true)));
   const head = el("div", "tm-cq-focus-head"); head.append(back, who);
   bar.append(head);
   host.append(bar);
@@ -575,7 +581,7 @@
     head.append(when, el("span", "tm-cq-past-preview", n.note.split("\n")[0]));
     const body = el("div", "tm-cq-past-body");
     body.append(el("p", "tm-cq-past-text", n.note));
-    if (n.assessment_id && window.TmAssessments) {
+    if (n.assessment_id && window.TmAssessments && can("avaliacoes")) {
      const link = pillBtn("Avaliação deste dia", "is-quiet is-small", () => openEvolution(b.client_id, b.client_name, n.assessment_id));
      body.append(link);
     }
@@ -942,7 +948,7 @@
   const plans = focus.plans || []; if (!plans.length) return null;
   const card = el("section", "tm-cq-card tm-cq-aside");
   const h = el("div", "tm-cq-section-head"); h.append(el("h3", "", plans.length > 1 ? "Planos" : "Plano atual"));
-  const a = el("a", "tm-cq-link", "Planos ↗"); a.href = "/?nav=create-plan"; a.target = "_blank"; a.rel = "noopener"; h.append(a);
+  if (can("planos")) { const a = el("a", "tm-cq-link", "Planos ↗"); a.href = "/?nav=create-plan"; a.target = "_blank"; a.rel = "noopener"; h.append(a); }
   card.append(h);
   for (const p of plans) card.append(el("p", "tm-cq-muted tm-cq-plan-line", p.plan_type + " · " + planLine(p)));
   return card;
@@ -1045,7 +1051,7 @@
    : "/?nav=create-plan&newfor=" + encodeURIComponent(focus.plan_athlete_id || "-");
   open.target = "_blank"; open.rel = "noopener";
   open.addEventListener("click", () => { flush(); });
-  h.append(t, open); card.append(h);
+  h.append(t); if (can("planos")) h.append(open); card.append(h);
   if (!plan) return card;
   if (plans.length > 1) {
    const tabs = el("div", "tm-cq-option-tabs tm-cq-plan-tabs"); tabs.setAttribute("role", "tablist");
@@ -1181,7 +1187,7 @@
    seg.append(b);
   }
   const how = el("div", "tm-cq-how");
-  for (const [value, title] of [["link", "Enviar link"], ["book", "Marcar já"]]) {
+  for (const [value, title] of [["link", "Enviar link"], ["book", "Marcar já"]].filter(([v]) => v !== "book" || can("agenda"))) {
    const b = el("button", "tm-cq-choice-pill" + (s.next_action === value ? " is-on" : ""), title); b.type = "button"; b.disabled = closed;
    b.setAttribute("aria-pressed", String(s.next_action === value));
    b.addEventListener("click", () => { s.next_action = value; for (const x of how.children) { x.classList.toggle("is-on", x === b); x.setAttribute("aria-pressed", String(x === b)); } queueSave({next_action: value}); drawPlanner(); });
@@ -1194,7 +1200,7 @@
   let weekOffset = 0;
   async function drawPlanner() {
    planner.replaceChildren();
-   if (s.next_action !== "book" || closed) return;
+   if (s.next_action !== "book" || closed || !can("agenda")) return;
    const b = focus.booking, contact = focus.contact || {};
    const service = focus.followup_service_id || b.service_id;
    const base = new Date(b.date + "T12:00:00");
@@ -1392,7 +1398,7 @@
   // Evolução (16/12/2026): os gráficos de Avaliações › Composição corporal desta cliente,
   // aqui mesmo, para comparar com as anteriores sem sair da consulta.
   const evoId = focus.booking && focus.booking.client_id;
-  if (evoId && window.TmAssessments) {
+  if (evoId && window.TmAssessments && can("avaliacoes")) {
    const evo = pillBtn("", "is-quiet tm-cq-evo-btn", () => openEvolution(evoId, focus.booking.client_name));
    evo.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Evolução</span>';
    tools.append(evo);
@@ -1505,7 +1511,10 @@
   try {
    const res = await fetch("/api/me", {credentials: "same-origin", cache: "no-store", headers: {Accept: "application/json"}});
    const me = await res.json().catch(() => ({}));
-   if (!res.ok || me.user?.role !== "admin") throw Error("unauthorized");
+   const okStaff = me.user?.role === "nutritionist" && me.user.access && me.user.access.consultas !== "none";
+   if (!res.ok || (me.user?.role !== "admin" && !okStaff)) throw Error("unauthorized");
+   ME = me.user;
+   if (window.tmStaffNav) window.tmStaffNav(me.user);
    csrf = me.csrf || "";
    auth.hidden = true; root.hidden = false;
    await loadWorkspace();

@@ -175,8 +175,28 @@ def _item(b, names, session):
     }
 
 
-def workspace(c, today=None, org_id=ORG_ID):
-    """Listas da página Consultas: Hoje, Por tratar, Próximos dias e Todos."""
+def booking_client(c, kind, booking_id, org_id=ORG_ID):
+    return _linked_booking(c, kind, booking_id, org_id)["client_id"]
+
+
+def session_client(c, session_id, org_id=ORG_ID):
+    row = c.execute("SELECT client_id FROM consult_sessions WHERE org_id=? AND id=?", (org_id, session_id)).fetchone()
+    if not row:
+        raise LookupError("not_found")
+    return row["client_id"]
+
+
+def athlete_client(c, athlete_id, org_id=ORG_ID):
+    row = c.execute("SELECT id FROM consult_clients WHERE org_id=? AND athlete_id=? AND merged_into IS NULL",
+                    (org_id, athlete_id)).fetchone()
+    if not row:
+        raise LookupError("not_found")
+    return row["id"]
+
+
+def workspace(c, today=None, org_id=ORG_ID, allowed=None):
+    """Listas da página Consultas: Hoje, Por tratar, Próximos dias e Todos.
+    allowed: conjunto de clientes que a conta pode ver (None = todas)."""
     today = today or date.today()
     iso = today.isoformat()
     soon = (today + timedelta(days=14)).isoformat()
@@ -186,6 +206,8 @@ def workspace(c, today=None, org_id=ORG_ID):
     sessions = _sessions_by_booking(c, org_id)
     out = {"today": [], "pending": [], "upcoming": []}
     for b in _linked_bookings(c, org_id):
+        if allowed is not None and b["client_id"] not in allowed:
+            continue
         s = sessions.get((b["kind"], b["id"]))
         item = _item(b, names, s)
         if b["day"] == iso:
@@ -196,7 +218,8 @@ def workspace(c, today=None, org_id=ORG_ID):
             out["upcoming"].append(item)
     for key in out:
         out[key].sort(key=lambda x: (x["date"], x["start"]), reverse=(key == "pending"))
-    out["clients"] = clients.list_clients(c, "", "active", org_id, iso)["clients"]
+    out["clients"] = [r for r in clients.list_clients(c, "", "active", org_id, iso)["clients"]
+                      if allowed is None or r["id"] in allowed]
     _attach_photos(c, out["clients"], org_id)
     out["date"] = iso
     return out

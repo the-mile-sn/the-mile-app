@@ -71,3 +71,31 @@
   }
  }
 })();
+/* Conta de nutricionista (18/12/2026): no menu só aparecem as zonas já abertas para ela
+   e a que tem acesso. As restantes continuam fechadas no servidor. */
+window.tmStaffNav=function(user){
+ if(!user||user.role!=="nutritionist")return;
+ const OPEN={consultas:"tm-admin-nav-consultations"};
+ const access=user.access||{};
+ document.documentElement.classList.add("tm-staff");
+ document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-link, .tm-admin-sidebar .tm-admin-subnav-link, .tm-admin-sidebar .tm-admin-more-trigger, .tm-admin-sidebar .tm-admin-recipes-subnav").forEach(a=>{
+  const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none");
+  if(!ok){a.setAttribute("data-staff-off","");a.style.setProperty("display","none","important");}
+ });
+ document.querySelectorAll(".tm-admin-brand-home").forEach(a=>a.setAttribute("href","/admin-consultas"));
+ const hideHeadings=()=>document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-heading").forEach(h=>h.style.setProperty("display","none","important"));
+ hideHeadings();setTimeout(hideHeadings,300);window.addEventListener("load",hideHeadings,{once:true});
+ // «Terminar sessão» (a página «Minha conta» ainda não está aberta para ela).
+ const acct=document.getElementById("tm-admin-account-actions");
+ if(acct&&!acct.querySelector(".tm-staff-logout")){
+  const out=document.createElement("button");out.type="button";out.className="tm-admin-nav-link tm-staff-logout";
+  out.setAttribute("aria-label","Terminar sessão");out.title="Terminar sessão";
+  out.innerHTML='<span class="tm-admin-nav-icon" aria-hidden="true"><svg class="tm-admin-side-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 17.6C14.9 19.7 13.1 21.4 10.9 21.4c-.4 0-.8 0-1.2-.1-3.4-.5-5.6-3.6-5.6-9.3s2.2-8.8 5.6-9.3c.4-.1.8-.1 1.2-.1 2.2 0 4 1.7 4.1 3.8"/><path d="M21 12H10m11 0-3-3m3 3-3 3"/></svg></span><span>Terminar sessão</span>';
+  out.addEventListener("click",async()=>{
+   const me=await fetch("/api/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).catch(()=>({}));
+   await fetch("/api/logout",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":me.csrf||""},body:"{}"}).catch(()=>null);
+   location.replace("/");
+  });
+  acct.append(out);
+ }
+};

@@ -26,7 +26,30 @@ AREAS = {
 DEFAULT_ACCESS = {key: values[0] for key, values in AREAS.items()}
 # O que uma conta de nutricionista pode pedir à API. Tudo o resto é recusado antes de chegar às rotas.
 OPEN_PATHS = frozenset({"/api/me", "/api/login", "/api/logout", "/api/change-password"})
-OPEN_PREFIXES = ()
+OPEN_PREFIXES = ("/api/v2/admin/consultations",)
+OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),)
+
+
+def path_open(path):
+    return (path in OPEN_PATHS or any(path.startswith(p) for p in OPEN_PREFIXES)
+            or any(p.match(path) for p in OPEN_PATTERNS))
+
+
+def can_see_athlete(c, user, athlete_id):
+    """Fotografia e dados básicos de um perfil: administradores sempre; nutricionistas só os seus
+    (pela Equipa ou por uma cliente de consulta sua)."""
+    if user["role"] == "admin":
+        return True
+    if user["role"] != ROLE:
+        return False
+    if athlete_id in own_athletes(c, user["id"]):
+        return True
+    try:
+        allowed = consult_scope(c, user)
+    except PermissionError:
+        return False
+    row = c.execute("SELECT id FROM consult_clients WHERE athlete_id=? AND merged_into IS NULL", (athlete_id,)).fetchone()
+    return bool(row) and (allowed is None or row["id"] in allowed)
 
 
 def enable_role(c):
@@ -199,3 +222,66 @@ def activation_link(c, actor, uid, activation):
     if not c.execute("SELECT 1 FROM users WHERE id=? AND role=? AND active=1", (uid, ROLE)).fetchone():
         raise LookupError("not_found")
     return {"activation_url": activation(c, uid)}
+
+
+# ---------- Âmbito de cada conta (parte 2: Consultas) ----------
+
+RANK = {"none": 0, "own": 1, "all": 2}
+
+
+def area(c, user, name):
+    """None para administradores (tudo); para nutricionistas o nível da zona («own» ou «all»).
+    Recusa (PermissionError) quem não tem acesso à zona."""
+    if user["role"] == "admin":
+        return None
+    if user["role"] != ROLE:
+        raise PermissionError("forbidden")
+    level = access_of(c, user["id"]).get(name, "none")
+    if RANK.get(level, 0) < 1:
+        raise PermissionError("forbidden")
+    return level
+
+
+def professional_of(c, user_id):
+    import athlete_care_team_v2 as team
+    return next((p for p, u in team._links(c).items() if u == user_id), None)
+
+
+def own_athletes(c, user_id):
+    """Perfis (v2_athletes) em que a conta está na Equipa (diretamente ou pela profissional ligada)."""
+    import athlete_care_team_v2 as team
+    ids = sorted(team.identities(c, user_id))
+    marks = ",".join("?" for _ in ids)
+    return {r["athlete_id"] for r in c.execute(
+        f"SELECT athlete_id FROM v2_client_team WHERE member_id IN ({marks})", ids).fetchall()}
+
+
+def own_consult_clients(c, user_id):
+    """Clientes de consulta da nutricionista: está na Equipa delas, ou tem (ou teve) marcações com ela."""
+    out = set()
+    athletes = own_athletes(c, user_id)
+    if athletes:
+        marks = ",".join("?" for _ in athletes)
+        out |= {r["id"] for r in c.execute(
+            f"SELECT id FROM consult_clients WHERE athlete_id IN ({marks}) AND merged_into IS NULL",
+            sorted(athletes)).fetchall()}
+    pid = professional_of(c, user_id)
+    if pid:
+        out |= {r["client_id"] for r in c.execute("""SELECT l.client_id FROM consult_client_bookings l
+            JOIN appt_bookings b ON l.booking_kind='manual' AND b.id=l.booking_id WHERE b.professional_id=?""",
+            (pid,)).fetchall()}
+        out |= {r["client_id"] for r in c.execute("""SELECT l.client_id FROM consult_client_bookings l
+            JOIN appt_checkout_holds h ON l.booking_kind='shopify' AND h.id=l.booking_id WHERE h.professional_id=?""",
+            (pid,)).fetchall()}
+    return out
+
+
+def consult_scope(c, user):
+    """None = todas as clientes de consulta; senão o conjunto de ids que a conta pode ver."""
+    level = area(c, user, "consultas")
+    return None if level in (None, "all") else own_consult_clients(c, user["id"])
+
+
+def require_client(allowed, client_id):
+    if allowed is not None and client_id not in allowed:
+        raise LookupError("not_found")   # 404: não revela que a cliente existe
