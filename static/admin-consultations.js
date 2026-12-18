@@ -314,7 +314,7 @@
   copy.title = "Link do formulário para enviar à cliente";
   copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
   an.append(see, copy);
-  who.append(an);
+  if (can("formularios")) who.append(an);
   head.append(who);
   const next = view.next;
   const side = el("div", "tm-cf-next");
@@ -426,7 +426,7 @@
    renderFocus();
   } catch (e) { feedback(e.message, true); }
  }
- function firstStep(s) { return s.booking.first_visit ? "anamnesis" : "note"; }
+ function firstStep(s) { return s.booking.first_visit ? (can("formularios") ? "anamnesis" : "assessment") : "note"; }
  function setSaved(text) { const s = document.querySelector(".tm-cq-focus-saved"); if (s) s.textContent = text; }
  function queueSave(patch) {
   Object.assign(focus.pending || (focus.pending = {}), patch);
@@ -474,7 +474,8 @@
   loadWorkspace().then(() => back ? selectClient(back, false) : showDirectory(false)).catch(() => {});
  }
  function stepsFor(b) {
-  return b.first_visit ? [["anamnesis", "Anamnese"], ["assessment", "Avaliação"], ["close", "Plano e fecho"]]
+  // Anamnese: só com a zona Formulários (contas de nutricionista).
+  return b.first_visit ? [["anamnesis", "Anamnese"], ["assessment", "Avaliação"], ["close", "Plano e fecho"]].filter(([k]) => k !== "anamnesis" || can("formularios"))
    : [["note", "Ponto de situação"], ["assessment", "Avaliação"], ["close", "Plano e fecho"]];
  }
  function pillBtn(text, cls, onClick) {

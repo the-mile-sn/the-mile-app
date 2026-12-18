@@ -413,3 +413,20 @@ class StaffPlansTests(StaffConsultationsTests):
         listed = {d["athlete_id"] for d in self.nutri.request(self.D)["body"]["drafts"]}
         self.assertEqual(listed, {"perfil-outro"})
         self.assertEqual(self.nutri.request(self.D + "/post-training-transfer", "POST", {})["status"], 403)
+
+
+class StaffFormsTests(StaffConsultationsTests):
+    """Parte 2e: anamnese e link do formulário só com a zona Formulários."""
+
+    def test_anamnesis_needs_forms_zone(self):
+        base = "/api/v2/admin/consultations"
+        mine = self.clients["Cliente Juliana"]
+        self.assertEqual(self.nutri.request(f"{base}/clients/{mine}/anamnesis")["status"], 403)
+        self.assertEqual(self.nutri.request(f"{base}/clients/{mine}/form", "POST", {})["status"], 403)
+        self.assertIsNone(self.nutri.request(f"{base}/clients/{mine}")["body"]["form"])
+        self.set_access(consultas="own", formularios="own")
+        self.assertEqual(self.nutri.request(f"{base}/clients/{mine}/anamnesis")["status"], 200)
+        made = self.nutri.request(f"{base}/clients/{mine}/form", "POST", {})
+        self.assertEqual(made["status"], 200, made)
+        self.assertIsNotNone(self.nutri.request(f"{base}/clients/{mine}")["body"]["form"])
+        self.assertEqual(self.nutri.request(f"{base}/clients/{self.clients['Cliente Outra']}/anamnesis")["status"], 404)

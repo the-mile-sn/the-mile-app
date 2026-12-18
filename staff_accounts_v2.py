@@ -520,3 +520,16 @@ def plans_guard(c, user, path, method, query, body):
         raise PermissionError("forbidden")
     need(_draft_athlete(c, rest[0]))
     return allowed
+
+
+# ---------- Formulários (parte 2e) ----------
+
+def strip_forms(c, user, payload):
+    """Sem a zona Formulários, a nutricionista não recebe a anamnese (nem o resumo dela)."""
+    if user["role"] == "admin" or not isinstance(payload, dict):
+        return payload
+    try:
+        area(c, user, "formularios")
+        return payload
+    except PermissionError:
+        return {**payload, "form": None}

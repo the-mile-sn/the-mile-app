@@ -1850,10 +1850,17 @@ def application(env, start_response):
                             consult_clients_v2.sync(c)
                         return respond(200, consult_sessions_v2.workspace(c, lisbon_today, allowed=allowed))
                     if len(parts) == 2 and parts[0] == 'clients' and method == 'GET':
-                        return respond(200, consult_sessions_v2.client_view(c, parts[1], lisbon_today))
+                        return respond(200, staff_accounts_v2.strip_forms(c, user, consult_sessions_v2.client_view(c, parts[1], lisbon_today)))
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'past-notes' and method == 'GET':
                         exclude = (parse_qs(env.get('QUERY_STRING', '')).get('exclude') or [None])[0]
                         return respond(200, consult_history_v2.past_notes(c, parts[1], exclude))
+                    # Anamnese e link do formulário (18/12/2026): para nutricionistas, zona Formulários.
+                    if (len(parts) == 3 and parts[0] == 'clients' and parts[2] in ('anamnesis', 'form')
+                            and allowed is not None):
+                        try:
+                            staff_accounts_v2.area(c, user, 'formularios')
+                        except PermissionError:
+                            raise Problem(403, 'forbidden')
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'anamnesis' and method == 'GET':
                         return respond(200, consult_forms_v2.anamnesis(c, parts[1]))
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'anamnesis' and method == 'PUT':
@@ -1861,7 +1868,7 @@ def application(env, start_response):
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'form' and method == 'POST':
                         return respond(200, {'form': consult_forms_v2.ensure(c, parts[1], user['id'])})
                     if len(parts) == 3 and parts[0] == 'bookings' and method == 'GET':
-                        return respond(200, consult_sessions_v2.session(c, parts[1], parts[2]))
+                        return respond(200, staff_accounts_v2.strip_forms(c, user, consult_sessions_v2.session(c, parts[1], parts[2])))
                     if len(parts) == 4 and parts[0] == 'bookings' and parts[3] == 'start' and method == 'POST':
                         return respond(200, consult_sessions_v2.start(c, parts[1], parts[2], user['id']))
                     if len(parts) == 2 and parts[0] == 'sessions' and method == 'PUT':
