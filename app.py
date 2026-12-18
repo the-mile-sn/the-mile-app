@@ -1571,6 +1571,27 @@ def application(env, start_response):
                         'paid_smoke_requires_checkout_off',
                         'paid_smoke_no_mapped_service') else 503,reason)
                 return respond(200,result)
+            # Pagamentos por rever (18/12/2026): ver, confirmar a marcação (se a hora estiver livre) ou arquivar.
+            if path == '/api/v2/admin/appointments/checkout/reviews' and method == 'GET':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                return respond(200,appointments_shopify_bridge_v2.list_reviews(c))
+            if (path.startswith('/api/v2/admin/appointments/checkout/reviews/') and method == 'POST'
+                    and path.rsplit('/',1)[-1] in ('confirm','dismiss')):
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                bits = path.strip('/').split('/')
+                if len(bits) != 8: raise Problem(404,'not_found')
+                try:
+                    if bits[7] == 'confirm':
+                        result = appointments_shopify_bridge_v2.confirm_review(c, bits[6], read_json(env), user['id'])
+                    else:
+                        result = appointments_shopify_bridge_v2.dismiss_review(c, bits[6], user['id'])
+                except LookupError:
+                    raise Problem(404,'not_found')
+                except ValueError as exc:
+                    raise Problem(409,str(exc))
+                return respond(200,result)
             if path == '/api/v2/admin/appointments/checkout/payment-status' and method == 'GET':
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
