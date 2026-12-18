@@ -137,6 +137,17 @@ window.tmStaffNav=function(user){
    const label=document.createElement("span");label.textContent=area==="agenda"?"Agenda":area==="inicio"?"Início":link.textContent.trim();a.href=area==="avaliacoes"?"/admin-avaliacoes":a.href;a.append(label);
    bar.append(a);
   }
+  // Modo claro / escuro também no telemóvel (antes de «Sair»).
+  const themeBtn=acct&&acct.querySelector(".tm-staff-theme");
+  if(themeBtn){
+   const b=document.createElement("button");b.type="button";b.className="tm-staff-tabbar-theme";
+   const paint=()=>{const dark=document.documentElement.dataset.adminTheme!=="light";b.replaceChildren();
+    const icon=themeBtn.querySelector("svg");if(icon)b.append(icon.cloneNode(true));
+    const label=document.createElement("span");label.textContent=dark?"Claro":"Escuro";b.append(label);b.setAttribute("aria-label",dark?"Modo claro":"Modo escuro");};
+   b.addEventListener("click",()=>{themeBtn.click();setTimeout(paint,0);});
+   themeBtn.addEventListener("click",()=>setTimeout(paint,0));
+   paint();bar.append(b);
+  }
   const logout=acct&&acct.querySelector(".tm-staff-logout");
   if(logout){
    const b=document.createElement("button");b.type="button";
