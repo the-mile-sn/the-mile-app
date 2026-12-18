@@ -265,3 +265,9 @@ html.tm-staff body{padding-bottom:env(safe-area-inset-bottom,0px)!important}
  html.tm-staff .tm-staff-tabbar>.is-active{color:#3d4b63}
  html.tm-staff[data-admin-theme="dark"] .tm-staff-tabbar>.is-active{color:#e9edf3}
 }
+/* Muitas zonas abertas: a barra desliza na horizontal (18/12/2026). */
+@media(max-width:830px){
+ html.tm-staff .tm-staff-tabbar{justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+ html.tm-staff .tm-staff-tabbar::-webkit-scrollbar{display:none}
+ html.tm-staff .tm-staff-tabbar>a,html.tm-staff .tm-staff-tabbar>button{flex:1 0 64px}
+}

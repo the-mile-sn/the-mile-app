@@ -33,7 +33,7 @@ OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
 
 
 def path_open(path):
-    if is_plan_path(path) or is_clients_path(path):
+    if is_plan_path(path) or is_clients_path(path) or is_planning_path(path):
         return True
     return (path in OPEN_PATHS or any(path.startswith(p) for p in OPEN_PREFIXES)
             or any(p.match(path) for p in OPEN_PATTERNS))
@@ -491,18 +491,37 @@ def plans_guard(c, user, path, method, query, body):
                 scopes.append(fn(c, user))
             except PermissionError:
                 pass
+        try:
+            scopes.append(planning_athletes(c, user))
+        except PermissionError:
+            pass
         if not scopes:
             raise PermissionError("forbidden")
         return None if any(s is None for s in scopes) else set().union(*scopes)
-    allowed = plan_athletes(c, user)
+    try:
+        allowed = plan_athletes(c, user)
+    except PermissionError:
+        # Sem Planos: o Planeamento também usa a biblioteca, as receitas e os pesos de referência.
+        if path in ("/api/v2/food-library", "/api/v2/recipes"):
+            library_guard(c, user, path, method)
+            return planning_athletes(c, user)
+        if method == "GET" and path.endswith("/reference-weights"):
+            scope = planning_athletes(c, user)
+            if path.endswith("/reference-weights") and scope is not None and path.split("/")[4] not in scope:
+                raise LookupError("not_found")
+            return scope
+        raise
 
     def need(athlete):
         if allowed is not None and athlete not in allowed:
             raise LookupError("not_found")
 
-    if path in ("/api/v2/food-library", "/api/v2/recipes", "/api/v2/athletes"):
+    if path in ("/api/v2/food-library", "/api/v2/recipes"):
+        library_guard(c, user, path, method)   # bibliotecas partilhadas: ver, adicionar, editar
+        return allowed
+    if path == "/api/v2/athletes":
         if method != "GET":
-            raise PermissionError("forbidden")   # biblioteca e perfis: só leitura
+            raise PermissionError("forbidden")   # perfis: só leitura
         return allowed
     if path.startswith("/api/v2/athletes/"):
         if method != "GET":
@@ -696,3 +715,83 @@ def visible_clients(c, user_id):
     if access_of(c, user_id).get("consultas", "none") == "own":
         return set(own_consult_clients(c, user_id))
     return set()
+
+
+# ---------- Planeamento (parte 2g): acompanhamentos, planeamento, formulários e mensagens ----------
+
+_LIBRARIES = ("/api/v2/food-library", "/api/v2/supplement-library", "/api/v2/dishes", "/api/v2/recipes")
+
+
+def is_planning_path(path):
+    bits = path.strip("/").split("/")
+    if path.startswith("/api/v2/athletes/") and len(bits) >= 5 and bits[4] != "photo":
+        return True   # a fotografia tem a sua própria verificação (can_see_athlete)
+    if path == "/api/v2/admin/chef-activity" or path.startswith("/api/v2/admin/chat"):
+        return True
+    return any(path == p or path.startswith(p + "/") for p in _LIBRARIES)
+
+
+def planning_athletes(c, user):
+    """None = todos os jogadores; senão os atribuídos (Equipa)."""
+    level = area(c, user, "planeamento")
+    if level in (None, "all"):
+        return None
+    return set(own_athletes(c, user["id"]))
+
+
+def planning_guard(c, user, path, method, query, body):
+    """Planeamento dos jogadores atribuídos. Devolve o conjunto de jogadores permitidos."""
+    if any(path == p or path.startswith(p + "/") for p in _LIBRARIES):
+        library_guard(c, user, path, method)
+        return None
+    if path.startswith("/api/v2/admin/chat"):
+        area(c, user, "mensagens")
+        return planning_athletes_or_people(c, user)
+    allowed = planning_athletes(c, user)
+
+    def need(athlete):
+        if allowed is not None and athlete not in allowed:
+            raise LookupError("not_found")
+
+    if path == "/api/v2/admin/chef-activity":
+        if method != "GET":
+            raise PermissionError("forbidden")
+        athlete = (query.get("athlete_id") or [None])[0]
+        if athlete is None:
+            raise PermissionError("forbidden")   # pendentes de todos: só administradores
+        need(athlete)
+        return allowed
+    bits = path.strip("/").split("/")
+    need(bits[3])
+    if bits[4] in ("archive", "restore", "access", "password-reset", "care-team", "consult-profile",
+                   "initial-language"):
+        raise PermissionError("forbidden")   # conta e Equipa: tratadas em Clientes
+    return allowed
+
+
+def planning_athletes_or_people(c, user):
+    try:
+        return planning_athletes(c, user)
+    except PermissionError:
+        return set(own_athletes(c, user["id"]))
+
+
+_LIBRARY_ADMIN_ONLY = ("import", "transfer", "bulk", "export", "audit")
+
+
+def library_guard(c, user, path, method):
+    """Bibliotecas partilhadas (alimentos, suplementos, pratos, receitas), 18/12/2026: quem tem
+    Planeamento ou Planos vê, adiciona e edita — fica disponível para toda a equipa. Eliminar e
+    operações em lote (importar, transferir, exportar, auditorias) continuam com os administradores."""
+    try:
+        planning_athletes(c, user)
+    except PermissionError:
+        plan_athletes(c, user)
+    if any(word in path for word in _LIBRARY_ADMIN_ONLY):
+        raise PermissionError("forbidden")
+    if method == "GET":
+        return
+    if method == "DELETE":
+        raise PermissionError("forbidden")
+    if method not in ("POST", "PUT", "PATCH"):
+        raise PermissionError("forbidden")

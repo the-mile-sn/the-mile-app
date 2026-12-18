@@ -157,7 +157,7 @@ function activate(){
   const response=await fetch("/api/me",{credentials:"same-origin"});
   if(!response.ok)throw Error("Sessão de administração indisponível.");
   const data=await response.json();
-  if(embeddedRoot&&data.user?.role!=="admin")throw Error("Acesso não autorizado.");
+  if(embeddedRoot&&data.user?.role!=="admin"&&data.user?.role!=="nutritionist")throw Error("Acesso não autorizado.");
   csrf=data.csrf||"";
   await load(page);
  })().finally(()=>{activation=null});

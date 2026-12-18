@@ -142,7 +142,9 @@ def _require_member(c,conversation_id,actor_id):
         (conversation_id,actor_id)).fetchone()
     if not member:
         raise ChatAccessError("forbidden")
-    expected="chef" if actor["role"]=="chef" else "staff" if actor["role"]=="admin" else None
+    # Nutricionistas (18/12/2026): membros «staff» como os administradores; só entram numa conversa
+    # pela abertura verificada em staff_accounts_v2 (jogadores atribuídos e zona Mensagens).
+    expected="chef" if actor["role"]=="chef" else "staff" if actor["role"] in ("admin","nutritionist") else None
     if member["member_type"]!=expected:
         raise ChatAccessError("forbidden")
     if expected=="chef" and (conversation["chef_id"]!=actor_id or not _is_active_chef(c,actor_id)):
@@ -317,3 +319,18 @@ def list_staff_conversations(c,admin_id,limit=50):
         WHERE v.closed_at IS NULL
         ORDER BY v.updated_at DESC,v.id LIMIT ?""",(admin_id,limit)).fetchall()
     return [dict(row) for row in rows]
+
+
+def join_as_nutritionist(c,conversation_id,staff_user_id):
+    """Uma nutricionista abre a conversa do Chef de um jogador seu (verificado por quem chama)."""
+    staff=_active_actor(c,staff_user_id)
+    if staff["role"]!="nutritionist":
+        raise ChatAccessError("forbidden")
+    if not c.execute("SELECT id FROM v2_chat_conversations WHERE id=?",(conversation_id,)).fetchone():
+        raise ChatAccessError("not_found")
+    c.execute("""INSERT INTO v2_chat_memberships
+        (conversation_id,user_id,member_type,joined_at,revoked_at)
+        VALUES(?,?,'staff',?,NULL)
+        ON CONFLICT(conversation_id,user_id) DO UPDATE SET
+            member_type='staff',joined_at=excluded.joined_at,revoked_at=NULL""",
+        (conversation_id,staff_user_id,_now()))
