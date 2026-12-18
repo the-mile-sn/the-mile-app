@@ -108,6 +108,22 @@ window.tmStaffNav=function(user){
    location.replace("/");
   });
   acct.append(out);
+  // Modo claro / escuro (18/12/2026): as nutricionistas não têm «Minha conta»; o botão fica aqui.
+  const theme=document.createElement("button");theme.type="button";theme.className="tm-admin-nav-link tm-staff-theme";
+  const sun='<path d="M12 4V2M12 22v-2M4 12H2m20 0h-2M5.6 5.6 4.2 4.2m15.6 15.6-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4"/><circle cx="12" cy="12" r="4"/>';
+  const moon='<path d="M21 14.5A8.5 8.5 0 0 1 9.5 3a8.5 8.5 0 1 0 11.5 11.5Z"/>';
+  const paintTheme=()=>{
+   const dark=document.documentElement.dataset.adminTheme!=="light",label=dark?"Modo claro":"Modo escuro";
+   theme.innerHTML='<span class="tm-admin-nav-icon" aria-hidden="true"><svg class="tm-admin-side-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">'+(dark?sun:moon)+'</svg></span><span></span>';
+   theme.lastElementChild.textContent=label;theme.title=label;theme.setAttribute("aria-label",label);
+  };
+  theme.addEventListener("click",()=>{
+   const next=document.documentElement.dataset.adminTheme==="light"?"dark":"light";
+   document.documentElement.dataset.adminTheme=next;try{localStorage.setItem("tm-admin-theme",next);}catch(_){}
+   document.querySelectorAll("[data-admin-theme-choice]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.adminThemeChoice===next)));
+   paintTheme();
+  });
+  paintTheme();acct.insertBefore(theme,out);
  }
  // Telemóvel: barra em baixo só com as zonas abertas e «Sair» (a barra normal fica escondida).
  if(!document.querySelector(".tm-staff-tabbar")){

@@ -191,8 +191,12 @@
    responsible_id:$("tm-work-task-responsible").value
   };
  }
+ const isStaffView=()=>!!(me?.staff||window.tmStaffUser||window.tmStaffAgenda);
+ const staffId=()=>me?.id||window.tmStaffUser?.id||"";
+ const ownsItem=item=>!!item&&[item.responsible_id,item.created_by].includes(staffId());
  async function openEvent(item=null){
-  if(me?.staff||window.tmStaffUser||window.tmStaffAgenda)return;   // criar e editar reuniões: administradores
+  // Nutricionistas: criam eventos e editam só os seus; os da equipa ficam só para ver.
+  if(item&&isStaffView()&&!ownsItem(item))return;
   showError("tm-work-event-error","");
   try{await loadAdmins();}catch(error){showError("tm-work-event-error",error);return;}
   editingEvent=item;
@@ -252,7 +256,7 @@
   const edit=make("button","tm-work-line-action","Editar");edit.type="button";
   edit.setAttribute("aria-label","Editar evento "+item.title);
   edit.addEventListener("click",()=>openEvent(item));
-  if(!(me?.staff||window.tmStaffUser||window.tmStaffAgenda))actions.append(edit);
+  if(!isStaffView()||ownsItem(item))actions.append(edit);
   row.append(copy,actions);return row;
  }
  function taskRow(item){

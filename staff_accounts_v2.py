@@ -27,7 +27,7 @@ DEFAULT_ACCESS = {key: values[0] for key, values in AREAS.items()}
 # O que uma conta de nutricionista pode pedir à API. Tudo o resto é recusado antes de chegar às rotas.
 OPEN_PATHS = frozenset({"/api/me", "/api/login", "/api/logout", "/api/change-password"})
 OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/", "/api/v2/body-assessments",
-                 "/api/v2/food-plan-drafts")
+                 "/api/v2/food-plan-drafts", "/api/v2/admin/work/")
 OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
                  re.compile(r"^/api/v2/admin/consult-clients/(link|[0-9a-f]{32})$"))
 

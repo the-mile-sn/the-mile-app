@@ -1212,11 +1212,42 @@ def application(env, start_response):
             # Google calendar writes, availability blocks or Shopify orders.
             if path.startswith('/api/v2/admin/work/'):
                 if not user: raise Problem(401, 'unauthorized')
-                if user['role'] == 'nutritionist' and staff_accounts_v2.is_home_path(path):
-                    # Nutricionistas (18/12/2026): veem as reuniões da equipa no Início e na Agenda (só leitura).
+                if user['role'] == 'nutritionist':
+                    # Nutricionistas (18/12/2026): veem as reuniões da equipa; criam e gerem as suas
+                    # tarefas e os seus eventos (responsável = ela; bloqueio só da sua agenda).
                     try:
-                        staff_accounts_v2.home_guard(c, user, path, method)
+                        staff_accounts_v2.home_guard(c, user, '/api/v2/admin/dashboard', 'GET')
                     except PermissionError:
+                        raise Problem(403, 'forbidden')
+                    if path == '/api/v2/admin/work/tasks' and method == 'GET':
+                        query = parse_qs(env.get('QUERY_STRING', ''))
+                        return respond(200, admin_work_v2.staff_tasks(c, user['id'], (query.get('status') or ['all'])[0],
+                                                                      (query.get('until') or [''])[0] or None))
+                    if method in ('POST', 'PUT', 'DELETE') and (path.startswith('/api/v2/admin/work/events') or path.startswith('/api/v2/admin/work/tasks')):
+                        raw = read_body(env, MAX_JSON)
+                        try:
+                            staff_body = json.loads(raw or b'{}')
+                        except ValueError:
+                            raise Problem(400, 'invalid_request')
+                        if not isinstance(staff_body, dict): raise Problem(400, 'invalid_request')
+                        ident = path.rsplit('/', 1)[-1]
+                        try:
+                            if path.startswith('/api/v2/admin/work/events/'):
+                                admin_work_v2.staff_event(c, ident, user['id'])
+                            if path.startswith('/api/v2/admin/work/tasks/'):
+                                admin_work_v2.staff_task(c, ident, user['id'])
+                        except PermissionError:
+                            raise Problem(403, 'forbidden')
+                        except LookupError:
+                            raise Problem(404, 'not_found')
+                        if method != 'DELETE':
+                            staff_body['responsible_id'] = user['id']
+                            if 'block_professional_ids' in staff_body:
+                                mine = staff_accounts_v2.professional_of(c, user['id'])
+                                staff_body['block_professional_ids'] = [p for p in (staff_body.get('block_professional_ids') or []) if p == mine]
+                        env['wsgi.input'] = io.BytesIO(json.dumps(staff_body).encode())
+                        env['CONTENT_LENGTH'] = str(len(json.dumps(staff_body).encode()))
+                    elif not (method == 'GET' and staff_accounts_v2.is_home_path(path)):
                         raise Problem(403, 'forbidden')
                 else:
                     admin(user)
