@@ -185,11 +185,12 @@ class StaffConsultationsTests(unittest.TestCase):
             other_aid = c.execute("SELECT athlete_id FROM consult_clients WHERE id=?", (other,)).fetchone()["athlete_id"]
         if other_aid:
             self.assertEqual(self.nutri.request(f"/api/v2/athletes/{other_aid}/photo")["status"], 404)
-        self.assertEqual(self.nutri.request("/api/v2/athletes/x/profile")["status"], 403)
-        # Gestão de clientes continua fechada.
-        self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients")["status"], 403)
-        # Ler a ficha de consulta só abre com a Agenda (para marcar a partir da cliente).
-        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{mine}")["status"], 200 if self.AGENDA else 403)
+        self.assertEqual(self.nutri.request("/api/v2/athletes/x/profile")["status"], 404)
+        # Em Clientes só aparecem as suas (parte 2f).
+        listed = self.nutri.request("/api/v2/admin/consult-clients")["body"]["clients"]
+        self.assertEqual([x["name"] for x in listed], ["Cliente Juliana"])
+        # A ficha de consulta das suas clientes abre em Clientes (parte 2f).
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{mine}")["status"], 200)
 
     def test_team_assignment_also_counts(self):
         other = self.clients["Cliente Outra"]
@@ -269,8 +270,8 @@ class StaffAgendaTests(StaffConsultationsTests):
         self.assertEqual(self.nutri.request(link, "POST", {"kind": "manual", "booking_id": other, "client_id": self.clients["Cliente Juliana"]})["status"], 404)
         self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Juliana']}")["status"], 200)
         self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Outra']}")["status"], 404)
-        self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients")["status"], 403)
-        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Juliana']}", "PUT", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients")["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Outra']}", "PUT", {})["status"], 404)
 
     def test_own_availability(self):
         A = self.APPT
@@ -350,7 +351,7 @@ class StaffAssessmentsTests(StaffConsultationsTests):
             self.assertEqual(made["status"], 200, made)
             self.assertEqual(self.nutri.request(f"/api/v2/athletes/{self.athlete}/photo")["status"] in (200, 404), True)
             # A ficha e o planeamento do jogador continuam fechados.
-            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{self.athlete}/profile")["status"], 403)
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{self.athlete}/profile")["status"], 404)
         self.assertEqual(self.nutri.request(self.B + "/review")["status"], 403)
 
 
@@ -376,8 +377,11 @@ class StaffPlansTests(StaffConsultationsTests):
         return who.request(self.D, "POST", body)
 
     def test_none_is_closed(self):
-        for path in (self.D, "/api/v2/athletes", "/api/v2/food-library", "/api/v2/recipes"):
+        for path in (self.D, "/api/v2/food-library", "/api/v2/recipes"):
             self.assertEqual(self.nutri.request(path)["status"], 403, path)
+        # A lista de perfis abre com Clientes (Consultas), só com as suas pessoas.
+        roster = {a["id"] for a in self.nutri.request("/api/v2/athletes")["body"]["athletes"]}
+        self.assertNotIn("perfil-outro", roster)
 
     def test_own_only_her_profiles(self):
         self.set_access(consultas="own", planos="own")
@@ -413,3 +417,68 @@ class StaffPlansTests(StaffConsultationsTests):
         listed = {d["athlete_id"] for d in self.nutri.request(self.D)["body"]["drafts"]}
         self.assertEqual(listed, {"perfil-outro"})
         self.assertEqual(self.nutri.request(self.D + "/post-training-transfer", "POST", {})["status"], 403)
+
+
+class StaffClientsTests(StaffConsultationsTests):
+    """Parte 2f: Clientes e ficha — só as suas pessoas; Equipa bloqueada; app conforme acesso."""
+
+    def setUp(self):
+        super().setUp()
+        import consult_app_link_v2
+        with app.connect() as c:
+            for name in ("Cliente Juliana", "Cliente Outra"):
+                c.execute("UPDATE consult_clients SET status='confirmed' WHERE id=?", (self.clients[name],))
+                consult_app_link_v2.ensure_profile(c, self.clients[name], "t")
+            c.commit()
+            self.aid = {n: c.execute("SELECT athlete_id FROM consult_clients WHERE id=?", (self.clients[n],)).fetchone()["athlete_id"]
+                        for n in ("Cliente Juliana", "Cliente Outra")}
+
+    def test_clients_list_and_ficha(self):
+        mine, other = self.aid["Cliente Juliana"], self.aid["Cliente Outra"]
+        self.assertTrue(mine and other)
+        overview = self.nutri.request("/api/v2/admin/players-overview?scope=all")
+        self.assertEqual(overview["status"], 200, overview)
+        self.assertEqual({p["id"] for p in overview["body"]["players"]}, {mine})
+        self.assertEqual(self.nutri.request("/api/v2/admin/chefs")["body"]["chefs"], [])
+        for part in ("profile", "care-team", "access", "microcycles"):
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/{part}")["status"], 200, part)
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{other}/{part}")["status"], 404, part)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/care-team", "PUT", {})["status"], 403)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/archive", "POST", {"confirmation": "ARQUIVAR"})["status"], 403)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/profile", "PUT", {"service_mode": "acompanhamento"})["status"], 403)
+        # Acesso à app: só com a zona «Acesso à app».
+        creds = {"username": "clientejuliana", "password": "pass-secure-1234"}
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/access", "POST", creds)["status"], 403)
+        self.set_access(consultas="own", app="own")
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{other}/access", "POST", creds)["status"], 404)
+        made = self.nutri.request(f"/api/v2/athletes/{mine}/access", "POST", creds)
+        self.assertEqual(made["status"], 201, made)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/access", "PUT", {"active": False})["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/access", "PUT", {"active": True})["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/password-reset", "POST", {"password": "outra-pass-segura-1"})["status"], 200)
+        # «Entrar na app» (só leitura) da sua cliente.
+        uid = made["body"]["access"]["id"]
+        self.assertEqual(self.nutri.request("/api/admin/player-preview", "POST", {"user_id": uid})["status"], 200)
+        # Gestão do perfil continua com os administradores.
+        cid = self.clients["Cliente Juliana"]
+        for path in (f"/api/v2/admin/consult-clients/{cid}/archive", f"/api/v2/admin/consult-clients/{cid}/merge",
+                     f"/api/v2/admin/consult-clients/{cid}/app-link", "/api/v2/admin/consult-clients/unassigned"):
+            self.assertEqual(self.nutri.request(path, "POST" if "unassigned" not in path else "GET", {} if "unassigned" not in path else None)["status"], 403, path)
+        row = self.nutri.request(f"/api/v2/admin/consult-clients/{cid}")["body"]
+        version = row.get("version") or row.get("client", {}).get("version")
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{cid}", "PUT",
+                                            {"version": version, "active_professional_id": self.pids[1]})["status"], 403)
+
+    def test_create_client_is_hers(self):
+        new = {"name": "Nova Juliana", "email": "nova.j@example.pt"}
+        self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients", "POST", new)["status"], 403)
+        self.set_access(consultas="own", criar="consulta")
+        made = self.nutri.request("/api/v2/admin/consult-clients", "POST", {**new, "active_professional_id": self.pids[1]})
+        self.assertEqual(made["status"], 201, made)
+        with app.connect() as c:
+            row = c.execute("SELECT active_professional_id FROM consult_clients WHERE id=?", (made["body"]["id"],)).fetchone()
+        self.assertEqual(row["active_professional_id"], self.pids[0])
+        names = [x["name"] for x in self.nutri.request("/api/v2/admin/consult-clients")["body"]["clients"]]
+        self.assertIn("Nova Juliana", names)
+        self.assertIn(made["body"]["athlete_id"],
+                      {p["id"] for p in self.nutri.request("/api/v2/admin/players-overview")["body"]["players"]})

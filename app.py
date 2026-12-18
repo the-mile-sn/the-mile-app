@@ -689,6 +689,11 @@ def start_renewal_notification_scheduler():
     return None
 
 
+def user_is_staff(user):
+    """Pedido de nutricionista a passar por uma rota de administrador (já filtrado pelos guardas)."""
+    return bool(hasattr(user, 'get') and user.get('staff_role') == 'nutritionist')
+
+
 def access_valid(row):
     """Legacy compatibility: date fields never expire an account.
 
@@ -1337,9 +1342,11 @@ def application(env, start_response):
             # Planos (18/12/2026): mesmo modelo, com staff_accounts_v2.plans_guard; as listas
             # (planos e perfis) são filtradas pela rota com user['staff_plan_athletes'].
             staff_plans = bool(user and user['role'] == 'nutritionist' and staff_accounts_v2.is_plan_path(path))
+            # Clientes e ficha (18/12/2026): staff_accounts_v2.clients_guard; user['staff_people'] filtra as listas.
+            staff_clients = bool(user and user['role'] == 'nutritionist' and not staff_plans
+                                 and staff_accounts_v2.is_clients_path(path))
             if (user and user['role'] == 'nutritionist'
-                    and (staff_plans or path.startswith('/api/v2/admin/appointments/')
-                         or path.startswith('/api/v2/admin/consult-clients/'))):
+                    and (staff_plans or staff_clients or path.startswith('/api/v2/admin/appointments/'))):
                 guard_body = None
                 if method in ('POST', 'PUT'):
                     raw = read_body(env, MAX_JSON)
@@ -1352,10 +1359,17 @@ def application(env, start_response):
                         raise Problem(400, 'invalid_request')
                 guard_query = parse_qs(env.get('QUERY_STRING', ''))
                 plan_scope = None
+                people_scope = None
                 try:
                     if staff_plans:
                         new_query = guard_query
                         plan_scope = staff_accounts_v2.plans_guard(c, user, path, method, guard_query, guard_body)
+                    elif staff_clients:
+                        new_query, people_scope = staff_accounts_v2.clients_guard(c, user, path, method, guard_query, guard_body)
+                    elif path == '/api/v2/admin/appointments/catalog' and method == 'GET':
+                        new_query = guard_query   # catálogo (só leitura): também usado na ficha
+                        if staff_accounts_v2.access_of(c, user['id']).get('agenda', 'none') == 'none':
+                            staff_accounts_v2.clients_level(c, user)
                     else:
                         new_query = staff_accounts_v2.agenda_guard(c, user, path, method, guard_query, guard_body)
                 except PermissionError:
@@ -1363,7 +1377,8 @@ def application(env, start_response):
                 except LookupError:
                     raise Problem(404, 'not_found')
                 env['QUERY_STRING'] = urlencode(new_query, doseq=True)
-                user = {**dict(user), 'role': 'admin', 'staff_role': 'nutritionist', 'staff_plan_athletes': plan_scope}
+                user = {**dict(user), 'role': 'admin', 'staff_role': 'nutritionist', 'staff_plan_athletes': plan_scope,
+                        'staff_people': people_scope, 'staff_id': user['id']}
             if path == '/api/v2/admin/appointments/catalog' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 admin(user)
@@ -1898,13 +1913,25 @@ def application(env, start_response):
                 query = parse_qs(env.get('QUERY_STRING', ''))
                 try:
                     if not parts and method == 'GET':
-                        consult_clients_v2.sync(c)
-                        return respond(200, consult_clients_v2.list_clients(
-                            c, (query.get('q') or [''])[0], (query.get('status') or ['active'])[0]))
+                        if not user_is_staff(user):
+                            consult_clients_v2.sync(c)
+                        listed = consult_clients_v2.list_clients(
+                            c, (query.get('q') or [''])[0], (query.get('status') or ['active'])[0])
+                        if user_is_staff(user) and user.get('staff_people') is not None:
+                            mine = staff_accounts_v2.visible_clients(c, user['staff_id'])
+                            listed['clients'] = [x for x in listed['clients']
+                                                 if x.get('id') in mine or x.get('athlete_id') in user['staff_people']]
+                        return respond(200, listed)
                     if not parts and method == 'POST':
-                        new_id = consult_clients_v2.create(c, read_json(env), user['id'])
+                        payload = read_json(env)
+                        if user_is_staff(user):
+                            # Nutricionista: a cliente fica dela (responsável = a sua profissional na agenda).
+                            payload = {**payload, 'active_professional_id': staff_accounts_v2.professional_of(c, user['staff_id']) or None}
+                        new_id = consult_clients_v2.create(c, payload, user['id'])
                         consult_app_link_v2.ensure_profile(c, new_id, user['id'])  # quem está em Clientes está em tudo
                         athlete = c.execute("SELECT athlete_id FROM consult_clients WHERE id=?", (new_id,)).fetchone()
+                        if user_is_staff(user) and athlete and athlete['athlete_id']:
+                            staff_accounts_v2.claim_new_client(c, athlete['athlete_id'], user['staff_id'])
                         return respond(201, {'id': new_id, 'athlete_id': athlete['athlete_id'] if athlete else None})
                     if parts == ['unassigned'] and method == 'GET':
                         consult_clients_v2.sync(c)
@@ -3347,7 +3374,7 @@ def application(env, start_response):
                 parts=path.strip('/').split('/')
                 if len(parts)!=5: raise Problem(404,'not_found')
                 try:
-                    result=(athlete_care_team_v2.get(c,parts[3],user['id']) if method=='GET'
+                    result=(athlete_care_team_v2.get(c,parts[3],user['id'],read_only=user_is_staff(user)) if method=='GET'
                             else athlete_care_team_v2.save(c,parts[3],user['id'],read_json(env)))
                     if method=='PUT': c.commit()
                 except LookupError: raise Problem(404,'not_found')
@@ -3650,7 +3677,11 @@ def application(env, start_response):
                 with_photo=consult_app_link_v2.athletes_with_photo(c)
                 for p in result['players']:
                     if not p.get('user_id') and p['id'] in with_photo: p['has_photo']=True
-                if (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
+                staff_people=user.get('staff_people') if hasattr(user,'get') else None
+                if user_is_staff(user):
+                    if staff_people is not None:
+                        result['players']=[p for p in result['players'] if p['id'] in staff_people]
+                elif (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
                     allowed=athlete_care_team_v2.mine(c,user['id'])
                     result['players']=[p for p in result['players'] if p['id'] in allowed]
                 return respond(200,result)
@@ -3676,6 +3707,8 @@ def application(env, start_response):
             if path == '/api/v2/admin/chefs':
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
+                if method == 'GET' and user_is_staff(user):
+                    return respond(200, {'chefs': []})   # gestão de Chefs: só administradores
                 if method == 'GET':
                     return respond(200, {'chefs': chef_accounts_v2.list_accounts(c),
                                          'archived_chefs': chef_accounts_v2.list_archived(c)})

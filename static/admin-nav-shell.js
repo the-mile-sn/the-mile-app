@@ -75,10 +75,12 @@
    e a que tem acesso. As restantes continuam fechadas no servidor. */
 window.tmStaffNav=function(user){
  if(!user||user.role!=="nutritionist")return;
- const OPEN={consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan"};
+ const OPEN={clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan"};
  // Avaliações têm uma página própria para as nutricionistas (sem o resto do backoffice).
  const asLink=document.getElementById("tm-admin-nav-assessments");if(asLink&&asLink.tagName==="A")asLink.setAttribute("href","/admin-avaliacoes");
- const access=user.access||{};
+ const raw=user.access||{},on=k=>raw[k]&&raw[k]!=="none";
+ // Clientes aparece a quem tem Consultas ou Acompanhamentos (só as suas pessoas).
+ const access={...raw,clientes:on("consultas")||on("acompanhamentos")?"own":"none"};
  document.documentElement.classList.add("tm-staff");
  document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-link, .tm-admin-sidebar .tm-admin-subnav-link, .tm-admin-sidebar .tm-admin-more-trigger, .tm-admin-sidebar .tm-admin-recipes-subnav").forEach(a=>{
   const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none");

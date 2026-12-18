@@ -734,6 +734,12 @@ function ensurePlanningOnlyView(){
     select.disabled=busy;
     const changed=primary!==(data.primary_id||"")||JSON.stringify([...extras].sort())!==JSON.stringify([...(data.additional_ids||[])].sort());
     save.disabled=busy||(!primary&&extras.length>0);save.hidden=!changed&&!busy;
+    // Conta de nutricionista (18/12/2026): a Equipa fica visível mas só os administradores a alteram.
+    if(window.tmStaffUser){
+     select.disabled=true;add.hidden=true;save.hidden=true;
+     extraList.querySelectorAll("button").forEach(b=>b.hidden=true);
+     if(!body.querySelector(".tm-care-locked"))body.append(el("p","tm-care-caption tm-care-locked","Só os administradores alteram a equipa."));
+    }
    };
    select.onchange=()=>{primary=select.value;extras=extras.filter(id=>id!==primary);sync();};
    add.onchange=()=>{if(add.value)extras.push(add.value);sync();};
@@ -997,6 +1003,8 @@ function ensurePlanningOnlyView(){
    const button=el("button","tm-player-language-default-choice",label);
    button.type="button";button.dataset.clientType=value;
    button.addEventListener("click",()=>{if(savingType||playerProfileEditing)return;selectedType=value;typeFeedback.textContent="";syncTypeControls();});
+   // Nutricionista: mudar o tipo de cliente só com «Criar clientes: Consulta e acompanhamento».
+   if(window.tmStaffUser&&(window.tmStaffUser.access||{}).criar!=="ambos")button.disabled=true;
    typeButtons.push(button);typeOptions.append(button);
   }
   const typeActions=el("div","tm-player-language-default-actions");

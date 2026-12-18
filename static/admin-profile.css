@@ -385,3 +385,14 @@ html[data-admin-theme="dark"] #tm-settings-team .tm-team-pill.is-wait{color:#e7b
 .tm-staff-create-actions{display:flex;justify-content:flex-end;gap:10px}
 .tm-staff-create-actions button{border:0;border-radius:999px;padding:11px 18px;font:inherit;background:var(--tm-ui-subcard,#ececf0);color:inherit;cursor:pointer}
 .tm-staff-create-actions .is-primary{background:#3f4d6b;color:#fff}
+
+/* Conta de nutricionista em Clientes (18/12/2026): o que é só de administradores não aparece. */
+html.tm-staff #tm-pf-manage,html.tm-staff #tm-players-archived-panel,
+html.tm-staff [data-new-client-type="chef"],html.tm-staff [data-new-client-type="acompanhamento"],
+html.tm-staff #tm-consult-create-form label:has(select[name="active_professional_id"]),
+html.tm-staff[data-staff-criar="none"] #tm-players-new,
+html.tm-staff[data-staff-agenda="none"] .tm-pf-book,
+html.tm-staff[data-staff-app="none"] #tm-players-enter-app,html.tm-staff[data-staff-app="none"] #tm-players-access-toggle,
+html.tm-staff[data-staff-app="none"] #tm-players-password-toggle,html.tm-staff[data-staff-app="none"] .tm-pf-access-start,
+html.tm-staff[data-staff-app="none"] .tm-p-app-action{display:none!important}
+html.tm-staff .tm-player-client-type button:disabled{opacity:.55;cursor:default}

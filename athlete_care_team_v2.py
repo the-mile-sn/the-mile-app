@@ -148,8 +148,10 @@ def mine(c, actor):
         WHERE t.member_id IN ({marks}) AND a.archived_at IS NULL""", ids).fetchall()}
 
 
-def get(c, athlete, actor):
-    _admin(c, actor)
+def get(c, athlete, actor, read_only=False):
+    # read_only: leitura pela ficha de uma nutricionista (já verificada por staff_accounts_v2).
+    if not read_only:
+        _admin(c, actor)
     if not c.execute("SELECT 1 FROM v2_athletes WHERE id=? AND archived_at IS NULL", (athlete,)).fetchone():
         raise LookupError("not_found")
     names = _names(c)

@@ -334,7 +334,7 @@
   function paintAccess(b, state, c) {
     b.consultBox.replaceChildren();
     if (state.access || c.status === "archived") return;
-    const r = el("div", "tm-pf-row"); r.append(el("span", "tm-pf-row-label", "Acesso à app"));
+    const r = el("div", "tm-pf-row tm-pf-access-start"); r.append(el("span", "tm-pf-row-label", "Acesso à app"));
     const v = el("div", "tm-pf-row-value"); r.append(v);
     const start = el("button", "tm-pf-btn", "Criar acesso"); start.type = "button"; v.append(start);
     const form = el("form", "tm-pf-access-form"); form.hidden = true;
