@@ -417,35 +417,137 @@
   window.addEventListener("beforeunload", e => { if (dirty && panel.classList.contains("is-editing") && !panel.hidden) { e.preventDefault(); e.returnValue = ""; } });
 })();
 
-/* Definições › Equipa (17/12/2026): cada profissional da agenda ligada à sua conta do backoffice.
-   Só administradores. Uma profissional ligada passa a ser a mesma pessoa na Equipa de cada cliente. */
+/* Definições › Equipa (17-18/12/2026): contas do backoffice (administradores e nutricionistas),
+   os acessos de cada nutricionista e a ligação de cada profissional da agenda à sua conta.
+   Só administradores. Não envia emails: o link de ativação aparece aqui para ser enviado à mão. */
 (() => {
   const host = document.getElementById("tm-settings-team-list");
   const page = document.getElementById("tm-admin-settings");
   if (!host || !page) return;
   const feedback = document.getElementById("tm-settings-team-feedback");
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
-  let csrf = "", loading = false;
-  async function api(options = {}) {
+  const AREAS = [
+    ["consultas", "Consultas", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
+    ["agenda", "Agenda", {none: "Sem acesso", own: "Só a sua", all: "Todas"}],
+    ["acompanhamentos", "Acompanhamentos", {none: "Sem acesso", own: "Só os atribuídos", all: "Todos"}],
+    ["planeamento", "Planeamento", {none: "Sem acesso", own: "Só os atribuídos", all: "Todos"}],
+    ["planos", "Planos alimentares", {none: "Sem acesso", own: "Só os seus", all: "Todos"}],
+    ["avaliacoes", "Avaliações", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
+    ["formularios", "Formulários", {none: "Sem acesso", own: "Só os seus", all: "Todos"}],
+    ["mensagens", "Mensagens", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
+    ["app", "Acesso à app das clientes", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
+    ["criar", "Criar clientes", {none: "Não", consulta: "Consulta", ambos: "Consulta e acompanhamento"}],
+  ];
+  const ERR = {invalid_account: "Confirma o nome e o email.", email_exists: "Já existe uma conta com este email.",
+    invalid_access: "Acessos inválidos.", forbidden: "Só administradores podem alterar a equipa."};
+  let csrf = "", loading = false, state = {team: null, links: null, open: null, link: null};
+  async function api(url, options = {}) {
     if (!csrf) { const me = await fetch("/api/me", {cache: "no-store", credentials: "same-origin"}); csrf = (await me.json().catch(() => ({}))).csrf || ""; }
     const write = options.method && options.method !== "GET";
-    const res = await fetch("/api/v2/admin/team-links", {credentials: "same-origin", cache: "no-store", ...options,
+    const res = await fetch(url, {credentials: "same-origin", cache: "no-store", ...options,
       headers: {"Accept": "application/json", ...(write ? {"Content-Type": "application/json", "X-CSRF-Token": csrf} : {})}});
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw Error("Não foi possível guardar. Tenta novamente.");
+    if (!res.ok) throw Error(ERR[data.error] || "Não foi possível guardar. Tenta novamente.");
     return data;
   }
   const initials = n => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join("");
-  function paint(data) {
-    host.replaceChildren();
+  const pill = (text, cls) => el("span", "tm-team-pill " + cls, text);
+  function seg(values, labels, current, onPick) {
+    const box = el("div", "tm-team-seg"); box.setAttribute("role", "group");
+    for (const v of values) {
+      const b = el("button", v === current ? "is-on" : "", labels[v]); b.type = "button";
+      b.setAttribute("aria-pressed", String(v === current));
+      b.addEventListener("click", () => { if (v !== current) onPick(v); });
+      box.append(b);
+    }
+    return box;
+  }
+  function accessEditor(acc) {
+    const box = el("div", "tm-team-access");
+    for (const [key, label, labels] of AREAS) {
+      const row = el("div", "tm-team-access-row");
+      row.append(el("span", "tm-team-access-label", label),
+        seg(Object.keys(labels), labels, acc.access[key], async v => {
+          feedback.textContent = "";
+          try { state.team = await api(`/api/v2/admin/team/nutritionists/${encodeURIComponent(acc.id)}`, {method: "PUT", body: JSON.stringify({access: {...acc.access, [key]: v}})}); paint(); feedback.textContent = "Guardado."; }
+          catch (e) { feedback.textContent = e.message; }
+        }));
+      box.append(row);
+    }
+    const actions = el("div", "tm-team-actions");
+    if (!acc.activated && acc.active) {
+      const link = el("button", "tm-team-btn", "Novo link de ativação"); link.type = "button";
+      link.addEventListener("click", async () => {
+        try { state.link = {id: acc.id, url: (await api(`/api/v2/admin/team/nutritionists/${encodeURIComponent(acc.id)}/activation`, {method: "POST", body: "{}"})).activation_url}; paint(); }
+        catch (e) { feedback.textContent = e.message; }
+      });
+      actions.append(link);
+    }
+    const toggle = el("button", "tm-team-btn" + (acc.active ? " is-danger" : ""), acc.active ? "Desativar conta" : "Reativar conta"); toggle.type = "button";
+    toggle.addEventListener("click", async () => {
+      if (acc.active && !confirm(`Desativar a conta de ${acc.name}? Deixa de conseguir entrar.`)) return;
+      try { state.team = await api(`/api/v2/admin/team/nutritionists/${encodeURIComponent(acc.id)}`, {method: "PUT", body: JSON.stringify({active: !acc.active})}); paint(); }
+      catch (e) { feedback.textContent = e.message; }
+    });
+    actions.append(toggle);
+    box.append(actions);
+    return box;
+  }
+  function linkBox(url) {
+    const box = el("div", "tm-team-link");
+    box.append(el("span", "", "Link de ativação (válido 24 horas)"));
+    const input = el("input"); input.readOnly = true; input.value = url; input.setAttribute("aria-label", "Link de ativação");
+    const copy = el("button", "tm-team-btn", "Copiar"); copy.type = "button";
+    copy.addEventListener("click", async () => { try { await navigator.clipboard.writeText(url); copy.textContent = "Copiado"; } catch { input.select(); } });
+    box.append(input, copy);
+    return box;
+  }
+  function accountsBlock() {
+    const block = el("div", "tm-team-block");
+    const head = el("div", "tm-team-head");
+    head.append(el("h4", "", "Contas"));
+    const add = el("button", "tm-team-btn", "+ Nova nutricionista"); add.type = "button";
+    add.addEventListener("click", openCreate);
+    head.append(add);
+    block.append(head);
+    const pros = new Map((state.links?.professionals || []).map(p => [p.id, p.name]));
+    for (const acc of state.team?.accounts || []) {
+      const row = el("div", "tm-team-row tm-team-account");
+      const who = el("div", "tm-team-who");
+      who.append(el("span", "tm-team-avatar", initials(acc.name)));
+      const copy = el("div", "tm-team-copy");
+      const tags = el("div", "tm-team-tags");
+      tags.append(pill(acc.role === "admin" ? "Administrador" : "Nutricionista", acc.role === "admin" ? "is-admin" : "is-nutri"));
+      if (!acc.active) tags.append(pill("Desativada", "is-none"));
+      else if (!acc.activated) tags.append(pill("Por ativar", "is-wait"));
+      if (acc.professional_id && pros.get(acc.professional_id)) tags.append(pill("Agenda: " + pros.get(acc.professional_id), "is-none"));
+      copy.append(el("strong", "", acc.name), el("span", "tm-team-email", acc.email), tags);
+      who.append(copy);
+      row.append(who);
+      if (acc.role !== "admin") {
+        const open = el("button", "tm-team-btn", state.open === acc.id ? "Fechar" : "Acessos"); open.type = "button";
+        open.setAttribute("aria-expanded", String(state.open === acc.id));
+        open.addEventListener("click", () => { state.open = state.open === acc.id ? null : acc.id; paint(); });
+        row.append(open);
+      }
+      block.append(row);
+      if (state.link?.id === acc.id) block.append(linkBox(state.link.url));
+      if (state.open === acc.id) block.append(accessEditor(acc));
+    }
+    return block;
+  }
+  function prosBlock() {
+    const block = el("div", "tm-team-block");
+    block.append(el("h4", "", "Profissionais da agenda"));
+    const data = state.links || {};
     const profs = (data.professionals || []).filter(p => p.active || p.user_id);
-    if (!profs.length) { host.append(el("p", "tm-team-empty", "Ainda não há profissionais na agenda.")); return; }
+    if (!profs.length) block.append(el("p", "tm-team-empty", "Ainda não há profissionais na agenda."));
     for (const p of profs) {
       const row = el("div", "tm-team-row");
       const who = el("div", "tm-team-who");
       who.append(el("span", "tm-team-avatar", initials(p.name)));
       const copy = el("div", "tm-team-copy");
-      copy.append(el("strong", "", p.name), el("span", "tm-team-pill " + (p.user_id ? "is-linked" : "is-none"), p.user_id ? "Com conta" : "Sem conta"));
+      copy.append(el("strong", "", p.name), pill(p.user_id ? "Com conta" : "Sem conta", p.user_id ? "is-linked" : "is-none"));
       who.append(copy);
       const label = el("label", "tm-team-field");
       label.append(el("span", "", "Conta do backoffice"));
@@ -455,20 +557,70 @@
       select.value = p.user_id || "";
       select.addEventListener("change", async () => {
         select.disabled = true; feedback.textContent = "";
-        try { paint(await api({method: "PUT", body: JSON.stringify({professional_id: p.id, user_id: select.value || null})})); feedback.textContent = "Guardado."; }
+        try { state.links = await api("/api/v2/admin/team-links", {method: "PUT", body: JSON.stringify({professional_id: p.id, user_id: select.value || null})});
+          state.team = await api("/api/v2/admin/team"); paint(); feedback.textContent = "Guardado."; }
         catch (e) { feedback.textContent = e.message; select.disabled = false; select.value = p.user_id || ""; }
       });
       label.append(select);
       row.append(who, label);
-      host.append(row);
+      block.append(row);
     }
+    return block;
   }
-  async function load() {
-    if (loading || page.hidden) return;
+  function paint() { host.replaceChildren(accountsBlock(), prosBlock()); }
+  function openCreate() {
+    const dlg = document.getElementById("tm-staff-create");
+    if (!dlg) return;
+    const form = dlg.querySelector("form"), msg = dlg.querySelector(".tm-staff-create-msg");
+    form.reset(); msg.textContent = "";
+    const sel = form.elements.professional_id;
+    const taken = new Set((state.links?.professionals || []).filter(p => p.user_id).map(p => p.id));
+    sel.replaceChildren(new Option("Sem ligação", ""), ...(state.links?.professionals || []).filter(p => p.active && !taken.has(p.id)).map(p => new Option(p.name, p.id)));
+    if (!dlg.dataset.ready) {
+      dlg.dataset.ready = "1";
+      dlg.querySelector("[data-cancel]").addEventListener("click", () => dlg.close());
+      form.addEventListener("submit", async ev => {
+        ev.preventDefault();
+        const submit = form.querySelector("[type=submit]"); submit.disabled = true; msg.textContent = "";
+        try {
+          const r = await api("/api/v2/admin/team/nutritionists", {method: "POST", body: JSON.stringify({
+            name: form.elements.name.value.trim(), email: form.elements.email.value.trim(),
+            professional_id: form.elements.professional_id.value || null, access: {}})});
+          dlg.close();
+          state.link = {id: r.id, url: r.activation_url}; state.open = r.id;
+          await load(true);
+        } catch (e) { msg.textContent = e.message; }
+        finally { submit.disabled = false; }
+      });
+    }
+    dlg.showModal();
+    form.elements.name.focus();
+  }
+  async function load(force) {
+    if ((loading || page.hidden) && !force) return;
     loading = true;
-    try { paint(await api()); } catch (e) { feedback.textContent = "Não foi possível carregar a equipa."; }
+    try { [state.team, state.links] = await Promise.all([api("/api/v2/admin/team"), api("/api/v2/admin/team-links")]); paint(); }
+    catch (e) { feedback.textContent = "Não foi possível carregar a equipa."; }
     finally { loading = false; }
   }
-  new MutationObserver(load).observe(page, {attributes: true, attributeFilter: ["hidden"]});
+  new MutationObserver(() => load()).observe(page, {attributes: true, attributeFilter: ["hidden"]});
   load();
 })();
+
+/* Conta de nutricionista (18/12/2026): enquanto as zonas não abrem, um ecrã de espera simples. */
+window.tmStaffWaiting = me => {
+  const box = document.getElementById("tm-staff-waiting");
+  if (!box) return;
+  const first = (me.user.name || "").split(/\s+/)[0];
+  document.getElementById("tm-staff-waiting-title").textContent = first ? `Olá, ${first}!` : "Olá!";
+  box.hidden = false;
+  const out = document.getElementById("tm-staff-waiting-logout");
+  if (!out.dataset.ready) {
+    out.dataset.ready = "1";
+    out.addEventListener("click", async () => {
+      await fetch("/api/logout", {method: "POST", credentials: "same-origin",
+        headers: {"Content-Type": "application/json", "X-CSRF-Token": me.csrf || ""}, body: "{}"}).catch(() => null);
+      location.replace("/");
+    });
+  }
+};

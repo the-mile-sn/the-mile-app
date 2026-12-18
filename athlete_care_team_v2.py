@@ -253,7 +253,7 @@ def links_view(c, actor):
     _admin(c, actor)
     links = _links(c)
     accounts = [dict(r) for r in c.execute(
-        "SELECT id,name,email FROM users WHERE role='admin' AND active=1 ORDER BY name,id").fetchall()]
+        "SELECT id,name,email,role FROM users WHERE role IN ('admin','nutritionist') AND active=1 ORDER BY name,id").fetchall()]
     return {"professionals": [{"id": p["id"], "name": p["name"], "active": bool(p["active"]),
                                "user_id": links.get(p["id"])} for p in _professionals(c)],
             "accounts": accounts}
@@ -268,7 +268,7 @@ def link(c, actor, body):
     if not isinstance(pid, str) or not any(p["id"] == pid for p in _professionals(c)):
         raise LookupError("professional_not_found")
     if uid is not None and (not isinstance(uid, str) or not c.execute(
-            "SELECT 1 FROM users WHERE id=? AND role='admin' AND active=1", (uid,)).fetchone()):
+            "SELECT 1 FROM users WHERE id=? AND role IN ('admin','nutritionist') AND active=1", (uid,)).fetchone()):
         raise ValueError("invalid_account")
     c.execute("DELETE FROM v2_professional_accounts WHERE professional_id=?", (pid,))
     if uid is not None:
