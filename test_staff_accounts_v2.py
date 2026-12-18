@@ -482,3 +482,87 @@ class StaffClientsTests(StaffConsultationsTests):
         self.assertIn("Nova Juliana", names)
         self.assertIn(made["body"]["athlete_id"],
                       {p["id"] for p in self.nutri.request("/api/v2/admin/players-overview")["body"]["players"]})
+
+
+class StaffPlanningTests(unittest.TestCase):
+    """Parte 2g: Planeamento (acompanhamentos, formulários, mensagens) dos jogadores atribuídos."""
+
+    def setUp(self):
+        import os
+        from unittest.mock import patch
+        import chat_messaging_v2 as chat
+        self.portal = fixtures.PortalTest(methodName="test_deactivation_revokes_session")
+        self.portal.setUp()
+        self.admin = self.portal.admin
+        with app.connect() as c:
+            chat.initialize(c)
+        self.aids = []
+        for name, user in (("Jogador Meu", "jogadormeu"), ("Jogador Outro", "jogadoroutro")):
+            r = self.admin.request("/api/v2/athletes", "POST", {"name": name, "username": user,
+                                   "password": "athlete-password-123", "sex": "M", "weight_kg": 72})
+            self.assertEqual(r["status"], 201, r)
+            self.aids.append(r["body"]["athlete"]["id"])
+        made = self.admin.request("/api/v2/admin/team/nutritionists", "POST", {
+            "name": "Beatriz Gandra", "email": "beatriz@example.pt", "access": {"planeamento": "own", "acompanhamentos": "own"}})["body"]
+        self.uid = made["id"]
+        self.nutri = Client()
+        self.nutri.activate(made["activation_url"])
+        with app.connect() as c:
+            c.execute("INSERT INTO v2_client_team(athlete_id,member_id,is_primary,assigned_at,assigned_by) VALUES(?,?,1,1,'t')",
+                      (self.aids[0], self.uid))
+            c.commit()
+        self.cids = []
+        for i, aid in enumerate(self.aids):
+            chef = self.admin.request("/api/v2/admin/chefs", "POST", {"name": f"Chef {i}", "username": f"chefplan{'ab'[i]}x",
+                                      "password": "chef-password-123", "athlete_id": aid, "language": "pt"})
+            self.assertEqual(chef["status"], 201, chef)
+            with app.connect() as c:
+                cid = chat.get_or_create_chef_conversation(c, chef["body"]["chef"]["id"])
+                chat.send_message(c, cid, chef["body"]["chef"]["id"], "Olá", f"k{i}")
+                c.commit()
+            self.cids.append(cid)
+        self.env = patch.dict(os.environ, {"MILE_CHAT_API_ENABLED": "1"})
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def set_access(self, **access):
+        self.assertEqual(self.admin.request(f"/api/v2/admin/team/nutritionists/{self.uid}", "PUT", {"access": access})["status"], 200)
+
+    def test_only_assigned_players(self):
+        mine, other = self.aids
+        for part in ("microcycles", "monitoring", "supplements"):
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/{part}")["status"], 200, part)
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{other}/{part}")["status"], 404, part)
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/archive", "POST", {"confirmation": "ARQUIVAR"})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 200)
+        self.assertEqual(self.nutri.request("/api/v2/supplement-library")["status"], 200)
+        self.assertEqual(self.nutri.request("/api/v2/supplement-library", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/chef-activity?athlete_id={mine}")["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/chef-activity?athlete_id={other}")["status"], 404)
+        self.assertEqual(self.nutri.request("/api/v2/admin/chef-activity?pending=1")["status"], 403)
+        roster = {a["id"] for a in self.nutri.request("/api/v2/athletes")["body"]["athletes"]}
+        self.assertEqual(roster, {mine})
+        self.set_access(planeamento="none", acompanhamentos="own")
+        self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/monitoring")["status"], 403)
+
+    def test_messages_only_her_players(self):
+        mine_c, other_c = self.cids
+        self.assertEqual(self.nutri.request("/api/v2/admin/chat")["status"], 403)
+        self.set_access(planeamento="own", acompanhamentos="own", mensagens="own")
+        inbox = self.nutri.request("/api/v2/admin/chat")
+        self.assertEqual(inbox["status"], 200, inbox)
+        self.assertEqual([x["id"] for x in inbox["body"]["assigned"]], [mine_c])
+        self.assertEqual(self.nutri.request("/api/v2/admin/chat/open", "POST", {"conversation_id": other_c})["status"], 404)
+        self.assertEqual(self.nutri.request("/api/v2/admin/chat/open", "POST", {"conversation_id": mine_c})["status"], 200)
+        msgs = self.nutri.request("/api/v2/admin/chat/messages?conversation_id=" + mine_c)
+        self.assertEqual(msgs["status"], 200, msgs)
+        self.assertEqual(msgs["body"]["messages"][0]["body"], "Olá")
+        self.assertEqual(self.nutri.request("/api/v2/admin/chat/messages?conversation_id=" + other_c)["status"], 404)
+        sent = self.nutri.request("/api/v2/admin/chat/messages", "POST", {"conversation_id": mine_c, "body": "Combinado", "client_key": "b1"})
+        self.assertEqual(sent["status"], 201, sent)
+        self.assertEqual(self.nutri.request("/api/v2/admin/chat/assign", "POST", {"conversation_id": other_c, "staff_id": self.uid})["status"], 403)
+        # Deixa de estar atribuída: deixa de ver.
+        with app.connect() as c:
+            c.execute("DELETE FROM v2_client_team WHERE member_id=?", (self.uid,))
+            c.commit()
+        self.assertEqual(self.nutri.request("/api/v2/admin/chat/messages?conversation_id=" + mine_c)["status"], 404)

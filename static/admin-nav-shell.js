@@ -75,7 +75,7 @@
    e a que tem acesso. As restantes continuam fechadas no servidor. */
 window.tmStaffNav=function(user){
  if(!user||user.role!=="nutritionist")return;
- const OPEN={clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan"};
+ const OPEN={clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan",planeamento:"tm-admin-nav-planning"};
  // Avaliações têm uma página própria para as nutricionistas (sem o resto do backoffice).
  const asLink=document.getElementById("tm-admin-nav-assessments");if(asLink&&asLink.tagName==="A")asLink.setAttribute("href","/admin-avaliacoes");
  const raw=user.access||{},on=k=>raw[k]&&raw[k]!=="none";

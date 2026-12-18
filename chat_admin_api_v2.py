@@ -20,11 +20,15 @@ def _single_query(q,name,required=False):
     return a[0] if a else None
 
 
-def _scoped_inbox(c,actor_id,scope):
+def _scoped_inbox(c,actor_id,scope,staff_scope=False):
     # Only current administrator accounts have global access. Opening a
     # conversation uses the existing explicit membership/audit boundary.
-    care_team._admin(c,actor_id)
-    allowed=care_team.mine(c,actor_id) if scope=="mine" else None
+    # Nutricionistas (staff_scope = os seus jogadores, ou None se «Todas»): só essas conversas.
+    if staff_scope is False:
+        care_team._admin(c,actor_id)
+        allowed=care_team.mine(c,actor_id) if scope=="mine" else None
+    else:
+        allowed=staff_scope
     rows=c.execute("""SELECT v.id,v.chef_id,u.name AS chef_name,
         v.updated_at,a.id AS athlete_id,a.name AS athlete_name,
         CASE WHEN EXISTS(SELECT 1 FROM v2_chat_memberships m
@@ -36,7 +40,7 @@ def _scoped_inbox(c,actor_id,scope):
         JOIN v2_athletes a ON a.id=l.athlete_id AND a.archived_at IS NULL
         WHERE v.closed_at IS NULL ORDER BY v.updated_at DESC,v.id""",
         (actor_id,)).fetchall()
-    mine=care_team.mine(c,actor_id) if allowed is None else allowed
+    mine=(care_team.mine(c,actor_id) if staff_scope is False else set()) if allowed is None else allowed
     assigned=[]
     for r in rows:
         item=dict(r)
@@ -51,10 +55,46 @@ def _scoped_inbox(c,actor_id,scope):
         assigned.append({**item,"unread_count":count})
     return {"assigned":assigned,"pending":[]}
 
-def handle(c,actor_id,path,method,query_string,body_reader):
+def _conversation_athlete(c,cid):
+    row=c.execute("""SELECT a.id FROM v2_chat_conversations v
+        JOIN users u ON u.id=v.chef_id AND u.active=1 AND u.role='chef'
+        JOIN v2_chef_links l ON l.user_id=u.id AND l.archived_at IS NULL
+        JOIN v2_athletes a ON a.id=l.athlete_id AND a.archived_at IS NULL
+        WHERE v.id=? AND v.closed_at IS NULL""",(cid,)).fetchone()
+    return row["id"] if row else None
+
+
+def handle(c,actor_id,path,method,query_string,body_reader,staff_scope=False):
+    """staff_scope=False: administrador. Senão nutricionista: None (todos) ou os seus jogadores."""
     root="/api/v2/admin/chat"
     if path not in (root,root+"/assign",root+"/open",root+"/messages",root+"/read"):
         raise ChatApiError(404,"not_found")
+    if staff_scope is not False:
+        if path==root and method=="GET":
+            return 200,_scoped_inbox(c,actor_id,"mine",staff_scope)
+        if path==root+"/assign":
+            raise ChatApiError(403,"forbidden")
+        if path==root+"/open" and method=="POST":
+            body=body_reader()
+            if not isinstance(body,dict) or set(body)!={"conversation_id"} or not isinstance(body["conversation_id"],str):
+                raise ChatApiError(400,"invalid_request")
+            athlete=_conversation_athlete(c,body["conversation_id"])
+            if not athlete or (staff_scope is not None and athlete not in staff_scope):
+                raise ChatApiError(404,"not_found")
+            domain.join_as_nutritionist(c,body["conversation_id"],actor_id)
+            c.commit()
+            return 200,{"ok":True}
+        if path==root+"/messages" or path==root+"/read":
+            # Só conversas de jogadores ainda atribuídos a ela (deixar de estar na Equipa fecha o acesso).
+            if method=="GET":
+                cid=_single_query(parse_qs(query_string),"conversation_id",required=True)
+            else:
+                parsed=body_reader()
+                body_reader=lambda: parsed
+                cid=parsed.get("conversation_id") if isinstance(parsed,dict) else None
+            athlete=_conversation_athlete(c,cid) if isinstance(cid,str) else None
+            if not athlete or (staff_scope is not None and athlete not in staff_scope):
+                raise ChatApiError(404,"not_found")
     if path==root and method=="GET":
         scope=_single_query(parse_qs(query_string),"scope")
         if scope is not None:

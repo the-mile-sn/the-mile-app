@@ -1345,8 +1345,12 @@ def application(env, start_response):
             # Clientes e ficha (18/12/2026): staff_accounts_v2.clients_guard; user['staff_people'] filtra as listas.
             staff_clients = bool(user and user['role'] == 'nutritionist' and not staff_plans
                                  and staff_accounts_v2.is_clients_path(path))
+            # Planeamento (18/12/2026): staff_accounts_v2.planning_guard (jogadores atribuídos, bibliotecas
+            # só de leitura, mensagens dos Chefs dos seus jogadores).
+            staff_planning = bool(user and user['role'] == 'nutritionist' and not staff_plans and not staff_clients
+                                  and staff_accounts_v2.is_planning_path(path))
             if (user and user['role'] == 'nutritionist'
-                    and (staff_plans or staff_clients or path.startswith('/api/v2/admin/appointments/'))):
+                    and (staff_plans or staff_clients or staff_planning or path.startswith('/api/v2/admin/appointments/'))):
                 guard_body = None
                 if method in ('POST', 'PUT'):
                     raw = read_body(env, MAX_JSON)
@@ -1366,6 +1370,9 @@ def application(env, start_response):
                         plan_scope = staff_accounts_v2.plans_guard(c, user, path, method, guard_query, guard_body)
                     elif staff_clients:
                         new_query, people_scope = staff_accounts_v2.clients_guard(c, user, path, method, guard_query, guard_body)
+                    elif staff_planning:
+                        new_query = guard_query
+                        people_scope = staff_accounts_v2.planning_guard(c, user, path, method, guard_query, guard_body)
                     elif path == '/api/v2/admin/appointments/catalog' and method == 'GET':
                         new_query = guard_query   # catálogo (só leitura): também usado na ficha
                         if staff_accounts_v2.access_of(c, user['id']).get('agenda', 'none') == 'none':
@@ -3697,7 +3704,8 @@ def application(env, start_response):
                     raise Problem(404,'not_found')
                 try:
                     status,data=chat_admin_api_v2.handle(
-                        c,user['id'],path,method,env.get('QUERY_STRING',''),lambda:read_json(env))
+                        c,user['id'],path,method,env.get('QUERY_STRING',''),lambda:read_json(env),
+                        staff_scope=user.get('staff_people') if user_is_staff(user) else False)
                 except chat_admin_api_v2.ChatApiError as exc:
                     raise Problem(exc.status,exc.code)
                 except chat_admin_api_v2.domain.ChatAccessError:
