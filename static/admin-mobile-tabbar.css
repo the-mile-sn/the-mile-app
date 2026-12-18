@@ -240,3 +240,7 @@ html body .tm-i18n-library-link[id^="tm-i18n-library-"]{display:none!important}
  html.tm-tabbar-on[data-admin-theme] body #admin-workspace #menus-panel #undo-menu-week:not(#t1){font-size:0!important;width:40px!important;min-width:40px!important;padding:0!important;gap:0!important}
  html.tm-tabbar-on[data-admin-theme] body #admin-workspace #menus-panel #menu-action-count:not(#t1){white-space:nowrap;font-size:14px!important}
 }
+/* Conta de nutricionista (18/12/2026): esconde o que ainda não está aberto para ela. */
+html.tm-staff [data-staff-off]{display:none!important}
+html.tm-staff .tm-tabbar,html.tm-staff .tm-tabbar-sheet{display:none!important}
+html.tm-staff body{padding-bottom:env(safe-area-inset-bottom,0px)!important}

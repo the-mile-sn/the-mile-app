@@ -1023,8 +1023,7 @@ def application(env, start_response):
             # Nutricionista (18/12/2026): lista fechada. Só passa o que estiver aqui; cada zona
             # entra na lista quando for aberta e testada (com os acessos de staff_accounts_v2).
             if user and user['role'] == 'nutritionist' and path.startswith('/api/'):
-                if path not in staff_accounts_v2.OPEN_PATHS and not any(
-                        path.startswith(prefix) for prefix in staff_accounts_v2.OPEN_PREFIXES):
+                if not staff_accounts_v2.path_open(path):
                     raise Problem(403, 'forbidden')
 
             # Isolated, opt-in Backoffice translations. No change to
@@ -1772,13 +1771,30 @@ def application(env, start_response):
             # Consultas: listas, ficha e registo de cada consulta (Nota e Fecho).
             if path == '/api/v2/admin/consultations' or path.startswith('/api/v2/admin/consultations/'):
                 if not user: raise Problem(401, 'unauthorized')
-                admin(user)
+                # Administradores: tudo. Nutricionistas (18/12/2026): só a zona Consultas, e só as suas clientes.
+                try:
+                    allowed = staff_accounts_v2.consult_scope(c, user)
+                except PermissionError:
+                    raise Problem(403, 'forbidden')
                 parts = path[len('/api/v2/admin/consultations'):].strip('/').split('/') if path != '/api/v2/admin/consultations' else []
                 lisbon_today = datetime.now(ZoneInfo('Europe/Lisbon')).date()
                 try:
+                    if allowed is not None:
+                        if parts and parts[0] == 'clients' and len(parts) >= 2:
+                            staff_accounts_v2.require_client(allowed, parts[1])
+                        elif parts and parts[0] == 'bookings' and len(parts) >= 3:
+                            staff_accounts_v2.require_client(allowed, consult_sessions_v2.booking_client(c, parts[1], parts[2]))
+                        elif parts and parts[0] == 'sessions' and len(parts) >= 2:
+                            staff_accounts_v2.require_client(allowed, consult_sessions_v2.session_client(c, parts[1]))
+                        elif parts == ['plan-notes']:
+                            athlete = (parse_qs(env.get('QUERY_STRING', '')).get('athlete_id') or [''])[0]
+                            staff_accounts_v2.require_client(allowed, consult_sessions_v2.athlete_client(c, athlete))
+                        elif parts:
+                            raise Problem(404, 'not_found')
                     if not parts and method == 'GET':
-                        consult_clients_v2.sync(c)
-                        return respond(200, consult_sessions_v2.workspace(c, lisbon_today))
+                        if allowed is None:
+                            consult_clients_v2.sync(c)
+                        return respond(200, consult_sessions_v2.workspace(c, lisbon_today, allowed=allowed))
                     if len(parts) == 2 and parts[0] == 'clients' and method == 'GET':
                         return respond(200, consult_sessions_v2.client_view(c, parts[1], lisbon_today))
                     if len(parts) == 3 and parts[0] == 'clients' and parts[2] == 'past-notes' and method == 'GET':
@@ -1797,6 +1813,7 @@ def application(env, start_response):
                     if len(parts) == 2 and parts[0] == 'sessions' and method == 'PUT':
                         return respond(200, {'version': consult_sessions_v2.save(c, parts[1], read_json(env), user['id'])})
                     if len(parts) == 2 and parts[0] == 'sessions' and method == 'DELETE':
+                        if allowed is not None: raise Problem(403, 'forbidden')
                         return respond(200, consult_sessions_v2.discard(c, parts[1]))
                     if len(parts) == 3 and parts[0] == 'sessions' and parts[2] == 'assessment' and method == 'PUT':
                         return respond(200, {'assessment': consult_sessions_v2.save_assessment(c, parts[1], read_json(env), user['id'])})
@@ -3310,8 +3327,8 @@ def application(env, start_response):
             if path.startswith('/api/v2/athletes/') and path.endswith('/photo') and method == 'GET':
                 # Fotografia da ficha: a da conta, se existir; senão a guardada sem app (17/12/2026).
                 if not user: raise Problem(401,'unauthorized')
-                admin(user)
                 athlete_id=path.split('/')[4]
+                if not staff_accounts_v2.can_see_athlete(c,user,athlete_id): raise Problem(404,'not_found')
                 row=c.execute("SELECT u.photo,u.photo_mime FROM v2_player_links l JOIN users u ON u.id=l.user_id AND u.role='player' WHERE l.athlete_id=? AND u.photo IS NOT NULL",(athlete_id,)).fetchone() or consult_app_link_v2.athlete_photo(c,athlete_id)
                 if not row: raise Problem(404,'not_found')
                 data=bytes(row['photo'])
