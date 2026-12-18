@@ -125,36 +125,55 @@ window.tmStaffNav=function(user){
   });
   paintTheme();acct.insertBefore(theme,out);
  }
- // Telemóvel: barra em baixo só com as zonas abertas e «Sair» (a barra normal fica escondida).
+ // Telemóvel (18/12/2026): barra simples com até 4 zonas e «Perfil»; no Perfil ficam as restantes
+ // zonas, o modo claro/escuro e «Terminar sessão».
  if(!document.querySelector(".tm-staff-tabbar")){
   const bar=document.createElement("nav");bar.className="tm-staff-tabbar";bar.setAttribute("aria-label","Navegação");
+  const items=[];
   for(const [area,id] of Object.entries(OPEN)){
    const link=document.getElementById(id);
    if(!link||!access[area]||access[area]==="none"||area.startsWith("biblioteca_"))continue;
-   const a=document.createElement("a");a.href=link.getAttribute("href");
+   const a=document.createElement("a");a.href=area==="avaliacoes"?"/admin-avaliacoes":link.getAttribute("href");
    if(link.classList.contains("is-active")||link.getAttribute("aria-current")==="page")a.classList.add("is-active");
    const icon=link.querySelector(".tm-admin-nav-icon svg");if(icon)a.append(icon.cloneNode(true));
-   const label=document.createElement("span");label.textContent=area==="agenda"?"Agenda":area==="inicio"?"Início":link.textContent.trim();a.href=area==="avaliacoes"?"/admin-avaliacoes":a.href;a.append(label);
-   bar.append(a);
+   const label=document.createElement("span");label.textContent=area==="agenda"?"Agenda":area==="inicio"?"Início":link.textContent.trim();a.append(label);
+   items.push(a);
   }
-  // Modo claro / escuro também no telemóvel (antes de «Sair»).
-  const themeBtn=acct&&acct.querySelector(".tm-staff-theme");
+  const main=items.slice(0,4),rest=items.slice(4);
+  // Se a zona ativa ficou no Perfil, troca com a última da barra (a página onde está fica sempre à vista).
+  const activeRest=rest.findIndex(a=>a.classList.contains("is-active"));
+  if(activeRest>=0&&main.length){const swap=main[main.length-1];main[main.length-1]=rest[activeRest];rest[activeRest]=swap;}
+  main.forEach(a=>bar.append(a));
+  const sheet=document.createElement("dialog");sheet.className="tm-staff-sheet";sheet.setAttribute("aria-label","Perfil");
+  const head=document.createElement("div");head.className="tm-staff-sheet-head";
+  const who=document.createElement("strong");who.textContent=user.name||"";const mail=document.createElement("span");mail.textContent=user.email||"";
+  head.append(who,mail);sheet.append(head);
+  if(rest.length){const list=document.createElement("div");list.className="tm-staff-sheet-list";rest.forEach(a=>list.append(a));sheet.append(list);}
+  const actions=document.createElement("div");actions.className="tm-staff-sheet-list";
+  const themeBtn=acct&&acct.querySelector(".tm-staff-theme"),logout=acct&&acct.querySelector(".tm-staff-logout");
   if(themeBtn){
-   const b=document.createElement("button");b.type="button";b.className="tm-staff-tabbar-theme";
-   const paint=()=>{const dark=document.documentElement.dataset.adminTheme!=="light";b.replaceChildren();
-    const icon=themeBtn.querySelector("svg");if(icon)b.append(icon.cloneNode(true));
-    const label=document.createElement("span");label.textContent=dark?"Claro":"Escuro";b.append(label);b.setAttribute("aria-label",dark?"Modo claro":"Modo escuro");};
+   const b=document.createElement("button");b.type="button";
+   const paint=()=>{b.replaceChildren();const icon=themeBtn.querySelector("svg");if(icon)b.append(icon.cloneNode(true));
+    const label=document.createElement("span");label.textContent=document.documentElement.dataset.adminTheme!=="light"?"Modo claro":"Modo escuro";b.append(label);};
    b.addEventListener("click",()=>{themeBtn.click();setTimeout(paint,0);});
-   themeBtn.addEventListener("click",()=>setTimeout(paint,0));
-   paint();bar.append(b);
+   paint();actions.append(b);
   }
-  const logout=acct&&acct.querySelector(".tm-staff-logout");
   if(logout){
    const b=document.createElement("button");b.type="button";
    const icon=logout.querySelector("svg");if(icon)b.append(icon.cloneNode(true));
-   const label=document.createElement("span");label.textContent="Sair";b.append(label);
-   b.addEventListener("click",()=>logout.click());bar.append(b);
+   const label=document.createElement("span");label.textContent="Terminar sessão";b.append(label);
+   b.addEventListener("click",()=>logout.click());actions.append(b);
   }
-  document.body.append(bar);
+  sheet.append(actions);
+  sheet.addEventListener("click",e=>{if(e.target===sheet)sheet.close();});
+  const profile=document.createElement("button");profile.type="button";profile.className="tm-staff-tabbar-profile";
+  profile.setAttribute("aria-haspopup","dialog");
+  const initials=(user.name||"?").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("");
+  const badge=document.createElement("i");badge.textContent=initials;
+  const plabel=document.createElement("span");plabel.textContent="Perfil";profile.append(badge,plabel);
+  if(rest.some(a=>a.classList.contains("is-active")))profile.classList.add("is-active");
+  profile.addEventListener("click",()=>sheet.open?sheet.close():sheet.showModal());
+  bar.append(profile);
+  document.body.append(bar,sheet);
  }
 };
