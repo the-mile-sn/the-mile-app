@@ -834,8 +834,59 @@
   paintAgenda();
  }
  async function refreshBookings(){
-  await Promise.all([loadList().catch(error=>feedback(error.message,true)),loadAgenda().catch(error=>feedback(error.message,true))]);
+  await Promise.all([loadList().catch(error=>feedback(error.message,true)),loadAgenda().catch(error=>feedback(error.message,true)),loadReviews()]);
  }
+ /* Pagamentos por rever (18/12/2026): pagamentos de marcações do site que não puderam ser
+    confirmados sozinhos. Só administradores; aparecem no topo da Agenda até serem decididos. */
+ const reviewBox=document.createElement("section");
+ reviewBox.id="tm-appt-reviews";reviewBox.className="tm-appt-reviews";reviewBox.hidden=true;reviewBox.setAttribute("aria-label","Pagamentos por rever");
+ $("tm-appointments-panel-agenda")?.prepend(reviewBox);
+ const reviewTime=m=>String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");
+ const reviewDay=d=>{try{return new Date(d+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"long",day:"numeric",month:"long"});}catch(e){return d;}};
+ async function loadReviews(){
+  if(isStaff()||await staffOnly){reviewBox.hidden=true;return;}
+  let data;
+  try{data=await api("/checkout/reviews");}catch(e){reviewBox.hidden=true;return;}
+  const items=data.reviews||[];
+  reviewBox.replaceChildren();reviewBox.hidden=!items.length;
+  if(!items.length)return;
+  const head=document.createElement("h3");head.textContent=items.length===1?"1 pagamento por rever":items.length+" pagamentos por rever";
+  reviewBox.append(head);
+  for(const r of items){
+   const row=document.createElement("article");row.className="tm-appt-review";
+   const info=document.createElement("div");info.className="tm-appt-review-info";
+   const who=document.createElement("strong");who.textContent=(r.customer_name||"Cliente do site")+(r.order_name?" · "+r.order_name:"");
+   const when=document.createElement("span");
+   when.textContent=r.day?[reviewDay(r.day)+" · "+reviewTime(r.start_minute)+"–"+reviewTime(r.end_minute),r.service_name,r.mode==="online"?"Online":"Presencial",r.professional_name].filter(Boolean).join(" · "):"Sem hora associada";
+   const why=document.createElement("span");why.className="tm-appt-review-reason";why.textContent=r.reason_label+(r.paid_after_minutes!=null?" · pago "+r.paid_after_minutes+" min depois de escolher a hora":"");
+   info.append(who,when,why);
+   const actions=document.createElement("div");actions.className="tm-appt-review-actions";
+   const msg=document.createElement("span");msg.className="tm-appt-review-msg";msg.setAttribute("role","status");
+   if(r.can_confirm){
+    const ok=document.createElement("button");ok.type="button";ok.className="tm-appt-review-confirm";ok.textContent="Confirmar marcação";
+    ok.addEventListener("click",async()=>{
+     const body={};
+     if(!r.customer_name){
+      const name=prompt("Nome da pessoa que pagou (como está na encomenda):","");if(!name)return;body.customer_name=name;
+      body.customer_email=prompt("Email (opcional):","")||"";body.customer_phone=prompt("Telemóvel (opcional):","")||"";
+     }
+     ok.disabled=true;msg.textContent="";
+     try{await api("/checkout/reviews/"+encodeURIComponent(r.id)+"/confirm","POST",body);await refreshBookings();}
+     catch(e){ok.disabled=false;msg.textContent=e.message==="Não foi possível concluir a operação."?"A hora já não está livre. Marca à mão noutra hora.":e.message;}
+    });
+    actions.append(ok);
+   }
+   const drop=document.createElement("button");drop.type="button";drop.className="tm-appt-review-dismiss";drop.textContent="Arquivar";
+   drop.title="Já tratado fora do backoffice (por exemplo, marcado à mão ou reembolsado)";
+   drop.addEventListener("click",async()=>{
+    if(!confirm("Arquivar este pagamento? Não cria nenhuma marcação."))return;
+    try{await api("/checkout/reviews/"+encodeURIComponent(r.id)+"/dismiss","POST",{});await loadReviews();}catch(e){msg.textContent=e.message;}
+   });
+   actions.append(drop,msg);
+   row.append(info,actions);reviewBox.append(row);
+  }
+ }
+ setTimeout(()=>loadReviews(),0);
  document.addEventListener("tm:appointments-range",e=>{
   agendaState.view=e.detail?.view||"month";agendaState.dates=e.detail?.dates||[];
   if(agendaState.view!=="week"&&agendaState.view!=="day")closeWeekPop();

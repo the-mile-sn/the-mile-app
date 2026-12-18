@@ -123,6 +123,24 @@ def initialize(c):
     );
     CREATE INDEX IF NOT EXISTS appt_shopify_booking_changes_hold
       ON appt_shopify_booking_changes(org_id,hold_id,created_at);
+    -- Pagamentos por rever (18/12/2026): quem pagou (para confirmar à mão) e o que se decidiu.
+    CREATE TABLE IF NOT EXISTS appt_shopify_review_details (
+      org_id TEXT NOT NULL,
+      order_id TEXT NOT NULL,
+      order_name TEXT NOT NULL DEFAULT '',
+      customer_name TEXT NOT NULL DEFAULT '',
+      customer_email TEXT NOT NULL DEFAULT '',
+      customer_phone TEXT NOT NULL DEFAULT '',
+      created_at BIGINT NOT NULL,
+      PRIMARY KEY (org_id, order_id)
+    );
+    CREATE TABLE IF NOT EXISTS appt_shopify_review_resolutions (
+      review_id TEXT PRIMARY KEY,
+      org_id TEXT NOT NULL,
+      action TEXT NOT NULL CHECK(action IN ('confirmed','dismissed')),
+      actor_id TEXT,
+      created_at BIGINT NOT NULL
+    );
     """)
 
 
@@ -405,8 +423,13 @@ def process_paid_order(c, order, delivery_id, now=None):
                   line.get("quantity") != 1 or
                   _amount(line.get("price")) != row["price_cents"]):
                 result = _review(c, order_id, hold_id, "variant_or_price_mismatch", epoch)
-            elif row["status"] != "held" or row["expires_at"] <= epoch:
+            elif row["status"] != "held":
                 result = _review(c, order_id, hold_id, "hold_expired_or_closed", epoch)
+            elif row["start_utc"] <= epoch:
+                result = _review(c, order_id, hold_id, "slot_in_past", epoch)
+            # Pagamento depois dos 15 minutos da reserva (18/12/2026): segue para as verificações de
+            # conflito abaixo; só confirma se a hora continuar livre (outras reservas ativas, marcações
+            # manuais, Google). Nunca cria uma marcação em cima de outra.
             elif c.execute("""SELECT 1 FROM appt_checkout_holds
                   WHERE org_id=? AND professional_id=? AND id<>?
                     AND (status='confirmed' OR (status='held' AND expires_at>?))
@@ -452,10 +475,127 @@ def process_paid_order(c, order, delivery_id, now=None):
                         VALUES(?,?,?,?,?,?,?)""",
                         (hold_id,ORG_ID,order_id,name,email,phone,epoch))
                     result = "confirmed"
+    if result == "payment_review":
+        name, email, phone = _customer(order)
+        c.execute("""INSERT INTO appt_shopify_review_details
+            (org_id,order_id,order_name,customer_name,customer_email,customer_phone,created_at)
+            VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+            (ORG_ID, order_id, str(order.get("name") or "")[:40], name, email, phone, epoch))
     c.execute("""INSERT INTO appt_shopify_webhook_deliveries
         (org_id,shop_domain,delivery_id,order_id,result,created_at)
         VALUES(?,?,?,?,?,?)""", (ORG_ID,shop,delivery_id,order_id,result,epoch))
     return result
+
+
+REVIEW_REASONS = {
+    "multiple_booking_items": "A encomenda tem mais do que uma consulta",
+    "unknown_hold": "A reserva da hora não foi encontrada",
+    "invalid_hold_proof": "A reserva não corresponde à encomenda",
+    "not_paid": "A encomenda ainda não estava paga",
+    "currency_mismatch": "Moeda diferente de euro",
+    "variant_or_price_mismatch": "O serviço ou o preço não corresponde à reserva",
+    "hold_expired_or_closed": "A reserva da hora tinha expirado ou já tinha sido usada",
+    "slot_in_past": "O pagamento chegou depois da hora da consulta",
+    "checkout_conflict": "A hora já estava reservada por outra pessoa no site",
+    "manual_conflict": "Já havia uma marcação nessa hora",
+    "order_already_used": "Esta encomenda já confirmou outra marcação",
+    "calendar_unavailable_or_busy": "O calendário Google não estava disponível ou tinha a hora ocupada",
+}
+
+
+def list_reviews(c, now=None):
+    """Pagamentos por rever ainda por decidir, com a hora reservada e quem pagou."""
+    rows = c.execute("""SELECT r.id,r.order_id,r.hold_id,r.reason,r.created_at,
+          d.order_name,d.customer_name,d.customer_email,d.customer_phone,
+          h.day,h.start_minute,h.end_minute,h.mode,h.status AS hold_status,h.expires_at,
+          h.created_at AS hold_created_at,h.price_cents,h.professional_id,
+          p.name AS professional_name,s.name AS service_name
+        FROM appt_shopify_payment_reviews r
+        LEFT JOIN appt_shopify_review_resolutions x ON x.review_id=r.id
+        LEFT JOIN appt_shopify_review_details d ON d.org_id=r.org_id AND d.order_id=r.order_id
+        LEFT JOIN appt_checkout_holds h ON h.org_id=r.org_id AND h.id=r.hold_id
+        LEFT JOIN appt_professionals p ON p.org_id=h.org_id AND p.id=h.professional_id
+        LEFT JOIN appt_services s ON s.org_id=h.org_id AND s.id=h.service_id
+        WHERE r.org_id=? AND x.review_id IS NULL
+        ORDER BY r.created_at DESC""", (ORG_ID,)).fetchall()
+    out = []
+    for row in rows:
+        item = dict(row)
+        item["reason_label"] = REVIEW_REASONS.get(row["reason"], row["reason"])
+        item["paid_after_minutes"] = (max(0, (row["created_at"] - row["hold_created_at"]) // 60)
+                                      if row["hold_created_at"] else None)
+        item["can_confirm"] = bool(row["hold_id"] and row["hold_status"] in ("held", "payment_review"))
+        out.append(item)
+    return {"reviews": out}
+
+
+def _resolve(c, review_id, action, actor, epoch):
+    c.execute("""INSERT INTO appt_shopify_review_resolutions(review_id,org_id,action,actor_id,created_at)
+        VALUES(?,?,?,?,?)""", (review_id, ORG_ID, action, actor, epoch))
+
+
+def _open_review(c, review_id):
+    row = c.execute("""SELECT r.* FROM appt_shopify_payment_reviews r
+        LEFT JOIN appt_shopify_review_resolutions x ON x.review_id=r.id
+        WHERE r.org_id=? AND r.id=? AND x.review_id IS NULL""", (ORG_ID, review_id)).fetchone()
+    if not row:
+        raise LookupError("review_not_found")
+    return row
+
+
+def confirm_review(c, review_id, payload, actor, now=None):
+    """Confirma à mão a marcação de um pagamento por rever, só se a hora continuar livre."""
+    import appointments_bookings_v2 as bookings
+    review = _open_review(c, review_id)
+    payload = payload if isinstance(payload, dict) else {}
+    epoch = int(time.time()) if now is None else int(now)
+    hold_id = review["hold_id"]
+    if not hold_id:
+        raise ValueError("review_without_hold")
+    row = c.execute("SELECT * FROM appt_checkout_holds WHERE org_id=? AND id=?", (ORG_ID, hold_id)).fetchone()
+    if not row:
+        raise ValueError("review_without_hold")
+    bookings._acquire_transaction_locks(c, ORG_ID, [row["professional_id"]])
+    row = c.execute("SELECT * FROM appt_checkout_holds WHERE org_id=? AND id=?", (ORG_ID, hold_id)).fetchone()
+    if row["status"] not in ("held", "payment_review"):
+        raise ValueError("hold_not_available")
+    if c.execute("""SELECT 1 FROM appt_shopify_confirmations WHERE org_id=? AND shopify_order_id=? LIMIT 1""",
+                 (ORG_ID, review["order_id"])).fetchone():
+        raise ValueError("order_already_used")
+    if c.execute("""SELECT 1 FROM appt_checkout_holds
+          WHERE org_id=? AND professional_id=? AND id<>?
+            AND (status='confirmed' OR (status='held' AND expires_at>?))
+            AND start_utc<? AND end_utc>? LIMIT 1""",
+                 (ORG_ID, row["professional_id"], hold_id, epoch, row["end_utc"], row["start_utc"])).fetchone() or \
+       c.execute("""SELECT 1 FROM appt_bookings WHERE org_id=? AND professional_id=? AND status='scheduled'
+            AND start_utc<? AND end_utc>? LIMIT 1""",
+                 (ORG_ID, row["professional_id"], row["end_utc"], row["start_utc"])).fetchone():
+        raise ValueError("slot_taken")
+    details = c.execute("""SELECT * FROM appt_shopify_review_details WHERE org_id=? AND order_id=?""",
+                        (ORG_ID, review["order_id"])).fetchone()
+    pick = lambda key, limit: (str(payload.get(key) or "").strip() or (details[key] if details else ""))[:limit]
+    name, email, phone = pick("customer_name", 140), pick("customer_email", 254), pick("customer_phone", 45)
+    if not name:
+        raise ValueError("customer_name_required")
+    c.execute("""UPDATE appt_checkout_holds SET status='confirmed',shopify_order_id=?,updated_at=?
+        WHERE id=? AND org_id=?""", (review["order_id"], max(epoch, row["updated_at"] + 1), hold_id, ORG_ID))
+    c.execute("""INSERT INTO appt_shopify_confirmations
+        (hold_id,org_id,shopify_order_id,customer_name,customer_email,customer_phone,created_at)
+        VALUES(?,?,?,?,?,?,?)""", (hold_id, ORG_ID, review["order_id"], name, email, phone, epoch))
+    _resolve(c, review_id, "confirmed", actor, epoch)
+    # Outros registos de revisão da mesma encomenda ficam também resolvidos.
+    for other in c.execute("""SELECT r.id FROM appt_shopify_payment_reviews r
+            LEFT JOIN appt_shopify_review_resolutions x ON x.review_id=r.id
+            WHERE r.org_id=? AND r.order_id=? AND x.review_id IS NULL""", (ORG_ID, review["order_id"])).fetchall():
+        _resolve(c, other["id"], "confirmed", actor, epoch)
+    return {"hold_id": hold_id, "confirmed": True}
+
+
+def dismiss_review(c, review_id, actor, now=None):
+    """Arquiva um pagamento por rever (tratado fora do backoffice, p. ex. reembolsado)."""
+    _open_review(c, review_id)
+    _resolve(c, review_id, "dismissed", actor, int(time.time()) if now is None else int(now))
+    return {"dismissed": True}
 
 
 def paid_webhook(c, body, headers, now=None):
@@ -656,8 +796,9 @@ def payment_summary(c, now=None):
     epoch = int(time.time()) if now is None else int(now)
     confirmed = c.execute("""SELECT COUNT(*) AS n FROM appt_shopify_confirmations
         WHERE org_id=?""", (ORG_ID,)).fetchone()["n"]
-    reviews = c.execute("""SELECT COUNT(*) AS n FROM appt_shopify_payment_reviews
-        WHERE org_id=?""", (ORG_ID,)).fetchone()["n"]
+    reviews = c.execute("""SELECT COUNT(*) AS n FROM appt_shopify_payment_reviews r
+        LEFT JOIN appt_shopify_review_resolutions x ON x.review_id=r.id
+        WHERE r.org_id=? AND x.review_id IS NULL""", (ORG_ID,)).fetchone()["n"]
     # Audit the CURRENT database configuration: these values may differ from
     # the catalogue seeds and cannot be inferred from the Shopify storefront.
     formats = c.execute("""SELECT f.shopify_variant_id,f.price_cents

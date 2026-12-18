@@ -1398,3 +1398,20 @@ html[data-admin-theme="dark"] .tm-appt-calendar-event.is-no-show{background:rgba
 .tm-appt-detail-facts dt.is-action{align-self:center}
 .tm-appt-pop-kind{margin-top:-4px;margin-bottom:-4px}
 .tm-appt-detail-facts .tm-appt-detail-name>span{min-width:0}
+
+/* Pagamentos por rever (18/12/2026) */
+.tm-appt-reviews{display:flex;flex-direction:column;gap:8px;margin:0 0 18px;padding:16px;border-radius:18px;background:rgba(214,158,46,.09)}
+.tm-appt-reviews[hidden]{display:none}
+.tm-appt-reviews>h3{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--tm-ui-text,inherit)}
+.tm-appt-review{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--tm-ui-card,rgba(255,255,255,.7))}
+.tm-appt-review-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.tm-appt-review-info strong{font-size:13px;font-weight:600}
+.tm-appt-review-info span{font-size:12px;color:var(--tm-ui-muted);font-weight:400}
+.tm-appt-review-info .tm-appt-review-reason{color:#e3b45a}
+html[data-admin-theme="light"] .tm-appt-review-info .tm-appt-review-reason{color:#a26b05}
+.tm-appt-review-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tm-appt-review-actions button{border:0;border-radius:999px;padding:8px 14px;font:500 12px/1.2 inherit;cursor:pointer}
+.tm-appt-review-confirm{background:#3d4b63;color:#fff}
+.tm-appt-review-dismiss{background:rgba(120,125,135,.14);color:inherit}
+.tm-appt-review-actions button:disabled{opacity:.5;cursor:default}
+.tm-appt-review-msg{font-size:12px;color:#b4473b}

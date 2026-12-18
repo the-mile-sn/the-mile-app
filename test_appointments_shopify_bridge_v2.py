@@ -467,19 +467,46 @@ class ShopifyPaymentBridgeTests(unittest.TestCase):
             self.assertEqual(c.execute("SELECT COUNT(*) AS n FROM appt_shopify_confirmations")
                              .fetchone()["n"],0)
 
-    def test_expired_paid_order_gets_review_and_never_double_books(self):
+    def test_late_payment_confirms_when_slot_is_still_free(self):
+        # Pagamento depois dos 15 minutos (p. ex. Multibanco): confirma se a hora continuar livre.
         cart=self.start()
         order=self.order(cart)
         future=int(time.time())+901
         with app.connect() as c:
             outcome=bridge.process_paid_order(c,order,"fake-late-event-000001",now=future)
-            self.assertEqual(outcome,"payment_review")
+            self.assertEqual(outcome,"confirmed")
             self.assertEqual(c.execute("SELECT status FROM appt_checkout_holds WHERE id=?",
-                                       (cart["hold_id"],)).fetchone()["status"],"held")
-            self.assertEqual(c.execute("SELECT reason FROM appt_shopify_payment_reviews")
-                             .fetchone()["reason"],"hold_expired_or_closed")
-            self.assertEqual(c.execute("SELECT COUNT(*) AS n FROM appt_shopify_confirmations")
+                                       (cart["hold_id"],)).fetchone()["status"],"confirmed")
+            self.assertEqual(c.execute("SELECT COUNT(*) AS n FROM appt_shopify_payment_reviews")
                              .fetchone()["n"],0)
+
+    def test_late_payment_never_double_books_and_can_be_confirmed_later(self):
+        cart=self.start()
+        order=self.order(cart)
+        future=int(time.time())+901
+        with app.connect() as c:
+            hold=c.execute("SELECT * FROM appt_checkout_holds WHERE id=?",(cart["hold_id"],)).fetchone()
+            # Entretanto alguém marcou à mão a mesma hora.
+            c.execute("""INSERT INTO appt_bookings(id,org_id,professional_id,service_id,mode,day,start_minute,end_minute,
+                start_utc,end_utc,status,customer_name,customer_email,created_at,updated_at)
+                SELECT 'manual-same-slot',org_id,professional_id,service_id,mode,day,start_minute,end_minute,
+                start_utc,end_utc,'scheduled','Outra','outra@example.pt',1,1 FROM appt_checkout_holds WHERE id=?""",
+                (cart["hold_id"],))
+            outcome=bridge.process_paid_order(c,order,"fake-late-event-000002",now=future)
+            self.assertEqual(outcome,"payment_review")
+            self.assertEqual(c.execute("SELECT COUNT(*) AS n FROM appt_shopify_confirmations").fetchone()["n"],0)
+            listed=bridge.list_reviews(c)["reviews"]
+            self.assertEqual(len(listed),1)
+            self.assertEqual(listed[0]["reason"],"manual_conflict")
+            self.assertTrue(listed[0]["customer_name"])
+            with self.assertRaisesRegex(ValueError,"slot_taken"):
+                bridge.confirm_review(c,listed[0]["id"],{},"admin",now=future)
+            c.execute("UPDATE appt_bookings SET status='cancelled' WHERE id='manual-same-slot'")
+            self.assertEqual(bridge.confirm_review(c,listed[0]["id"],{},"admin",now=future)["confirmed"],True)
+            self.assertEqual(bridge.list_reviews(c)["reviews"],[])
+            self.assertEqual(bridge.payment_summary(c)["payments_requiring_review"],0)
+            self.assertEqual(c.execute("SELECT status FROM appt_checkout_holds WHERE id=?",
+                                       (cart["hold_id"],)).fetchone()["status"],"confirmed")
 
     def test_forged_cart_metadata_and_variant_mismatch_go_to_review(self):
         cart=self.start()
