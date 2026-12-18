@@ -106,6 +106,26 @@ class ConsultMoveTests(unittest.TestCase):
         with appmod.connect() as c:   # o formulário por preencher não foi apagado: ficou no perfil arquivado
             self.assertEqual(c.execute("SELECT COUNT(*) n FROM consult_forms WHERE client_id IN (?,?)", (src, target)).fetchone()["n"], 2)
 
+    def test_repair_moves_records_left_by_older_merges(self):
+        b1 = self.book("09:00", "antiga@example.pt", "Ficha Antiga")
+        src = self.client_of(b1)
+        sid = self.session_with_assessment(b1, "Registo antigo")
+        target = self.admin.request(self.cc, "POST", {"name": "Ficha Antiga"})["body"]["id"]
+        self.assertEqual(self.admin.request(f"{self.cc}/{src}/merge", "POST", {"target_id": target})["status"], 200)
+        import app as appmod, consult_clients_v2
+        with appmod.connect() as c:   # como ficava antes da correção
+            c.execute("UPDATE consult_sessions SET client_id=? WHERE id=?", (src, sid))
+            c.execute("UPDATE body_assessments SET consult_client_id=? WHERE consult_session_id=?", (src, sid))
+            c.commit()
+        self.assertIsNone(next(u for u in self.view(target)["upcoming"] if u["booking_id"] == b1)["session_id"])
+        with appmod.connect() as c:
+            self.assertEqual(consult_clients_v2.repair_merged(c), 1)
+            self.assertEqual(consult_clients_v2.repair_merged(c), 0)   # repetível
+            c.commit()
+        v = self.view(target)
+        self.assertEqual(next(u for u in v["upcoming"] if u["booking_id"] == b1)["session_id"], sid)
+        self.assertEqual(len(v["assessments"]), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

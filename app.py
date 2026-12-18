@@ -419,6 +419,13 @@ def initialize():
         if SITE_ROLE != 'player':
             body_assessments_v2.initialize(c)
             team_reports_v2.initialize(c)
+            # Fichas juntadas antes de 18/12/2026: registos, avaliações e formulário passam para a ficha que ficou.
+            try:
+                repaired = consult_clients_v2.repair_merged(c)
+                if repaired:
+                    logging.warning('Consult merge repair: %s merged profiles had consultation records moved', repaired)
+            except Exception:
+                logging.exception('Consult merge repair failed')
         monitoring_v2.initialize(c)
         c.execute("UPDATE documents SET folder='weekly' WHERE folder='weekly_next'")
         # Preserve scheduled weekly activation timestamps across application restarts.

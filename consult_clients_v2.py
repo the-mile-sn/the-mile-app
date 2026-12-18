@@ -447,6 +447,26 @@ def _move_records(c, source_id, target_id, org_id):
             c.execute("UPDATE consult_forms SET client_id=? WHERE id=?", (source_id, dst["id"]))
 
 
+def repair_merged(c, org_id=ORG_ID):
+    """Migração repetível (18/12/2026): fichas juntadas antes desta correção deixaram registos de
+    consulta, avaliações e formulário no perfil arquivado. Passam para o perfil que ficou. Nada é apagado."""
+    rows = c.execute("SELECT id,merged_into FROM consult_clients WHERE org_id=? AND merged_into IS NOT NULL",
+                     (org_id,)).fetchall()
+    into = {r["id"]: r["merged_into"] for r in rows}
+    repaired = 0
+    for source in into:
+        target, seen = into[source], {source}
+        while target in into and target not in seen:   # juntadas em cadeia: vai até à que ficou
+            seen.add(target)
+            target = into[target]
+        if target in seen:
+            continue
+        before = c.execute("SELECT COUNT(*) AS n FROM consult_sessions WHERE org_id=? AND client_id=?",
+                           (org_id, source)).fetchone()["n"] if "consult_sessions" in _tables(c) else 0
+        _move_records(c, source, target, org_id)
+        repaired += 1 if before else 0
+    return repaired
+
 def _move_booking_records(c, kind, booking_id, source_id, target_id, org_id):
     """Uma marcação muda de ficha: o registo dessa consulta e a avaliação feita nela vão com ela."""
     tables = _tables(c)
