@@ -33,7 +33,7 @@ OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
 
 
 def path_open(path):
-    if is_plan_path(path):
+    if is_plan_path(path) or is_clients_path(path):
         return True
     return (path in OPEN_PATHS or any(path.startswith(p) for p in OPEN_PREFIXES)
             or any(p.match(path) for p in OPEN_PATTERNS))
@@ -483,6 +483,17 @@ def _body_athlete(c, body):
 def plans_guard(c, user, path, method, query, body):
     """Planos para nutricionistas. Devolve o conjunto de perfis permitidos (None = todos), que a
     rota usa para filtrar listas. PermissionError → 403; LookupError → 404."""
+    if path == "/api/v2/athletes" and method == "GET":
+        # Lista de perfis: usada em Planos e em Clientes (18/12/2026); vale a mais larga das duas.
+        scopes = []
+        for fn in (plan_athletes, people_scope):
+            try:
+                scopes.append(fn(c, user))
+            except PermissionError:
+                pass
+        if not scopes:
+            raise PermissionError("forbidden")
+        return None if any(s is None for s in scopes) else set().union(*scopes)
     allowed = plan_athletes(c, user)
 
     def need(athlete):
@@ -520,3 +531,168 @@ def plans_guard(c, user, path, method, query, body):
         raise PermissionError("forbidden")
     need(_draft_athlete(c, rest[0]))
     return allowed
+
+
+# ---------- Clientes e ficha (parte 2f) ----------
+
+_ATHLETE_PARTS = ("profile", "care-team", "access", "password-reset", "consult-profile", "microcycles",
+                  "initial-language", "archive", "restore")
+
+
+def is_clients_path(path):
+    if path in ("/api/v2/admin/consult-clients", "/api/v2/admin/players-overview", "/api/v2/admin/chefs",
+                "/api/admin/player-preview", "/api/v2/admin/archived-players"):
+        return True
+    if path.startswith("/api/v2/admin/consult-clients/"):
+        return True
+    bits = path.strip("/").split("/")
+    return len(bits) == 5 and bits[:3] == ["api", "v2", "athletes"] and bits[4] in _ATHLETE_PARTS
+
+
+def clients_level(c, user):
+    """Clientes aparece a quem tem Consultas ou Acompanhamentos."""
+    acc = access_of(c, user["id"])
+    levels = [acc.get("consultas", "none"), acc.get("acompanhamentos", "none")]
+    if all(v == "none" for v in levels):
+        raise PermissionError("forbidden")
+    return levels
+
+
+def people_scope(c, user):
+    """None = todas as pessoas; senão os perfis (athlete_id) que a conta vê em Clientes:
+    os das suas clientes de consulta e os jogadores atribuídos (Equipa)."""
+    consultas, acompanhamentos = clients_level(c, user)
+    if consultas == "all" and acompanhamentos == "all":
+        return None
+    athletes = set()
+    if consultas == "all":
+        athletes |= {r["athlete_id"] for r in c.execute(
+            "SELECT athlete_id FROM consult_clients WHERE athlete_id IS NOT NULL").fetchall()}
+    elif consultas == "own":
+        clients = own_consult_clients(c, user["id"])
+        if clients:
+            marks = ",".join("?" for _ in clients)
+            athletes |= {r["athlete_id"] for r in c.execute(
+                f"SELECT athlete_id FROM consult_clients WHERE id IN ({marks}) AND athlete_id IS NOT NULL",
+                sorted(clients)).fetchall()}
+    if acompanhamentos == "all":
+        athletes |= {r["id"] for r in c.execute(
+            "SELECT id FROM v2_athletes WHERE COALESCE(service_mode,'') NOT IN ('consulta','wellness')").fetchall()}
+    elif acompanhamentos == "own":
+        athletes |= set(own_athletes(c, user["id"]))
+    return athletes
+
+
+def _client_athlete(c, client_id):
+    row = c.execute("SELECT athlete_id FROM consult_clients WHERE id=?", (client_id,)).fetchone()
+    if not row:
+        raise LookupError("not_found")
+    return row["athlete_id"]
+
+
+def _app_level(c, user):
+    level = access_of(c, user["id"]).get("app", "none")
+    if level == "none":
+        raise PermissionError("forbidden")
+    return level
+
+
+def clients_guard(c, user, path, method, query, body):
+    """Clientes e ficha para nutricionistas. Devolve (query, pessoas permitidas)."""
+    people = people_scope(c, user)
+
+    def need(athlete):
+        if people is not None and athlete not in people:
+            raise LookupError("not_found")
+
+    if path == "/api/v2/admin/players-overview" and method == "GET":
+        return query, people
+    if path == "/api/v2/admin/chefs" and method == "GET":
+        return query, people   # a rota devolve só os Chefs dos seus jogadores
+    if path == "/api/admin/player-preview" and method == "POST":
+        row = c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?",
+                        (str((body or {}).get("user_id") or ""),)).fetchone()
+        if not row:
+            raise LookupError("not_found")
+        need(row["athlete_id"])   # «Entrar na app» (só leitura) das suas pessoas
+        return query, people
+    if path.startswith("/api/v2/athletes/"):
+        bits = path.strip("/").split("/")
+        athlete, part = bits[3], bits[4]
+        need(athlete)
+        if part in ("archive", "restore"):
+            raise PermissionError("forbidden")
+        if part in ("profile", "care-team", "microcycles", "access", "initial-language") and method == "GET":
+            return query, people
+        if part == "care-team":
+            raise PermissionError("forbidden")   # a Equipa só é alterada por administradores
+        if part == "profile" and method == "PUT":
+            row = c.execute("SELECT service_mode FROM v2_athletes WHERE id=?", (athlete,)).fetchone()
+            wanted = (body or {}).get("service_mode")
+            if row and wanted and wanted != (row["service_mode"] or "") and access_of(c, user["id"]).get("criar") != "ambos":
+                raise PermissionError("forbidden")   # mudar o tipo de cliente
+            return query, people
+        if part in ("access", "password-reset", "initial-language") and method in ("POST", "PUT"):
+            _app_level(c, user)
+            return query, people
+        if part == "consult-profile" and method == "POST":
+            area(c, user, "agenda")
+            return query, people
+        raise PermissionError("forbidden")
+    # Clientes de consulta
+    rest = path[len("/api/v2/admin/consult-clients"):].strip("/").split("/") if path != "/api/v2/admin/consult-clients" else []
+    if not rest:
+        if method == "GET":
+            return query, people
+        if method == "POST":
+            if access_of(c, user["id"]).get("criar") not in ("consulta", "ambos"):
+                raise PermissionError("forbidden")
+            return query, people
+        raise PermissionError("forbidden")
+    if rest == ["link"]:
+        return agenda_guard(c, user, path, method, query, body), people
+    if rest[0] in ("unassigned", "birthdays"):
+        raise PermissionError("forbidden")
+    client = rest[0]
+    try:
+        clients = consult_scope(c, user)
+    except PermissionError:
+        clients = None
+        need(_client_athlete(c, client))   # jogador atribuído com perfil de consulta
+    else:
+        require_client(clients, client)
+    if len(rest) == 1 and method in ("GET", "PUT"):
+        if method == "PUT" and "active_professional_id" in (body or {}):
+            row = c.execute("SELECT active_professional_id FROM consult_clients WHERE id=?", (client,)).fetchone()
+            if row and (body or {}).get("active_professional_id") != row["active_professional_id"]:
+                raise PermissionError("forbidden")   # nutricionista responsável: só administradores
+        return query, people
+    if len(rest) == 2 and rest[1] == "confirm" and method == "POST":
+        return query, people
+    if len(rest) == 2 and rest[1] == "app" and method == "GET":
+        return query, people
+    if len(rest) == 2 and rest[1] == "app-access" and method == "POST":
+        _app_level(c, user)
+        return query, people
+    if len(rest) >= 2 and rest[1] == "history-notes" and method in ("GET", "POST", "PUT", "DELETE"):
+        return query, people
+    raise PermissionError("forbidden")   # arquivar, juntar, eliminar, ligar perfis: administradores
+
+
+def claim_new_client(c, athlete_id, user_id):
+    """Cliente criada por uma nutricionista sem profissional na agenda: fica na Equipa dela."""
+    import time as _time
+    if c.execute("SELECT 1 FROM v2_client_team WHERE athlete_id=? AND is_primary=1", (athlete_id,)).fetchone():
+        return
+    c.execute("""INSERT INTO v2_client_team(athlete_id,member_id,is_primary,assigned_at,assigned_by)
+        VALUES(?,?,1,?,?) ON CONFLICT(athlete_id,member_id) DO UPDATE SET is_primary=1""",
+              (athlete_id, user_id, int(_time.time()), user_id))
+
+
+def visible_clients(c, user_id):
+    """Clientes de consulta da nutricionista (para a lista de Clientes)."""
+    if access_of(c, user_id).get("consultas", "none") == "all":
+        return {r["id"] for r in c.execute("SELECT id FROM consult_clients").fetchall()}
+    if access_of(c, user_id).get("consultas", "none") == "own":
+        return set(own_consult_clients(c, user_id))
+    return set()

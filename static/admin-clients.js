@@ -102,7 +102,7 @@
     consultations.classList.toggle("is-triage",type==="consulta");
     chefsPanel.hidden=isProfile||type!=="chef";
     // Actual Chef accounts appear within the same list of cards; management stays in Clientes.
-    if(!isProfile&&!page.hidden&&(type==="all"||type==="chef")) {
+    if(!isProfile&&!page.hidden&&(type==="all"||type==="chef")&&!window.tmStaffUser) {
       Promise.resolve(window.tmRefreshChefAccounts?.()).catch(error=>{
         const feedback=document.getElementById("tm-chef-account-feedback");
         if(feedback)feedback.textContent="Não foi possível carregar as contas Chef: "+error.message;
@@ -118,7 +118,10 @@
   function openChoice(){if(!chooser.open)chooser.showModal();}
   // Preserve the real athlete creation form and all its field validations.
   newButton.addEventListener("click",event=>{
-    event.preventDefault();event.stopImmediatePropagation();openChoice();
+    event.preventDefault();event.stopImmediatePropagation();
+    // Nutricionista: só cria clientes de consulta (ficam dela); abre logo a «Nova consulta».
+    if(window.tmStaffUser){selectType("consulta");window.tmOpenConsultCreate?.();return;}
+    openChoice();
   },true);
   document.getElementById("tm-clients-choice-close")?.addEventListener("click",closeChoice);
   chooser.addEventListener("click",event=>{

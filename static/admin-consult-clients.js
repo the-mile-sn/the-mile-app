@@ -14,7 +14,7 @@
     if (!csrf) {
       const me = await fetch("/api/me", {cache: "no-store", credentials: "same-origin"});
       const data = await me.json().catch(() => ({}));
-      if (me.status !== 200 || data.user?.role !== "admin") throw Error("Sessão de administrador necessária.");
+      if (me.status !== 200 || (data.user?.role !== "admin" && data.user?.role !== "nutritionist")) throw Error("Sessão de administrador necessária.");
       csrf = data.csrf || "";
     }
     const write = options.method && options.method !== "GET";
