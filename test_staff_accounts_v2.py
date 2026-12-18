@@ -259,7 +259,7 @@ class StaffAgendaTests(StaffConsultationsTests):
         self.assertEqual(self.nutri.request(f"{A}/bookings/{other}/history?source=manual")["status"], 404)
         self.assertEqual(self.nutri.request(f"{A}/bookings/{mine}", "DELETE", {})["status"], 403)
         self.assertEqual(self.nutri.request(f"{A}/bookings/{mine}", "PUT", {"professional_id": self.pids[1], "date": self.day, "start": "11:00"})["status"], 404)
-        for path, method in [("/services", "POST"), ("/professionals", "POST"), ("/availability", "POST"),
+        for path, method in [("/services", "POST"), ("/professionals", "POST"),
                              ("/rules", "GET"), ("/google/status", "GET"), ("/checkout/status", "GET"),
                              (f"/professionals/{self.pids[0]}", "PUT")]:
             self.assertEqual(self.nutri.request(A + path, method, {})["status"], 403, path)
@@ -271,6 +271,24 @@ class StaffAgendaTests(StaffConsultationsTests):
         self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Outra']}")["status"], 404)
         self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients")["status"], 403)
         self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Juliana']}", "PUT", {})["status"], 403)
+
+    def test_own_availability(self):
+        A = self.APPT
+        mine, other = self.pids[0], self.pids[1]
+        period = {"date": self.day, "start": "18:00", "end": "19:00"}
+        self.assertEqual(self.nutri.request(A + "/availability", "POST", {**period, "professional_id": other})["status"], 404)
+        made = self.nutri.request(A + "/availability", "POST", {**period, "professional_id": mine})
+        self.assertEqual(made["status"], 201, made)
+        block = self.nutri.request(A + "/blocks", "POST", {"date": self.day, "start": "20:00", "end": "21:00", "professional_id": mine})
+        self.assertEqual(block["status"], 201, block)
+        theirs = self.admin.request(A + "/blocks", "POST", {"date": self.day, "start": "20:00", "end": "21:00", "professional_id": other})
+        self.assertEqual(theirs["status"], 201, theirs)
+        self.assertEqual(self.nutri.request(f"{A}/blocks/{theirs['body']['id']}", "DELETE", {})["status"], 404)
+        self.assertEqual(self.nutri.request(f"{A}/blocks/{block['body']['id']}", "DELETE", {})["status"], 200)
+        self.assertEqual(self.nutri.request(f"{A}/availability/{made['body']['id']}", "DELETE", {})["status"], 200)
+        self.assertEqual(self.nutri.request(A + "/availability/copy", "POST", {"professional_id": other, "source_date": self.day, "target_date": self.day, "days": 1})["status"], 404)
+        self.assertEqual(self.nutri.request(f"{A}/schedule?professional_id={other}&from={self.day}&to={self.day}")["status"], 404)
+        self.assertEqual(self.nutri.request(f"{A}/schedule?professional_id={mine}&from={self.day}&to={self.day}")["status"], 200)
 
     def test_own_without_professional_sees_nothing(self):
         self.admin.request(f"/api/v2/admin/team/nutritionists/{self.uid}", "PUT", {"professional_id": None})

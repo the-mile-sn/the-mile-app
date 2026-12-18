@@ -87,7 +87,7 @@ window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cach
  }
  function switchTab(key,changeHistory=false){
   if(!tabNames.includes(key))key="agenda";
-  if(window.tmStaffAgenda&&(key==="disponibilidades"||key==="configuracao"))key="agenda";
+  if(window.tmStaffAgenda&&key==="configuracao")key="agenda";
   for(const name of tabNames){
    const active=name===key,tab=byId("tm-appointments-tab-"+name),panel=byId("tm-appointments-panel-"+name);
    panel.hidden=!active;
@@ -459,7 +459,7 @@ window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cach
  function staffAgenda(user,level){
   window.tmStaffAgenda={level,professionalId:user.professional_id||""};
   document.documentElement.classList.add("tm-staff");
-  for(const id of ["tm-appointments-tab-disponibilidades","tm-appointments-tab-configuracao","tm-work-new-event"]){
+  for(const id of ["tm-appointments-tab-configuracao","tm-work-new-event"]){
    const node=byId(id);if(node)node.style.setProperty("display","none","important");
   }
   document.querySelectorAll("#tm-appointments-panel-agenda .tm-work-section-divider, #tm-appointments-panel-agenda .tm-work-list-header, #tm-work-agenda-list").forEach(n=>n.style.setProperty("display","none","important"));

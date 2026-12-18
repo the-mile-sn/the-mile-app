@@ -26,7 +26,7 @@
     const session=await fetch("/api/me",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
     if(!session.ok)throw Error("Sessão expirada. Inicia sessão novamente.");
     const data=await session.json();
-    if(data.user?.role!=="admin")throw Error("Acesso reservado a administradores.");
+    if(data.user?.role!=="admin"&&!window.tmStaffAgenda)throw Error("Acesso reservado a administradores.");
     state.csrf=data.csrf;
    }
    headers["X-CSRF-Token"]=state.csrf;headers["Content-Type"]="application/json";
@@ -46,7 +46,7 @@
   const disabled=!state.professionalId;
   // Cabeçalho: «‹ Equipa» + nome quando se edita uma profissional (04/12/2026).
   const who=professional();
-  $("tm-appt-avail-back").hidden=disabled;
+  $("tm-appt-avail-back").hidden=disabled||window.tmStaffAgenda?.level==="own";
   const heading=$("tm-appt-avail-heading");heading.replaceChildren();
   if(who){const dot=el("span","tm-appt-person-dot "+personClass(who.name));dot.setAttribute("aria-hidden","true");heading.append(dot,document.createTextNode(who.name));}
   else heading.textContent="Equipa";
@@ -59,10 +59,11 @@
   const node=el("option","",label);node.value=value;select.append(node);
  }
  function syncCatalog(catalog){
-  if(window.tmStaffAgenda)return;   // Disponibilidades: só administradores
   state.catalog=catalog;
   const select=$("tm-appt-avail-professional");
-  const previous=state.professionalId;
+  // Nutricionista com «Só a sua» (18/12/2026): abre logo nos seus horários, sem a vista da equipa.
+  const mine=window.tmStaffAgenda?.level==="own"?window.tmStaffAgenda.professionalId:"";
+  const previous=mine||state.professionalId;
   select.replaceChildren();option(select,"","Toda a equipa");
   for(const p of catalog.professionals)option(select,p.id,p.name+(p.active?"":" (inativo)"));
   // Sem ninguém pré-escolhido: abre na semana da equipa toda (04/12/2026).

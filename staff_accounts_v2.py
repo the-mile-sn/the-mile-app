@@ -358,6 +358,17 @@ def agenda_guard(c, user, path, method, query, body):
             except PermissionError:
                 raise LookupError("not_found")
         return query
+    # Disponibilidades (18/12/2026): cada uma define os seus horários e bloqueios.
+    if rest in (["availability"], ["blocks"], ["availability", "copy"]) and method == "POST":
+        same_pro((body or {}).get("professional_id"))
+        return query
+    if rest[0] in ("availability", "blocks") and len(rest) == 2 and method == "DELETE":
+        if own:
+            table = "appt_availability_periods" if rest[0] == "availability" else "appt_manual_blocks"
+            row = c.execute(f"SELECT professional_id FROM {table} WHERE id=?", (rest[1],)).fetchone()
+            if not row or row["professional_id"] != pid:
+                raise LookupError("not_found")
+        return query
     if rest[0] == "bookings" and len(rest) >= 2:
         paid = rest[1] == "paid"
         ident = rest[2] if paid and len(rest) >= 3 else rest[1]
