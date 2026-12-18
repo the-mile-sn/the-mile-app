@@ -59,6 +59,7 @@
   const node=el("option","",label);node.value=value;select.append(node);
  }
  function syncCatalog(catalog){
+  if(window.tmStaffAgenda)return;   // Disponibilidades: só administradores
   state.catalog=catalog;
   const select=$("tm-appt-avail-professional");
   const previous=state.professionalId;

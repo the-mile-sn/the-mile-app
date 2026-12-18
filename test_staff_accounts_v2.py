@@ -119,6 +119,7 @@ if __name__ == "__main__":
 
 class StaffConsultationsTests(unittest.TestCase):
     """Parte 2a: a nutricionista vê só as suas consultas."""
+    AGENDA = False
     def setUp(self):
         from datetime import datetime, timedelta
         from zoneinfo import ZoneInfo
@@ -187,7 +188,8 @@ class StaffConsultationsTests(unittest.TestCase):
         self.assertEqual(self.nutri.request("/api/v2/athletes/x/profile")["status"], 403)
         # Gestão de clientes continua fechada.
         self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients")["status"], 403)
-        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{mine}")["status"], 403)
+        # Ler a ficha de consulta só abre com a Agenda (para marcar a partir da cliente).
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{mine}")["status"], 200 if self.AGENDA else 403)
 
     def test_team_assignment_also_counts(self):
         other = self.clients["Cliente Outra"]
@@ -213,3 +215,65 @@ class StaffConsultationsTests(unittest.TestCase):
         names = [x["client_name"] for x in self.nutri.request("/api/v2/admin/consultations")["body"]["upcoming"]]
         self.assertEqual(sorted(names), ["Cliente Juliana", "Cliente Outra"])
         self.assertEqual(self.nutri.request(f"/api/v2/admin/consultations/clients/{self.clients['Cliente Outra']}")["status"], 200)
+
+
+class StaffAgendaTests(StaffConsultationsTests):
+    """Parte 2b: Agenda só da sua profissional."""
+    AGENDA = True
+    APPT = "/api/v2/admin/appointments"
+
+    def setUp(self):
+        super().setUp()
+        self.set_access(consultas="own", agenda="own")
+        from datetime import datetime, timedelta
+        from zoneinfo import ZoneInfo
+        self.day = (datetime.now(ZoneInfo("Europe/Lisbon")).date() + timedelta(days=2)).isoformat()
+        cat = self.admin.request(self.APPT + "/catalog")["body"]
+        self.service = next(s for s in cat["services"] if s["duration_minutes"] == 45)
+
+    def test_agenda_only_hers(self):
+        A = self.APPT
+        self.set_access(consultas="own", agenda="none")
+        self.assertEqual(self.nutri.request(A + "/bookings?from=" + self.day + "&to=" + self.day)["status"], 403)
+        self.set_access(consultas="own", agenda="own")
+        rows = self.nutri.request(f"{A}/bookings?from={self.day}&to={self.day}&professional_id={self.pids[1]}")
+        self.assertEqual(rows["status"], 200, rows)
+        self.assertEqual({b["professional_id"] for b in rows["body"]["bookings"]}, {self.pids[0]})
+        self.assertEqual(self.nutri.request(A + "/catalog")["status"], 200)
+        q = f"service_id={self.service['id']}&mode=online&date={self.day}"
+        self.assertEqual(self.nutri.request(f"{A}/slots-preview?professional_id={self.pids[1]}&{q}")["status"], 404)
+        self.assertEqual(self.nutri.request(f"{A}/slots-preview?professional_id={self.pids[0]}&{q}")["status"], 200)
+        self.assertEqual(self.nutri.request(f"{A}/slots-preview?professional_id={self.pids[0]}&any_professional=1&{q}")["status"], 403)
+        new = {"professional_id": self.pids[1], "service_id": self.service["id"], "mode": "online",
+               "date": self.day, "start": "10:00", "customer_name": "Nova", "customer_email": "nova@example.pt"}
+        self.assertEqual(self.nutri.request(A + "/bookings", "POST", new)["status"], 404)
+        new["professional_id"] = self.pids[0]
+        self.assertEqual(self.nutri.request(A + "/bookings", "POST", {**new, "consult_client_id": self.clients["Cliente Outra"]})["status"], 404)
+        made = self.nutri.request(A + "/bookings", "POST", {**new, "consult_client_id": self.clients["Cliente Juliana"]})
+        self.assertEqual(made["status"], 201, made)
+        # Ações: as suas sim, as de outra não; eliminar de vez e configuração não.
+        mine, other = self.bookings
+        self.assertEqual(self.nutri.request(f"{A}/bookings/{mine}/note", "POST", {"source": "manual", "note": "Trazer análises"})["status"], 200)
+        self.assertEqual(self.nutri.request(f"{A}/bookings/{mine}/history?source=manual")["status"], 200)
+        self.assertEqual(self.nutri.request(f"{A}/bookings/{other}/note", "POST", {"source": "manual", "note": "x"})["status"], 404)
+        self.assertEqual(self.nutri.request(f"{A}/bookings/{other}/history?source=manual")["status"], 404)
+        self.assertEqual(self.nutri.request(f"{A}/bookings/{mine}", "DELETE", {})["status"], 403)
+        self.assertEqual(self.nutri.request(f"{A}/bookings/{mine}", "PUT", {"professional_id": self.pids[1], "date": self.day, "start": "11:00"})["status"], 404)
+        for path, method in [("/services", "POST"), ("/professionals", "POST"), ("/availability", "POST"),
+                             ("/rules", "GET"), ("/google/status", "GET"), ("/checkout/status", "GET"),
+                             (f"/professionals/{self.pids[0]}", "PUT")]:
+            self.assertEqual(self.nutri.request(A + path, method, {})["status"], 403, path)
+        # Ligar a marcação à sua cliente (a partir de Consultas).
+        link = "/api/v2/admin/consult-clients/link"
+        self.assertEqual(self.nutri.request(link, "POST", {"kind": "manual", "booking_id": made["body"]["id"], "client_id": self.clients["Cliente Outra"]})["status"], 404)
+        self.assertEqual(self.nutri.request(link, "POST", {"kind": "manual", "booking_id": other, "client_id": self.clients["Cliente Juliana"]})["status"], 404)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Juliana']}")["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Outra']}")["status"], 404)
+        self.assertEqual(self.nutri.request("/api/v2/admin/consult-clients")["status"], 403)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/{self.clients['Cliente Juliana']}", "PUT", {})["status"], 403)
+
+    def test_own_without_professional_sees_nothing(self):
+        self.admin.request(f"/api/v2/admin/team/nutritionists/{self.uid}", "PUT", {"professional_id": None})
+        self.assertEqual(self.nutri.request(self.APPT + "/bookings?from=" + self.day + "&to=" + self.day)["status"], 403)
+
+    # Os testes da classe-mãe correm também aqui, com a Agenda aberta.

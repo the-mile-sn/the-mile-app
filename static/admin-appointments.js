@@ -1,4 +1,7 @@
 "use strict";
+/* Sessão lida uma vez para toda a página (18/12/2026): os outros scripts da Agenda usam-na
+   para saber se é uma conta de nutricionista e não pedir o que lhe está fechado. */
+window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}}).then(r=>r.ok?r.json():null).catch(()=>null);
 /* Agendamentos — first-stage administrative shell.
  * No booking is created and no existing appointment is fetched in this phase.
  */
@@ -84,6 +87,7 @@
  }
  function switchTab(key,changeHistory=false){
   if(!tabNames.includes(key))key="agenda";
+  if(window.tmStaffAgenda&&(key==="disponibilidades"||key==="configuracao"))key="agenda";
   for(const name of tabNames){
    const active=name===key,tab=byId("tm-appointments-tab-"+name),panel=byId("tm-appointments-panel-"+name);
    panel.hidden=!active;
@@ -244,7 +248,11 @@
  async function loadCatalog(){
   const data=await api(endpoint+"/catalog");
   if(!Array.isArray(data.services)||!Array.isArray(data.professionals))throw Error("Resposta inesperada do servidor.");
-  catalog=data;window.TMProColors?.set(data.professionals);renderServices();renderProfessionals();
+  catalog=data;
+  // Nutricionista com «Só a sua»: a página só conhece a sua profissional (o servidor também só deixa essa).
+  const staff=window.tmStaffAgenda;
+  if(staff&&staff.level==="own")catalog={...data,professionals:data.professionals.filter(p=>p.id===staff.professionalId)};
+  window.TMProColors?.set(data.professionals);renderServices();renderProfessionals();
   window.tmAppointmentsCatalog=catalog;
   document.dispatchEvent(new CustomEvent("tm:appointments-catalog",{detail:catalog}));
   return data;
@@ -446,12 +454,25 @@
  $("tm-appt-service-form").addEventListener("submit",event=>submitForm(event,"service"));
  $("tm-appt-professional-form").addEventListener("submit",event=>submitForm(event,"professional"));
 
+ // Conta de nutricionista (18/12/2026): Agenda e Marcações; Disponibilidades, Configuração e
+ // eventos internos continuam só para administradores.
+ function staffAgenda(user,level){
+  window.tmStaffAgenda={level,professionalId:user.professional_id||""};
+  document.documentElement.classList.add("tm-staff");
+  for(const id of ["tm-appointments-tab-disponibilidades","tm-appointments-tab-configuracao","tm-work-new-event"]){
+   const node=byId(id);if(node)node.style.setProperty("display","none","important");
+  }
+  document.querySelectorAll("#tm-appointments-panel-agenda .tm-work-section-divider, #tm-appointments-panel-agenda .tm-work-list-header, #tm-work-agenda-list").forEach(n=>n.style.setProperty("display","none","important"));
+  window.tmStaffNav?.(user);
+  switchTab(location.hash.slice(1));
+ }
  async function validate(){
   try{
-   const res=await fetch("/api/me",{credentials:"same-origin",cache:"no-store",headers:{"Accept":"application/json"}});
-   if(!res.ok)throw new Error("unauthorized");
-   const data=await res.json();
-   if(data.user?.role!=="admin")throw new Error("forbidden");
+   const data=await window.tmApptMe;
+   if(!data)throw new Error("unauthorized");
+   const level=data.user?.role==="nutritionist"?(data.user.access||{}).agenda:"";
+   if(data.user?.role!=="admin"&&!(level&&level!=="none"))throw new Error("forbidden");
+   if(level)staffAgenda(data.user,level);
    csrf=data.csrf||"";
    auth.hidden=true;root.hidden=false;
    try{await loadCatalog();}catch(error){feedback(error.message,true);}

@@ -72,7 +72,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from http.cookies import SimpleCookie
 from pathlib import Path
-from urllib.parse import parse_qs, quote, urlparse, unquote
+from urllib.parse import parse_qs, quote, urlencode, urlparse, unquote
 
 try:
     import psycopg
@@ -1331,6 +1331,31 @@ def application(env, start_response):
                     raise Problem(404, str(exc))
                 return respond(200, {'ok': True})
 
+            # Agenda e ligação de marcações para nutricionistas (18/12/2026). O pedido só segue se
+            # staff_accounts_v2.agenda_guard o aceitar (zona, profissional, marcação); a partir daí é
+            # tratado como um pedido de administrador só para estas rotas da Agenda.
+            if (user and user['role'] == 'nutritionist'
+                    and (path.startswith('/api/v2/admin/appointments/')
+                         or path.startswith('/api/v2/admin/consult-clients/'))):
+                guard_body = None
+                if method in ('POST', 'PUT'):
+                    raw = read_body(env, MAX_JSON)
+                    env['wsgi.input'] = io.BytesIO(raw)
+                    try:
+                        guard_body = json.loads(raw)
+                    except ValueError:
+                        raise Problem(400, 'invalid_request')
+                    if not isinstance(guard_body, dict):
+                        raise Problem(400, 'invalid_request')
+                guard_query = parse_qs(env.get('QUERY_STRING', ''))
+                try:
+                    new_query = staff_accounts_v2.agenda_guard(c, user, path, method, guard_query, guard_body)
+                except PermissionError:
+                    raise Problem(403, 'forbidden')
+                except LookupError:
+                    raise Problem(404, 'not_found')
+                env['QUERY_STRING'] = urlencode(new_query, doseq=True)
+                user = {**dict(user), 'role': 'admin', 'staff_role': 'nutritionist'}
             if path == '/api/v2/admin/appointments/catalog' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 admin(user)
@@ -4554,7 +4579,8 @@ def application(env, start_response):
                             'username': user['username'], 'role': 'chef'}
                 elif user['role'] == 'nutritionist':
                     data = {'id': user['id'], 'name': user['name'], 'email': user['email'], 'role': 'nutritionist',
-                            'has_photo': bool(user['photo']), 'access': staff_accounts_v2.access_of(c, user['id'])}
+                            'has_photo': bool(user['photo']), 'access': staff_accounts_v2.access_of(c, user['id']),
+                            'professional_id': staff_accounts_v2.professional_of(c, user['id'])}
                 else:
                     data = {'id': user['id'], 'name': user['name'], 'email': user['email'], 'role': user['role'], 'has_photo': bool(user['photo'])}
                 return respond(200, {'user': data, 'csrf': user['csrf']})

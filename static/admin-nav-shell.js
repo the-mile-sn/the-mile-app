@@ -75,7 +75,7 @@
    e a que tem acesso. As restantes continuam fechadas no servidor. */
 window.tmStaffNav=function(user){
  if(!user||user.role!=="nutritionist")return;
- const OPEN={consultas:"tm-admin-nav-consultations"};
+ const OPEN={consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments"};
  const access=user.access||{};
  document.documentElement.classList.add("tm-staff");
  document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-link, .tm-admin-sidebar .tm-admin-subnav-link, .tm-admin-sidebar .tm-admin-more-trigger, .tm-admin-sidebar .tm-admin-recipes-subnav").forEach(a=>{
@@ -97,5 +97,26 @@ window.tmStaffNav=function(user){
    location.replace("/");
   });
   acct.append(out);
+ }
+ // Telemóvel: barra em baixo só com as zonas abertas e «Sair» (a barra normal fica escondida).
+ if(!document.querySelector(".tm-staff-tabbar")){
+  const bar=document.createElement("nav");bar.className="tm-staff-tabbar";bar.setAttribute("aria-label","Navegação");
+  for(const [area,id] of Object.entries(OPEN)){
+   const link=document.getElementById(id);
+   if(!link||!access[area]||access[area]==="none")continue;
+   const a=document.createElement("a");a.href=link.getAttribute("href");
+   if(link.classList.contains("is-active")||link.getAttribute("aria-current")==="page")a.classList.add("is-active");
+   const icon=link.querySelector(".tm-admin-nav-icon svg");if(icon)a.append(icon.cloneNode(true));
+   const label=document.createElement("span");label.textContent=area==="agenda"?"Agenda":link.textContent.trim();a.append(label);
+   bar.append(a);
+  }
+  const logout=acct&&acct.querySelector(".tm-staff-logout");
+  if(logout){
+   const b=document.createElement("button");b.type="button";
+   const icon=logout.querySelector("svg");if(icon)b.append(icon.cloneNode(true));
+   const label=document.createElement("span");label.textContent="Sair";b.append(label);
+   b.addEventListener("click",()=>logout.click());bar.append(b);
+  }
+  document.body.append(bar);
  }
 };

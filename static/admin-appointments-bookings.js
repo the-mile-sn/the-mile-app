@@ -112,7 +112,7 @@
     const result=await fetch("/api/me",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
     if(!result.ok)throw Error("Sessão expirada. Entra novamente.");
     const data=await result.json();
-    if(data.user?.role!=="admin")throw Error("Acesso reservado ao backoffice.");
+    if(data.user?.role!=="admin"&&!window.tmStaffAgenda)throw Error("Acesso reservado ao backoffice.");
     state.csrf=data.csrf;
    }
    headers["X-CSRF-Token"]=state.csrf;
@@ -183,7 +183,7 @@
    items.push(["Cancelar marcação",()=>cancelBooking(item),true]);
   }
   // Eliminar: só marcações do backoffice (sem pagamento), canceladas ou não.
-  if(!paid)items.push(["Eliminar",()=>deleteBooking(item),true]);
+  if(!paid&&!isStaff())items.push(["Eliminar",()=>deleteBooking(item),true]);
   return items;
  }
  let openMenu=null;
@@ -401,11 +401,11 @@
    const danger=make("div","tm-appt-detail-danger");
    const cancel=make("button","tm-appt-detail-cancel","Cancelar marcação");cancel.type="button";cancel.addEventListener("click",()=>cancelBooking(item,cancel));
    danger.append(cancel);
-   if(item.source!=="shopify"){const del=make("button","tm-appt-detail-delete","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));danger.append(del);}
+   if(item.source!=="shopify"&&!isStaff()){const del=make("button","tm-appt-detail-delete","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));danger.append(del);}
    actions.append(danger);
   }else{
    actions.append(make("p","tm-appt-muted","Cancelada. O horário ficou livre."));
-   if(item.source!=="shopify"){const del=make("button","tm-appt-detail-cancel","Eliminar de vez");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));actions.append(del);}
+   if(item.source!=="shopify"&&!isStaff()){const del=make("button","tm-appt-detail-cancel","Eliminar de vez");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));actions.append(del);}
   }
   box.append(actions);
   return box;
@@ -457,6 +457,7 @@
   const key=dates[0]+"_"+dates[dates.length-1];
   if(agendaState.eventsKey===key)return;
   agendaState.eventsKey=key;
+  if(await staffOnly){agendaState.events=[];return;}
   try{
    const r=await fetch("/api/v2/admin/work/events?"+new URLSearchParams({from:dates[0],to:dates[dates.length-1]}),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
    agendaState.events=r.ok?((await r.json()).events||[]):[];
@@ -527,11 +528,11 @@
    if(canMarkNoShow(item))actions.append(noShowButton(item,"tm-appt-pop-text tm-appt-noshow"));
    const right=make("span","tm-appt-pop-danger");
    const cancel=make("button","tm-appt-pop-text is-danger","Cancelar");cancel.type="button";cancel.title="Cancelar marcação";cancel.addEventListener("click",()=>cancelBooking(item,cancel));right.append(cancel);
-   if(item.source!=="shopify"){const del=make("button","tm-appt-pop-text is-danger","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));right.append(del);}
+   if(item.source!=="shopify"&&!isStaff()){const del=make("button","tm-appt-pop-text is-danger","Eliminar");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));right.append(del);}
    actions.append(right);
   }else{
    actions.append(make("span","tm-appt-pop-confirmed is-muted","Cancelada · horário livre"));
-   if(item.source!=="shopify"){const del=make("button","tm-appt-pop-text is-danger","Eliminar de vez");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));actions.append(del);}
+   if(item.source!=="shopify"&&!isStaff()){const del=make("button","tm-appt-pop-text is-danger","Eliminar de vez");del.type="button";del.addEventListener("click",()=>deleteBooking(item,del));actions.append(del);}
   }
   box.append(actions);
   return box;
@@ -1150,9 +1151,12 @@
   state.prefill=prefill&&!item?prefill:null;
   if(state.prefill){const s=$("tm-appt-booking-summary");if(s)s.textContent="Com "+(state.catalog.professionals.find(p=>p.id===prefill.professional_id)?.name||"")+" · "+agendaDateLabel(prefill.date)+" às "+prefill.start+" — escolhe o serviço";}
  }
+ // Nutricionista (18/12/2026): sem Configuração, eventos internos nem eliminar de vez.
+ const staffOnly=(window.tmApptMe||Promise.resolve(null)).then(d=>d?.user?.role==="nutritionist");
+ const isStaff=()=>!!window.tmStaffAgenda;
  async function loadCheckoutStatus(){
   const node=$("tm-appt-checkout-status");
-  if(!node)return;
+  if(!node||await staffOnly)return;
   try{
    const [result,paid,setupInfo,googleReadiness]=await Promise.all([
      api("/checkout/status"),api("/checkout/payment-status"),
@@ -1205,7 +1209,7 @@
  }
  async function loadBookingRules(){
   const form=$("tm-appt-rules-form");
-  if(!form)return;
+  if(!form||await staffOnly)return;
   const feedback=$("tm-appt-rules-feedback");
   try{
    const data=await api("/rules");
