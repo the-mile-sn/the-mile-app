@@ -433,7 +433,8 @@
     ["planeamento", "Planeamento", {none: "Sem acesso", own: "Só os atribuídos", all: "Todos"}],
     ["planos", "Planos alimentares", {none: "Sem acesso", own: "Só os seus", all: "Todos"}],
     ["avaliacoes", "Avaliações", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
-    ["formularios", "Formulários", {none: "Sem acesso", own: "Só os seus", all: "Todos"}],
+    // «Formulários» saiu (18/12/2026): a anamnese segue Consultas e os formulários dos acompanhamentos seguem Planeamento.
+    // O valor guardado mantém-se no servidor (volta quando houver formulários próprios para as clientes de consulta).
     ["mensagens", "Mensagens", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
     ["app", "Acesso à app das clientes", {none: "Sem acesso", own: "Só as suas", all: "Todas"}],
     ["criar", "Criar clientes", {none: "Não", consulta: "Consulta", ambos: "Consulta e acompanhamento"}],
