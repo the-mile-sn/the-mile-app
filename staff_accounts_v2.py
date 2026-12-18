@@ -334,6 +334,11 @@ def agenda_guard(c, user, path, method, query, body):
             raise PermissionError("forbidden")
         _own_booking(c, pid, (body or {}).get("booking_id")) if own else booking_professional(c, (body or {}).get("booking_id"))
         require_client(allowed, (body or {}).get("client_id"))
+        # Mudar de ficha (18/12/2026): a ficha de onde sai também tem de ser dela.
+        prev = c.execute("""SELECT client_id FROM consult_client_bookings WHERE booking_kind='manual'
+            AND booking_id=?""", ((body or {}).get("booking_id"),)).fetchone()
+        if prev:
+            require_client(allowed, prev["client_id"])
         return query
     if path.startswith("/api/v2/admin/consult-clients/") and method == "GET":
         parts = path.strip("/").split("/")

@@ -152,7 +152,9 @@
     if (!res.ok) { const e = Error(ERRORS[data.error] || "Não foi possível concluir. Tenta novamente."); e.code = data.error; throw e; }
     return data;
   }
-  const ERRORS = {invalid_merge: "Não é possível juntar estes perfis.", invalid_username: "O utilizador só pode ter letras.",
+  const ERRORS = {invalid_merge: "Não é possível juntar estes perfis.",
+    assessment_same_day: "A outra ficha já tem uma avaliação nesse dia: não dá para mudar esta consulta.",
+    client_archived: "Essa ficha está arquivada.", invalid_username: "O utilizador só pode ter letras.",
     username_taken: "Esse utilizador já existe.", invalid_password: "A palavra-passe tem de ter pelo menos 12 caracteres.",
     invalid_weight_kg: "Confirma o peso.", invalid_sex: "Escolhe o sexo."};
 
@@ -242,8 +244,10 @@
         row.append(left, el("span", "tm-pf-pill" + (bk.status === "cancelled" ? " is-muted" : bk.no_show ? " is-missed" : bk.day >= today ? " is-ok" : ""), tag));
         // Histórico da marcação (faltas, reagendamentos…): abre ao tocar.
         const hist = el("div", "tm-pf-booking-history"); hist.hidden = true;
+        const histBody = el("div"); hist.append(histBody);
+        if (c.status !== "archived" && !document.documentElement.classList.contains("tm-staff")) hist.append(moveRow(c, bk));
         row.tabIndex = 0; row.setAttribute("role", "button"); row.setAttribute("aria-expanded", "false");
-        const toggle = () => { hist.hidden = !hist.hidden; row.setAttribute("aria-expanded", String(!hist.hidden)); if (!hist.hidden && !hist.dataset.loaded) loadHistory(bk, hist); };
+        const toggle = () => { hist.hidden = !hist.hidden; row.setAttribute("aria-expanded", String(!hist.hidden)); if (!hist.hidden && !histBody.dataset.loaded) loadHistory(bk, histBody); };
         row.addEventListener("click", toggle);
         row.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
         list.append(row, hist);
@@ -254,6 +258,31 @@
     }
     paintAccess(b, state, c);
     paintManage(b, c);
+  }
+
+  // Mudar esta marcação para outra ficha (18/12/2026): o registo da consulta e a avaliação vão com ela.
+  function moveRow(c, bk) {
+    const box = el("div", "tm-pf-merge tm-pf-move");
+    box.addEventListener("click", e => e.stopPropagation());
+    const target = el("select"); target.setAttribute("aria-label", "Mudar esta marcação para outra ficha");
+    target.append(new Option("Mudar para outra ficha…", ""));
+    const go = el("button", "tm-pf-btn", "Mudar"); go.type = "button"; go.disabled = true;
+    const msg = el("p", "tm-pf-msg");
+    let loaded = false;
+    target.addEventListener("focus", () => {
+      if (loaded) return; loaded = true;
+      api(`${API}?status=active`).then(d => { for (const o of (d.clients || []).filter(x => x.id !== c.id)) target.append(new Option(`${o.name}${o.email ? " · " + o.email : ""}`, o.id)); }).catch(() => { loaded = false; });
+    });
+    target.addEventListener("change", () => { go.disabled = !target.value; });
+    go.addEventListener("click", async () => {
+      const name = target.selectedOptions[0]?.textContent.split(" · ")[0] || "";
+      if (!target.value || !confirm(`Passar a consulta de ${fmtDay(bk.day)} para a ficha de ${name}? O registo dessa consulta e a avaliação vão com ela.`)) return;
+      go.disabled = true; msg.textContent = "";
+      try { await api(`${API}/link`, {method: "POST", body: JSON.stringify({kind: bk.kind, booking_id: bk.id, client_id: target.value})}); refreshConsult(); }
+      catch (e) { msg.textContent = e.message; go.disabled = false; }
+    });
+    box.append(target, go, msg);
+    return box;
   }
 
   // Registo anterior: linha (abre as notas) e formulário (criar/editar).
@@ -375,7 +404,7 @@
       api(`${API}?status=active`).then(d => { for (const o of (d.clients || []).filter(x => x.id !== c.id)) target.append(new Option(`${o.name}${o.email ? " · " + o.email : ""}`, o.id)); }).catch(() => {});
       const msg = el("p", "tm-pf-msg");
       go.addEventListener("click", async () => {
-        if (!target.value || !confirm("As consultas deste perfil passam para o perfil escolhido e este fica arquivado. Continuar?")) return;
+        if (!target.value || !confirm("As consultas deste perfil (marcações, registos, avaliações e formulário) passam para o perfil escolhido e este fica arquivado. Continuar?")) return;
         go.disabled = true;
         try { await api(`${API}/${c.id}/merge`, {method: "POST", body: JSON.stringify({target_id: target.value})}); cache = null; location.href = "/admin-microcycles?nav=players"; }
         catch (e) { msg.textContent = e.message; go.disabled = false; }

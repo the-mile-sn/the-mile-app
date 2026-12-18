@@ -396,3 +396,7 @@ html.tm-staff[data-staff-app="none"] #tm-players-enter-app,html.tm-staff[data-st
 html.tm-staff[data-staff-app="none"] #tm-players-password-toggle,html.tm-staff[data-staff-app="none"] .tm-pf-access-start,
 html.tm-staff[data-staff-app="none"] .tm-p-app-action{display:none!important}
 html.tm-staff .tm-player-client-type button:disabled{opacity:.55;cursor:default}
+/* Mudar uma marcação para outra ficha (18/12/2026): dentro do histórico da marcação. */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-move{flex-wrap:wrap;margin-top:10px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-move .tm-pf-msg{flex-basis:100%}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-move select:focus-visible{outline:0;box-shadow:0 0 0 2px rgba(59,74,99,.25)}

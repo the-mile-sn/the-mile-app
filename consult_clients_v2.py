@@ -396,12 +396,75 @@ def merge(c, source_id, target_id, actor, org_id=ORG_ID, now=None):
     import consult_history_v2
     if "consult_history_notes" in __import__("body_assessments_v2")._tables(c):
         consult_history_v2.move(c, source_id, target_id, org_id)
+    # 18/12/2026: os registos de consulta, as avaliações e o formulário vão com as marcações
+    # (antes ficavam no perfil arquivado e deixavam de se ver na ficha que fica).
+    _move_records(c, source_id, target_id, org_id)
     c.execute("""UPDATE consult_clients SET status='archived',merged_into=?,version=version+1,
         updated_by=?,updated_at=? WHERE org_id=? AND id=?""",
               (target_id, actor, now, org_id, source_id))
     _audit(c, org_id, source_id, actor, "merged_into", {"target": target_id, "bookings": moved}, now)
     _audit(c, org_id, target_id, actor, "merged_from", {"source": source_id, "bookings": moved}, now)
     return moved
+
+
+def _tables(c):
+    return __import__("body_assessments_v2")._tables(c)
+
+
+def _move_assessments(c, rows, target_id):
+    """Passa avaliações de consulta para outro perfil. Avaliação no mesmo dia já no destino: fica onde está."""
+    moved = kept = 0
+    for r in rows:
+        clash = c.execute("SELECT 1 FROM body_assessments WHERE consult_client_id=? AND assessed_on=? AND id!=?",
+                          (target_id, r["assessed_on"], r["id"])).fetchone()
+        if clash:
+            kept += 1
+            continue
+        c.execute("UPDATE body_assessments SET consult_client_id=? WHERE id=?", (target_id, r["id"]))
+        moved += 1
+    return moved, kept
+
+
+def _move_records(c, source_id, target_id, org_id):
+    """Ao juntar perfis: registos de consulta, avaliações e formulário passam para o perfil que fica.
+    Nada é apagado: o que não pode passar (avaliação no mesmo dia, formulário já preenchido no destino)
+    fica no perfil arquivado."""
+    tables = _tables(c)
+    if "consult_sessions" in tables:
+        c.execute("UPDATE consult_sessions SET client_id=? WHERE org_id=? AND client_id=?", (target_id, org_id, source_id))
+    if "body_assessments" in tables:
+        rows = c.execute("SELECT id,assessed_on FROM body_assessments WHERE consult_client_id=?", (source_id,)).fetchall()
+        _move_assessments(c, rows, target_id)
+    if "consult_forms" in tables:
+        src = c.execute("SELECT id,status FROM consult_forms WHERE org_id=? AND client_id=?", (org_id, source_id)).fetchone()
+        dst = c.execute("SELECT id,status FROM consult_forms WHERE org_id=? AND client_id=?", (org_id, target_id)).fetchone()
+        if src and not dst:
+            c.execute("UPDATE consult_forms SET client_id=? WHERE id=?", (target_id, src["id"]))
+        elif src and dst and src["status"] == "submitted" and dst["status"] != "submitted":
+            # Fica o formulário preenchido; o que estava por preencher passa para o perfil arquivado.
+            c.execute("UPDATE consult_forms SET client_id=? WHERE id=?", ("~" + source_id, dst["id"]))
+            c.execute("UPDATE consult_forms SET client_id=? WHERE id=?", (target_id, src["id"]))
+            c.execute("UPDATE consult_forms SET client_id=? WHERE id=?", (source_id, dst["id"]))
+
+
+def _move_booking_records(c, kind, booking_id, source_id, target_id, org_id):
+    """Uma marcação muda de ficha: o registo dessa consulta e a avaliação feita nela vão com ela."""
+    tables = _tables(c)
+    if "consult_sessions" not in tables:
+        return
+    sessions = c.execute("""SELECT id FROM consult_sessions WHERE org_id=? AND client_id=?
+        AND booking_kind=? AND booking_id=?""", (org_id, source_id, kind, booking_id)).fetchall()
+    ids = [r["id"] for r in sessions]
+    if ids and "body_assessments" in tables:
+        marks = ",".join("?" * len(ids))
+        rows = c.execute(f"SELECT id,assessed_on FROM body_assessments WHERE consult_session_id IN ({marks})", ids).fetchall()
+        for r in rows:
+            if c.execute("SELECT 1 FROM body_assessments WHERE consult_client_id=? AND assessed_on=? AND id!=?",
+                         (target_id, r["assessed_on"], r["id"])).fetchone():
+                raise ValueError("assessment_same_day")
+        _move_assessments(c, rows, target_id)
+    for sid in ids:
+        c.execute("UPDATE consult_sessions SET client_id=? WHERE id=?", (target_id, sid))
 
 
 def _booking_exists(c, kind, booking_id, org_id):
@@ -469,6 +532,9 @@ def link_booking(c, kind, booking_id, client_id, actor, org_id=ORG_ID, now=None)
     previous = c.execute("""SELECT client_id FROM consult_client_bookings
         WHERE org_id=? AND booking_kind=? AND booking_id=?""", (org_id, kind, booking_id)).fetchone()
     if previous:
+        if previous["client_id"] != client_id:
+            # Mudar a marcação de ficha (18/12/2026): o registo da consulta e a avaliação vão com ela.
+            _move_booking_records(c, kind, booking_id, previous["client_id"], client_id, org_id)
         c.execute("""UPDATE consult_client_bookings SET client_id=?,linked_by='manual',linked_at=?
             WHERE org_id=? AND booking_kind=? AND booking_id=?""",
                   (client_id, now, org_id, kind, booking_id))
@@ -479,6 +545,9 @@ def link_booking(c, kind, booking_id, client_id, actor, org_id=ORG_ID, now=None)
     _audit(c, org_id, client_id, actor, "booking_linked",
            {"kind": kind, "booking": booking_id,
             "from": previous["client_id"] if previous else None}, now)
+    if previous and previous["client_id"] != client_id:
+        _audit(c, org_id, previous["client_id"], actor, "booking_moved",
+               {"kind": kind, "booking": booking_id, "to": client_id}, now)
     _fill_professional(c, client_id, kind, booking_id, org_id, now)
     confirm_if_pending(c, client_id, actor, org_id, now, "booking_linked")
 
