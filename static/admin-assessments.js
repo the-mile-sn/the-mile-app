@@ -101,8 +101,11 @@
  });
 
  /* ---------- revisão do recálculo do histórico (some depois de aplicada) ---------- */
+ let staffView = false;   // conta de nutricionista: o recálculo do histórico é só para administradores
  async function loadReview() {
-  const r = await api("/review");
+  if (staffView) return;
+  let r;
+  try { r = await api("/review"); } catch (e) { if (e.message === "forbidden") { staffView = true; banner.hidden = true; return; } throw e; }
   banner.replaceChildren();
   banner.hidden = !r.pending || !r.total;
   if (banner.hidden) return;
@@ -889,4 +892,29 @@
  const inPerson = () => !embed && !page.hidden && root.classList.contains("is-person") && !!current;
  const backToList = () => showList().catch(e => say(message(e), true));
  window.TmAssessments = {open, openTeamAssessment, openEmbedded, leaveEmbed, inPerson, backToList};
+
+ // Página própria (/admin-avaliacoes, 18/12/2026): para contas de nutricionista com a zona Avaliações.
+ if (document.body.classList.contains("tm-as-standalone")) (async () => {
+  let csrf = "";
+  const me = await fetch("/api/me", {credentials: "same-origin", cache: "no-store", headers: {Accept: "application/json"}}).then(r => r.ok ? r.json() : null).catch(() => null);
+  const user = me && me.user;
+  const level = user && user.role === "nutritionist" ? (user.access || {}).avaliacoes : "";
+  if (!user || (user.role !== "admin" && !(level && level !== "none"))) { location.replace("/"); return; }
+  if (user.role === "admin") { location.replace("/?nav=assessments"); return; }
+  csrf = me.csrf || "";
+  staffView = true;
+  window.request = async (path, opts = {}) => {
+   const write = opts.method && opts.method !== "GET";
+   const res = await fetch(path, {credentials: "same-origin", cache: "no-store", ...opts,
+    headers: {"Accept": "application/json", ...(opts.body ? {"Content-Type": "application/json"} : {}), ...(write ? {"X-CSRF-Token": csrf} : {})}});
+   const out = await res.json().catch(() => ({error: "Resposta inválida do servidor"}));
+   if (!res.ok) throw Error(out.error || "Pedido falhou");
+   return out;
+  };
+  document.getElementById("tm-cq-auth").hidden = true;
+  document.getElementById("tm-cq-root").hidden = false;
+  page.hidden = false;
+  window.tmStaffNav?.(user);
+  await open({});
+ })();
 })();

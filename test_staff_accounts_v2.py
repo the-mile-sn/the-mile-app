@@ -295,3 +295,60 @@ class StaffAgendaTests(StaffConsultationsTests):
         self.assertEqual(self.nutri.request(self.APPT + "/bookings?from=" + self.day + "&to=" + self.day)["status"], 403)
 
     # Os testes da classe-mãe correm também aqui, com a Agenda aberta.
+
+
+class StaffAssessmentsTests(StaffConsultationsTests):
+    """Parte 2c: Avaliações — «Todas» (todas as pessoas, também jogadores) ou «Só as suas»."""
+    B = "/api/v2/body-assessments"
+
+    def setUp(self):
+        super().setUp()
+        with app.connect() as c:   # um jogador de acompanhamento (sem ligação à nutricionista)
+            c.execute("INSERT INTO v2_athletes(id,name,created_at) VALUES('jog-avaliacao','Jogador Avaliação',1)")
+            c.commit()
+        self.athlete = "jog-avaliacao"
+        self.mine, self.other = "c:" + self.clients["Cliente Juliana"], "c:" + self.clients["Cliente Outra"]
+
+    def new(self, who, person, day):
+        return who.request(self.B, "POST", {"person": person, "assessed_on": day, "measures": {"weight_kg": 70}})
+
+    def test_none_is_closed(self):
+        self.assertEqual(self.nutri.request(self.B)["status"], 403)
+        self.assertEqual(self.nutri.request(self.B + "/people?q=")["status"], 403)
+
+    def test_own_only_her_people(self):
+        self.set_access(consultas="own", avaliacoes="own")
+        theirs = self.new(self.admin, self.other, "2026-01-02")
+        self.assertEqual(theirs["status"], 200, theirs)
+        made = self.new(self.nutri, self.mine, "2026-01-03")
+        self.assertEqual(made["status"], 200, made)
+        self.assertEqual(self.new(self.nutri, self.other, "2026-01-04")["status"], 404)
+        listed = self.nutri.request(self.B)["body"]
+        self.assertEqual({i["person"] for i in listed["items"]}, {self.mine})
+        people = {p["key"] for p in self.nutri.request(self.B + "/people?q=cliente")["body"]["people"]}
+        self.assertEqual(people, {self.mine})
+        self.assertEqual(self.nutri.request(self.B + "/person?key=" + self.mine)["status"], 200)
+        self.assertEqual(self.nutri.request(self.B + "/person?key=" + self.other)["status"], 404)
+        tid = theirs["body"]["assessment"]["id"]
+        self.assertEqual(self.nutri.request(f"{self.B}/{tid}")["status"], 404)
+        self.assertEqual(self.nutri.request(f"{self.B}/{tid}/delete", "POST", {})["status"], 404)
+        self.assertEqual(self.nutri.request(f"{self.B}/person/cutoffs?key={self.other}", "PUT", {"reset": True})["status"], 404)
+        self.assertEqual(self.nutri.request(self.B + "/preview", "POST", {"person": self.other, "measures": {}})["status"], 404)
+        if self.athlete:
+            self.assertEqual(self.nutri.request(self.B + "/person?key=a:" + self.athlete)["status"], 404)
+        mid = made["body"]["assessment"]
+        upd = self.nutri.request(f"{self.B}/{mid['id']}", "PUT", {"version": mid["version"], "measures": {"weight_kg": 71}})
+        self.assertEqual(upd["status"], 200, upd)
+        self.assertEqual(self.nutri.request(self.B + "/review")["status"], 403)
+        self.assertEqual(self.nutri.request(self.B + "/review/apply", "POST", {"confirmation": "APLICAR_RECALCULO"})["status"], 403)
+
+    def test_all_includes_players_without_their_ficha(self):
+        self.set_access(consultas="own", avaliacoes="all")
+        self.assertEqual(self.new(self.nutri, self.other, "2026-01-05")["status"], 200)
+        if self.athlete:
+            made = self.new(self.nutri, "a:" + self.athlete, "2026-01-06")
+            self.assertEqual(made["status"], 200, made)
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{self.athlete}/photo")["status"] in (200, 404), True)
+            # A ficha e o planeamento do jogador continuam fechados.
+            self.assertEqual(self.nutri.request(f"/api/v2/athletes/{self.athlete}/profile")["status"], 403)
+        self.assertEqual(self.nutri.request(self.B + "/review")["status"], 403)

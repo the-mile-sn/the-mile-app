@@ -26,7 +26,7 @@ AREAS = {
 DEFAULT_ACCESS = {key: values[0] for key, values in AREAS.items()}
 # O que uma conta de nutricionista pode pedir à API. Tudo o resto é recusado antes de chegar às rotas.
 OPEN_PATHS = frozenset({"/api/me", "/api/login", "/api/logout", "/api/change-password"})
-OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/")
+OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/", "/api/v2/body-assessments")
 OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
                  re.compile(r"^/api/v2/admin/consult-clients/(link|[0-9a-f]{32})$"))
 
@@ -44,6 +44,9 @@ def can_see_athlete(c, user, athlete_id):
     if user["role"] != ROLE:
         return False
     if athlete_id in own_athletes(c, user["id"]):
+        return True
+    # Avaliações «Todas» (18/12/2026): vê a fotografia de qualquer pessoa avaliada.
+    if access_of(c, user["id"]).get("avaliacoes") == "all":
         return True
     try:
         allowed = consult_scope(c, user)
@@ -386,3 +389,43 @@ def agenda_guard(c, user, path, method, query, body):
                 same_pro((body or {}).get("professional_id"))
         return query
     raise PermissionError("forbidden")
+
+
+# ---------- Avaliações (parte 2c) ----------
+
+def assessment_scope(c, user):
+    """None = todas as pessoas; senão o conjunto de chaves de pessoa (``a:`` / ``c:``) da conta.
+    «Todas» deixa avaliar também jogadores de acompanhamento (sem abrir a ficha deles)."""
+    level = area(c, user, "avaliacoes")
+    if level in (None, "all"):
+        return None
+    athletes = own_athletes(c, user["id"])
+    try:
+        clients = consult_scope(c, user)
+    except PermissionError:
+        clients = set()
+    clients = set(clients or ())
+    keys = {"a:" + a for a in athletes} | {"c:" + x for x in clients}
+    if athletes:
+        marks = ",".join("?" for _ in athletes)
+        keys |= {"c:" + r["id"] for r in c.execute(
+            f"SELECT id FROM consult_clients WHERE athlete_id IN ({marks})", sorted(athletes)).fetchall()}
+    if clients:
+        marks = ",".join("?" for _ in clients)
+        keys |= {"a:" + r["athlete_id"] for r in c.execute(
+            f"SELECT athlete_id FROM consult_clients WHERE id IN ({marks}) AND athlete_id IS NOT NULL",
+            sorted(clients)).fetchall()}
+    return keys
+
+
+def require_person(allowed, key):
+    if allowed is not None and key not in allowed:
+        raise LookupError("person_not_found")
+
+
+def assessment_person(c, assessment_id):
+    row = c.execute("SELECT athlete_id,consult_client_id FROM body_assessments WHERE id=?",
+                    (assessment_id,)).fetchone()
+    if not row:
+        raise LookupError("assessment_not_found")
+    return ("c:" + row["consult_client_id"]) if row["consult_client_id"] else ("a:" + row["athlete_id"])
