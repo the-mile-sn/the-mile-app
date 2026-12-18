@@ -404,7 +404,7 @@ class StaffPlansTests(StaffConsultationsTests):
         self.assertEqual(self.nutri.request(f"{self.D}/{mine['body']['id']}")["status"], 200)
         self.assertEqual(self.nutri.request(f"/api/v2/athletes/perfil-outro/reference-weights?start=2026-01-01&end=2026-01-01")["status"], 404)
         self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 200)
-        self.assertEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)
+        self.assertNotEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)   # biblioteca partilhada
         self.assertEqual(self.nutri.request("/api/v2/recipes")["status"], 200)
         self.assertEqual(self.nutri.request(self.D + "/post-training-transfer", "POST", {})["status"], 403)
         self.assertEqual(self.nutri.request("/api/v2/athletes", "POST", {})["status"], 403)
@@ -536,7 +536,8 @@ class StaffPlanningTests(unittest.TestCase):
         self.assertEqual(self.nutri.request(f"/api/v2/athletes/{mine}/archive", "POST", {"confirmation": "ARQUIVAR"})["status"], 403)
         self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 200)
         self.assertEqual(self.nutri.request("/api/v2/supplement-library")["status"], 200)
-        self.assertEqual(self.nutri.request("/api/v2/supplement-library", "POST", {})["status"], 403)
+        self.assertNotEqual(self.nutri.request("/api/v2/supplement-library", "POST", {})["status"], 403)   # biblioteca partilhada
+        self.assertEqual(self.nutri.request("/api/v2/supplement-library/x", "DELETE", {})["status"], 403)
         self.assertEqual(self.nutri.request(f"/api/v2/admin/chef-activity?athlete_id={mine}")["status"], 200)
         self.assertEqual(self.nutri.request(f"/api/v2/admin/chef-activity?athlete_id={other}")["status"], 404)
         self.assertEqual(self.nutri.request("/api/v2/admin/chef-activity?pending=1")["status"], 403)
@@ -566,3 +567,21 @@ class StaffPlanningTests(unittest.TestCase):
             c.execute("DELETE FROM v2_client_team WHERE member_id=?", (self.uid,))
             c.commit()
         self.assertEqual(self.nutri.request("/api/v2/admin/chat/messages?conversation_id=" + mine_c)["status"], 404)
+
+
+class StaffLibraryTests(StaffPlanningTests):
+    """Bibliotecas partilhadas: as nutricionistas adicionam e editam; eliminar e lotes só administradores."""
+
+    def test_library_add_edit(self):
+        foods = self.nutri.request("/api/v2/food-library")
+        self.assertEqual(foods["status"], 200)
+        self.assertNotEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)
+        self.assertNotEqual(self.nutri.request("/api/v2/supplement-library", "POST", {})["status"], 403)
+        self.assertNotEqual(self.nutri.request("/api/v2/recipes", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/supplement-library/x", "DELETE", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/food-library/import", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/dishes/import", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/supplement-library/transfer")["status"], 403)
+        self.set_access(planeamento="none", planos="none", acompanhamentos="own")
+        self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)

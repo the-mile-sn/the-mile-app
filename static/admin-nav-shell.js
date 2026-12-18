@@ -75,15 +75,21 @@
    e a que tem acesso. As restantes continuam fechadas no servidor. */
 window.tmStaffNav=function(user){
  if(!user||user.role!=="nutritionist")return;
- const OPEN={clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan",planeamento:"tm-admin-nav-planning"};
+ const OPEN={clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan",planeamento:"tm-admin-nav-planning",
+  biblioteca:"tm-admin-nav-food-library",biblioteca_alimentos:"tm-admin-nav-foods",biblioteca_suplementos:"tm-admin-nav-nutrition-supplements",
+  biblioteca_pratos:"tm-admin-nav-dishes",biblioteca_receitas:"tm-admin-nav-recipe-library"};
  // Avaliações têm uma página própria para as nutricionistas (sem o resto do backoffice).
  const asLink=document.getElementById("tm-admin-nav-assessments");if(asLink&&asLink.tagName==="A")asLink.setAttribute("href","/admin-avaliacoes");
+ const libLink=document.getElementById("tm-admin-nav-food-library");if(libLink&&libLink.tagName==="A")libLink.setAttribute("href","/?nav=food-library");
  const raw=user.access||{},on=k=>raw[k]&&raw[k]!=="none";
  // Clientes aparece a quem tem Consultas ou Acompanhamentos (só as suas pessoas).
- const access={...raw,clientes:on("consultas")||on("acompanhamentos")?"own":"none"};
+ const lib=on("planeamento")||on("planos")?"all":"none";
+ const access={...raw,clientes:on("consultas")||on("acompanhamentos")?"own":"none",
+  biblioteca:lib,biblioteca_alimentos:lib,biblioteca_suplementos:lib,biblioteca_pratos:lib,biblioteca_receitas:lib};
  document.documentElement.classList.add("tm-staff");
  document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-link, .tm-admin-sidebar .tm-admin-subnav-link, .tm-admin-sidebar .tm-admin-more-trigger, .tm-admin-sidebar .tm-admin-recipes-subnav").forEach(a=>{
-  const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none");
+  // A caixa do submenu da Biblioteca fica se a Biblioteca estiver aberta (as Porções visuais não).
+  const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none")||(a.id==="tm-admin-food-subnav"&&lib!=="none");
   if(!ok){a.setAttribute("data-staff-off","");a.style.setProperty("display","none","important");}
  });
  const home=access.consultas&&access.consultas!=="none"?"/admin-consultas":access.agenda&&access.agenda!=="none"?"/admin-appointments":access.avaliacoes&&access.avaliacoes!=="none"?"/admin-avaliacoes":"/create-plan";
@@ -108,7 +114,7 @@ window.tmStaffNav=function(user){
   const bar=document.createElement("nav");bar.className="tm-staff-tabbar";bar.setAttribute("aria-label","Navegação");
   for(const [area,id] of Object.entries(OPEN)){
    const link=document.getElementById(id);
-   if(!link||!access[area]||access[area]==="none")continue;
+   if(!link||!access[area]||access[area]==="none"||area.startsWith("biblioteca_"))continue;
    const a=document.createElement("a");a.href=link.getAttribute("href");
    if(link.classList.contains("is-active")||link.getAttribute("aria-current")==="page")a.classList.add("is-active");
    const icon=link.querySelector(".tm-admin-nav-icon svg");if(icon)a.append(icon.cloneNode(true));
