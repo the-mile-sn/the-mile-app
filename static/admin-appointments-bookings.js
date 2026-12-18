@@ -457,7 +457,6 @@
   const key=dates[0]+"_"+dates[dates.length-1];
   if(agendaState.eventsKey===key)return;
   agendaState.eventsKey=key;
-  if(await staffOnly){agendaState.events=[];return;}
   try{
    const r=await fetch("/api/v2/admin/work/events?"+new URLSearchParams({from:dates[0],to:dates[dates.length-1]}),{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
    agendaState.events=r.ok?((await r.json()).events||[]):[];

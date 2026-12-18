@@ -1212,7 +1212,45 @@ def application(env, start_response):
             # Google calendar writes, availability blocks or Shopify orders.
             if path.startswith('/api/v2/admin/work/'):
                 if not user: raise Problem(401, 'unauthorized')
-                admin(user)
+                if user['role'] == 'nutritionist':
+                    # Nutricionistas (18/12/2026): veem as reuniões da equipa; criam e gerem as suas
+                    # tarefas e os seus eventos (responsável = ela; bloqueio só da sua agenda).
+                    try:
+                        staff_accounts_v2.home_guard(c, user, '/api/v2/admin/dashboard', 'GET')
+                    except PermissionError:
+                        raise Problem(403, 'forbidden')
+                    if path == '/api/v2/admin/work/tasks' and method == 'GET':
+                        query = parse_qs(env.get('QUERY_STRING', ''))
+                        return respond(200, admin_work_v2.staff_tasks(c, user['id'], (query.get('status') or ['all'])[0],
+                                                                      (query.get('until') or [''])[0] or None))
+                    if method in ('POST', 'PUT', 'DELETE') and (path.startswith('/api/v2/admin/work/events') or path.startswith('/api/v2/admin/work/tasks')):
+                        raw = read_body(env, MAX_JSON)
+                        try:
+                            staff_body = json.loads(raw or b'{}')
+                        except ValueError:
+                            raise Problem(400, 'invalid_request')
+                        if not isinstance(staff_body, dict): raise Problem(400, 'invalid_request')
+                        ident = path.rsplit('/', 1)[-1]
+                        try:
+                            if path.startswith('/api/v2/admin/work/events/'):
+                                admin_work_v2.staff_event(c, ident, user['id'])
+                            if path.startswith('/api/v2/admin/work/tasks/'):
+                                admin_work_v2.staff_task(c, ident, user['id'])
+                        except PermissionError:
+                            raise Problem(403, 'forbidden')
+                        except LookupError:
+                            raise Problem(404, 'not_found')
+                        if method != 'DELETE':
+                            staff_body['responsible_id'] = user['id']
+                            if 'block_professional_ids' in staff_body:
+                                mine = staff_accounts_v2.professional_of(c, user['id'])
+                                staff_body['block_professional_ids'] = [p for p in (staff_body.get('block_professional_ids') or []) if p == mine]
+                        env['wsgi.input'] = io.BytesIO(json.dumps(staff_body).encode())
+                        env['CONTENT_LENGTH'] = str(len(json.dumps(staff_body).encode()))
+                    elif not (method == 'GET' and staff_accounts_v2.is_home_path(path)):
+                        raise Problem(403, 'forbidden')
+                else:
+                    admin(user)
                 query = parse_qs(env.get('QUERY_STRING', ''))
                 try:
                     if path == '/api/v2/admin/work/admins' and method == 'GET':
@@ -1341,16 +1379,18 @@ def application(env, start_response):
             # tratado como um pedido de administrador só para estas rotas da Agenda.
             # Planos (18/12/2026): mesmo modelo, com staff_accounts_v2.plans_guard; as listas
             # (planos e perfis) são filtradas pela rota com user['staff_plan_athletes'].
-            staff_plans = bool(user and user['role'] == 'nutritionist' and staff_accounts_v2.is_plan_path(path))
+            staff_home = bool(user and user['role'] == 'nutritionist' and staff_accounts_v2.is_home_path(path))
+            staff_plans = bool(user and user['role'] == 'nutritionist' and not staff_home and staff_accounts_v2.is_plan_path(path))
             # Clientes e ficha (18/12/2026): staff_accounts_v2.clients_guard; user['staff_people'] filtra as listas.
-            staff_clients = bool(user and user['role'] == 'nutritionist' and not staff_plans
+            staff_clients = bool(user and user['role'] == 'nutritionist' and not staff_plans and not staff_home
                                  and staff_accounts_v2.is_clients_path(path))
             # Planeamento (18/12/2026): staff_accounts_v2.planning_guard (jogadores atribuídos, bibliotecas
             # só de leitura, mensagens dos Chefs dos seus jogadores).
             staff_planning = bool(user and user['role'] == 'nutritionist' and not staff_plans and not staff_clients
-                                  and staff_accounts_v2.is_planning_path(path))
+                                  and not staff_home and staff_accounts_v2.is_planning_path(path))
             if (user and user['role'] == 'nutritionist'
-                    and (staff_plans or staff_clients or staff_planning or path.startswith('/api/v2/admin/appointments/'))):
+                    and (staff_home or staff_plans or staff_clients or staff_planning
+                         or path.startswith('/api/v2/admin/appointments/'))):
                 guard_body = None
                 if method in ('POST', 'PUT'):
                     raw = read_body(env, MAX_JSON)
@@ -1365,7 +1405,10 @@ def application(env, start_response):
                 plan_scope = None
                 people_scope = None
                 try:
-                    if staff_plans:
+                    if staff_home:
+                        new_query = guard_query
+                        people_scope = staff_accounts_v2.home_guard(c, user, path, method)
+                    elif staff_plans:
                         new_query = guard_query
                         plan_scope = staff_accounts_v2.plans_guard(c, user, path, method, guard_query, guard_body)
                     elif staff_clients:
@@ -1944,7 +1987,11 @@ def application(env, start_response):
                         consult_clients_v2.sync(c)
                         return respond(200, consult_clients_v2.unassigned(c))
                     if parts == ['birthdays'] and method == 'GET':
-                        return respond(200, consult_clients_v2.birthdays(c, (query.get('date') or [''])[0]))
+                        found = consult_clients_v2.birthdays(c, (query.get('date') or [''])[0])
+                        if user_is_staff(user) and user['staff_people'] is not None:
+                            mine = staff_accounts_v2.visible_clients(c, user['staff_id'])
+                            found['birthdays'] = [b for b in found['birthdays'] if b['id'] in mine]
+                        return respond(200, found)
                     if parts == ['link'] and method == 'POST':
                         body = read_json(env)
                         consult_clients_v2.link_booking(c, body.get('kind'), body.get('booking_id'), body.get('client_id'), user['id'])
@@ -4043,7 +4090,10 @@ def application(env, start_response):
                 selected=(parse_qs(env.get('QUERY_STRING','')).get('date') or [''])[0]
                 try:
                     result=dashboard_v2.day_activity(c,selected)
-                    if (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
+                    if user_is_staff(user):
+                        if user['staff_people'] is not None:
+                            athlete_care_team_v2.filter_dashboard(result,user['staff_people'],activity=True)
+                    elif (parse_qs(env.get('QUERY_STRING','')).get('scope') or ['all'])[0]=='mine':
                         athlete_care_team_v2.filter_dashboard(result,athlete_care_team_v2.mine(c,user['id']),activity=True)
                 except ValueError:
                     raise Problem(400,'invalid_dashboard_date')
@@ -4055,7 +4105,8 @@ def application(env, start_response):
                 week=(query.get('week') or [''])[0]
                 today=datetime.now(ZoneInfo('Europe/Lisbon')).date().isoformat()
                 try:
-                    allowed=athlete_care_team_v2.mine(c,user['id']) if (query.get('scope') or ['all'])[0]=='mine' else None
+                    allowed=(user['staff_people'] if user_is_staff(user) else
+                             athlete_care_team_v2.mine(c,user['id']) if (query.get('scope') or ['all'])[0]=='mine' else None)
                     result=dashboard_v2.snapshot(c,week,today,athlete_ids=allowed)
                     if allowed is not None:
                         athlete_care_team_v2.filter_dashboard(result,allowed)

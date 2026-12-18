@@ -124,8 +124,9 @@ def _text(value, field, required=False, limit=MAX_TEXT):
 def _admin(c, identifier):
     if not isinstance(identifier, str) or not identifier:
         raise ValueError("invalid_responsible")
+    # Nutricionistas (18/12/2026) podem ser responsáveis das suas tarefas e eventos.
     row = c.execute(
-        "SELECT id FROM users WHERE id=? AND role='admin' AND active=1",
+        "SELECT id FROM users WHERE id=? AND role IN ('admin','nutritionist') AND active=1",
         (identifier,)).fetchone()
     if row is None:
         raise ValueError("invalid_responsible")
@@ -424,3 +425,30 @@ def delete_task(c, identifier, payload):
     if removed.rowcount != 1:
         raise ValueError("stale_record")
     return {"ok": True}
+
+
+# ---------- Nutricionistas (18/12/2026) ----------
+
+def staff_owns(record, actor):
+    return actor in (record.get("responsible_id"), record.get("created_by"))
+
+
+def staff_event(c, identifier, actor):
+    record = _event(c, identifier)
+    if not staff_owns(record, actor):
+        raise PermissionError("forbidden")   # reuniões de outros: só leitura
+    return record
+
+
+def staff_task(c, identifier, actor):
+    record = _task(c, identifier)
+    if not staff_owns(record, actor):
+        raise LookupError("task_not_found")
+    return record
+
+
+def staff_tasks(c, actor, status="all", due_before=None):
+    """Tarefas da nutricionista: as que criou ou de que é responsável."""
+    data = list_tasks(c, status, due_before)
+    data["tasks"] = [t for t in data["tasks"] if staff_owns(t, actor)]
+    return data

@@ -585,3 +585,44 @@ class StaffLibraryTests(StaffPlanningTests):
         self.set_access(planeamento="none", planos="none", acompanhamentos="own")
         self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 403)
         self.assertEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)
+
+
+class StaffHomeTests(StaffPlanningTests):
+    """Parte 2h: Início — só as suas pessoas; reuniões da equipa visíveis, só leitura."""
+
+    def test_home(self):
+        from datetime import date
+        today = date.today().isoformat()
+        monday = date.fromordinal(date.today().toordinal() - date.today().weekday()).isoformat()
+        dash = self.nutri.request(f"/api/v2/admin/dashboard?week={monday}")
+        self.assertEqual(dash["status"], 200, dash)
+        self.assertEqual({p["id"] for p in dash["body"]["players"]} - {self.aids[0]}, set())
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/dashboard/activity?date={today}")["status"], 200)
+        made = self.admin.request("/api/v2/admin/work/events", "POST", {"date": today, "start": "10:00", "end": "11:00",
+                                  "title": "Reunião de equipa", "kind": "meeting"})
+        self.assertEqual(made["status"], 201, made)
+        events = self.nutri.request(f"/api/v2/admin/work/events?from={today}&to={today}")
+        self.assertEqual(events["status"], 200, events)
+        self.assertIn("Reunião de equipa", [e["title"] for e in events["body"]["events"]])
+        # Reunião de outra pessoa: só leitura.
+        eid = made["body"]["event"]["id"]
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/work/events/{eid}", "PUT", {"version": 1, "title": "x"})["status"], 403)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/work/events/{eid}", "DELETE", {"version": 1})["status"], 403)
+        # Os seus eventos e as suas tarefas.
+        own = self.nutri.request("/api/v2/admin/work/events", "POST", {"date": today, "start": "12:00", "end": "13:00",
+                                 "title": "Estudo de casos", "kind": "meeting", "responsible_id": "outra-pessoa"})
+        self.assertEqual(own["status"], 201, own)
+        self.assertEqual(own["body"]["event"]["responsible_id"], self.uid)
+        ev = own["body"]["event"]
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/work/events/{ev['id']}", "PUT",
+                         {"version": ev["version"], "date": today, "start": "12:00", "end": "13:30", "title": "Estudo", "kind": "meeting"})["status"], 200)
+        admin_task = self.admin.request("/api/v2/admin/work/tasks", "POST", {"title": "Tarefa da Raquel"})
+        self.assertEqual(admin_task["status"], 201, admin_task)
+        task = self.nutri.request("/api/v2/admin/work/tasks", "POST", {"title": "Ligar à cliente"})
+        self.assertEqual(task["status"], 201, task)
+        titles = [t["title"] for t in self.nutri.request("/api/v2/admin/work/tasks")["body"]["tasks"]]
+        self.assertEqual(titles, ["Ligar à cliente"])
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/work/tasks/{admin_task['body']['task']['id']}", "PUT", {"version": 1, "title": "x"})["status"], 404)
+        t = task["body"]["task"]
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/work/tasks/{t['id']}", "PUT", {"version": t["version"], "title": "Ligar", "status": "done"})["status"], 200)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/birthdays?date={today}")["status"], 200)

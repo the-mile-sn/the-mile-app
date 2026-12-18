@@ -755,6 +755,7 @@
   // cartões); no telemóvel abre em ecrã inteiro. Só um dos dois fica aberto de cada vez.
   const chefDesktop=window.matchMedia("(min-width:1121px)");
   function chefInboxUI(){
+    if(window.tmStaffUser||document.documentElement.classList.contains("tm-staff"))return null;   // Chefs: só administradores
     let button=$("tm-db-chef-open");
     const tools=document.querySelector("#tm-dashboard .tm-db-home-tools"),side=document.querySelector("#tm-dashboard .tm-db-today-side");
     if(button||!tools||!side)return button;

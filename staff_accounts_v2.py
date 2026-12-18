@@ -27,13 +27,13 @@ DEFAULT_ACCESS = {key: values[0] for key, values in AREAS.items()}
 # O que uma conta de nutricionista pode pedir à API. Tudo o resto é recusado antes de chegar às rotas.
 OPEN_PATHS = frozenset({"/api/me", "/api/login", "/api/logout", "/api/change-password"})
 OPEN_PREFIXES = ("/api/v2/admin/consultations", "/api/v2/admin/appointments/", "/api/v2/body-assessments",
-                 "/api/v2/food-plan-drafts")
+                 "/api/v2/food-plan-drafts", "/api/v2/admin/work/")
 OPEN_PATTERNS = (re.compile(r"^/api/v2/athletes/[0-9A-Za-z_-]{1,64}/photo$"),
                  re.compile(r"^/api/v2/admin/consult-clients/(link|[0-9a-f]{32})$"))
 
 
 def path_open(path):
-    if is_plan_path(path) or is_clients_path(path) or is_planning_path(path):
+    if is_plan_path(path) or is_clients_path(path) or is_planning_path(path) or is_home_path(path):
         return True
     return (path in OPEN_PATHS or any(path.startswith(p) for p in OPEN_PREFIXES)
             or any(p.match(path) for p in OPEN_PATTERNS))
@@ -795,3 +795,35 @@ def library_guard(c, user, path, method):
         raise PermissionError("forbidden")
     if method not in ("POST", "PUT", "PATCH"):
         raise PermissionError("forbidden")
+
+
+# ---------- Início (parte 2h) ----------
+
+HOME_PATHS = ("/api/v2/admin/dashboard", "/api/v2/admin/dashboard/activity", "/api/v2/admin/work/events",
+              "/api/v2/admin/work/admins", "/api/v2/admin/consult-clients/birthdays")
+
+
+def is_home_path(path):
+    return path in HOME_PATHS
+
+
+def home_scope(c, user):
+    """Pessoas que a nutricionista vê no Início: as de Clientes e os jogadores do Planeamento."""
+    scopes = []
+    for fn in (people_scope, planning_athletes):
+        try:
+            scopes.append(fn(c, user))
+        except PermissionError:
+            pass
+    if any(s is None for s in scopes) and scopes:
+        return None
+    return set().union(*scopes) if scopes else set()
+
+
+def home_guard(c, user, path, method):
+    """Início das nutricionistas: só leitura; reuniões internas da equipa visíveis a todas."""
+    if method != "GET":
+        raise PermissionError("forbidden")   # criar e editar reuniões: administradores
+    if all(v in ("none", None) for k, v in access_of(c, user["id"]).items() if k != "criar"):
+        raise PermissionError("forbidden")   # conta ainda sem nenhuma zona aberta
+    return home_scope(c, user)

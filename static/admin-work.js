@@ -28,8 +28,8 @@
   const response=await fetch("/api/me",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}});
   if(!response.ok)throw Error("Inicia sessão para continuar.");
   const data=await response.json();
-  if(data.user?.role!=="admin"||!data.csrf)throw Error("Acesso reservado à equipa do backoffice.");
-  me={id:data.user.id,csrf:data.csrf};return me;
+  if((data.user?.role!=="admin"&&data.user?.role!=="nutritionist")||!data.csrf)throw Error("Acesso reservado à equipa do backoffice.");
+  me={id:data.user.id,csrf:data.csrf,staff:data.user.role==="nutritionist"};return me;
  }
  async function api(path,method="GET",payload){
   const headers={Accept:"application/json"};
@@ -191,7 +191,12 @@
    responsible_id:$("tm-work-task-responsible").value
   };
  }
+ const isStaffView=()=>!!(me?.staff||window.tmStaffUser||window.tmStaffAgenda);
+ const staffId=()=>me?.id||window.tmStaffUser?.id||"";
+ const ownsItem=item=>!!item&&[item.responsible_id,item.created_by].includes(staffId());
  async function openEvent(item=null){
+  // Nutricionistas: criam eventos e editam só os seus; os da equipa ficam só para ver.
+  if(item&&isStaffView()&&!ownsItem(item))return;
   showError("tm-work-event-error","");
   try{await loadAdmins();}catch(error){showError("tm-work-event-error",error);return;}
   editingEvent=item;
@@ -251,7 +256,7 @@
   const edit=make("button","tm-work-line-action","Editar");edit.type="button";
   edit.setAttribute("aria-label","Editar evento "+item.title);
   edit.addEventListener("click",()=>openEvent(item));
-  actions.append(edit);
+  if(!isStaffView()||ownsItem(item))actions.append(edit);
   row.append(copy,actions);return row;
  }
  function taskRow(item){
@@ -287,7 +292,7 @@
  }
  async function refreshEvents(){
   if(!page)return;
-  if(window.tmApptMe&&(await window.tmApptMe)?.user?.role==="nutritionist")return;   // eventos internos: só administradores
+  // Nutricionistas (18/12/2026): veem as reuniões da equipa (só leitura).
   const dates=selectedDates();
   if(!dates.length)return;
   const token=++eventRequest;
