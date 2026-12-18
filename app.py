@@ -19,6 +19,7 @@ import sqlite3
 import microcycles_v2
 import consult_app_link_v2
 import chef_accounts_v2
+import staff_accounts_v2
 import chef_collaboration_v2
 import chat_admin_api_v2
 import athlete_care_team_v2
@@ -245,7 +246,7 @@ def initialize():
         c.execute("CREATE TABLE IF NOT EXISTS v2_admin_preview_sessions (token TEXT PRIMARY KEY, admin_id TEXT NOT NULL, player_id TEXT NOT NULL, expires BIGINT NOT NULL)")
         if DATABASE_URL:
             c.executescript('''
-            CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','player','chef')), password TEXT, active INTEGER NOT NULL DEFAULT 1);
+            CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','player','chef','nutritionist')), password TEXT, active INTEGER NOT NULL DEFAULT 1);
             CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), csrf TEXT NOT NULL, expires BIGINT NOT NULL);
             CREATE TABLE IF NOT EXISTS activations(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires BIGINT NOT NULL);
             CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), folder TEXT NOT NULL, title TEXT NOT NULL, size BIGINT NOT NULL, updated BIGINT NOT NULL, uploaded_by TEXT NOT NULL REFERENCES users(id), data BYTEA NOT NULL);
@@ -273,7 +274,7 @@ def initialize():
             ''')
         else:
             c.executescript('''
-            CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','player','chef')), password TEXT, active INTEGER NOT NULL DEFAULT 1);
+            CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, role TEXT NOT NULL CHECK(role IN ('admin','player','chef','nutritionist')), password TEXT, active INTEGER NOT NULL DEFAULT 1);
             CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), csrf TEXT NOT NULL, expires INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS activations(token TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
             CREATE TABLE IF NOT EXISTS documents(id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), folder TEXT NOT NULL, title TEXT NOT NULL, size INTEGER NOT NULL, updated INTEGER NOT NULL, uploaded_by TEXT NOT NULL REFERENCES users(id), data BLOB NOT NULL);
@@ -306,6 +307,9 @@ def initialize():
                     c.execute(f'ALTER TABLE users ADD COLUMN {column} {spec}')
             c.execute('CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username) WHERE username IS NOT NULL')
         chef_accounts_v2.enable_role(c)
+        # Contas de nutricionista (18/12/2026): papel próprio, recusado por todas as rotas de administrador.
+        staff_accounts_v2.enable_role(c)
+        staff_accounts_v2.initialize(c)
         consumption_records_v2.initialize(c)
         microcycles_v2.initialize(c)
         if SITE_ROLE != 'player':
@@ -995,7 +999,8 @@ def application(env, start_response):
             now = int(time.time())
             user = c.execute('SELECT u.*,s.csrf FROM sessions s JOIN users u ON s.user_id=u.id WHERE s.token=? AND s.expires>? AND u.active=1', (digest(token), now)).fetchone()
 
-            if user and not (SITE_ROLE == 'both' or user['role'] == SITE_ROLE or (SITE_ROLE == 'player' and user['role'] == 'chef')):
+            if user and not (SITE_ROLE == 'both' or user['role'] == SITE_ROLE or (SITE_ROLE == 'player' and user['role'] == 'chef')
+                             or (SITE_ROLE == 'admin' and user['role'] == 'nutritionist')):
                 user = None
 
             if method != 'GET':
@@ -1014,6 +1019,12 @@ def application(env, start_response):
             if user and user['role'] == 'chef' and path.startswith('/api/'):
                 if (path not in ('/api/me','/api/login','/api/logout','/api/change-password')
                         and not path.startswith('/api/v2/chef/')):
+                    raise Problem(403, 'forbidden')
+            # Nutricionista (18/12/2026): lista fechada. Só passa o que estiver aqui; cada zona
+            # entra na lista quando for aberta e testada (com os acessos de staff_accounts_v2).
+            if user and user['role'] == 'nutritionist' and path.startswith('/api/'):
+                if path not in staff_accounts_v2.OPEN_PATHS and not any(
+                        path.startswith(prefix) for prefix in staff_accounts_v2.OPEN_PREFIXES):
                     raise Problem(403, 'forbidden')
 
             # Isolated, opt-in Backoffice translations. No change to
@@ -4524,6 +4535,9 @@ def application(env, start_response):
                 elif user['role'] == 'chef':
                     data = {'id': user['id'], 'name': user['name'],
                             'username': user['username'], 'role': 'chef'}
+                elif user['role'] == 'nutritionist':
+                    data = {'id': user['id'], 'name': user['name'], 'email': user['email'], 'role': 'nutritionist',
+                            'has_photo': bool(user['photo']), 'access': staff_accounts_v2.access_of(c, user['id'])}
                 else:
                     data = {'id': user['id'], 'name': user['name'], 'email': user['email'], 'role': user['role'], 'has_photo': bool(user['photo'])}
                 return respond(200, {'user': data, 'csrf': user['csrf']})
@@ -4537,8 +4551,9 @@ def application(env, start_response):
                     raise Problem(400, 'password')
                 if path == '/api/login':
                     identifier = str(body.get('identifier', body.get('email', ''))).strip().lower()
-                    u = c.execute("SELECT * FROM users WHERE active=1 AND ((role='admin' AND lower(email)=?) OR (role IN ('player','chef') AND username=?))", (identifier, identifier)).fetchone()
-                    if u and not (SITE_ROLE == 'both' or u['role'] == SITE_ROLE or (SITE_ROLE == 'player' and u['role'] == 'chef')):
+                    u = c.execute("SELECT * FROM users WHERE active=1 AND ((role IN ('admin','nutritionist') AND lower(email)=?) OR (role IN ('player','chef') AND username=?))", (identifier, identifier)).fetchone()
+                    if u and not (SITE_ROLE == 'both' or u['role'] == SITE_ROLE or (SITE_ROLE == 'player' and u['role'] == 'chef')
+                                  or (SITE_ROLE == 'admin' and u['role'] == 'nutritionist')):
                         u = None
                     if not password_valid(password, u['password'] if u else None):
                         raise Problem(401, 'credentials')
@@ -4547,7 +4562,7 @@ def application(env, start_response):
                         raise Problem(404, 'not_found')
                     if len(password) < 12:
                         raise Problem(400, 'password_length')
-                    a = c.execute("SELECT u.* FROM activations a JOIN users u ON u.id=a.user_id WHERE a.token=? AND a.expires>? AND u.active=1 AND u.role='admin'", (digest(str(body.get('token', ''))), now)).fetchone()
+                    a = c.execute("SELECT u.* FROM activations a JOIN users u ON u.id=a.user_id WHERE a.token=? AND a.expires>? AND u.active=1 AND u.role IN ('admin','nutritionist')", (digest(str(body.get('token', ''))), now)).fetchone()
                     if not a:
                         raise Problem(400, 'activation')
                     c.execute('UPDATE users SET password=? WHERE id=?', (password_hash(password), a['id']))
@@ -4571,8 +4586,9 @@ def application(env, start_response):
                 new = body.get('new_password', '')
                 if not isinstance(current, str) or not isinstance(new, str) or len(new) < 8 or len(new) > 256:
                     raise Problem(400, 'password_change')
-                target = c.execute("SELECT * FROM users WHERE active=1 AND ((role='admin' AND lower(email)=?) OR (role IN ('player','chef') AND username=?))", (identifier, identifier)).fetchone()
-                if target and not (SITE_ROLE == 'both' or target['role'] == SITE_ROLE or (SITE_ROLE == 'player' and target['role'] == 'chef')):
+                target = c.execute("SELECT * FROM users WHERE active=1 AND ((role IN ('admin','nutritionist') AND lower(email)=?) OR (role IN ('player','chef') AND username=?))", (identifier, identifier)).fetchone()
+                if target and not (SITE_ROLE == 'both' or target['role'] == SITE_ROLE or (SITE_ROLE == 'player' and target['role'] == 'chef')
+                                   or (SITE_ROLE == 'admin' and target['role'] == 'nutritionist')):
                     target = None
                 if not target or not password_valid(current, target['password']):
                     raise Problem(400, 'password_change')
@@ -4641,6 +4657,31 @@ def application(env, start_response):
                                p['birth_date'], p['sex'], p['height'], p['weight'], p['menus_enabled'], p['anthropometry_enabled'], p['photo'], p['photo_mime'], p['plan_name'], p['renewal_date']))
                     c.commit()
                     return respond(201, {'id': uid})
+
+            # Definições › Equipa (18/12/2026): contas de nutricionista e os seus acessos. Só administradores.
+            if path == '/api/v2/admin/team' and method == 'GET':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                return respond(200, staff_accounts_v2.team_view(c, user['id']))
+            if path.startswith('/api/v2/admin/team/nutritionists') and method in ('POST','PUT'):
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                parts = path.strip('/').split('/')
+                try:
+                    if len(parts) == 5 and method == 'POST':
+                        result = staff_accounts_v2.create(c, user['id'], read_json(env), activation); status = 201
+                    elif len(parts) == 6 and method == 'PUT':
+                        result = staff_accounts_v2.update(c, user['id'], parts[5], read_json(env)); status = 200
+                    elif len(parts) == 7 and parts[6] == 'activation' and method == 'POST':
+                        result = staff_accounts_v2.activation_link(c, user['id'], parts[5], activation); status = 200
+                    else:
+                        raise Problem(404, 'not_found')
+                    c.commit()
+                except LookupError as exc: raise Problem(404, str(exc))
+                except PermissionError: raise Problem(403, 'forbidden')
+                except ValueError as exc: raise Problem(400, str(exc))
+                except RuntimeError as exc: raise Problem(409, str(exc))
+                return respond(status, result)
 
             if path == '/api/admins' and method in ('GET','POST'):
                 admin(user)

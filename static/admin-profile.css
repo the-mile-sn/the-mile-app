@@ -343,3 +343,45 @@ html[data-admin-theme="dark"] #tm-settings-team .tm-team-pill.is-linked{color:#8
  background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 19px) 55%,calc(100% - 14px) 55%;background-size:5px 5px;background-repeat:no-repeat}
 #tm-settings-team-feedback:empty{display:none}
 #tm-settings-team-feedback{margin:10px 0 0;font-size:13px;color:var(--tm-ui-muted,#6e6e73)}
+/* Conta de nutricionista à espera de acessos (18/12/2026). */
+.tm-staff-waiting:not([hidden]){min-height:100vh;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:var(--tm-ui-bg,#f4f4f6);font-family:"Inter Tight",system-ui,sans-serif}
+.tm-staff-waiting-card{max-width:440px;padding:32px;border-radius:28px;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1d1d1f);display:flex;flex-direction:column;gap:14px}
+.tm-staff-waiting-card h1{margin:0;font-size:28px;font-weight:600;letter-spacing:-.01em}
+.tm-staff-waiting-card p{margin:0;font-size:15px;line-height:1.5;color:var(--tm-ui-muted,#6e6e73)}
+.tm-staff-waiting-card button{align-self:flex-start;border:0;border-radius:999px;padding:11px 18px;font:inherit;background:var(--tm-ui-subcard,#ececf0);color:inherit;cursor:pointer}
+/* Definições › Equipa — contas e acessos (18/12/2026). */
+#tm-settings-team .tm-team-block{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+#tm-settings-team .tm-team-block+.tm-team-block{margin-top:22px}
+#tm-settings-team .tm-team-block h4{margin:0 0 4px;font-size:14px;font-weight:600}
+#tm-settings-team .tm-team-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#tm-settings-team .tm-team-email{font-size:12px;color:var(--tm-ui-muted,#6e6e73)}
+#tm-settings-team .tm-team-tags{display:flex;gap:6px;flex-wrap:wrap}
+#tm-settings-team .tm-team-pill.is-admin{background:color-mix(in srgb,#3f4d6b 14%,transparent);color:#3f4d6b}
+#tm-settings-team .tm-team-pill.is-nutri{background:color-mix(in srgb,#3a5a8c 14%,transparent);color:#3a5a8c}
+#tm-settings-team .tm-team-pill.is-wait{background:color-mix(in srgb,#c48a2c 16%,transparent);color:#8a5a10}
+html[data-admin-theme="dark"] #tm-settings-team .tm-team-pill.is-admin,html[data-admin-theme="dark"] #tm-settings-team .tm-team-pill.is-nutri{color:#b9c8e6}
+html[data-admin-theme="dark"] #tm-settings-team .tm-team-pill.is-wait{color:#e7b56a}
+#tm-settings-team .tm-team-btn{appearance:none;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1d1d1f);cursor:pointer;white-space:nowrap}
+#tm-settings-team .tm-team-head .tm-team-btn{background:var(--tm-ui-subcard,rgba(127,127,127,.1))}
+#tm-settings-team .tm-team-btn.is-danger{color:#b0333f}
+#tm-settings-team .tm-team-access{display:flex;flex-direction:column;gap:4px;padding:8px 14px 14px;border-radius:18px;background:var(--tm-ui-subcard,rgba(127,127,127,.08))}
+#tm-settings-team .tm-team-access-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 0}
+#tm-settings-team .tm-team-access-label{font-size:14px}
+#tm-settings-team .tm-team-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:999px;background:var(--tm-ui-card,#fff)}
+#tm-settings-team .tm-team-seg button{appearance:none;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;background:transparent;color:var(--tm-ui-muted,#6e6e73);cursor:pointer}
+#tm-settings-team .tm-team-seg button.is-on{background:var(--tm-ui-subcard,#ececf0);color:var(--tm-ui-text,#1d1d1f);font-weight:500}
+#tm-settings-team .tm-team-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;padding-top:8px}
+#tm-settings-team .tm-team-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-radius:18px;background:color-mix(in srgb,#c48a2c 10%,transparent);font-size:13px}
+#tm-settings-team .tm-team-link input{flex:1 1 260px;min-width:0;border:0;border-radius:999px;padding:9px 14px;font:inherit;font-size:13px;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1d1d1f)}
+.tm-staff-create{border:0;border-radius:26px;padding:0;max-width:460px;width:calc(100vw - 32px);background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1d1d1f)}
+.tm-staff-create::backdrop{background:rgba(0,0,0,.35)}
+.tm-staff-create form{display:flex;flex-direction:column;gap:12px;padding:26px}
+.tm-staff-create h2{margin:0 0 4px;font-size:22px;font-weight:600}
+.tm-staff-create label{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border-radius:16px;background:var(--tm-ui-subcard,#ececf0)}
+.tm-staff-create label span{font-size:12px;color:var(--tm-ui-muted,#6e6e73)}
+.tm-staff-create input,.tm-staff-create select{border:0;background:transparent;font:inherit;font-size:15px;color:inherit;padding:2px 0}
+.tm-staff-create-msg{margin:0;font-size:13px;color:#b0333f}
+.tm-staff-create-msg:empty{display:none}
+.tm-staff-create-actions{display:flex;justify-content:flex-end;gap:10px}
+.tm-staff-create-actions button{border:0;border-radius:999px;padding:11px 18px;font:inherit;background:var(--tm-ui-subcard,#ececf0);color:inherit;cursor:pointer}
+.tm-staff-create-actions .is-primary{background:#3f4d6b;color:#fff}
