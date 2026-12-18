@@ -75,7 +75,7 @@
    e a que tem acesso. As restantes continuam fechadas no servidor. */
 window.tmStaffNav=function(user){
  if(!user||user.role!=="nutritionist")return;
- const OPEN={clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan",planeamento:"tm-admin-nav-planning",
+ const OPEN={inicio:"tm-admin-nav-dashboard",clientes:"tm-admin-nav-players",consultas:"tm-admin-nav-consultations",agenda:"tm-admin-nav-appointments",avaliacoes:"tm-admin-nav-assessments",planos:"tm-admin-nav-create-plan",planeamento:"tm-admin-nav-planning",
   biblioteca:"tm-admin-nav-food-library",biblioteca_alimentos:"tm-admin-nav-foods",biblioteca_suplementos:"tm-admin-nav-nutrition-supplements",
   biblioteca_pratos:"tm-admin-nav-dishes",biblioteca_receitas:"tm-admin-nav-recipe-library"};
  // Avaliações têm uma página própria para as nutricionistas (sem o resto do backoffice).
@@ -84,7 +84,7 @@ window.tmStaffNav=function(user){
  const raw=user.access||{},on=k=>raw[k]&&raw[k]!=="none";
  // Clientes aparece a quem tem Consultas ou Acompanhamentos (só as suas pessoas).
  const lib=on("planeamento")||on("planos")?"all":"none";
- const access={...raw,clientes:on("consultas")||on("acompanhamentos")?"own":"none",
+ const access={...raw,inicio:"own",clientes:on("consultas")||on("acompanhamentos")?"own":"none",
   biblioteca:lib,biblioteca_alimentos:lib,biblioteca_suplementos:lib,biblioteca_pratos:lib,biblioteca_receitas:lib};
  document.documentElement.classList.add("tm-staff");
  document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-link, .tm-admin-sidebar .tm-admin-subnav-link, .tm-admin-sidebar .tm-admin-more-trigger, .tm-admin-sidebar .tm-admin-recipes-subnav").forEach(a=>{
@@ -92,7 +92,7 @@ window.tmStaffNav=function(user){
   const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none")||(a.id==="tm-admin-food-subnav"&&lib!=="none");
   if(!ok){a.setAttribute("data-staff-off","");a.style.setProperty("display","none","important");}
  });
- const home=access.consultas&&access.consultas!=="none"?"/admin-consultas":access.agenda&&access.agenda!=="none"?"/admin-appointments":access.avaliacoes&&access.avaliacoes!=="none"?"/admin-avaliacoes":"/create-plan";
+ const home="/";   // Início (18/12/2026)
  document.querySelectorAll(".tm-admin-brand-home").forEach(a=>a.setAttribute("href",home));
  const hideHeadings=()=>document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-heading").forEach(h=>h.style.setProperty("display","none","important"));
  hideHeadings();setTimeout(hideHeadings,300);window.addEventListener("load",hideHeadings,{once:true});
@@ -118,7 +118,7 @@ window.tmStaffNav=function(user){
    const a=document.createElement("a");a.href=link.getAttribute("href");
    if(link.classList.contains("is-active")||link.getAttribute("aria-current")==="page")a.classList.add("is-active");
    const icon=link.querySelector(".tm-admin-nav-icon svg");if(icon)a.append(icon.cloneNode(true));
-   const label=document.createElement("span");label.textContent=area==="agenda"?"Agenda":link.textContent.trim();a.href=area==="avaliacoes"?"/admin-avaliacoes":a.href;a.append(label);
+   const label=document.createElement("span");label.textContent=area==="agenda"?"Agenda":area==="inicio"?"Início":link.textContent.trim();a.href=area==="avaliacoes"?"/admin-avaliacoes":a.href;a.append(label);
    bar.append(a);
   }
   const logout=acct&&acct.querySelector(".tm-staff-logout");

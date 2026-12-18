@@ -585,3 +585,25 @@ class StaffLibraryTests(StaffPlanningTests):
         self.set_access(planeamento="none", planos="none", acompanhamentos="own")
         self.assertEqual(self.nutri.request("/api/v2/food-library")["status"], 403)
         self.assertEqual(self.nutri.request("/api/v2/food-library", "POST", {})["status"], 403)
+
+
+class StaffHomeTests(StaffPlanningTests):
+    """Parte 2h: Início — só as suas pessoas; reuniões da equipa visíveis, só leitura."""
+
+    def test_home(self):
+        from datetime import date
+        today = date.today().isoformat()
+        monday = date.fromordinal(date.today().toordinal() - date.today().weekday()).isoformat()
+        dash = self.nutri.request(f"/api/v2/admin/dashboard?week={monday}")
+        self.assertEqual(dash["status"], 200, dash)
+        self.assertEqual({p["id"] for p in dash["body"]["players"]} - {self.aids[0]}, set())
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/dashboard/activity?date={today}")["status"], 200)
+        made = self.admin.request("/api/v2/admin/work/events", "POST", {"date": today, "start": "10:00", "end": "11:00",
+                                  "title": "Reunião de equipa", "kind": "meeting"})
+        self.assertEqual(made["status"], 201, made)
+        events = self.nutri.request(f"/api/v2/admin/work/events?from={today}&to={today}")
+        self.assertEqual(events["status"], 200, events)
+        self.assertIn("Reunião de equipa", [e["title"] for e in events["body"]["events"]])
+        self.assertEqual(self.nutri.request("/api/v2/admin/work/events", "POST", {})["status"], 403)
+        self.assertEqual(self.nutri.request("/api/v2/admin/work/tasks")["status"], 403)
+        self.assertEqual(self.nutri.request(f"/api/v2/admin/consult-clients/birthdays?date={today}")["status"], 200)

@@ -462,7 +462,7 @@ window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cach
   for(const id of ["tm-appointments-tab-configuracao","tm-work-new-event"]){
    const node=byId(id);if(node)node.style.setProperty("display","none","important");
   }
-  document.querySelectorAll("#tm-appointments-panel-agenda .tm-work-section-divider, #tm-appointments-panel-agenda .tm-work-list-header, #tm-work-agenda-list").forEach(n=>n.style.setProperty("display","none","important"));
+  // As reuniões da equipa aparecem na Agenda delas (só leitura); criar fica com os administradores.
   window.tmStaffNav?.(user);
   switchTab(location.hash.slice(1));
  }
