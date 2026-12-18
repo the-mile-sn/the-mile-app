@@ -125,7 +125,7 @@ window.tmStaffNav=function(user){
   });
   paintTheme();acct.insertBefore(theme,out);
  }
- // Telemóvel (18/12/2026): barra simples com até 4 zonas e «Perfil»; no Perfil ficam as restantes
+ // Telemóvel (18/12/2026): barra simples com até 4 zonas e «Mais» (como a dos administradores); no «Mais» ficam as restantes
  // zonas, o modo claro/escuro e «Terminar sessão».
  if(!document.querySelector(".tm-staff-tabbar")){
   const bar=document.createElement("nav");bar.className="tm-staff-tabbar";bar.setAttribute("aria-label","Navegação");
@@ -144,7 +144,7 @@ window.tmStaffNav=function(user){
   const activeRest=rest.findIndex(a=>a.classList.contains("is-active"));
   if(activeRest>=0&&main.length){const swap=main[main.length-1];main[main.length-1]=rest[activeRest];rest[activeRest]=swap;}
   main.forEach(a=>bar.append(a));
-  const sheet=document.createElement("dialog");sheet.className="tm-staff-sheet";sheet.setAttribute("aria-label","Perfil");
+  const sheet=document.createElement("dialog");sheet.className="tm-staff-sheet";sheet.setAttribute("aria-label","Mais");
   const head=document.createElement("div");head.className="tm-staff-sheet-head";
   const who=document.createElement("strong");who.textContent=user.name||"";const mail=document.createElement("span");mail.textContent=user.email||"";
   head.append(who,mail);sheet.append(head);
@@ -168,9 +168,8 @@ window.tmStaffNav=function(user){
   sheet.addEventListener("click",e=>{if(e.target===sheet)sheet.close();});
   const profile=document.createElement("button");profile.type="button";profile.className="tm-staff-tabbar-profile";
   profile.setAttribute("aria-haspopup","dialog");
-  const initials=(user.name||"?").split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("");
-  const badge=document.createElement("i");badge.textContent=initials;
-  const plabel=document.createElement("span");plabel.textContent="Perfil";profile.append(badge,plabel);
+  profile.insertAdjacentHTML("beforeend",'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>');
+  const plabel=document.createElement("span");plabel.textContent="Mais";profile.append(plabel);
   if(rest.some(a=>a.classList.contains("is-active")))profile.classList.add("is-active");
   profile.addEventListener("click",()=>sheet.open?sheet.close():sheet.showModal());
   bar.append(profile);
