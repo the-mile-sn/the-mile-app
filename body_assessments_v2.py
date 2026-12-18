@@ -310,8 +310,11 @@ def _service(athlete):
     return "consulta" if (athlete.get("service_mode") or "") in ("consulta", "wellness") else "acompanhamento"
 
 
-def search_people(c, query, org_id=ORG_ID, limit=20):
-    """Pesquisa por nome em jogadores e clientes (uma entrada por pessoa)."""
+def search_people(c, query, org_id=ORG_ID, limit=20, allowed=None):
+    """Pesquisa por nome em jogadores e clientes (uma entrada por pessoa).
+    ``allowed``: só estas chaves de pessoa (contas de nutricionista com «Só as suas»)."""
+    if allowed is not None:
+        return [p for p in search_people(c, query, org_id, 1000) if p["key"] in allowed][:limit]
     q = "%" + str(query or "").strip().lower()[:80] + "%"
     out = []
     for r in c.execute("""SELECT id,name,athlete_id,(SELECT service_mode FROM v2_athletes a WHERE a.id=consult_clients.athlete_id) AS mode FROM consult_clients
@@ -437,18 +440,27 @@ def person_view(c, key, org_id=ORG_ID):
             "growth": growth}
 
 
-def list_page(c, query="", page=1, org_id=ORG_ID):
-    """Registo de todas as avaliações (mais recentes primeiro), com pesquisa por nome."""
+def list_page(c, query="", page=1, org_id=ORG_ID, allowed=None):
+    """Registo de todas as avaliações (mais recentes primeiro), com pesquisa por nome.
+    ``allowed``: só as avaliações destas pessoas (contas de nutricionista com «Só as suas»)."""
     page = max(1, min(int(page or 1), 10000))
+    keep = ""
+    keep_args = ()
+    if allowed is not None:
+        athletes = sorted(k[2:] for k in allowed if k.startswith("a:")) or [""]
+        clients = sorted(k[2:] for k in allowed if k.startswith("c:")) or [""]
+        keep = (" AND (b.athlete_id IN (" + ",".join("?" for _ in athletes) + ") OR b.consult_client_id IN ("
+                + ",".join("?" for _ in clients) + "))")
+        keep_args = (*athletes, *clients)
     q = "%" + str(query or "").strip().lower()[:80] + "%"
     base = """FROM body_assessments b
         LEFT JOIN v2_athletes a ON a.id=b.athlete_id
         LEFT JOIN consult_clients cl ON cl.org_id=? AND cl.id=b.consult_client_id
-        WHERE LOWER(COALESCE(cl.name,a.name,'')) LIKE ?""" + _team_exclusion(c,"b.athlete_id")
-    total = c.execute("SELECT COUNT(*) AS n " + base, (org_id, q)).fetchone()["n"]
+        WHERE LOWER(COALESCE(cl.name,a.name,'')) LIKE ?""" + _team_exclusion(c,"b.athlete_id") + keep
+    total = c.execute("SELECT COUNT(*) AS n " + base, (org_id, q, *keep_args)).fetchone()["n"]
     rows = c.execute("SELECT b.*,COALESCE(cl.name,a.name,'') AS person_name,a.service_mode AS person_mode " + base +
                      " ORDER BY b.assessed_on DESC,b.created_at DESC LIMIT ? OFFSET ?",
-                     (org_id, q, PAGE_SIZE, (page - 1) * PAGE_SIZE)).fetchall()
+                     (org_id, q, *keep_args, PAGE_SIZE, (page - 1) * PAGE_SIZE)).fetchall()
     items = []
     for r in rows:
         rec = _with_results(c, _decode(r), None, org_id)
