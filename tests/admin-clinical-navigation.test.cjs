@@ -49,7 +49,8 @@ test("Planeamento has only planning tabs; migrated controls remain single and us
  assert.match(dashboard,/if\(monitoringKind\)return openClinical\("forms",aid,monitoringKind,day\)/);
  assert.doesNotMatch(admin,/button\.dataset\.view==="assessments"/);
  assert.doesNotMatch(admin,/admin-access-panel"\)\.hidden=view!==/);
- assert.match(dashboard,/settingsAdmin\.append\(adminList,inviteForm,activationPanel\)/);
+ assert.match(dashboard,/settingsAdmin\.append\(adminList,activationPanel\)/);
+ assert.match(dashboard,/inviteDialog\.append\(inviteForm\)/); // 19/12/2026: convite numa janela a partir da Equipa
  assert.match(dashboard,/activationPanel\.hidden=true/);
  assert.match(html,/admin-microcycles\.css\?v=\d+/);
 });
