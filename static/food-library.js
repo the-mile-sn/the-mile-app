@@ -53,7 +53,8 @@ function draw(){
     '<div class="tm-food-mobile-actions">'+actions+'</div></div>'+
     '<div class="tm-food-mobile-meta">Categoria · '+esc(f.category||"—")+'</div>'+
     '<div class="tm-food-mobile-meta">Notas · '+esc(f.notes||"—")+'</div>'+
-    '<div class="tm-food-mobile-macros">'+values.map(([label,key])=>'<div class="tm-food-mobile-macro"><span>'+label+'</span><strong>'+fmt(f[key])+'</strong></div>').join("")+'</div></article>';
+    // 19/12/2026: valores numa linha simples, sem caixinhas, com a cor de cada um.
+    '<p class="tm-food-mobile-line">'+[["kcal","kcal",1],["P","protein_g"],["HC","carbs_g"],["G","fat_g"]].map(([label,key,after])=>'<span data-m="'+key+'">'+(after?'<strong>'+fmt(f[key])+'</strong> '+label:label+' <strong>'+fmt(f[key])+'</strong>')+'</span>').join('<i aria-hidden="true"> · </i>')+'</p></article>';
   }).join("");
  }
  syncFoodLayout();

@@ -15040,3 +15040,16 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #admin-workspace #tm-plan
 @media(min-width:681px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-event-subcard>#calendar-event-form{background:transparent!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}}
 /* Minha conta (19/12/2026): o cabeçalho do Planeamento (jogador e separadores) não aparece na conta. */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy.tm-account-only>.tm-planning-unified-header{display:none!important}
+/* Volta ao backoffice (19/12/2026) */
+/* 4 · Clientes: botão da app redondo. */
+html[data-admin-theme] body #admin-workspace .tm-p-icon-action.tm-p-app-action{border-radius:999px!important}
+/* 5 · Etiquetas de tipo de cliente sem contorno (só fundo suave). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #admin-workspace .tm-client-type-pill{border-color:transparent!important;box-shadow:none!important}
+/* 6 · Alimentos no telemóvel: valores numa linha, sem caixinhas. */
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line{margin:10px 0 0;font:400 14px/1.4 "Inter Tight",-apple-system,sans-serif;color:var(--tm-ui-muted)}
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line strong{font-weight:600}
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line i{font-style:normal;opacity:.6}
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=kcal]{color:#7fb36c}
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=protein_g]{color:#5d9bd6}
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=carbs_g]{color:#d99a4e}
+html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=fat_g]{color:#c9b04a}

@@ -8,6 +8,8 @@ window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cach
 (()=>{
  const byId=id=>document.getElementById(id);
  const root=byId("tm-appointments-root"),auth=byId("tm-appointments-auth");
+ // Menu recolhido (ícones) como no resto do backoffice (19/12/2026); abre ao passar o rato.
+ if(root){root.classList.add("tm-sidebar-hover-enabled");setTimeout(()=>{for(const a of root.querySelectorAll(".tm-admin-nav-link")){const l=a.querySelector("span:not(.tm-admin-nav-icon)")?.textContent?.trim();if(l&&!a.hasAttribute("title"))a.setAttribute("title",l);if(l&&!a.hasAttribute("aria-label"))a.setAttribute("aria-label",l);}},0);}
  if(!root||!auth)return;
  const tabNames=["agenda","reservas","disponibilidades","configuracao"];
  const range=byId("tm-appointments-range"),days=byId("tm-appointments-days");
