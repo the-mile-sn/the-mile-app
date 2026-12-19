@@ -4453,7 +4453,10 @@ def application(env, start_response):
                     if len(parts) in (1, 2) and parts[0] not in ('people', 'person', 'preview', 'review'):
                         staff_accounts_v2.require_person(allowed, staff_accounts_v2.assessment_person(c, parts[0]))
                     if not parts and method == 'GET':
-                        return respond(200, body_assessments_v2.list_page(c, arg('q'), arg('page') or 1, allowed=allowed))
+                        multi = lambda name: [v for v in arg(name).split(',') if v]
+                        return respond(200, body_assessments_v2.list_page(c, arg('q'), arg('page') or 1, allowed=allowed, filters={
+                            'from': arg('from'), 'to': arg('to'), 'people': multi('people'), 'types': multi('types'),
+                            'status': multi('status'), 'sort': arg('sort')}))
                     if not parts and method == 'POST':
                         payload = read_json(env)
                         staff_accounts_v2.require_person(allowed, payload.get('person'))

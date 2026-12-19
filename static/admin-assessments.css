@@ -294,3 +294,49 @@ html[data-admin-theme="light"] .tm-as-growth-pline,html[data-admin-theme="light"
 .tm-as .tm-as-eye:hover{color:var(--tm-ui-text)}
 .tm-as .tm-as-eye:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:6px}
 .tm-as-person-top>span:empty{flex:1}
+/* Filtros nos topos da tabela (19/12/2026): como num Excel — painel em vidro, pills, sem contornos. */
+.tm-as-table th .tm-as-th-filter{display:inline-flex;align-items:center;gap:4px;margin:-4px -8px;padding:4px 8px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.tm-as-table th .tm-as-th-filter:hover{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
+.tm-as-table th .tm-as-th-filter svg{width:13px;height:13px;opacity:.55}
+.tm-as-table th .tm-as-th-filter.is-on{background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-weight:600}
+.tm-as-table th .tm-as-th-filter.is-on svg{opacity:1}
+.tm-as-filter-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:-4px 0 12px;font-size:13px}
+.tm-as .tm-as-clear-filters{min-height:32px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 13px/1 "Inter Tight",-apple-system,sans-serif;cursor:pointer;white-space:nowrap}
+.tm-as-empty-filter{margin:14px 8px 0}
+.tm-as-filter-pop{position:fixed;z-index:3000;width:280px;max-height:min(460px,calc(100vh - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;box-sizing:border-box;
+ background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%);box-shadow:0 18px 50px rgba(20,24,32,.18);
+ color:#1f242c;font:500 14px/1.3 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;animation:tmRowMenu .14s ease-out}
+html[data-admin-theme="dark"] .tm-as-filter-pop{background:rgba(38,38,42,.94);color:#eceef2;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.tm-as-filter-cap{margin:4px 4px 0;font-size:12px;font-weight:400;opacity:.6}
+.tm-as-filter-seg{display:flex;gap:4px;padding:3px;border-radius:999px;background:rgba(120,125,135,.12)}
+.tm-as-filter-seg button{flex:1;min-height:32px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.tm-as-filter-seg button[aria-pressed="true"]{background:rgba(255,255,255,.9);color:#1f242c;font-weight:600}
+html[data-admin-theme="dark"] .tm-as-filter-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16);color:#fff}
+.tm-as-filter-range{display:flex;flex-direction:column;gap:6px}
+.tm-as-filter-date{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:0 6px 0 14px;border-radius:999px;background:rgba(120,125,135,.12);font-size:13px}
+.tm-as-filter-date span{opacity:.6}
+.tm-as-filter-date input{border:0;background:transparent;color:inherit;font:inherit;font-size:14px;color-scheme:light dark}
+.tm-as-filter-search{box-sizing:border-box;width:100%;height:40px;padding:0 14px;border:0;border-radius:999px;background:rgba(120,125,135,.12);color:inherit;font:inherit;font-size:16px}
+.tm-as-filter-search:focus,.tm-as-filter-date input:focus{outline:0}
+.tm-as-filter-list{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
+.tm-as-filter-check{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tm-as-filter-check:hover{background:rgba(120,125,135,.1)}
+.tm-as-filter-check i{flex:none;width:18px;height:18px;border-radius:6px;background:rgba(120,125,135,.2)}
+.tm-as-filter-check[aria-pressed="true"] i{background:#3d4b63 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
+html[data-admin-theme="dark"] .tm-as-filter-check[aria-pressed="true"] i{background-color:#8fa3c4}
+.tm-as-filter-foot{display:flex;justify-content:space-between;gap:8px;padding-top:4px}
+.tm-as-filter-foot button{min-height:36px;padding:0 16px;border:0;border-radius:999px;font:inherit;font-size:13px;cursor:pointer}
+.tm-as-filter-reset{background:transparent;color:inherit;opacity:.75}
+.tm-as-filter-apply{background:#3d4b63;color:#fff}
+@media (max-width:640px){
+ .tm-as-filter-pop{left:10px!important;right:10px;bottom:calc(84px + env(safe-area-inset-bottom,0px));top:auto!important;width:auto;max-height:70vh}
+}
+/* O estilo geral dos botões do backoffice não entra no painel dos filtros. */
+html[data-admin-theme] body .tm-as-filter-pop button{box-shadow:none!important;border:0!important;margin:0!important}
+html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-check,html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-reset,html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-seg button{background:transparent!important;color:inherit!important}
+html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-check:hover{background:rgba(120,125,135,.1)!important}
+html[data-admin-theme="light"] body .tm-as-filter-pop .tm-as-filter-seg button[aria-pressed="true"]{background:#fff!important;color:#1f242c!important}
+html[data-admin-theme="dark"] body .tm-as-filter-pop .tm-as-filter-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16)!important;color:#fff!important}
+html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-apply{background:#3d4b63!important;color:#fff!important}
+html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-search,html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-date{background:rgba(120,125,135,.12)!important;border:0!important;box-shadow:none!important}
+html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-seg{background:rgba(120,125,135,.12)!important}

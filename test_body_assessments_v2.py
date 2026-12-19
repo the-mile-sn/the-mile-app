@@ -220,6 +220,28 @@ class BodyAssessmentsTests(unittest.TestCase):
         # Depois de ligadas, a pesquisa mostra uma só pessoa.
         self.assertEqual([p["key"] for p in self.req("/people?q=rui")["body"]["people"]], ["c:" + cid])
 
+    def test_list_filters_like_a_spreadsheet(self):
+        """Topos da tabela como filtros (19/12/2026): data, nome, tipo, estado e ordenação."""
+        self.req("", "POST", {"person": self.key, "assessed_on": "2026-09-01", "measures": FULL, "status": "published"})
+        self.req("", "POST", {"person": self.key, "assessed_on": "2026-11-01", "measures": {"weight_kg": 71}})
+        cc = self.admin.request("/api/v2/admin/consult-clients", "POST", {"name": "Ana Consulta", "sex": "F"})
+        cid = cc["body"].get("id") or cc["body"]["client"]["id"]
+        self.req("", "POST", {"person": "c:" + cid, "assessed_on": "2026-10-01", "measures": {"weight_kg": 60}})
+        dates = lambda q: [i["assessed_on"] for i in self.req("?" + q)["body"]["items"]]
+        self.assertEqual(dates(""), ["2026-11-01", "2026-10-01", "2026-09-01"])
+        self.assertEqual(dates("sort=date_asc"), ["2026-09-01", "2026-10-01", "2026-11-01"])
+        self.assertEqual(dates("from=2026-09-15&to=2026-10-31"), ["2026-10-01"])
+        self.assertEqual(dates("people=c:" + cid), ["2026-10-01"])
+        self.assertEqual(dates("types=consulta"), ["2026-10-01"])
+        self.assertEqual(dates("types=acompanhamento"), ["2026-11-01", "2026-09-01"])
+        self.assertEqual(dates("types=acompanhamento,consulta"), ["2026-11-01", "2026-10-01", "2026-09-01"])
+        self.assertEqual(dates("status=published"), ["2026-09-01"])
+        self.assertEqual(dates("status=draft&types=acompanhamento"), ["2026-11-01"])
+        self.assertEqual([i["name"] for i in self.req("?sort=name_asc")["body"]["items"]][0], "Ana Consulta")
+        people = self.req("?people=c:" + cid)["body"]["people"]
+        self.assertEqual({p["key"] for p in people}, {self.key, "c:" + cid})   # a lista de nomes não encolhe
+        self.assertEqual(self.req("?from=2026-13-01")["status"], 400)
+
 
 if __name__ == "__main__":
     unittest.main()
