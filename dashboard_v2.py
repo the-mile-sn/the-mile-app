@@ -97,6 +97,21 @@ def day_activity(c, day):
             "birthdays": birthdays, "read_only": True}
 
 
+def followup_ids(c):
+    """Clientes de acompanhamento (19/12/2026): o Microciclo semanal do Início mostra só estes.
+
+    Ficam de fora os clientes de Consulta e os que só existem numa Equipa
+    (sem acompanhamento nem consulta individual). Não muda nada nos dados.
+    """
+    import microcycles_v2
+    import team_reports_v2
+    team_only = team_reports_v2.exclusive_team_ids(c)
+    return {r["id"] for r in c.execute(
+        "SELECT id,service_mode FROM v2_athletes WHERE archived_at IS NULL").fetchall()
+        if microcycles_v2.normalize_service_mode(r["service_mode"]) == "acompanhamento"
+        and r["id"] not in team_only}
+
+
 def snapshot(c, week, today, athlete_ids=None):
     first = calendar_v2.parse_day(week)
     current = calendar_v2.parse_day(today)
