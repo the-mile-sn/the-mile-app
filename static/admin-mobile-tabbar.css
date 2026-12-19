@@ -286,3 +286,5 @@ html.tm-staff body{padding-bottom:env(safe-area-inset-bottom,0px)!important}
  .tm-staff-sheet-list>a.is-active{background:rgba(61,75,99,.12)}
  .tm-staff-sheet-list svg{width:20px;height:20px;flex:none;opacity:.8}
 }
+/* Bibliotecas: eliminar bloqueado para nutricionistas (19/12/2026). */
+html.tm-staff :is(.food-delete-icon,.recipe-delete,.recipe-category-delete-icon,.dish-table-delete,.tm-supp-library-remove):disabled{opacity:.35!important;cursor:not-allowed!important;pointer-events:none}

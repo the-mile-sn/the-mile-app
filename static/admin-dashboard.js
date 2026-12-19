@@ -1003,8 +1003,6 @@ function ensurePlanningOnlyView(){
    const button=el("button","tm-player-language-default-choice",label);
    button.type="button";button.dataset.clientType=value;
    button.addEventListener("click",()=>{if(savingType||playerProfileEditing)return;selectedType=value;typeFeedback.textContent="";syncTypeControls();});
-   // Nutricionista: mudar o tipo de cliente só com «Criar clientes: Consulta e acompanhamento».
-   if(window.tmStaffUser&&(window.tmStaffUser.access||{}).criar!=="ambos")button.disabled=true;
    typeButtons.push(button);typeOptions.append(button);
   }
   const typeActions=el("div","tm-player-language-default-actions");
@@ -1024,10 +1022,13 @@ function ensurePlanningOnlyView(){
    }catch(e){typeFeedback.textContent="Não foi possível abrir o agendamento: "+e.message;bookConsult.disabled=false;}
   });
   typeActions.append(saveType,consultLink,bookConsult);
+  // Nutricionista: mudar o tipo de cliente só com «Criar clientes: Consulta e acompanhamento»;
+  // sem isso os botões ficam visíveis mas bloqueados (19/12/2026: antes voltavam a ficar ativos aqui).
+  const typeLocked=!!window.tmStaffUser&&(window.tmStaffUser.access||{}).criar!=="ambos";
   function syncTypeControls(){
    for(const button of typeButtons){
     button.setAttribute("aria-pressed",String(button.dataset.clientType===selectedType));
-    button.disabled=savingType||playerProfileEditing;
+    button.disabled=savingType||playerProfileEditing||typeLocked;
    }
    saveType.hidden=selectedType===savedType||playerProfileEditing;saveType.disabled=savingType;
    consultLink.hidden=!playerDetails?.consult_client_id||selectedType!==savedType;

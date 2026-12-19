@@ -22,15 +22,17 @@
   function show(btn, cell) {
     if (open && open.btn === btn) { close(); return; }
     close();
-    var list = actions(cell).filter(function (b) { return !b.disabled; });
-    if (!list.length) return;
+    // 19/12/2026: uma ação bloqueada (ex.: apagar, para as nutricionistas) aparece no menu, mas bloqueada.
+    var list = actions(cell);
+    if (!list.some(function (b) { return !b.disabled; })) return;
     var menu = document.createElement('div'); menu.className = 'tm-row-menu'; menu.setAttribute('role', 'menu');
     list.sort(function (a, b) { return DEL.test(label(a)) - DEL.test(label(b)); }).forEach(function (orig) {
       var del = DEL.test(label(orig));
       var it = document.createElement('button'); it.type = 'button'; it.setAttribute('role', 'menuitem');
       it.className = 'tm-row-menu-item' + (del ? ' is-danger' : '');
       it.innerHTML = sym(del ? 'trash' : 'pencil') + '<span>' + (del ? 'Apagar' : 'Editar') + '</span>';
-      it.addEventListener('click', function (e) { e.stopPropagation(); close(); orig.click(); });
+      if (orig.disabled) { it.disabled = true; it.setAttribute('aria-disabled', 'true'); it.title = orig.title || ''; }
+      it.addEventListener('click', function (e) { e.stopPropagation(); if (orig.disabled) return; close(); orig.click(); });
       menu.appendChild(it);
     });
     document.body.appendChild(menu);
