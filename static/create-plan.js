@@ -128,13 +128,16 @@ const freeSettings=m=>m.free_meal||{mode:"foods",show_foods:false,show_nutrition
 const manualValues=m=>nutrients.map(k=>freeSettings(m).manual_nutrition?.[k]??NaN);
 const freeHasEstimate=m=>isFreePlan()&&freeSettings(m).mode==="manual"&&Number.isFinite(manualValues(m)[0])&&manualValues(m)[0]>=0&&manualValues(m)[0]<=100000;
 const freeMealFields=m=>{
- const s=freeSettings(m);
- return '<fieldset class="free-meal-settings"><legend>Estimativa e visibilidade na app</legend>'+
- '<label>Estimativa <select data-free-mode><option value="foods"'+(s.mode==="foods"?' selected':'')+'>Por alimentos</option><option value="manual"'+(s.mode==="manual"?' selected':'')+'>Manual</option></select></label>'+
- (s.mode==="manual"?'<div class="free-meal-macros">'+nutrients.map((k,i)=>'<label>'+["Energia (kcal)","Proteína (g)","Hidratos (g)","Gordura (g)"][i]+'<input type="number" min="0" max="100000" step="any" data-free-nutrient="'+k+'" value="'+esc(s.manual_nutrition?.[k]??"")+'"'+(i===0?' required':'')+'></label>').join("")+'</div>':'')+
- '<label><input type="checkbox" data-free-visibility="show_foods"'+(s.show_foods?' checked':'')+'> Mostrar alimentos</label>'+
- '<label><input type="checkbox" data-free-visibility="show_nutrition"'+(s.show_nutrition?' checked':'')+'> Mostrar informação nutricional</label>'+
- '<label>Orientações<textarea data-free-guidance maxlength="4000" rows="2">'+esc(s.guidance)+'</textarea></label></fieldset>';
+ const s=freeSettings(m),manual=s.mode==="manual";
+ // Plano Livre (19/12/2026): sem moldura; valores por alimentos ou manuais, o que a cliente vê na app e orientações.
+ const sw=(key,label)=>'<label class="free-switch"><span>'+label+'</span><input type="checkbox" role="switch" data-free-visibility="'+key+'"'+(s[key]?' checked':'')+'><i aria-hidden="true"></i></label>';
+ return '<section class="free-meal-settings" aria-label="Plano livre: valores e app">'+
+ '<div class="free-meal-row"><span class="free-meal-cap">Valores</span><div class="free-meal-seg" role="group" aria-label="Valores da refeição">'+
+ '<button type="button" data-free-mode-choice="foods" aria-pressed="'+(!manual)+'">Pelos alimentos</button><button type="button" data-free-mode-choice="manual" aria-pressed="'+manual+'">Manuais</button></div>'+
+ '<select data-free-mode hidden><option value="foods"'+(!manual?' selected':'')+'>Pelos alimentos</option><option value="manual"'+(manual?' selected':'')+'>Manuais</option></select></div>'+
+ (manual?'<div class="free-meal-macros">'+nutrients.map((k,i)=>'<label data-macro="'+k+'"><span>'+["kcal","Proteína (g)","Hidratos (g)","Gordura (g)"][i]+'</span><input type="number" inputmode="decimal" min="0" max="100000" step="any" data-free-nutrient="'+k+'" value="'+esc(s.manual_nutrition?.[k]??"")+'"'+(i===0?' required':'')+'></label>').join("")+'</div>':'')+
+ '<div class="free-meal-app"><span class="free-meal-cap">Na app</span>'+sw("show_foods","Mostrar alimentos")+sw("show_nutrition","Mostrar valores nutricionais")+'</div>'+
+ '<label class="free-meal-guidance"><span class="free-meal-cap">Orientações</span><textarea data-free-guidance maxlength="4000" rows="2">'+esc(s.guidance)+'</textarea></label></section>';
 };
 function bindFreeMealFields(){
  if(!isFreePlan()||active<0)return;
@@ -142,6 +145,7 @@ function bindFreeMealFields(){
  if(!m||!mode)return;
  const edit=()=>m.free_meal||(m.free_meal=freeSettings(m));
  mode.onchange=()=>{const s=edit();s.mode=mode.value;if(s.mode==="manual")s.manual_nutrition={kcal:null,protein_g:null,carbs_g:null,fat_g:null};else delete s.manual_nutrition;draw()};
+ queryAll("[data-free-mode-choice]").forEach(b=>b.onclick=()=>{if(mode.value===b.dataset.freeModeChoice)return;mode.value=b.dataset.freeModeChoice;mode.onchange()});
  queryAll("[data-free-nutrient]").forEach(el=>el.onchange=()=>{const s=edit();s.manual_nutrition[el.dataset.freeNutrient]=el.value===""?null:el.valueAsNumber;draw()});
  queryAll("[data-free-visibility]").forEach(el=>el.onchange=()=>{edit()[el.dataset.freeVisibility]=el.checked;renderPersistence()});
  const guidance=query("[data-free-guidance]");guidance.oninput=()=>{edit().guidance=guidance.value;renderPersistence()};
