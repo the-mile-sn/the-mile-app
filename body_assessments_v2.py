@@ -440,7 +440,7 @@ def person_view(c, key, org_id=ORG_ID):
             "growth": growth}
 
 
-def list_page(c, query="", page=1, org_id=ORG_ID, allowed=None):
+def list_page(c, query="", page=1, org_id=ORG_ID, allowed=None, filters=None):
     """Registo de todas as avaliações (mais recentes primeiro), com pesquisa por nome.
     ``allowed``: só as avaliações destas pessoas (contas de nutricionista com «Só as suas»)."""
     page = max(1, min(int(page or 1), 10000))
@@ -453,14 +453,22 @@ def list_page(c, query="", page=1, org_id=ORG_ID, allowed=None):
                 + ",".join("?" for _ in clients) + "))")
         keep_args = (*athletes, *clients)
     q = "%" + str(query or "").strip().lower()[:80] + "%"
-    base = """FROM body_assessments b
+    joins = """FROM body_assessments b
         LEFT JOIN v2_athletes a ON a.id=b.athlete_id
         LEFT JOIN consult_clients cl ON cl.org_id=? AND cl.id=b.consult_client_id
         WHERE LOWER(COALESCE(cl.name,a.name,'')) LIKE ?""" + _team_exclusion(c,"b.athlete_id") + keep
-    total = c.execute("SELECT COUNT(*) AS n " + base, (org_id, q, *keep_args)).fetchone()["n"]
+    # Filtros dos topos da tabela (19/12/2026): data, nome, tipo e estado, como num Excel.
+    where, args, order = _list_filters(filters or {})
+    base = joins + where
+    total = c.execute("SELECT COUNT(*) AS n " + base, (org_id, q, *keep_args, *args)).fetchone()["n"]
     rows = c.execute("SELECT b.*,COALESCE(cl.name,a.name,'') AS person_name,a.service_mode AS person_mode " + base +
-                     " ORDER BY b.assessed_on DESC,b.created_at DESC LIMIT ? OFFSET ?",
-                     (org_id, q, *keep_args, PAGE_SIZE, (page - 1) * PAGE_SIZE)).fetchall()
+                     " ORDER BY " + order + " LIMIT ? OFFSET ?",
+                     (org_id, q, *keep_args, *args, PAGE_SIZE, (page - 1) * PAGE_SIZE)).fetchall()
+    # Valores para o filtro «Nome»: todas as pessoas com avaliações (sem os outros filtros).
+    names = c.execute("SELECT DISTINCT b.athlete_id,b.consult_client_id,COALESCE(cl.name,a.name,'') AS person_name " + joins,
+                      (org_id, "%%", *keep_args)).fetchall()
+    people = sorted(({"key": person_key(r["athlete_id"], r["consult_client_id"]), "name": r["person_name"]}
+                     for r in names), key=lambda x: x["name"].lower())
     items = []
     for r in rows:
         rec = _with_results(c, _decode(r), None, org_id)
@@ -476,7 +484,41 @@ def list_page(c, query="", page=1, org_id=ORG_ID, allowed=None):
                       "bmi": res.get("bmi"), "smi": res.get("smi"), "fat_kg": res.get("fat_kg"),
                       "girth_sum": res.get("girth_sum"),
                       "incomplete": bool(res["missing_skinfolds"])})
-    return {"items": items, "page": page, "pages": max(1, -(-total // PAGE_SIZE)), "total": total}
+    return {"items": items, "page": page, "pages": max(1, -(-total // PAGE_SIZE)), "total": total,
+            "people": people}
+
+
+SORTS = {"date_desc": "b.assessed_on DESC,b.created_at DESC", "date_asc": "b.assessed_on ASC,b.created_at ASC",
+         "name_asc": "LOWER(COALESCE(cl.name,a.name,'')) ASC,b.assessed_on DESC",
+         "name_desc": "LOWER(COALESCE(cl.name,a.name,'')) DESC,b.assessed_on DESC"}
+
+
+def _list_filters(f):
+    """``f``: from/to (AAAA-MM-DD), people (chaves a:/c:), types (acompanhamento/consulta),
+    status (published/draft), sort. Valores desconhecidos são ignorados."""
+    where, args = "", []
+    for key, op in (("from", ">="), ("to", "<=")):
+        value = str(f.get(key) or "")
+        if value:
+            try:
+                where += f" AND b.assessed_on {op} ?"; args.append(date.fromisoformat(value).isoformat())
+            except ValueError:
+                raise ValueError("invalid_date")
+    people = [k for k in (f.get("people") or []) if isinstance(k, str) and k[:2] in ("a:", "c:")][:500]
+    if people:
+        athletes = [k[2:] for k in people if k.startswith("a:")] or [""]
+        clients = [k[2:] for k in people if k.startswith("c:")] or [""]
+        where += (" AND (b.athlete_id IN (" + ",".join("?" * len(athletes)) + ") OR b.consult_client_id IN ("
+                  + ",".join("?" * len(clients)) + "))")
+        args += [*athletes, *clients]
+    types = {t for t in (f.get("types") or []) if t in ("acompanhamento", "consulta")}
+    if len(types) == 1:
+        consult = "(b.consult_client_id IS NOT NULL OR COALESCE(a.service_mode,'')='consulta')"
+        where += " AND " + (consult if "consulta" in types else "NOT " + consult)
+    status = [s for s in (f.get("status") or []) if s in ("published", "draft")]
+    if len(status) == 1:
+        where += " AND b.status=?"; args.append(status[0])
+    return where, args, SORTS.get(f.get("sort"), SORTS["date_desc"])
 
 
 def _clean_date(value):

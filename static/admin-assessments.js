@@ -40,6 +40,19 @@
  page.append(root);
 
  let listPage = 1, query = "", searchTimer = null, current = null; // current = {key, view, selected}
+ // Filtros dos topos da tabela (19/12/2026), como num Excel: data, nome, tipo e estado.
+ const filters = {from: "", to: "", people: new Set(), types: new Set(), status: new Set(), sort: "date_desc"};
+ let knownPeople = [];
+ const filterQuery = () => {
+  const q = [];
+  if (filters.from) q.push("from=" + filters.from);
+  if (filters.to) q.push("to=" + filters.to);
+  for (const k of ["people", "types", "status"]) if (filters[k].size) q.push(k + "=" + encodeURIComponent([...filters[k]].join(",")));
+  if (filters.sort !== "date_desc") q.push("sort=" + filters.sort);
+  return q.length ? "&" + q.join("&") : "";
+ };
+ const isFiltered = col => col === "date" ? !!(filters.from || filters.to || filters.sort === "date_asc")
+  : col === "name" ? !!(filters.people.size || filters.sort.startsWith("name")) : filters[col].size > 0;
  // Ficha aberta dentro de outra área (ex.: Equipas): a mesma ficha, só muda o regresso.
  let embed = null; // {mount, backLabel, onBack, team}
  const say = (text, error) => { feedback.textContent = text || ""; feedback.classList.toggle("is-error", !!error); };
@@ -48,10 +61,17 @@
  async function showList(p = listPage) {
   current = null; listPage = p; say(""); root.classList.remove("is-person");
   document.dispatchEvent(new Event("tm:assessment-view-changed"));
-  const data = await api("?page=" + p + "&q=" + encodeURIComponent(query));
+  const data = await api("?page=" + p + "&q=" + encodeURIComponent(query) + filterQuery());
+  knownPeople = data.people || knownPeople;
   body.replaceChildren();
   const card = el("section", "tm-as-card");
-  if (!data.items.length) { card.append(el("p", "tm-as-muted", query ? "Sem avaliações para esta pesquisa." : "Ainda não há avaliações registadas.")); body.append(card); return; }
+  const anyFilter = ["date", "name", "types", "status"].some(isFiltered);
+  if (!data.items.length && !anyFilter) { card.append(el("p", "tm-as-muted", query ? "Sem avaliações para esta pesquisa." : "Ainda não há avaliações registadas.")); body.append(card); return; }
+  if (anyFilter) {
+   const bar = el("div", "tm-as-filter-bar");
+   bar.append(el("span", "tm-as-muted", data.total + (data.total === 1 ? " avaliação" : " avaliações")), button("tm-as-clear-filters", "Limpar filtros", clearFilters));
+   card.append(bar);
+  }
   const scroll = el("div", "tm-as-table-scroll");
   const table = el("table", "tm-as-table");
   // Todas as medidas da avaliação: resultados primeiro, depois as medições diretas.
@@ -68,7 +88,13 @@
    ...[...FIELDS.girths, ...FIELDS.girthsLeft].map(([k, l, u]) => [l + " (" + u + ")", it => val(it.measures[k])]),
   ];
   const thead = el("thead"); const hr = el("tr");
-  for (const h of ["Data", "Nome", "Tipo", "Estado"]) hr.append(el("th", "tm-as-sticky-col", h));
+  for (const [col, h] of [["date", "Data"], ["name", "Nome"], ["types", "Tipo"], ["status", "Estado"]]) {
+   const th = el("th", "tm-as-sticky-col");
+   const b = button("tm-as-th-filter" + (isFiltered(col) ? " is-on" : ""), h, e => openFilter(col, e.currentTarget));
+   b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-label", "Filtrar por " + h.toLowerCase());
+   b.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>');
+   th.append(b); hr.append(th);
+  }
   for (const [h] of cols) hr.append(el("th", "tm-as-num", h));
   thead.append(hr); table.append(thead);
   const tb = el("tbody");
@@ -85,6 +111,7 @@
    tb.append(tr);
   }
   table.append(tb); scroll.append(table); card.append(scroll);
+  if (!data.items.length) card.append(el("p", "tm-as-muted tm-as-empty-filter", "Sem avaliações com estes filtros."));
   card.append(el("p", "tm-as-muted tm-as-footnote", "Altura: * da ficha (altura inicial) · † da última avaliação com altura medida."));
   if (data.pages > 1) {
    const pager = el("div", "tm-as-pager");
@@ -95,6 +122,82 @@
   }
   body.append(card);
  }
+ const clearFilters = () => {
+  Object.assign(filters, {from: "", to: "", sort: "date_desc"}); filters.people.clear(); filters.types.clear(); filters.status.clear();
+  showList(1).catch(e => say(message(e), true));
+ };
+
+ let pop = null;
+ const closeFilter = () => { if (pop) { pop.remove(); pop = null; document.removeEventListener("pointerdown", outside, true); } };
+ const outside = e => { if (pop && !pop.contains(e.target) && !e.target.closest(".tm-as-th-filter")) closeFilter(); };
+ function openFilter(col, anchorBtn) {
+  const same = pop && pop.dataset.col === col; closeFilter(); if (same) return;
+  pop = el("div", "tm-as-filter-pop"); pop.dataset.col = col; pop.setAttribute("role", "dialog");
+  const draft = {from: filters.from, to: filters.to, sort: filters.sort, set: new Set(col === "name" ? filters.people : col === "date" ? [] : filters[col])};
+  const seg = (options) => {
+   const row = el("div", "tm-as-filter-seg");
+   for (const [value, label] of options) {
+    const b = button("", label, () => { draft.sort = draft.sort === value ? "date_desc" : value; paint(); });
+    b.setAttribute("aria-pressed", String(draft.sort === value)); row.append(b);
+   }
+   return row;
+  };
+  const check = (label, on, toggle) => { const b = button("tm-as-filter-check", label, toggle); b.setAttribute("aria-pressed", String(on)); b.prepend(el("i", "")); return b; };
+  let term = "";
+  function paint() {
+   const keepFocus = document.activeElement && document.activeElement.classList.contains("tm-as-filter-search");
+   pop.replaceChildren();
+   if (col === "date") {
+    pop.append(el("p", "tm-as-filter-cap", "Ordenar"), seg([["date_desc", "Mais recentes"], ["date_asc", "Mais antigas"]]), el("p", "tm-as-filter-cap", "Período"));
+    const range = el("div", "tm-as-filter-range");
+    for (const [k, l] of [["from", "De"], ["to", "Até"]]) {
+     const f = el("label", "tm-as-filter-date"); f.append(el("span", "", l));
+     const i = el("input"); i.type = "date"; i.value = draft[k]; i.addEventListener("change", () => { draft[k] = i.value; }); f.append(i); range.append(f);
+    }
+    pop.append(range);
+   } else {
+    let values;
+    if (col === "name") {
+     pop.append(el("p", "tm-as-filter-cap", "Ordenar"), seg([["name_asc", "A–Z"], ["name_desc", "Z–A"]]));
+     const input = el("input", "tm-as-filter-search"); input.type = "search"; input.placeholder = "Pesquisar nome"; input.value = term; input.autocomplete = "off";
+     input.addEventListener("input", () => { term = input.value; paint(); });
+     pop.append(input);
+     const t = term.trim().toLocaleLowerCase("pt-PT");
+     values = knownPeople.filter(p => !t || p.name.toLocaleLowerCase("pt-PT").includes(t)).map(p => [p.key, p.name]);
+    } else values = col === "types" ? [["acompanhamento", "Acompanhamento"], ["consulta", "Consulta"]] : [["published", "Publicada"], ["draft", "Rascunho"]];
+    const list = el("div", "tm-as-filter-list");
+    const all = !draft.set.size;
+    list.append(check("Todos", all, () => { draft.set.clear(); paint(); }));
+    for (const [v, l] of values) list.append(check(l, draft.set.has(v), () => { draft.set.has(v) ? draft.set.delete(v) : draft.set.add(v); paint(); }));
+    if (!values.length) list.append(el("p", "tm-as-muted", "Sem resultados"));
+    pop.append(list);
+    if (keepFocus) { const i = pop.querySelector(".tm-as-filter-search"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+   }
+   const foot = el("div", "tm-as-filter-foot");
+   foot.append(button("tm-as-filter-reset", "Limpar", () => {
+    if (col === "date") { draft.from = draft.to = ""; if (draft.sort.startsWith("date")) draft.sort = "date_desc"; }
+    else { draft.set.clear(); if (col === "name" && draft.sort.startsWith("name")) draft.sort = "date_desc"; }
+    paint();
+   }), button("tm-as-filter-apply", "Aplicar", () => {
+    if (col === "date") { if (draft.from && draft.to && draft.from > draft.to) [draft.from, draft.to] = [draft.to, draft.from]; filters.from = draft.from; filters.to = draft.to; }
+    else filters[col === "name" ? "people" : col] = new Set(draft.set);
+    if (col === "date" || col === "name") filters.sort = draft.sort;
+    closeFilter(); showList(1).catch(e => say(message(e), true));
+   }));
+   pop.append(foot);
+  }
+  paint();
+  document.body.append(pop);
+  const r = anchorBtn.getBoundingClientRect(), w = pop.offsetWidth;
+  if (window.innerWidth > 640) {
+   pop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + "px";
+   pop.style.top = Math.min(r.bottom + 8, window.innerHeight - pop.offsetHeight - 8) + "px";
+  }
+  document.addEventListener("pointerdown", outside, true);
+  (pop.querySelector(".tm-as-filter-search") || pop.querySelector("[aria-pressed=true]") || pop.querySelector("button"))?.focus();
+ }
+ document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) closeFilter(); });
+
  search.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => { query = search.value.trim(); showList(1).catch(e => say(message(e), true)); }, 250);
