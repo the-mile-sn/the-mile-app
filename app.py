@@ -4117,6 +4117,9 @@ def application(env, start_response):
                     result=dashboard_v2.snapshot(c,week,today,athlete_ids=allowed)
                     if allowed is not None:
                         athlete_care_team_v2.filter_dashboard(result,allowed)
+                    # Microciclo semanal: só clientes de acompanhamento (19/12/2026).
+                    followup=dashboard_v2.followup_ids(c)
+                    result['players']=[p for p in result.get('players',[]) if p.get('id') in followup]
                 except ValueError:
                     raise Problem(400,'invalid_dashboard_week')
                 return respond(200,result)

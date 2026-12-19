@@ -15053,3 +15053,19 @@ html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobi
 html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=protein_g]{color:#5d9bd6}
 html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=carbs_g]{color:#d99a4e}
 html[data-admin-theme] body #admin-workspace #tm-food-library-page .tm-food-mobile-line [data-m=fat_g]{color:#c9b04a}
+/* Início › Microciclo semanal (19/12/2026): o mesmo estilo dos dias do Planeamento.
+   Dia de jogo e Off só com fundo (sem contorno); «Geral · por definir» sem fundo e com
+   tracejado fino; restantes dias com o fundo neutro do calendário. */
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard{--tm-db-day-bg:#F3F3F4;--tm-db-match-bg:#EAF5ED;--tm-db-match-hover:#DFF0E4}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard{--tm-db-day-bg:#242428;--tm-db-match-bg:#193126;--tm-db-match-hover:#254436}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell{border:0!important;border-radius:10px!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell:not(.tm-db-mw-cell){padding:10px 8px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-mw-cell{padding:8px 10px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell:not(.tm-db-match):not(.tm-db-off):not(.tm-db-general-pending){background:var(--tm-db-day-bg)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-match{background:var(--tm-db-match-bg)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-match:hover{background:var(--tm-db-match-hover)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-off:not(.tm-db-match){background:var(--tm-calendar-off-bg)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-off:not(.tm-db-match) .tm-db-md{color:var(--tm-calendar-off-fg)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending{background:transparent!important;outline:1px dashed var(--tm-week-undefined-border)!important;outline-offset:-1px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending .tm-db-pending-hint{color:var(--tm-week-undefined-ink)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending:hover{background:var(--tm-ui-hover)!important}
