@@ -108,7 +108,9 @@ function setup(select){
  render();
 }
 window.tmRefreshAdminSelect=select=>{if(!instances.has(select)&&IDS.includes(select.id))setup(select);instances.get(select)?.render();};
-function init(){instances.forEach((state,select)=>{if(state.notification&&!select.isConnected){state.observer?.disconnect();instances.delete(select)}});IDS.forEach(id=>{const s=document.getElementById(id);if(s&&s.tagName==='SELECT')setup(s)})}
+// Ficha do cliente e do chef (19/12/2026): todas as listas passam às nossas (as do sistema não seguem o estilo).
+const AUTO='#tm-players-profile select,#tm-clients-chef-profile select';
+function init(){instances.forEach((state,select)=>{if(state.notification&&!select.isConnected){state.observer?.disconnect();instances.delete(select)}});IDS.forEach(id=>{const s=document.getElementById(id);if(s&&s.tagName==='SELECT')setup(s)});document.querySelectorAll(AUTO).forEach(s=>{if(!s.multiple&&!s.size)setup(s)})}
 document.addEventListener('pointerdown',e=>{instances.forEach(v=>{if(!v.shell.contains(e.target)){v.panel.hidden=true;v.trigger.setAttribute('aria-expanded','false');v.shell.classList.remove('tm-select-open')}})});
 document.addEventListener('DOMContentLoaded',()=>{init();const root=document.getElementById('admin-workspace')||document.body;let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;init()})}).observe(root,{childList:true,subtree:true})});
 if(document.readyState!=='loading')init();

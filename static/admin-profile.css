@@ -400,3 +400,12 @@ html.tm-staff .tm-player-client-type button:disabled{opacity:.55;cursor:default}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-move{flex-wrap:wrap;margin-top:10px}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-move .tm-pf-msg{flex-basis:100%}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-move select:focus-visible{outline:0;box-shadow:0 0 0 2px rgba(59,74,99,.25)}
+/* 19/12/2026: «Guardar alterações» à direita (Cancelar à esquerda dele), como em todo o backoffice. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf.is-editing .tm-player-profile-actions{display:flex!important;flex-direction:row-reverse!important;gap:6px!important;margin:18px 0 0 auto!important}
+/* Fotografia: botão em pill em vez do campo do sistema. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-profile-photo-upload{width:auto!important;max-width:100%;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;color:transparent!important;font-size:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-profile-photo-upload::file-selector-button{margin:0;height:36px;padding:0 16px;border:0;border-radius:999px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:500 13px/1 "Inter Tight",-apple-system,sans-serif;cursor:pointer}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-player-photo-control:has(#tm-players-profile-photo-upload:not([hidden])){border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important}
+/* Listas da ficha (19/12/2026): as nossas, com o mesmo aspeto dos campos ao lado. */
+html[data-admin-theme] body #tm-players-profile .tm-select-shell{display:block;width:100%}
+html[data-admin-theme] body #tm-players-profile .profile-summary .tm-select-trigger,html[data-admin-theme] body #tm-players-profile .tm-profile-data-section .tm-select-trigger{min-height:36px!important;height:auto!important;padding:0 10px!important;border:0!important;box-shadow:none!important;border-radius:8px!important;background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;font:400 16px/1.2 "Inter Tight",-apple-system,sans-serif!important}
