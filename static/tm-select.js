@@ -6,6 +6,7 @@ const IDS=['tm-players-access','tm-clients-type-filter','category','tm-portion-c
  // Planeamento, diálogos e Porções (09/12/2026)
  'calendar-new-kind','calendar-new-session','menu-picker-category','import-color','peri-kind','monitoring-weight-menstruation','monitoring-game-match','monitoring-game-minutes','tm-work-task-status','tm-work-task-responsible','new-sex','recipe-visibility','tm-portion-preview-athlete','tm-portion-preview-plan','tm-portion-preview-meal','tm-portion-preview-option','monitoring-weight-period','monitoring-weight-month'];
 const instances=new Map();
+const SEARCH_ALWAYS=['library-player-filter','plan-player'];
 const SHORT_CAPTIONS={'Tipo de conta':'Tipo','Tipo de plano':'Tipo'}; // no telemóvel
 const PILL_IDS=['calendar-new-kind','calendar-new-session','menu-picker-category','recipe-filter-category','recipe-filter-type','recipe-filter-status','dish-category-filter','tm-portion-category','tm-players-access','tm-clients-type-filter','library-player-filter','library-type-filter'];
 // Opção vazia («Tipo», «Categoria»…) mostra «Todos/Todas» em vez de repetir o título.
@@ -58,12 +59,13 @@ function setup(select){
  const open=()=>{
   instances.forEach((other)=>{if(other!==state){other.panel.hidden=true;other.trigger.setAttribute('aria-expanded','false');other.shell.classList.remove('tm-select-open')}});
   panel.hidden=false;trigger.setAttribute('aria-expanded','true');shell.classList.add('tm-select-open');
-  if(select.options.length>10&&!state.search&& !['library-player-filter','plan-player'].includes(select.id)){
+  // Jogador/cliente nos Planos (19/12/2026): sempre com pesquisa — vão ser muitos.
+  if((select.options.length>10||SEARCH_ALWAYS.includes(select.id))&&!state.search){
    const input=document.createElement('input');
    input.className='tm-select-search';
    const category=['category','recipe-filter-category','recipe-category'].includes(select.id);
    input.type=category?'text':'search';
-   input.placeholder='Pesquisar...';
+   input.placeholder=SEARCH_ALWAYS.includes(select.id)?'Pesquisar nome':'Pesquisar...';
    input.setAttribute('aria-label','Pesquisar opções');
    input.autocomplete='off';
    if(category||state.notification){
@@ -74,8 +76,8 @@ function setup(select){
    }else{
     panel.insertBefore(input,list);
     for(const [property,value] of Object.entries({
-     display:'block','box-sizing':'border-box',width:'calc(100% - 16px)',
-     height:'44px','min-height':'44px',padding:'0 14px',margin:'8px 8px 14px',
+     display:'block','box-sizing':'border-box',width:'100%',
+     height:'44px','min-height':'44px',padding:'0 14px',margin:'4px 0 10px',
      background:'var(--tm-glass-selected, rgba(15,20,30,.06))',border:'0',
      'border-radius':'999px',font:'400 14px/44px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif'
     }))input.style.setProperty(property,value,'important');
@@ -91,7 +93,9 @@ function setup(select){
    (state.search||list.querySelector('[aria-selected="true"]')||list.querySelector('button'))?.focus();
  };
  trigger.addEventListener('click',()=>panel.hidden?open():close());
- trigger.addEventListener('keydown',e=>{if(['ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();open()}});
+ trigger.addEventListener('keydown',e=>{if(['ArrowDown','Enter',' '].includes(e.key)){e.preventDefault();open();return}
+  // Escrever com a lista fechada abre-a já a pesquisar (listas com pesquisa).
+  if(e.key.length===1&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(select.options.length>10||SEARCH_ALWAYS.includes(select.id))){e.preventDefault();open();if(state.search){state.search.value=e.key;render();state.search.focus()}}});
  shell.addEventListener('keydown',e=>{if(e.key==='Escape'){if(state.notification&&!panel.hidden){e.preventDefault();e.stopPropagation()}close();trigger.focus()}});
  state.render=render;
  select.addEventListener('change',render);
