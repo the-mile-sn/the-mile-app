@@ -4885,7 +4885,7 @@ def application(env, start_response):
                 body=read_json(env)
                 name=str(body.get('name','')).strip()
                 email=str(body.get('email','')).strip().lower()
-                if not (2<=len(name)<=120 and re.fullmatch(r'[^@\\s]+@[^@\\s]+\\.[^@\\s]+',email) and len(email)<=200):
+                if not (2<=len(name)<=120 and re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+',email) and len(email)<=200):
                     raise Problem(400,'invalid_admin')
                 if c.execute("SELECT id FROM users WHERE lower(email)=?",(email,)).fetchone():
                     raise Problem(409,'email_exists')

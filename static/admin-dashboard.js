@@ -79,8 +79,12 @@
  // Keep the existing administrator controls in Settings at all times.
  // Navigation only changes visibility; it must never return these to Minha conta.
  if(settingsAdmin&&adminList&&inviteForm&&activationPanel){
-  settingsAdmin.append(adminList,inviteForm,activationPanel);
+  settingsAdmin.append(adminList,activationPanel);
   activationPanel.hidden=true; // Legacy single-user activation link is no longer shown.
+  // 19/12/2026: os administradores aparecem em Equipa; o convite abre numa janela a partir de «+ Novo administrador».
+  const inviteDialog=$("tm-admin-invite-dialog");
+  if(inviteDialog){inviteDialog.append(inviteForm);inviteForm.querySelector("[data-invite-cancel]")?.addEventListener("click",()=>inviteDialog.close());}
+  else settingsAdmin.append(inviteForm);
  }
  function moveAdminControls(){/* Existing controls remain mounted in Settings. */}
  function navActive(target){

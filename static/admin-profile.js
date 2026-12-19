@@ -450,6 +450,19 @@
    os acessos de cada nutricionista e a ligação de cada profissional da agenda à sua conta.
    Só administradores. Não envia emails: o link de ativação aparece aqui para ser enviado à mão. */
 (() => {
+  // Aspeto (19/12/2026): um interruptor «Modo escuro» em vez de dois botões (que continuam a fazer a troca).
+  const themeSwitch = document.getElementById("tm-appearance-switch");
+  if (themeSwitch && !themeSwitch.dataset.ready) {
+    themeSwitch.dataset.ready = "1";
+    const sync = () => themeSwitch.setAttribute("aria-checked", String(document.documentElement.dataset.adminTheme !== "light"));
+    themeSwitch.addEventListener("click", () => {
+      const next = document.documentElement.dataset.adminTheme === "light" ? "dark" : "light";
+      document.querySelector(`[data-admin-theme-choice="${next}"]`)?.click();
+      sync();
+    });
+    new MutationObserver(sync).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
+    sync();
+  }
   const host = document.getElementById("tm-settings-team-list");
   const page = document.getElementById("tm-admin-settings");
   if (!host || !page) return;
@@ -538,7 +551,11 @@
     head.append(el("h4", "", "Contas"));
     const add = el("button", "tm-team-btn", "+ Nova nutricionista"); add.type = "button";
     add.addEventListener("click", openCreate);
-    head.append(add);
+    // 19/12/2026: convidar administrador a partir da Equipa (antes era uma secção à parte).
+    const addAdmin = el("button", "tm-team-btn", "+ Novo administrador"); addAdmin.type = "button"; addAdmin.dataset.adminInviteOpen = "";
+    addAdmin.addEventListener("click", openInvite);
+    const buttons = el("div", "tm-team-head-actions"); buttons.append(addAdmin, add);
+    head.append(buttons);
     block.append(head);
     const pros = new Map((state.links?.professionals || []).map(p => [p.id, p.name]));
     for (const acc of state.team?.accounts || []) {
@@ -598,6 +615,22 @@
     return block;
   }
   function paint() { host.replaceChildren(accountsBlock(), prosBlock()); }
+  function openInvite() {
+    const dlg = document.getElementById("tm-admin-invite-dialog");
+    if (!dlg) return;
+    const form = document.getElementById("admin-invite-form");
+    if (form && !dlg.dataset.ready) {
+      dlg.dataset.ready = "1";
+      dlg.addEventListener("close", () => load(true));
+    }
+    if (form) {
+      form.reset();
+      for (const id of ["admin-invite-link-label", "admin-invite-copy"]) { const n = document.getElementById(id); if (n) n.hidden = true; }
+      const fb = document.getElementById("admin-invite-feedback"); if (fb) fb.textContent = "";
+    }
+    dlg.showModal();
+    document.getElementById("admin-invite-name")?.focus();
+  }
   function openCreate() {
     const dlg = document.getElementById("tm-staff-create");
     if (!dlg) return;
