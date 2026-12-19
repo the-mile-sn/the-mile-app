@@ -2708,7 +2708,7 @@ function daySectionHead(title,opts={}){
 function renderDaySupplements(date){
  const section=document.createElement("section");section.className="tm-day-supplementation";
  section.classList.add("tm-day-sec");
- section.append(daySectionHead("Suplementação",{add:{label:"Adicionar suplemento",className:"tm-day-supplementation-add",onClick:()=>editDaySupplement(date,null)}}));
+ section.append(daySectionHead("Suplementação",{add:{label:"Adicionar",className:"tm-day-supplementation-add",onClick:()=>editDaySupplement(date,null)}}));
  const list=document.createElement("div");list.className="tm-day-supplementation-list";
  const names=new Set([...(calendarSupplementBase[date]||[]),...(calendarSupplementEffective[date]||[])].map(x=>x.name));
  for(const name of names){

@@ -16,7 +16,7 @@ test("Suplementos associados has a standalone add button and a hidden bottom sav
  assert.ok(start>=0 && end>start);
  const card=panel.slice(panel.indexOf('<div class="supp-associated-card">'),panel.indexOf('</section>',panel.indexOf('<div class="supp-associated-card">')));
  assert.match(card, /<h3>Suplementação<\/h3>/);
- assert.match(card, /id="supp-add-toggle"[^>]*>\+ Adicionar suplemento<\/button>/);
+ assert.match(card, /id="supp-add-toggle"[^>]*>\+ Adicionar<\/button>/);
  assert.match(card, /id="supp-save-footer"[^>]*hidden>/);
  assert.match(card, /id="supp-save"[^>]*hidden>Guardar<\/button>/);
  assert.ok(card.indexOf('id="supp-save"')>card.indexOf('id="supp-base-list"'));
