@@ -2255,12 +2255,14 @@ html[data-admin-theme] body #admin-workspace #tm-plan-page #plan-entry :is(.plan
  width:max-content!important;max-width:100%!important;
  height:26px!important;min-height:26px!important;max-height:26px!important;
  padding:0 9px!important;margin:0!important;
- border:1px solid color-mix(in srgb,currentColor 12%,transparent)!important;
+ border:0!important; /* 19/12/2026: sem contorno */
  border-radius:999px!important;box-shadow:none!important;
- background:color-mix(in srgb,currentColor 7%,transparent)!important;
+ background:color-mix(in srgb,currentColor 9%,transparent)!important;
  font:400 11px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
  letter-spacing:normal!important;white-space:nowrap!important;
 }
+/* 19/12/2026: «Livre» e «Geral» (texto escuro de origem) legíveis no modo escuro. */
+html[data-admin-theme="dark"] body #admin-workspace #tm-plan-page #plan-entry :is(.plan-library-table,.plan-library-card) .plan-type-tag:is([data-palette="free"],[data-palette="general"]){color:#e6e7ea!important}
 html[data-admin-theme] body #admin-workspace #tm-plan-page #plan-entry :is(.plan-library-table,.plan-library-card) .plan-state-label[data-state="published"]{
  color:var(--tm-state-success-fg)!important;
 }
