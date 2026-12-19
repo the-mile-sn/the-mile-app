@@ -87,6 +87,11 @@ window.tmStaffNav=function(user){
  const access={...raw,inicio:"own",clientes:on("consultas")||on("acompanhamentos")?"own":"none",
   biblioteca:lib,biblioteca_alimentos:lib,biblioteca_suplementos:lib,biblioteca_pratos:lib,biblioteca_receitas:lib};
  document.documentElement.classList.add("tm-staff");
+ // Bibliotecas (19/12/2026): eliminar é só dos administradores — o botão fica visível mas bloqueado.
+ const LOCKED=".food-delete-icon,.recipe-delete,.recipe-category-delete-icon,.dish-table-delete,.tm-supp-library-remove";
+ const lock=root=>{for(const b of root.querySelectorAll(LOCKED)){if(b.disabled)continue;b.disabled=true;b.title="Só administradores";b.setAttribute("aria-disabled","true");}};
+ lock(document);
+ new MutationObserver(()=>lock(document)).observe(document.body,{childList:true,subtree:true});
  document.querySelectorAll(".tm-admin-sidebar .tm-admin-nav-link, .tm-admin-sidebar .tm-admin-subnav-link, .tm-admin-sidebar .tm-admin-more-trigger, .tm-admin-sidebar .tm-admin-recipes-subnav").forEach(a=>{
   // A caixa do submenu da Biblioteca fica se a Biblioteca estiver aberta (as Porções visuais não).
   const ok=Object.entries(OPEN).some(([area,id])=>a.id===id&&access[area]&&access[area]!=="none")||(a.id==="tm-admin-food-subnav"&&lib!=="none");

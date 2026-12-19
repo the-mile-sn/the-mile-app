@@ -14,3 +14,5 @@ html[data-admin-theme="light"] .tm-row-menu-item:hover,html[data-admin-theme="li
 html[data-admin-theme="light"] .tm-row-menu-item.is-danger{color:#a33a48}
 @keyframes tmRowMenu{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.tm-row-menu{animation:none}}
+/* Ação bloqueada (19/12/2026): visível mas sem efeito. */
+.tm-row-menu-item:disabled,html[data-admin-theme] .tm-row-menu-item:disabled{opacity:.4;cursor:not-allowed;background:transparent}
