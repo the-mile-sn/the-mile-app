@@ -709,8 +709,8 @@ html[data-admin-theme="dark"] .tm-cq-delta.is-up{color:#f1cf8e}
 #tm-cq-focus .tm-cq-segment{border-radius:999px;margin:0 0 10px}
 #tm-cq-focus .tm-cq-segment button{border-radius:999px;min-height:36px}
 #tm-cq-focus .tm-cq-segment button[aria-selected="true"]{background:var(--tm-action-main-bg,#3c4f6e);color:var(--tm-action-main-fg,#fff);font-weight:500}
-.tm-cq-close-btn{height:52px;border:0;border-radius:999px;background:#2f8f5b;color:#fff;font:500 16px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
-.tm-cq-close-btn:hover{background:#287d4f}
+.tm-cq-close-btn{height:52px;border:0;border-radius:999px;background:#3b4a63;color:#fff; /* 19/12/2026: azul da marca, não verde sólido */font:500 16px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+.tm-cq-close-btn:hover{background:#33405a}
 .tm-cq-closed-label{margin:0;text-align:center;color:var(--tm-ui-muted);font-size:14px}
 /* Anamnese (1.ª consulta) */
 .tm-cq-an-layout{display:grid;grid-template-columns:230px minmax(0,1fr) 320px;gap:20px;align-items:start}
