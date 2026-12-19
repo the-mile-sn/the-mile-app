@@ -57,5 +57,6 @@ test('hidden initial layout cannot save midnight and anchors once visible',()=>{
 });
 test('dashboard entry resets position, while scope refresh preserves it',()=>{
  assert.match(js,/if\(!preserveDay\)\{resetTimelinePosition\(\);day=today\(\);\}/);
- assert.match(js,/day===today\(\)\?Math\.max\(0,lisbonMinutes\(\)-90\)/);
+ // 19/12/2026: com marcações, abre na primeira hora que interessa; sem marcações, centrado na hora atual.
+ assert.match(js,/const initialMinute=emptyGrid\?\(day===today\(\)\?Math\.max\(0,lisbonMinutes\(\)-emptyHeight\/2\/ppm\(\)\):9\*60\):\s*fitFrom;/);
 });

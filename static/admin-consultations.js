@@ -958,7 +958,8 @@
  function renderNote(host, closed) {
   const s = focus.session, prev = focus.previous;
   const grid = el("div", "tm-cq-note-grid");
-  const main = el("div", "tm-cq-stack");
+  // 19/12/2026: Notas, objetivos, dificuldades e indicadores num só cartão, separados por linhas finas.
+  const main = el("div", "tm-cq-stack tm-cq-merged");
   main.append(notesCard("Notas · como correu", closed));
 
   if (prev && prev.objectives && prev.objectives.length) {
@@ -1002,6 +1003,11 @@
   const other = el("input", "tm-cq-input tm-cq-input-pill"); other.value = dif.text; other.maxLength = 500; other.disabled = closed;
   other.placeholder = "Outra"; other.setAttribute("aria-label", "Outra dificuldade");
   other.addEventListener("input", () => { dif.text = other.value; queueSave({difficulties: {...dif}}); });
+  // «+ Outra» no fim das etiquetas; o campo só aparece quando é preciso (ou se já tiver texto).
+  const addOther = el("button", "tm-cq-choice-pill tm-cq-other-add", "+ Outra"); addOther.type = "button";
+  addOther.hidden = closed || !!dif.text; other.hidden = !dif.text;
+  addOther.addEventListener("click", () => { addOther.hidden = true; other.hidden = false; other.focus(); });
+  chips.append(addOther);
   dcard.append(chips, other); main.append(dcard);
 
   const ind = el("section", "tm-cq-card");

@@ -1957,6 +1957,11 @@ function ensurePlanningOnlyView(){
     x.slot.classList.toggle("is-tiny",(x.end-x.start)*view.ppm<43);
    }
   }
+  if(view.fit)view.holder.style.setProperty("--tl-fit-h",Math.round((view.fit[1]-view.fit[0])*view.ppm+18)+"px");
+  if(view.emptyNote){
+   const t=day===today()?Math.max(0,lisbonMinutes()-view.emptyHeight/2/view.ppm):9*60;
+   view.emptyNote.style.setProperty("top",Math.round(t*view.ppm+view.emptyHeight/2-48)+"px");
+  }
   view.minus.disabled=timelineScale<=minScale+.001;
   view.plus.disabled=timelineScale>=maxScale-.001;
   view.viewport.scrollTop=Math.max(0,minute*view.ppm-y);
@@ -2001,8 +2006,17 @@ function ensurePlanningOnlyView(){
   const counts={agenda:rows.filter(x=>x.lane==="agenda").length,players:rows.filter(x=>x.lane!=="agenda").length};
   // The entire civil day remains available, even without events.
   const first=0,last=24*60;
-  const initialMinute=day===today()?Math.max(0,lisbonMinutes()-90):
-   timed.length?Math.max(0,Math.min(...timed.map(x=>x.start))-30):9*60;
+  // 19/12/2026: no computador, a grelha mostra só as horas que interessam (1 h antes da
+  // primeira marcação até 1 h depois da última); sem nada marcado fica baixa, só com a
+  // linha da hora atual e uma frase. As horas e os dados das marcações não mudam.
+  const emptyGrid=!timed.length,emptyDay=emptyGrid&&!allDay.length;
+  const fitFrom=timed.length?Math.max(first,Math.floor(Math.min(...timed.map(x=>x.start))/60)*60-60):null;
+  const fitTo=timed.length?Math.min(last,Math.ceil(Math.max(...timed.map(x=>x.end))/60)*60+60):null;
+  const emptyHeight=170;
+  const initialMinute=emptyGrid?(day===today()?Math.max(0,lisbonMinutes()-emptyHeight/2/ppm()):9*60):
+   fitFrom;
+  holder.classList.toggle("is-empty-grid",emptyGrid);
+  holder.classList.toggle("is-fitted",!emptyGrid);
   holder.classList.add("tm-db-timeline-host");
   holder.dataset.activeLane=activeLane;
   holder.style.setProperty("--tl-first",String(first));
@@ -2064,11 +2078,13 @@ function ensurePlanningOnlyView(){
     if(x.item.blocking)card.classList.add("is-blocking");
     x.slot=slot;slot.append(card);lane.append(slot);
    }
-   if(!items.length&&!allDay.some(x=>x.lane===key)){
+   if(!emptyGrid&&!items.length&&!allDay.some(x=>x.lane===key)){
     lane.append(el("p","tm-db-tl-empty",key==="agenda"?"Sem marcações neste dia.":"Sem jogos ou acontecimentos neste dia."));
    }
    grid.append(lane);
   }
+  let emptyNote=null;
+  if(emptyDay){emptyNote=el("p","tm-db-tl-allempty","Sem eventos nem marcações");grid.append(emptyNote);}
   if(day===today()){
    const now=lisbonMinutes();
    if(now>=first&&now<=last){
@@ -2112,9 +2128,10 @@ function ensurePlanningOnlyView(){
   viewport.tabIndex=0;viewport.setAttribute("role","region");
   viewport.setAttribute("aria-label","Horas do dia, das 00:00 às 24:00");
   viewport.append(grid);holder.append(viewport);
-  const view={holder,viewport,lanes,minus,plus,ppm:ppm(),positioned:false};
+  const view={holder,viewport,lanes,minus,plus,ppm:ppm(),positioned:false,fit:fitTo===null?null:[fitFrom,fitTo],emptyGrid,emptyNote,emptyHeight};
   timelineView=view;
-  const top=timelineDay===day&&timelineTop!==null?timelineTop:initialMinute;
+  if(emptyGrid)controls.hidden=true;
+  const top=emptyGrid?initialMinute:timelineDay===day&&timelineTop!==null?timelineTop:initialMinute;
   timelineDay=day;timelineTop=null;
   applyTimelineScale(view,timelineScale,0,top);
   positionTimeline(view,top);

@@ -15069,3 +15069,22 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending{background:transparent!important;outline:1px dashed var(--tm-week-undefined-border)!important;outline-offset:-1px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending .tm-db-pending-hint{color:var(--tm-week-undefined-ink)!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending:hover{background:var(--tm-ui-hover)!important}
+/* Consulta › Ponto de situação (19/12/2026): um só cartão, partes separadas por linhas finas;
+   notas escritas diretamente no cartão (sem caixa cinzenta). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged{background:var(--tm-ui-card,#fff)!important;border-radius:22px!important;padding:26px 28px!important;gap:0!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:0!important;margin:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card+.tm-cq-card{border-top:1px solid var(--tm-ui-divider)!important;margin-top:24px!important;padding-top:24px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-notes .tm-cq-textarea{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;min-height:110px;line-height:1.6}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-notes .tm-cq-textarea:focus{outline:none!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add{background:transparent!important;color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add:hover{background:var(--tm-ui-hover)!important}
+/* Início › Hoje (19/12/2026): só as horas que interessam; dia vazio baixo, com uma só frase. */
+@media(min-width:651px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard .tm-db-timeline-host.is-fitted .tm-db-tl-viewport{flex:none!important;min-height:0!important;height:min(var(--tl-fit-h,540px),540px)!important;max-height:min(var(--tl-fit-h,540px),540px)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard .tm-db-timeline-host.is-empty-grid .tm-db-tl-viewport{flex:none!important;min-height:0!important;height:170px!important;max-height:170px!important;overflow:hidden!important;padding:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard .tm-db-timeline-host.is-empty-grid :is(.tm-db-tl-hour,.tm-db-tl-scale){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard .tm-db-timeline-host.is-empty-grid .tm-db-tl-lane{background-image:none!important;box-shadow:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard .tm-db-timeline-host.is-empty-grid .tm-db-tl-allempty{position:absolute;left:0;right:0;margin:0;text-align:center;color:var(--tm-ui-muted);font:400 14px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif;pointer-events:none;z-index:1}
+}
+@media(max-width:650px){#tm-dashboard .tm-db-tl-allempty{display:none}}
+@media(max-width:650px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged{padding:20px 18px!important;border-radius:20px!important}}
