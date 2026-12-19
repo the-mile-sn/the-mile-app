@@ -14913,3 +14913,47 @@ html[data-admin-theme] #calendar-section .day-preview .day-meals>.day-meal[data-
 html[data-admin-theme] #calendar-section .planning-week-meal[data-color="free"]{background:#f7f7f8!important;color:#25262b!important;box-shadow:inset 0 0 0 1px #bfc0c5}
 html[data-admin-theme="dark"] #calendar-section .planning-week-meal[data-color="general"]{background:#393a42!important;color:#e3e3e8!important}
 html[data-admin-theme="light"] #calendar-section .planning-week-meal[data-color="general"]{background:#e5e5e8!important;color:#303139!important}
+
+/* Planeamento (19/12/2026): alinhamentos, botões redondos, cinzentos da base e escolhas sem verde nem visto. */
+html[data-admin-theme]{--tm-check-on:#3d4b63;--tm-check-on-bg:color-mix(in srgb,#3d4b63 17%,var(--tm-ui-card,#fff));--tm-check-on-fg:#2b3648}
+html[data-admin-theme="dark"]{--tm-check-on:#8fa3c4;--tm-check-on-bg:color-mix(in srgb,#8fa3c4 22%,var(--tm-ui-card,#1e1e20));--tm-check-on-fg:#e3e9f3}
+/* Escolha ligada: ponto cheio em vez de visto. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section :is(#calendar-event-form,.calendar-inline-editor) .calendar-peri-check:has(input:checked)::after{
+ left:16px!important;width:6px!important;height:6px!important;margin-top:-3px!important;border:0!important;border-radius:50%!important;background:#fff!important;transform:none!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form .calendar-peri-check:has(input:checked)::after{
+ left:16px!important;width:6px!important;height:6px!important;margin-top:-3px!important;border:0!important;border-radius:50%!important;background:#fff!important;transform:none!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form .calendar-peri-check:has(input:checked){background:var(--tm-check-on-bg)!important;color:var(--tm-check-on-fg)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form .calendar-peri-check:has(input:checked)::before{background:var(--tm-check-on)!important}
+/* Botões dos eventos: sempre redondos. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section :is(.calendar-event-edit,.calendar-event-delete){border-radius:999px!important}
+/* Editar evento no computador: campos em pill como no «Novo evento», no cinzento da base. */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor:not([hidden]){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;align-items:center!important;align-content:start!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;padding:4px 0 14px!important;box-sizing:border-box!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>*{width:auto!important;max-width:none!important;margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor .calendar-venue-label{white-space:nowrap!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>label:not(.calendar-peri-check),
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>.calendar-venue-field{
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:10px!important;
+  min-height:48px!important;height:48px!important;margin:0!important;padding:0 6px 0 16px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;
+  background:var(--tm-ui-subcard)!important;color:var(--tm-ui-muted)!important;font:400 13px/1.2 Inter Tight,-apple-system,sans-serif!important;box-sizing:border-box!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>label:not(.calendar-peri-check) :is(input,select){
+  flex:1 1 auto!important;width:auto!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0 10px!important;margin:0!important;border:0!important;box-shadow:none!important;
+  background:transparent!important;text-align:right!important;font:500 15px/1.2 Inter Tight,-apple-system,sans-serif!important;color:var(--tm-ui-text)!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>label :is(input[type=date],input[type=time])::-webkit-date-and-time-value{text-align:right}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>.calendar-venue-field .calendar-venue-label{margin:0!important;font-size:13px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>:is(.calendar-inline-peri,.calendar-event-actions){grid-column:1/-1!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-inline-editor>.calendar-inline-peri{display:flex!important;gap:8px!important;padding:2px 0 0!important}
+}
+/* Guardar dos eventos: botão principal (azul da marca), à direita do Cancelar. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-event-actions .tm-action-primary{
+ min-height:40px!important;padding:0 20px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;
+ background:var(--tm-action-main-bg,#3d4b63)!important;color:var(--tm-action-main-fg,#fff)!important;font:500 14px/1 Inter Tight,-apple-system,sans-serif!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-section .calendar-event-actions .tm-action-ghost{border-radius:999px!important;min-height:40px!important;padding:0 16px!important}
+/* Suplementação: «+ Adicionar» com o mesmo peso dos outros botões. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) :is(#supp-add-toggle,.tm-day-supplementation-add){font-weight:500!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #supp-add-toggle{background:var(--tm-action-main-bg,#3d4b63)!important;color:var(--tm-action-main-fg,#fff)!important;border:0!important;box-shadow:none!important;border-radius:999px!important}
