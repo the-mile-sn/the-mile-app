@@ -545,16 +545,37 @@
     box.append(input, copy);
     return box;
   }
+  function newAccountMenu(btn) {
+    const prev = document.querySelector(".tm-team-new-menu");
+    if (prev) { prev.remove(); btn.setAttribute("aria-expanded", "false"); return; }
+    const menu = el("div", "tm-row-menu tm-team-new-menu"); menu.setAttribute("role", "menu");
+    const close = () => { menu.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
+    const outside = event => { if (!menu.contains(event.target) && event.target !== btn) close(); };
+    [["Administrador", openInvite, true], ["Nutricionista", openCreate, false]].forEach(([label, action, admin]) => {
+      const item = el("button", "tm-row-menu-item", label); item.type = "button"; item.setAttribute("role", "menuitem");
+      if (admin) item.dataset.adminInviteOpen = "";
+      item.addEventListener("click", event => { event.stopPropagation(); close(); action(); });
+      menu.append(item);
+    });
+    document.body.append(menu);
+    const r = btn.getBoundingClientRect();
+    menu.style.left = Math.min(innerWidth - menu.offsetWidth - 8, Math.max(8, r.right - menu.offsetWidth)) + "px";
+    let top = r.bottom + 6; if (top + menu.offsetHeight > innerHeight - 8) top = Math.max(8, r.top - menu.offsetHeight - 6);
+    menu.style.top = top + "px";
+    btn.setAttribute("aria-expanded", "true");
+    setTimeout(() => document.addEventListener("click", outside, true));
+    menu.querySelector("button")?.focus({ preventScroll: true });
+  }
   function accountsBlock() {
     const block = el("div", "tm-team-block");
     const head = el("div", "tm-team-head");
     head.append(el("h4", "", "Contas"));
-    const add = el("button", "tm-team-btn", "+ Nova nutricionista"); add.type = "button";
-    add.addEventListener("click", openCreate);
-    // 19/12/2026: convidar administrador a partir da Equipa (antes era uma secção à parte).
-    const addAdmin = el("button", "tm-team-btn", "+ Novo administrador"); addAdmin.type = "button"; addAdmin.dataset.adminInviteOpen = "";
-    addAdmin.addEventListener("click", openInvite);
-    const buttons = el("div", "tm-team-head-actions"); buttons.append(addAdmin, add);
+    // 19/12/2026: um só «+ Nova conta» que pergunta se é administrador ou nutricionista
+    // (antes eram dois botões, desalinhados no telemóvel). As ações são as mesmas de antes.
+    const add = el("button", "tm-team-btn tm-team-new-account", "+ Nova conta"); add.type = "button";
+    add.setAttribute("aria-haspopup", "menu"); add.setAttribute("aria-expanded", "false");
+    add.addEventListener("click", event => { event.stopPropagation(); newAccountMenu(add); });
+    const buttons = el("div", "tm-team-head-actions"); buttons.append(add);
     head.append(buttons);
     block.append(head);
     const pros = new Map((state.links?.professionals || []).map(p => [p.id, p.name]));
