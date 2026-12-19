@@ -3,3 +3,7 @@
 html{--tm-btn-primary:#4a6f99;--tm-btn-primary-ink:#fff;--tm-btn-tinted-bg:rgba(110,141,176,.16);--tm-btn-tinted-ink:#9db8d6;--tm-btn-tinted-hover:rgba(110,141,176,.22);--tm-btn-tinted-press:rgba(110,141,176,.28)}
 html[data-admin-theme="light"]{--tm-btn-primary:#3f526f;--tm-btn-primary-ink:#fff;--tm-btn-tinted-bg:rgba(63,82,111,.10);--tm-btn-tinted-ink:#3f526f;--tm-btn-tinted-hover:rgba(63,82,111,.16);--tm-btn-tinted-press:rgba(63,82,111,.22)}
 @media (prefers-reduced-motion:reduce){html body [data-tm-btn]{transition:none!important}}
+/* Ações (19/12/2026): verificar a verde suave, eliminar a vermelho suave — iguais em todo o backoffice. */
+html{--tm-act-save-bg:rgba(127,209,163,.16);--tm-act-save-ink:#8fdcb1;--tm-act-danger-bg:rgba(240,138,148,.16);--tm-act-danger-ink:#f2a0a8}
+html[data-admin-theme="light"]{--tm-act-save-bg:rgba(47,143,91,.13);--tm-act-save-ink:#256f48;--tm-act-danger-bg:rgba(194,65,79,.11);--tm-act-danger-ink:#b0333f}
+html body [data-tm-action]:not(:disabled):hover{filter:brightness(.97)}

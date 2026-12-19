@@ -16,6 +16,7 @@
 
   function paint(el) {
     var kind = el.getAttribute('data-tm-btn');
+    if (el.__tmAct) kind = 'action'; // guardar/eliminar têm cor própria
     if (kind === 'primary') { set(el, 'background', 'var(--tm-btn-primary)'); set(el, 'color', 'var(--tm-btn-primary-ink)'); }
     else if (kind === 'tinted') { set(el, 'background', el.__tmPress ? 'var(--tm-btn-tinted-press)' : el.__tmHover ? 'var(--tm-btn-tinted-hover)' : 'var(--tm-btn-tinted-bg)'); set(el, 'color', 'var(--tm-btn-tinted-ink)'); set(el, 'border', '0'); }
     set(el, 'font-weight', '600');
@@ -53,11 +54,28 @@
     });
   }
 
+  // Ações com cor própria em todo o backoffice (19/12/2026): verificar (guardar, confirmar, fechar consulta)
+  // a verde suave; eliminar (eliminar, remover, apagar, descartar) a vermelho suave.
+  var SAVE = /^(guardar|confirmar|fechar consulta)\b/i, DANGER = /^(eliminar|remover|apagar|descartar)\b/i;
+  var SKIP = '.tm-row-menu,.tm-select-panel,[data-tm-action-off],#tm-pf-app .tm-pf-seg';
+  function action(el) {
+    if (el.closest(SKIP)) return;
+    var text = (el.textContent || el.value || '').replace(/\s+/g, ' ').trim();
+    if (el.__tmActText === text) return;
+    el.__tmActText = text;
+    var kind = SAVE.test(text) ? 'save' : DANGER.test(text) ? 'danger' : '';
+    if (!kind) { if (el.__tmAct) { ['background', 'color', 'box-shadow', 'border-color'].forEach(function (k) { el.style.removeProperty(k); }); el.removeAttribute('data-tm-action'); el.__tmAct = ''; } return; }
+    el.__tmAct = kind; el.setAttribute('data-tm-action', kind);
+    set(el, 'background', 'var(--tm-act-' + kind + '-bg)'); set(el, 'color', 'var(--tm-act-' + kind + '-ink)');
+    set(el, 'box-shadow', 'none'); set(el, 'border-color', 'transparent');
+  }
+  function actions() { doc.querySelectorAll('button,input[type="submit"]').forEach(action); }
+
   var pending = false;
-  function schedule() { if (pending) return; pending = true; requestAnimationFrame(function () { pending = false; scan(); }); }
+  function schedule() { if (pending) return; pending = true; requestAnimationFrame(function () { pending = false; scan(); actions(); }); }
   function start() {
-    scan();
-    new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class'] });
+    scan(); actions();
+    new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });
     new MutationObserver(function () { doc.querySelectorAll('[data-tm-btn]').forEach(paint); }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-admin-theme'] });
   }
   window.tmButtons = { refresh: schedule };
