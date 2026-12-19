@@ -15012,3 +15012,29 @@ html[data-admin-theme] body #admin-account-panel label.tm-photo-pick .tm-field-c
 html[data-admin-theme] body #admin-account-panel #admin-password-form label.tm-field-two-line,html[data-admin-theme] body #tm-admin-invite-dialog label.tm-field-two-line{outline:0!important}
 html[data-admin-theme] body #admin-account-panel .tm-admin-my-photo-controls{flex-direction:row!important;align-items:center!important}
 html[data-admin-theme] body #admin-account-panel label.tm-photo-pick .tm-field-caption{display:block!important;line-height:38px!important;height:38px!important}
+
+/* Menos camadas (19/12/2026): nunca cartão branco › cinzento › campo branco. O campo é o próprio cinzento. */
+/* Ficha do cliente */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-players-profile.tm-pf .tm-pf-field :is(input,select,textarea),
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-players-profile .tm-pf-field .tm-select-trigger{
+ min-height:28px!important;height:auto!important;padding:2px 0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-players-profile.tm-pf .tm-pf-field textarea{min-height:88px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-players-profile.tm-pf .tm-pf-field:focus-within{background:color-mix(in srgb,var(--tm-ui-subcard) 88%,var(--tm-ui-text) 12%)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-players-profile.tm-pf .tm-pf-field :is(input,select,textarea):focus{outline:0!important}
+/* Planeamento › Novo evento: sem a caixa cinzenta; os campos ficam cinzentos sobre o cartão. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #calendar-section #calendar-month-card>.tm-calendar-event-subcard{background:transparent!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #calendar-section #calendar-event-form>.calendar-event-field{background:var(--tm-ui-subcard)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #calendar-section #calendar-event-form .calendar-event-field :is(input,select,.tm-select-trigger){background:transparent!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #calendar-section #calendar-event-form .calendar-peri-check:not(:has(input:checked)){background:var(--tm-ui-subcard)!important}
+/* Planos › Livre: a secção deixa de ser cinzenta; os campos é que são. */
+html[data-admin-theme] body #admin-workspace #tm-plan-page .free-meal-settings,html[data-admin-theme] body .free-meal-settings{background:transparent!important;padding:0!important}
+html[data-admin-theme] body .free-meal-settings :is(.free-meal-macros label,.free-switch){background:var(--tm-ui-subcard,rgba(120,125,135,.1))!important}
+html[data-admin-theme] body .free-meal-settings .free-meal-guidance textarea{background:var(--tm-ui-subcard,rgba(120,125,135,.1))!important}
+html[data-admin-theme] body .free-meal-settings .free-meal-seg button[aria-pressed="true"]{background:var(--tm-ui-card,#fff)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-event-subcard{background:transparent!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-event-form>.calendar-event-field{background:var(--tm-ui-subcard)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-event-form #calendar-multi-toggle{background:var(--tm-ui-card)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #admin-workspace #tm-plan-page .free-meal-settings .free-meal-guidance textarea,html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) .free-meal-settings .free-meal-guidance textarea{background:var(--tm-ui-subcard,rgba(120,125,135,.1))!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #admin-workspace #tm-plan-page .free-meal-settings :is(.free-meal-macros label,.free-switch){background:var(--tm-ui-subcard,rgba(120,125,135,.1))!important}
+@media(min-width:681px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-event-subcard>#calendar-event-form{background:transparent!important;box-shadow:none!important;padding-left:0!important;padding-right:0!important}}
