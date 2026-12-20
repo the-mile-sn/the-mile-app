@@ -1397,16 +1397,60 @@
   const leftBox = perimCard.querySelector(".tm-cq-mgroup.is-left");
   const hasLeft = FIELDS.girthsLeft.some(([k]) => m[k] != null || before[k] != null);
   leftBox.hidden = !hasLeft;
-  if (!hasLeft) {
+  if (inline) {
+   // 20/12/2026: Direito / Esquerdo num interruptor no título, em vez da lista dupla.
+   leftBox.hidden = true;
+   const rightBox = perimCard.querySelector(".tm-cq-mgroup:not(.is-left)");
+   leftBox.querySelector(".tm-cq-mgroup-title")?.remove();
+   const seg = el("div", "tm-cq-side-switch"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Lado");
+   const sides = [["Direito", false], ["Esquerdo", true]].map(([label, left]) => {
+    const b = el("button", "", label); b.type = "button"; b.setAttribute("aria-pressed", String(!left));
+    b.addEventListener("click", () => { leftBox.hidden = !left; rightBox.hidden = left; for (const x of sides) x.setAttribute("aria-pressed", String(x === b)); });
+    seg.append(b); return b;
+   });
+   const h3 = perimCard.querySelector("h3"); const head = el("div", "tm-cq-section-head"); h3.replaceWith(head); head.append(h3, seg);
+  } else if (!hasLeft) {
    const show = el("button", "tm-cq-link-btn", "Lado esquerdo ›"); show.type = "button";
    show.addEventListener("click", () => { leftBox.hidden = false; show.remove(); leftBox.querySelector("input")?.focus(); });
    perimCard.append(show);
   }
   const pregas = el("section", "tm-cq-card tm-cq-figure"), perim = el("section", "tm-cq-card tm-cq-figure");
   const results = el("section", "tm-cq-card tm-cq-results-list");
-  if (inline) { colA.append(basicsCard, pts); colB.append(skinCard); colC.append(perimCard); grid.classList.add("is-register"); }
-  else { colA.append(basicsCard, skinCard); colB.append(perimCard); colC.append(pregas, perim, results); }
-  grid.append(colA, colB, colC); host.append(grid);
+  // Com a ficha: registo à esquerda (Básicos · Pregas · Perímetros) e, ao lado, o painel com a Evolução,
+  // o Crescimento (OMS) e os bonecos; por baixo do registo, os Resultados com a diferença para a anterior.
+  const layout = el("div", "tm-cq-assess-layout"), leftSide = el("div", "tm-cq-assess-left");
+  const resultsSlot = el("div", "tm-cq-assess-results tm-as is-embedded is-inline"); // mesmas regras de estilo da ficha
+  const panel = el("section", "tm-cq-assess-panel"), panelTabs = el("div", "tm-cq-panel-tabs"), live = el("div", "tm-cq-assess-live");
+  panel.append(panelTabs, live);
+  let panelView = "evo", panelPinned = false;
+  function setPanel(view, pinned) {
+   if (pinned) panelPinned = true;
+   panelView = view; panel.dataset.view = view;
+   window.dispatchEvent(new Event("resize")); // o gráfico ajusta-se à largura do painel quando aparece
+   for (const b of panelTabs.children) b.setAttribute("aria-pressed", String(b.dataset.view === view));
+  }
+  for (const [view, label] of [["evo", "Evolução"], ["growth", "Crescimento"], ["skin", "Pregas"], ["girth", "Perímetros"]]) {
+   const b = el("button", "", label); b.type = "button"; b.dataset.view = view;
+   b.addEventListener("click", () => setPanel(view, true)); panelTabs.append(b);
+  }
+  setPanel("evo");
+  if (inline) {
+   colA.append(basicsCard, pts); colB.append(skinCard); colC.append(perimCard); grid.classList.add("is-register");
+   grid.append(colA, colB, colC); leftSide.append(grid, resultsSlot); layout.append(leftSide, panel); host.append(layout);
+   // Ao escrever numa prega ou num perímetro, o painel mostra o boneco certo (até se escolher outra vista).
+   skinCard.addEventListener("focusin", () => { if (!panelPinned) setPanel("skin"); });
+   perimCard.addEventListener("focusin", () => { if (!panelPinned) setPanel("girth"); });
+  } else {
+   colA.append(basicsCard, skinCard); colB.append(perimCard); colC.append(pregas, perim, results);
+   grid.append(colA, colB, colC); host.append(grid);
+  }
+  // Setas ↑ ↓ passam ao campo anterior/seguinte (como o Enter), em todas as colunas.
+  grid.addEventListener("keydown", e => {
+   if ((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !e.target.matches("input.tm-cq-num")) return;
+   const all = [...grid.querySelectorAll("input.tm-cq-num")].filter(x => !x.disabled && x.offsetParent);
+   const i = all.indexOf(e.target), next = all[i + (e.key === "ArrowDown" ? 1 : -1)];
+   if (next) { e.preventDefault(); next.focus(); next.select(); }
+  });
   const tools = el("div", "tm-cq-assess-tools");
   const eqWrap = el("label", "tm-cq-eq"); eqWrap.append(el("span", "tm-cq-muted", "Equação"));
   const eqSel = el("select", "tm-cq-select"); eqSel.disabled = closed;
@@ -1419,8 +1463,7 @@
    evo.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Evolução</span>';
    tools.append(evo);
   }
-  // A ficha de Avaliações desta pessoa, por baixo da zona de registo, sem janela por cima.
-  const live = el("section", "tm-cq-assess-live");
+  // A ficha de Avaliações desta pessoa no painel ao lado, sem janela por cima.
   async function showLive() {
    if (!inline || !live.isConnected) return;
    const outer = window.scrollY;
@@ -1428,9 +1471,15 @@
    await window.TmAssessments.openEmbedded({mount: live, key: "c:" + evoId, inline: true, backLabel: "Voltar à consulta"});
    // «Crescimento (OMS)» e «Outros indicadores» abertos: percentis e resultados com a evolução.
    for (const head of live.querySelectorAll(".tm-as-more-head[aria-expanded='false']")) head.click();
+   // «Outros indicadores» passa para baixo do registo, como Resultados.
+   const more = live.querySelector(".tm-as-more:not(.tm-as-growth)");
+   if (more) { more.querySelector(".tm-as-more-head")?.replaceChildren("Resultados"); resultsSlot.replaceChildren(more); }
+   const growthTab = panelTabs.querySelector('[data-view="growth"]');
+   growthTab.hidden = !live.querySelector(".tm-as-growth");
+   if (growthTab.hidden && panelView === "growth") setPanel("evo");
    if (Math.abs(window.scrollY - outer) > 2) window.scrollTo(0, outer);
   }
-  if (inline) { host.append(live); setTimeout(showLive); }
+  if (inline) setTimeout(showLive);
   tiles.after(tools);
   window.TmBodyFigures.advanceOnEnter(grid, "input.tm-cq-num"); // Enter passa à medição seguinte
   const fig = figureFor(client.sex);

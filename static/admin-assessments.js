@@ -722,7 +722,8 @@
    const sideWidth = idx => outerPadding + idx.reduce((t, j) => t + (axisWidths[j] || 0), 0) + Math.max(0, idx.length - 1) * axisGap;
    const left = sideWidth(drawn.length >= 3 ? [0, 2] : [0]), rightMargin = sideWidth(drawn.length >= 4 ? [1, 3] : drawn.length >= 2 ? [1] : []), top = 32, bottom = 230, edgeGap = 28;
    // Largura real do cartão (texto sempre no mesmo tamanho); em ecrãs estreitos desliza na horizontal.
-   const W = Math.max(600, Math.round(graph.clientWidth) || 820, left + rightMargin + 2 * edgeGap + Math.max(0, rows.length - 1) * 32), right = W - rightMargin, H = 286;
+   // No painel da consulta (20/12/2026) o gráfico cabe na largura disponível, sem rolar para o lado.
+   const W = Math.max(root.classList.contains("is-inline") ? 340 : 600, Math.round(graph.clientWidth) || 820, left + rightMargin + 2 * edgeGap + Math.max(0, rows.length - 1) * 32), right = W - rightMargin, H = 286;
    // Igualmente espaçados pela ordem das avaliações; as datas ficam no eixo.
    const x = i => rows.length === 1 ? (left + right) / 2 : left + edgeGap + (right - left - 2 * edgeGap) * i / (rows.length - 1);
    const y = (s, v) => top + (s.scale.max - v) / (s.scale.max - s.scale.min) * (bottom - top);
