@@ -6132,3 +6132,9 @@ body:has(#login-panel:not([hidden])){padding-top:0}
 #menus .menu-week-row.tone-free .menu-week-changed,
 #menus .menu-week-row.tone-free .menu-week-change-hint{color:#52545b}
 #menus .menu-week-row.tone-free .menu-week-change-hint{text-decoration-color:rgba(37,38,43,.35)}
+
+/* Livre (20/12/2026): o card é claro, por isso a suplementação dentro dele usa o texto escuro do Livre
+   (antes ficava em branco sobre branco). */
+.tone-free{--supplement-ink:var(--meal-free-text);--supplement-divider:rgba(34,35,42,.14)}
+.tone-free .supplement-in-meal,.tone-free .supplement-in-meal strong{color:var(--meal-free-text)!important}
+.tone-free>summary+.supplement-in-meal{border-top:0;padding-top:2px}

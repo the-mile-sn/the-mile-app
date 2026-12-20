@@ -141,7 +141,9 @@ def player_check(page):
     assert "PRIVATE FOOD" in meal.inner_text()
     assert meal.get_by_role("button",name="Cumpri").count()==0
     page.evaluate("host.replaceChildren();appendFreeMealContent(host,'lunch','2026-11-30')")
-    expect(meal.locator(".free-meal-guidance")).to_have_text("Plano ainda não publicado.")
+    # Livre sem plano publicado (20/12/2026): o card fica vazio, sem «Plano ainda não publicado».
+    assert meal.locator(".free-meal-content").count()==0
+    assert "Plano ainda não publicado" not in meal.inner_text()
 
 
 
