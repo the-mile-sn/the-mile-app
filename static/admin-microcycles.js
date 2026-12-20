@@ -7,6 +7,14 @@ var calendarMulti={on:false,dates:new Set()};
 // A colour edit is local to this player until Guardar. Never mix it into
 // published options, effective nutrition totals or server-side overrides.
 const planningColorDraft=new Map();
+// 20/12/2026: mudar o microciclo de um dia também fica por guardar, na mesma barra das cores
+// (Retroceder / Guardar). Chave: data → {date,value(classificação ou null = automático),original,auto}.
+const planningClassDraft=new Map();
+function planningDraftCount(){return planningColorDraft.size+planningClassDraft.size;}
+function planningClassPending(date){
+ return planningColorDraftOwner===model?.athlete?.id?planningClassDraft.get(date):undefined;
+}
+function planningClassLabel(change){return change.value||("Automático · "+(change.auto||"Geral"));}
 let planningColorDraftOwner=null,planningColorSaving=false,planningAdminSessionId=null;
 let planningColorToastTimer=null;
 function clearPlanningColorToast(){
@@ -46,7 +54,7 @@ function planningColorPlaceBar(host=null){
 }
 function planningColorRefreshBar(){
  const bar=$("planning-color-actions");if(!bar)return;
- const count=planningColorDraft.size,days=new Set([...planningColorDraft.values()].map(x=>x.date)).size;
+ const count=planningDraftCount(),days=new Set([...planningColorDraft.values(),...planningClassDraft.values()].map(x=>x.date)).size;
  // O próprio cartão confirma «Alterações guardadas» (computador e telemóvel).
  const justSaved=!!$("planning-color-saved")?.textContent&&!count;
  bar.hidden=!count&&!planningColorSaving&&!justSaved;
@@ -73,6 +81,12 @@ function planningColorRefreshGrid(){
   }
  };
  document.querySelectorAll("#calendar-days .day-color-dot[data-date],#planning-week-grid .planning-week-meal[data-date]").forEach(el=>apply(el,el.dataset.date,el.dataset.meal));
+ document.querySelectorAll("#calendar-days .calendar-day-type[data-date]").forEach(el=>{
+  const change=planningClassPending(el.dataset.date);
+  if(change)el.textContent=planningClassLabel(change);
+  else if(el._saved)el.replaceChildren(...el._saved.map(n=>n.cloneNode(true)));
+  el.closest(".calendar-day")?.classList.toggle("is-class-draft",!!change);
+ });
 }
 function planningColorRefreshDetail(){
  const day=window.currentNutritionDay,host=$("day-preview");
@@ -92,16 +106,30 @@ function planningColorStage(day,meal,value){
  if(!planningColorDraft.size)planningColorDraftOwner=null;
  planningColorRefreshBar();planningColorRefreshGrid();planningColorRefreshDetail();
 }
+function planningClassStage(day,classification){
+ if(planningColorSaving||!model||String(model.athlete.id)!==$("athlete").value)return;
+ const owner=model.athlete.id;
+ if(planningDraftCount()&&planningColorDraftOwner!==owner)return;
+ planningColorDraftOwner=owner;
+ clearPlanningColorToast();
+ $("planning-color-feedback").textContent="";
+ const previous=planningClassDraft.get(day.date);
+ const original=previous?previous.original:(day.classification_override??null);
+ if(classification===original)planningClassDraft.delete(day.date);
+ else planningClassDraft.set(day.date,{date:day.date,value:classification,original,auto:day.automatic_classification||"Geral"});
+ if(!planningDraftCount())planningColorDraftOwner=null;
+ planningColorRefreshBar();planningColorRefreshGrid();planningColorRefreshDetail();
+}
 function planningColorDiscard(){
  if(planningColorSaving)return;
- planningColorDraft.clear();planningColorDraftOwner=null;
+ planningColorDraft.clear();planningClassDraft.clear();planningColorDraftOwner=null;
  $("planning-color-feedback").textContent="";
  planningColorRefreshBar();planningColorRefreshGrid();planningColorRefreshDetail();
 }
 function planningColorCanLeave(){
  if(planningColorSaving){status("A guardar as cores. Aguarda pela conclusão da gravação.","warn");return false;}
- if(!planningColorDraft.size)return true;
- if(!window.confirm("Existem alterações de cor por guardar. Queres sair e descartar essas alterações?"))return false;
+ if(!planningDraftCount())return true;
+ if(!window.confirm("Existem alterações por guardar. Queres sair e descartar essas alterações?"))return false;
  planningColorDiscard();return true;
 }
 // Refresh only the authenticated admin session, never weaken the server CSRF check.
@@ -114,8 +142,9 @@ async function planningColorRefreshSession(){
  csrf=me.csrf;
 }
 async function planningColorSave(){
- if(planningColorSaving||!planningColorDraft.size||planningColorDraftOwner!==model?.athlete?.id||String(model.athlete.id)!==$("athlete").value)return;
+ if(planningColorSaving||!planningDraftCount()||planningColorDraftOwner!==model?.athlete?.id||String(model.athlete.id)!==$("athlete").value)return;
  const owner=planningColorDraftOwner,base="/api/v2/athletes/"+encodeURIComponent(owner);
+ const pendingClass=[...planningClassDraft.entries()];
  const pending=[...planningColorDraft.entries()];planningColorSaving=true;clearPlanningColorToast();$("planning-color-feedback").textContent="";planningColorRefreshBar();planningColorRefreshDetail();
  let completed=0,failed=null,sessionReady=false;
  // The browser may have renewed its session while a planning draft was open.
@@ -124,7 +153,21 @@ async function planningColorSave(){
  catch(error){failed=error;}
  // Reuse the current authorized single-meal endpoint. Retain unsaved
  // entries if any request fails; never report partial completion as success.
- if(sessionReady)for(const [key,change] of pending){
+ // Microciclo primeiro (as cores do modelo dependem dele), pelo mesmo pedido de sempre.
+ if(sessionReady)for(const [key,change] of pendingClass){
+  try{
+   const write=()=>request(base+"/calendar/day-classification",{method:"PUT",body:JSON.stringify({date:change.date,classification:change.value})});
+   try{await write();}
+   catch(error){
+    if(error.message!=="csrf")throw error;
+    sessionReady=false;
+    await planningColorRefreshSession();sessionReady=true;
+    await write();
+   }
+   planningClassDraft.delete(key);completed++;
+  }catch(error){failed=error;break;}
+ }
+ if(sessionReady&&!failed)for(const [key,change] of pending){
   try{
    const write=()=>request(base+"/calendar/meal-color",{method:"PUT",body:JSON.stringify({date:change.date,meal:change.meal,color:change.value||null})});
    try{await write();}
@@ -139,13 +182,13 @@ async function planningColorSave(){
    planningColorDraft.delete(key);completed++;
   }catch(error){failed=error;break;}
  }
- if(!planningColorDraft.size)planningColorDraftOwner=null;
+ if(!planningDraftCount())planningColorDraftOwner=null;
  try{
   if(sessionReady&&model?.athlete?.id===owner&&$("athlete").value===String(owner))await loadCalendar();
  }catch(error){if(!failed)failed=error;}
  finally{planningColorSaving=false;planningColorRefreshBar();planningColorRefreshGrid();planningColorRefreshDetail();}
  if(failed){
-  const message="Guardadas: "+completed+" de "+pending.length+". "+(planningColorDraft.size?"As restantes alterações continuam por guardar. ":"")+"Não foi possível concluir a atualização: "+(failed.message==="csrf"?"Não foi possível validar a sessão. Tenta guardar novamente.":failed.message);
+  const message="Guardadas: "+completed+" de "+(pending.length+pendingClass.length)+". "+(planningDraftCount()?"As restantes alterações continuam por guardar. ":"")+"Não foi possível concluir a atualização: "+(failed.message==="csrf"?"Não foi possível validar a sessão. Tenta guardar novamente.":failed.message);
   $("planning-color-feedback").textContent=message;status(message,"warn");
  }
  else if(model?.athlete?.id===owner&&$("athlete").value===String(owner)){status("");showPlanningColorToast();}
@@ -153,10 +196,10 @@ async function planningColorSave(){
 $("planning-color-save")?.addEventListener("click",planningColorSave);
 $("planning-color-undo")?.addEventListener("click",planningColorDiscard);
 window.matchMedia("(min-width:681px)").addEventListener("change",planningColorRefreshBar);
-window.addEventListener("beforeunload",event=>{if(planningColorDraft.size||planningColorSaving){event.preventDefault();event.returnValue="";}});
+window.addEventListener("beforeunload",event=>{if(planningDraftCount()||planningColorSaving){event.preventDefault();event.returnValue="";}});
 document.addEventListener("click",event=>{
  const target=event.target.closest?.(".tm-admin-sidebar a,#tm-admin-brand-home");
- if(!target||target.id==="tm-admin-nav-planning"||(!planningColorDraft.size&&!planningColorSaving))return;
+ if(!target||target.id==="tm-admin-nav-planning"||(!planningDraftCount()&&!planningColorSaving))return;
  if(!planningColorCanLeave()){event.preventDefault();event.stopImmediatePropagation();}
 },true);
 calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1);
@@ -2808,14 +2851,18 @@ function renderDayPreview(day,host){
  trigger.setAttribute("role","combobox");trigger.setAttribute("aria-haspopup","listbox");
  trigger.setAttribute("aria-expanded","false");trigger.setAttribute("aria-label","Classificar "+date.textContent);
  const value=document.createElement("span");value.className="calendar-day-classification-value";
- value.textContent=day.classification||"Geral";trigger.append(value);
+ const classDraft=planningClassPending(day.date);
+ value.textContent=classDraft?planningClassLabel(classDraft):(day.classification||"Geral");trigger.append(value);
+ trigger.classList.toggle("is-class-draft",!!classDraft);
+ if(classDraft)trigger.title="Microciclo por guardar";
  const menu=document.createElement("div");menu.className="calendar-day-classification-list";
  menu.id="classification-list-"+day.date;menu.setAttribute("role","listbox");
  menu.setAttribute("aria-label","Classificação de "+date.textContent);menu.hidden=true;
  trigger.setAttribute("aria-controls",menu.id);
  const choices=[{classification:null,label:"Automático · "+(day.automatic_classification||"Geral")}]
   .concat(model.classifications.map(item=>({classification:item.name,label:item.name})));
- let activeIndex=Math.max(0,choices.findIndex(item=>item.classification===day.classification_override));
+ const currentClass=classDraft?classDraft.value:(day.classification_override??null);
+ let activeIndex=Math.max(0,choices.findIndex(item=>item.classification===currentClass));
  const buttons=[];
  const highlight=index=>{
   activeIndex=Math.max(0,Math.min(buttons.length-1,index));
@@ -2842,17 +2889,10 @@ function renderDayPreview(day,host){
  };
  const choose=async classification=>{
   close();
-  if(classification===day.classification_override)return;
-  trigger.disabled=true;
-  try{
-   await request(matchBase()+"/calendar/day-classification",{method:"PUT",body:JSON.stringify({date:day.date,classification})});
-   selectedCalendarDay=day.date;
-   status((classification?"Classificação "+classification+" guardada":"Cálculo automático reposto")+" para "+date.textContent+".","success");
-   await loadCalendar();
-  }catch(e){
-   status("Não foi possível alterar o dia: "+e.message,"warn");
-   trigger.disabled=false;
-  }
+  if(classification===currentClass)return;
+  // Fica por guardar (barra «Alterações por guardar»), como as cores.
+  selectedCalendarDay=day.date;
+  planningClassStage(day,classification);
  };
  for(const [index,item] of choices.entries()){
   const option=document.createElement("button");option.type="button";option.className="calendar-day-classification-option";
@@ -2866,7 +2906,7 @@ function renderDayPreview(day,host){
    const hint=document.createElement("small");hint.textContent="Calculado: "+(day.automatic_classification||"Geral");optionLabel.append(hint);
   }else optionLabel.textContent=item.label;
   option.append(optionLabel);
-  if(item.classification===(day.classification_override??null)){option.classList.add("is-current");const tick=document.createElement("span");tick.className="calendar-day-classification-check";tick.setAttribute("aria-hidden","true");tick.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';option.append(tick);}
+  if(item.classification===currentClass){option.classList.add("is-current");const tick=document.createElement("span");tick.className="calendar-day-classification-check";tick.setAttribute("aria-hidden","true");tick.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';option.append(tick);}
   option.addEventListener("click",()=>choose(item.classification));
   buttons.push(option);menu.append(option);
  }
@@ -3354,6 +3394,7 @@ async function loadCalendar(){
       const prefix=document.createElement("span");prefix.className="calendar-fallback-prefix";prefix.textContent="Geral · ";type.prepend(prefix);
      }
      el.appendChild(type);
+    type.classList.add("calendar-day-type");type.dataset.date=day.date;type._saved=[...type.childNodes].map(n=>n.cloneNode(true));
     if(day.needs_review){el.title=day.candidates.map(x=>x.match_date+": "+x.classification).join(" | ");}
     if(data.matches.some(m=>m.match_date===day.date)){el.classList.add("calendar-match");}
     const dayEvents=(data.events||[]).filter(e=>e.event_date===day.date&&e.kind!=="off");

@@ -15254,3 +15254,6 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button[aria-pressed="true"]{color:var(--tm-ui-text)!important;font-weight:600!important;background:transparent!important}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--tm-ui-text)}
 }
+/* Microciclo por guardar (20/12/2026): o dia mostra o novo microciclo, tracejado, até se carregar em Guardar. */
+html[data-admin-theme] #calendar-section .calendar-day.is-class-draft{outline:1px dashed currentColor!important;outline-offset:-3px!important}
+html[data-admin-theme] #calendar-section .calendar-day-classification-field:has(>.calendar-day-classification-trigger.is-class-draft){outline:1px dashed currentColor!important;outline-offset:-2px!important}
