@@ -15088,3 +15088,35 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 }
 @media(max-width:650px){#tm-dashboard .tm-db-tl-allempty{display:none}}
 @media(max-width:650px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged{padding:20px 18px!important;border-radius:20px!important}}
+/* Consulta › Avaliação (20/12/2026): zona de registo em três colunas alinhadas, visível sem rolar;
+   por baixo, a ficha de Avaliações (evolução, crescimento, indicadores, bonecos), sem a parte de cima. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.1fr)!important;gap:14px!important;align-items:stretch!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack{display:flex!important;flex-direction:column!important;gap:14px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack>.tm-cq-card:last-child{flex:1 1 auto}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card{padding:16px 18px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-mrow{padding:2px 0!important;grid-template-columns:minmax(0,1fr) 84px 40px 40px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-mrow.is-head{padding:0 0 2px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-mcell .tm-cq-num{height:30px!important;border-radius:10px!important;width:58px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-points-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;justify-content:flex-start!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-point{display:grid!important;justify-items:start!important;text-align:left!important;gap:4px!important;margin:0!important;width:100%!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-point strong{font-weight:400;font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-point-line .tm-cq-num{height:30px!important;width:84px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card h3{margin-bottom:6px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-live{margin-top:18px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-as.is-inline :is(.tm-as-person-top,.tm-as-person,.tm-as-notice),
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-as.is-inline .tm-as-body>.tm-as-metrics{display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-as.is-inline{padding:0!important;margin:0!important;max-width:none!important}
+@media(max-width:900px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{grid-template-columns:1fr!important}}
+/* Consulta › Avaliação: os quatro cartões de cima com o aspeto dos de Avaliações. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile{border:0!important;border-left:4px solid #525965!important;border-radius:14px!important;background:#1d1f25!important;padding:14px 16px!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile>strong{font-size:24px!important;font-weight:600!important;letter-spacing:-.3px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile .tm-cq-tile-trend{font-style:normal;font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-favourable{background:#1d2926!important;border-left-color:#7fc79e!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-favourable .tm-cq-tile-trend{color:#9ed9b6}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-unfavourable{background:#2b2422!important;border-left-color:#d89a6a!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-unfavourable .tm-cq-tile-trend{color:#e3aa85}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile{background:#e6eef7!important;border-left-color:#9aa7b6!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-favourable{background:#e9f5ed!important;border-left-color:#4f9f73!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-favourable .tm-cq-tile-trend{color:#28724e}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-unfavourable{background:#fff0e9!important;border-left-color:#c97a4c!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-unfavourable .tm-cq-tile-trend{color:#9e542e}
