@@ -588,3 +588,4 @@ html body #admin-workspace:not(#z1):not(#z2):has(#team-report-panel.is-team-view
 #team-report-panel .tr-page-head .tr-actions{align-items:center}
 #team-report-panel .tr-roster>.tr-smart>.tr-table-wrap{margin-top:-6px}
 @media (max-width:720px){#team-report-panel .tr-page-head .tr-search{flex:1 1 100%;width:auto}}
+#team-report-panel .tr-table td.num + td:not(.num),#team-report-panel .tr-table th.num + th:not(.num){padding-left:28px}

@@ -150,7 +150,21 @@ def add_membership(c, team_id, athlete_id, started_on, position=None, ended_on=N
 
 
 def memberships(c,team_id):
-    """Plantel com os dados da ficha (posição, altura, pontos) e o tipo de conta."""
+    """Plantel com os dados da ficha (posição, altura, pontos) e o tipo de conta.
+    Peso e altura: os da avaliação publicada mais recente (altura: senão, a da ficha)."""
+    rows=_memberships(c,team_id)
+    import json as _json
+    for m in rows:
+        last=c.execute("""SELECT measures_json FROM body_assessments WHERE athlete_id=? AND status='published'
+            ORDER BY assessed_on DESC,created_at DESC LIMIT 1""",(m["athlete_id"],)).fetchone()
+        meas=_json.loads(last["measures_json"] or "{}") if last else {}
+        num=lambda v: float(v) if v not in (None,"") else None
+        m["last_weight_kg"]=num(meas.get("weight_kg"))
+        m["last_height_cm"]=num(meas.get("height_cm")) or m.get("height_cm")
+    return rows
+
+
+def _memberships(c,team_id):
     return [dict(r) for r in c.execute("""SELECT m.*,a.name,a.height_cm,a.ethnicity,a.sex,a.arm_point,a.thigh_point,
         a.field_position,COALESCE(u.birth_date,d.birth_date) AS birth_date,d.arm_distance,d.thigh_distance,
         CASE WHEN d.photo_base64 IS NOT NULL THEN 1 ELSE 0 END AS has_team_photo,
