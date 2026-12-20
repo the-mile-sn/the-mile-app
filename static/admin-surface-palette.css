@@ -15268,3 +15268,10 @@ html[data-admin-theme] #calendar-section .calendar-day-classification-field:has(
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time::-webkit-datetime-edit{padding:0;line-height:44px}
 }
+/* Menus e receitas (20/12/2026): o Livre fica branco, como no Planeamento (antes caía num cinzento). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="free"]{--tm-menu-read-bg:#FFFFFF;--tm-menu-read-fg:#25262B}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #menus-panel .tm-menu-week-dot[data-color="free"]{background:#FFFFFF;box-shadow:inset 0 0 0 1px #bfc0c5}
+/* Menus e receitas sem quadros brancos por trás (20/12/2026), como no calendário do Microciclo:
+   a semana e as secções (Alterações, Histórico, Receitas) ficam sobre o fundo da página, separadas por linhas discretas. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #menus-panel>.menu-planning-card{background:transparent!important;padding:8px 0!important;border-radius:0!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #menus-panel>details:is(.tm-menu-history-card,.tm-recipe-access-accordion){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:1px solid var(--tm-ui-divider)!important;padding-left:0!important;padding-right:0!important}
