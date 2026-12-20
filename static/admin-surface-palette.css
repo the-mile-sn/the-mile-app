@@ -15240,7 +15240,6 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
    ficam diretamente sobre o fundo da página (duas camadas, não três). */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-main-card,
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-week-card{background:transparent!important;padding:8px 0!important;border-radius:0!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-week-card{border-top:1px solid var(--tm-ui-divider)!important;padding-top:22px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout{gap:22px!important}
 /* Separadores do Planeamento no canto superior direito, ao nível do título, como em Equipas:
    texto discreto com sublinhado no ativo, sem pílula de fundo e sem divisória. */
@@ -15275,3 +15274,6 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 
 /* Planeamento (20/12/2026): secções com seta mantêm o cartão (Eventos do mês); a Média semanal fica sem navegador. */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #nutrition-weekly-summary .tm-calendar-week-navigation{justify-content:flex-start!important}
+/* Novo evento (20/12/2026): com o mês sem quadro branco, o formulário aberto fica num cartão próprio. */
+@media(min-width:681px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-event-subcard>#calendar-event-form.is-open{background:var(--tm-ui-card)!important;border-radius:20px!important;padding-left:24px!important;padding-right:24px!important;padding-bottom:22px!important;box-shadow:none!important;position:relative!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-event-form.is-open .calendar-event-form-title{left:0!important}}
