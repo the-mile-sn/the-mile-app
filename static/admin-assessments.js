@@ -349,6 +349,7 @@
   card.append(el("strong", "", cur == null ? "—" : fmt(cur) + (unit ? " " + unit : "")));
   let diff;
   if (old == null) diff = cur == null ? "Sem medições" : "Primeira medição";
+  else if (cur == null) diff = "Sem medição nesta avaliação"; // não comparar um valor em falta com o anterior
   else { const delta = cur - old, arrow = Math.abs(delta) < 0.0005 ? "→" : delta > 0 ? "↑" : "↓"; diff = arrow + " " + (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)) + (unit ? " " + unit : "") + " vs. anterior"; }
   card.append(el("em", "", diff));
   if (trend === "favourable") card.querySelector("em").title = "Evolução favorável segundo o sentido definido pela equipa";
@@ -981,13 +982,15 @@
  }
  function leaveEmbed() {
   const done = embed; embed = null; current = null;
-  root.classList.remove("is-person", "is-embedded"); page.append(root);
+  root.classList.remove("is-person", "is-embedded", "is-inline"); page.append(root);
   done && done.onBack && done.onBack();
  }
  async function openEmbedded(opts) {
   // Move a ficha (e a janela) para a área que a pede; volta ao sítio ao sair.
   embed = {mount: opts.mount, backLabel: opts.backLabel || "Voltar", onBack: opts.onBack, team: opts.team || null};
   root.classList.add("is-embedded"); opts.mount.replaceChildren(root);
+  // Dentro da etapa Avaliação da consulta (20/12/2026): só a evolução, o crescimento, os indicadores e os bonecos.
+  root.classList.toggle("is-inline", !!opts.inline);
   body.replaceChildren(); say("");
   try { await openPerson(opts.key, opts.selectedId); } catch (e) { say(message(e), true); }
  }

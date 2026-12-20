@@ -468,6 +468,7 @@
   }
   document.querySelector(".tm-cq-notes-drawer")?.remove();
   const closingClient = focus && focus.booking ? focus.booking.client_id : null;
+  releaseInlineAssess();
   clearTimeout(saveTimer); focus = null; dirty = false;
   $("tm-cq-focus").hidden = true; document.querySelector(".tm-cq-layout").hidden = false;
   const back = openClient || (closingClient || null);
@@ -483,7 +484,11 @@
   return b;
  }
  function teamTag() { return el("span", "tm-cq-tag", "Só a equipa vê"); }
+ // Avaliações dentro da etapa Avaliação (20/12/2026): devolve a ficha ao sítio ao mudar de etapa.
+ let inlineAssess = null;
+ function releaseInlineAssess() { if (inlineAssess) { inlineAssess = null; clearTimeout(releaseInlineAssess.t); try { window.TmAssessments.leaveEmbed(); } catch (_) {} } }
  function renderFocus() {
+  releaseInlineAssess();
   const host = $("tm-cq-focus"); host.replaceChildren(); host.hidden = false;
   document.querySelector(".tm-cq-layout").hidden = true;
   const b = focus.booking, s = focus.session, closed = s.status === "closed";
@@ -1382,7 +1387,12 @@
    }
    return card;
   }
-  colA.append(measureCard(["basics"], "Básicos"), measureCard(["skinfolds"], "Pregas"));
+  // 20/12/2026: com acesso a Avaliações, a zona de registo fica em três colunas (Básicos · Pregas ·
+  // Perímetros), visível sem rolar; por baixo, a ficha de Avaliações desta pessoa (evolução, crescimento
+  // OMS, outros indicadores e bonecos), como na página Avaliações. Sem esse acesso, fica como antes.
+  const evoId = focus.booking && focus.booking.client_id;
+  const inline = !!(evoId && window.TmAssessments && window.TmAssessments.openEmbedded && can("avaliacoes"));
+  const basicsCard = measureCard(["basics"], "Básicos"), skinCard = measureCard(["skinfolds"], "Pregas");
   const perimCard = measureCard(["girths", "girthsLeft"], "Perímetros");
   const leftBox = perimCard.querySelector(".tm-cq-mgroup.is-left");
   const hasLeft = FIELDS.girthsLeft.some(([k]) => m[k] != null || before[k] != null);
@@ -1392,10 +1402,10 @@
    show.addEventListener("click", () => { leftBox.hidden = false; show.remove(); leftBox.querySelector("input")?.focus(); });
    perimCard.append(show);
   }
-  colB.append(perimCard);
   const pregas = el("section", "tm-cq-card tm-cq-figure"), perim = el("section", "tm-cq-card tm-cq-figure");
   const results = el("section", "tm-cq-card tm-cq-results-list");
-  colC.append(pregas, perim, results);
+  if (inline) { colA.append(basicsCard, pts); colB.append(skinCard); colC.append(perimCard); grid.classList.add("is-register"); }
+  else { colA.append(basicsCard, skinCard); colB.append(perimCard); colC.append(pregas, perim, results); }
   grid.append(colA, colB, colC); host.append(grid);
   const tools = el("div", "tm-cq-assess-tools");
   const eqWrap = el("label", "tm-cq-eq"); eqWrap.append(el("span", "tm-cq-muted", "Equação"));
@@ -1403,14 +1413,24 @@
   // Todas as equações aparecem; as que não se aplicam a esta pessoa ficam bloqueadas com o motivo.
   for (const e of focus.equations || []) { const o = el("option", "", e.available === false ? e.label + " · " + e.reason : e.label); o.value = e.key; o.disabled = e.available === false; eqSel.append(o); }
   eqSel.value = equation; eqWrap.append(eqSel); tools.append(pointsBtn, eqWrap);
-  // Evolução (16/12/2026): os gráficos de Avaliações › Composição corporal desta cliente,
-  // aqui mesmo, para comparar com as anteriores sem sair da consulta.
-  const evoId = focus.booking && focus.booking.client_id;
-  if (evoId && window.TmAssessments && can("avaliacoes")) {
+  // Evolução (16/12/2026 → 20/12/2026): sem acesso à ficha inline, continua o botão que abre por cima.
+  if (!inline && evoId && window.TmAssessments && can("avaliacoes")) {
    const evo = pillBtn("", "is-quiet tm-cq-evo-btn", () => openEvolution(evoId, focus.booking.client_name));
    evo.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span>Evolução</span>';
    tools.append(evo);
   }
+  // A ficha de Avaliações desta pessoa, por baixo da zona de registo, sem janela por cima.
+  const live = el("section", "tm-cq-assess-live");
+  async function showLive() {
+   if (!inline || !live.isConnected) return;
+   const outer = window.scrollY;
+   inlineAssess = live;
+   await window.TmAssessments.openEmbedded({mount: live, key: "c:" + evoId, inline: true, backLabel: "Voltar à consulta"});
+   // «Crescimento (OMS)» e «Outros indicadores» abertos: percentis e resultados com a evolução.
+   for (const head of live.querySelectorAll(".tm-as-more-head[aria-expanded='false']")) head.click();
+   if (Math.abs(window.scrollY - outer) > 2) window.scrollTo(0, outer);
+  }
+  if (inline) { host.append(live); setTimeout(showLive); }
   tiles.after(tools);
   window.TmBodyFigures.advanceOnEnter(grid, "input.tm-cq-num"); // Enter passa à medição seguinte
   const fig = figureFor(client.sex);
@@ -1445,12 +1465,17 @@
    const tile = (label, value, unit, before, lowerIsBetter, sub) => {
     const t = el("div", "tm-cq-tile"); t.append(el("span", "tm-cq-muted", label));
     const v = el("strong", "", (value == null ? "—" : num(value)) + (unit ? " " + unit : "")); t.append(v);
-    if (value != null && before != null) t.append(delta(value, before, lowerIsBetter));
+    // Como os cartões de Avaliações (20/12/2026): seta, diferença e «vs. anterior», com a cor do sentido.
+    if (value != null && before != null) {
+     const d = delta(value, before, lowerIsBetter), diff = Math.round((value - before) * 10) / 10;
+     t.classList.add(d.classList.contains("is-good") ? "is-favourable" : d.classList.contains("is-up") ? "is-unfavourable" : "is-neutral");
+     t.append(el("em", "tm-cq-tile-trend", (diff > 0 ? "↑ " : diff < 0 ? "↓ " : "= ") + d.textContent + (unit ? " " + unit : "") + " vs. anterior"));
+    }
     else if (sub) t.append(el("span", "tm-cq-muted tm-cq-tile-sub", sub));
     return t;
    };
    tiles.append(
-    tile("Peso", m.weight_kg ?? null, "kg", before.weight_kg ?? null, true),
+    tile("Peso", m.weight_kg ?? null, "kg", before.weight_kg ?? null, null), // peso é contexto, sem cor (como em Avaliações)
     tile("Σ 8 pregas", sum ?? null, "mm", prevR.sum8 ?? null, true, missing && missing < 8 ? (missing === 1 ? "falta 1" : "faltam " + missing) : ""),
     tile("IMM", r && r.smi != null ? r.smi : null, "kg/m²", prevR.smi ?? null, false),
     tile("Massa gorda", r && r.fat_pct != null ? r.fat_pct : null, "%", prevR.fat_pct ?? null, true));
@@ -1500,6 +1525,7 @@
     const r = await api(`${API}/sessions/${focus.session.id}/assessment`, {method: "PUT", body: JSON.stringify({measures: m, equation, version, points: sent || undefined})});
     version = r.assessment.version; focus.assessment = r.assessment; dirty = false; setSaved("Guardado");
     drawResults(r.assessment.results);
+    if (inline) { clearTimeout(releaseInlineAssess.t); releaseInlineAssess.t = setTimeout(showLive, 1200); }
    } catch (e) { setSaved("Não guardado"); feedback(e.message, true); }
    finally { busy = false; if (queued) { queued = false; push(); } }
   }
