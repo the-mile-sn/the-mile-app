@@ -15088,25 +15088,44 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 }
 @media(max-width:650px){#tm-dashboard .tm-db-tl-allempty{display:none}}
 @media(max-width:650px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged{padding:20px 18px!important;border-radius:20px!important}}
-/* Consulta › Avaliação (20/12/2026): zona de registo em três colunas alinhadas, visível sem rolar;
-   por baixo, a ficha de Avaliações (evolução, crescimento, indicadores, bonecos), sem a parte de cima. */
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{display:grid!important;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.1fr)!important;gap:14px!important;align-items:stretch!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack{display:flex!important;flex-direction:column!important;gap:14px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack>.tm-cq-card:last-child{flex:1 1 auto}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card{padding:16px 18px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-mrow{padding:2px 0!important;grid-template-columns:minmax(0,1fr) 84px 40px 40px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-mrow.is-head{padding:0 0 2px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-mcell .tm-cq-num{height:30px!important;border-radius:10px!important;width:58px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-points-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;justify-content:flex-start!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-point{display:grid!important;justify-items:start!important;text-align:left!important;gap:4px!important;margin:0!important;width:100%!important}
+/* Consulta › Avaliação (20/12/2026): registo à esquerda (Básicos · Pregas · Perímetros) e painel ao lado
+   (Evolução, Crescimento OMS, bonecos); Resultados por baixo do registo. Sem cartões esticados vazios. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,.62fr);gap:14px;align-items:start}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-left{display:flex;flex-direction:column;gap:14px;min-width:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{display:grid!important;grid-template-columns:minmax(0,.82fr) minmax(0,1fr) minmax(0,1.1fr)!important;gap:12px!important;align-items:start!important;margin:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack{display:flex!important;flex-direction:column!important;gap:12px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card{padding:14px 14px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card h3{font-size:15px!important;margin:0 0 6px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-mrow{padding:1px 0!important;gap:4px!important;grid-template-columns:minmax(0,1fr) 68px 30px 32px!important;font-size:13px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-mrow.is-head{padding:0 0 2px!important;font-size:11px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register :is(.tm-cq-unit,.tm-cq-last,.tm-cq-delta){font-size:12px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-mcell .tm-cq-num{height:28px!important;border-radius:9px!important;width:48px!important;font-size:13.5px!important;padding:0 7px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-points-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-point{display:grid!important;justify-items:start!important;text-align:left!important;gap:4px!important;margin:0!important;width:100%!important;font-size:13px}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-points .tm-cq-point strong{font-weight:400;font-size:12px;color:var(--tm-ui-muted)}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-point-line .tm-cq-num{height:30px!important;width:84px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card h3{margin-bottom:6px!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-live{margin-top:18px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-point-line .tm-cq-num{height:28px!important;width:80px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-section-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-section-head h3{margin:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) :is(.tm-cq-side-switch,.tm-cq-panel-tabs){display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--tm-ui-subcard)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) :is(.tm-cq-side-switch,.tm-cq-panel-tabs) button{border:0!important;background:transparent!important;color:var(--tm-ui-muted)!important;border-radius:999px!important;padding:5px 11px!important;font:400 12.5px/1.2 Inter Tight,-apple-system,sans-serif!important;box-shadow:none!important;min-height:0!important;height:auto!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) :is(.tm-cq-side-switch,.tm-cq-panel-tabs) button[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 2px rgba(0,0,0,.08)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel{background:var(--tm-ui-card);border-radius:20px;padding:14px;position:sticky;top:14px;max-height:calc(100dvh - 28px);overflow:auto;min-width:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel .tm-cq-panel-tabs{margin-bottom:8px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel .tm-as .tm-as-body>*{display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel[data-view="evo"] .tm-as .tm-as-body>.tm-as-evo,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel[data-view="growth"] .tm-as .tm-as-body>.tm-as-growth,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel:is([data-view="skin"],[data-view="girth"]) .tm-as .tm-as-body>.tm-as-figures{display:block!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel[data-view="skin"] .tm-as-figures>section:nth-child(2),
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel[data-view="girth"] .tm-as-figures>section:nth-child(1){display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel .tm-as :is(.tm-as-card,.tm-as-more){background:transparent!important;padding:0!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-as-more{border-radius:20px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-as-more>.tm-as-more-head{pointer-events:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-as-metrics{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-as.is-inline :is(.tm-as-person-top,.tm-as-person,.tm-as-notice),
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-as.is-inline .tm-as-body>.tm-as-metrics{display:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-as.is-inline{padding:0!important;margin:0!important;max-width:none!important}
-@media(max-width:900px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{grid-template-columns:1fr!important}}
+@media(max-width:1100px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-layout{grid-template-columns:1fr}html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-panel{position:static;max-height:none}}
+@media(max-width:900px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{grid-template-columns:1fr!important}html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-as-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 /* Consulta › Avaliação: os quatro cartões de cima com o aspeto dos de Avaliações. */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile{border:0!important;border-left:4px solid #525965!important;border-radius:14px!important;background:#1d1f25!important;padding:14px 16px!important;box-shadow:none!important;display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:4px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile>strong{font-size:24px!important;font-weight:600!important;letter-spacing:-.3px}
