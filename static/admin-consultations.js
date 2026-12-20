@@ -1435,13 +1435,10 @@
   }
   setPanel("evo");
   if (inline) {
-   // Na 1.ª coluna, por baixo de Básicos: pontos de medição e o resumo do Crescimento (OMS).
-   const extra = el("div", "tm-cq-basics-extra"), growthBox = el("button", "tm-cq-growth-mini"); growthBox.type = "button"; growthBox.hidden = true;
-   growthBox.addEventListener("click", () => setPanel("growth", true));
-   extra.append(pointsBtn, growthBox); basicsCard.append(extra);
+   // Na 1.ª coluna, por baixo de Básicos: os pontos de medição. Os percentis ficam só no Crescimento do painel.
+   const extra = el("div", "tm-cq-basics-extra"); extra.append(pointsBtn); basicsCard.append(extra);
    colA.append(basicsCard, pts); colB.append(skinCard); colC.append(perimCard); grid.classList.add("is-register");
    resultsSlot.className = "tm-cq-assess-results"; resultsSlot.append(results);
-   panel.growthBox = growthBox;
    grid.append(colA, colB, colC); leftSide.append(grid, resultsSlot); layout.append(leftSide, panel); host.append(layout);
    // Ao escrever numa prega ou num perímetro, o painel mostra o boneco certo (até se escolher outra vista).
    skinCard.addEventListener("focusin", () => { if (!panelPinned) setPanel("skin"); });
@@ -1479,19 +1476,6 @@
    for (const head of live.querySelectorAll(".tm-as-more-head[aria-expanded='false']")) head.click();
    const growthTab = panelTabs.querySelector('[data-view="growth"]');
    growthTab.hidden = !live.querySelector(".tm-as-growth");
-   // Resumo dos percentis da OMS na coluna de Básicos (abre o Crescimento no painel).
-   const gsum = live.querySelector(".tm-as-growth-summary"), gbox = panel.growthBox;
-   if (gbox) {
-    gbox.hidden = !gsum;
-    if (gsum) {
-     const parts = gsum.textContent.split(" · ").filter(t => /\bP\d/.test(t));
-     gbox.replaceChildren(el("span", "tm-cq-muted", "Crescimento (OMS)"));
-     const line = el("span", "tm-cq-growth-pills");
-     for (const t of parts) { const [name, pct] = t.split(/ (?=P)/); const item = el("span", ""); item.append(name + " ", el("b", "", pct)); line.append(item); }
-     gbox.append(line);
-    }
-   }
-   if (growthTab.hidden && panelView === "growth") setPanel("evo");
    if (Math.abs(window.scrollY - outer) > 2) window.scrollTo(0, outer);
   }
   if (inline) setTimeout(showLive);

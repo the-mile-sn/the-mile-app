@@ -15175,9 +15175,6 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra>button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:400 13px/1.4 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-text)}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra>button[hidden]{display:none}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra>button:hover{opacity:.75}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-growth-pills{display:flex;flex-wrap:wrap;gap:6px}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-growth-pills>span{display:inline-flex;gap:4px;align-items:center;padding:3px 10px;border-radius:999px;background:var(--tm-ui-subcard);font-size:12.5px}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-growth-pills b{font-weight:600}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq{flex:0 0 auto!important;width:auto!important;margin-left:auto!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq .tm-cq-select{flex:0 0 auto!important;width:200px!important;max-width:200px!important;min-width:0!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row{border:0!important;box-shadow:none!important}
