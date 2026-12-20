@@ -158,6 +158,8 @@ function activate(){
   const response=await fetch("/api/me",{credentials:"same-origin"});
   if(!response.ok)throw Error("Sessão de administração indisponível.");
   const data=await response.json();
+  // 20/12/2026: administradores veem a Biblioteca dentro do backoffice; a página à parte é para nutricionistas.
+  if(!embeddedRoot&&data.user?.role==="admin"){location.replace("/?nav=food-library");return;}
   if(embeddedRoot&&data.user?.role!=="admin"&&data.user?.role!=="nutritionist")throw Error("Acesso não autorizado.");
   csrf=data.csrf||"";
   await load(page);

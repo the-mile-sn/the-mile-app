@@ -1392,7 +1392,15 @@ if(nativeRoot){
 }else{
  // Conta de nutricionista (18/12/2026): só a página Planos, sem a transferência em lote.
  request("/api/me").then(me=>{
-  const user=me&&me.user;if(!user||user.role!=="nutritionist")return;
+  const user=me&&me.user;
+  // 20/12/2026: administradores veem Planos dentro do backoffice (com o aspeto novo);
+  // esta página à parte fica só para nutricionistas. Mantém plano/cliente do link.
+  if(user&&user.role==="admin"){
+   const q=new URLSearchParams(location.search),keep=new URLSearchParams({nav:"create-plan"});
+   for(const k of ["plan","newfor"])if(q.get(k))keep.set(k,q.get(k));
+   location.replace("/?"+keep.toString());return;
+  }
+  if(!user||user.role!=="nutritionist")return;
   const level=(user.access||{}).planos;
   if(!level||level==="none"){location.replace("/");return;}
   movePostButton.style.setProperty("display","none","important");
