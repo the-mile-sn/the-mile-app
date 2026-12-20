@@ -53,6 +53,7 @@ import peri_v2
 import supplements_v2
 import assessments_v2
 import team_reports_v2
+import team_hydration_v2
 import monitoring_v2
 import prescription_effective_v2
 import effective_nutrition_v2
@@ -419,6 +420,7 @@ def initialize():
         if SITE_ROLE != 'player':
             body_assessments_v2.initialize(c)
             team_reports_v2.initialize(c)
+            team_hydration_v2.initialize(c)
             # Fichas juntadas antes de 18/12/2026: registos, avaliações e formulário passam para a ficha que ficou.
             try:
                 repaired = consult_clients_v2.repair_merged(c)
@@ -811,7 +813,7 @@ def application(env, start_response):
             '/admin-translations-embedded.css': ('admin-translations-embedded.css','text/css; charset=utf-8'),
         }
         static_files = {
-            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-reports.css': 'admin-team-reports.css',
+            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-reports.css': 'admin-team-reports.css',
             '/': 'admin-microcycles.html' if SITE_ROLE == 'admin' and not env.get('QUERY_STRING','').startswith('activate=') else 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/logo.png': 'logo.png',
             '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/admin-apple-touch-icon.png': 'admin-apple-touch-icon.png', '/admin-icon-192.png': 'admin-icon-192.png', '/admin-icon-512.png': 'admin-icon-512.png', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
@@ -4248,6 +4250,44 @@ def application(env, start_response):
                         raise Problem(400, str(exc))
                     c.commit()
                     return respond(200, {'ok': True})
+                if len(parts) >= 5 and parts[4] == 'hydration':
+                    # Equipas · Hidratação: testes, registo por jogador, pontos de corte e notas.
+                    tid = parts[3]
+                    q = parse_qs(env.get('QUERY_STRING', ''))
+                    try:
+                        if len(parts) == 5 and method == 'GET':
+                            return respond(200, team_hydration_v2.overview(c, tid,
+                                (q.get('test') or [None])[0], (q.get('compare') or [None])[0]))
+                        if len(parts) == 6 and parts[5] == 'settings' and method == 'PUT':
+                            team_hydration_v2.save_settings(c, tid, read_json(env))
+                            c.commit()
+                            return respond(200, team_hydration_v2.settings(c, tid))
+                        if len(parts) == 6 and parts[5] == 'tests' and method == 'POST':
+                            key = team_hydration_v2.create_test(c, tid, read_json(env))
+                            c.commit()
+                            return respond(201, {'id': key})
+                        if len(parts) == 7 and parts[5] == 'tests' and method in ('PUT', 'DELETE'):
+                            if method == 'PUT':
+                                team_hydration_v2.update_test(c, tid, parts[6], read_json(env))
+                            else:
+                                team_hydration_v2.delete_test(c, tid, parts[6])
+                            c.commit()
+                            return respond(200, {'ok': True})
+                        if len(parts) == 8 and parts[5] == 'tests' and parts[7] == 'results' and method == 'PUT':
+                            team_hydration_v2.save_results(c, tid, parts[6], read_json(env).get('results'))
+                            c.commit()
+                            return respond(200, {'ok': True})
+                        if len(parts) == 7 and parts[5] == 'players' and method == 'GET':
+                            return respond(200, team_hydration_v2.player(c, tid, parts[6]))
+                        if len(parts) == 8 and parts[5] == 'players' and parts[7] == 'note' and method == 'PUT':
+                            team_hydration_v2.save_note(c, tid, parts[6], read_json(env).get('note'))
+                            c.commit()
+                            return respond(200, {'ok': True})
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
+                    raise Problem(404, 'not_found')
                 if len(parts) == 5 and parts[4] == 'moments':
                     if method == 'GET':
                         return respond(200, {'moments': team_reports_v2.moments(c, parts[3])})

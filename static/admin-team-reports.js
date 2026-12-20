@@ -1,5 +1,6 @@
 /* Equipas (03/12/2026): como aprovado no canvas.
-   Lista de equipas → equipa com Visão geral (gráficos coletivos), Plantel, Avaliações e Relatórios.
+   Lista de equipas → equipa com Visão geral (gráficos coletivos), Plantel, Antropometria, Hidratação e Relatórios.
+   A Hidratação (20/12/2026) vive em admin-team-hydration.js e usa as ferramentas expostas em window.TmTeamKit.
    As avaliações de cada jogador são as da ficha individual (tabela comum, mesmos cálculos);
    a ficha abre aqui dentro, igual à dos clientes. Cores da soma de 8 pregas = pontos de corte de cada jogador. */
 (() => {
@@ -99,17 +100,20 @@
   const copy = el("div", "tr-team-head-copy");
   copy.append(el("h2", "", teamTitle()), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
   const acts = el("div", "tr-actions");
-  acts.append(btn("tr-ghost", "Editar equipa", () => teamDialog(d.team)),
-   btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)),
-   btn("tr-primary", "Gerar relatório", () => { S.tab = "reports"; renderTeam(); }));
+  const H = window.TmTeamHydration;
+  if (S.tab === "hydration" && H) acts.append(...H.headActions());
+  else acts.append(btn("tr-ghost", "Editar equipa", () => teamDialog(d.team)),
+   btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)));
+  acts.append(btn("tr-primary", "Gerar relatório", () => { if (S.tab === "hydration") S.reportArea = "hydration"; else if (S.tab !== "reports") S.reportArea = "anthropometry"; S.tab = "reports"; renderTeam(); }));
   head.append(badge, copy, acts);
   const tabs = el("nav", "tr-tabs"); tabs.setAttribute("aria-label", "Área da equipa");
-  for (const [k, l] of [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Avaliações"], ["reports", "Relatórios"]]) {
+  for (const [k, l] of [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["reports", "Relatórios"]]) {
    const b = btn("tr-tab", l, () => { S.tab = k; renderTeam(); }); b.setAttribute("aria-pressed", String(S.tab === k)); tabs.append(b);
   }
   root.append(head, tabs);
   const body = el("div", "tr-body");
-  ({overview: renderOverview, roster: renderRoster, moments: renderMoments, reports: renderReports})[S.tab](body);
+  const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
+  ({overview: renderOverview, roster: renderRoster, moments: renderMoments, hydration, reports: renderReports})[S.tab](body);
   root.append(body, toast);
   app.replaceChildren(root);
  }
@@ -719,10 +723,14 @@
  const INDIVIDUAL = {cover: ["Capa", 1], main: ["Indicadores e evolução", 1], body: ["Pregas e perímetros", 1], team: ["Comparação com a equipa", 1]};
  function renderReports(body) {
   const d = S.data, R = S.report;
-  if (!d.moments.length) { renderOverview(body); return; }
+  // Área do relatório: Antropometria (avaliações coletivas) ou Hidratação (testes).
+  const area = el("div", "tr-segment is-wide"); area.setAttribute("role", "group"); area.setAttribute("aria-label", "Área do relatório");
+  for (const [v, l] of [["anthropometry", "Antropometria"], ["hydration", "Hidratação"]]) { const b = btn("tr-chip", l, () => { S.reportArea = v; renderTeam(); }); b.setAttribute("aria-pressed", String((S.reportArea || "anthropometry") === v)); area.append(b); }
+  if (S.reportArea === "hydration" && window.TmTeamHydration) { window.TmTeamHydration.renderReport(body, area); return; }
+  if (!d.moments.length) { const c = el("section", "tr-card tr-report-options"); c.append(el("h3", "", "Gerar relatório"), area, el("p", "tr-muted", "Ainda não há avaliações coletivas.")); body.append(c); return; }
   const layout = el("div", "tr-report");
   const opts = el("section", "tr-card tr-report-options"); opts.setAttribute("aria-label", "Opções do relatório");
-  opts.append(el("h3", "", "Gerar relatório"));
+  opts.append(el("h3", "", "Gerar relatório"), area);
   const seg = el("div", "tr-segment is-wide"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Tipo de relatório");
   for (const [v, l] of [["collective", "Coletivo"], ["individual", "Individual"]]) { const b = btn("tr-chip", l, () => { R.kind = v; renderTeam(); }); b.setAttribute("aria-pressed", String(R.kind === v)); seg.append(b); }
   opts.append(seg);
@@ -1092,8 +1100,13 @@
 
  // Troca de tema: o gráfico de barras e as cores da visão geral seguem o modo claro/escuro.
  new MutationObserver(() => {
-  if (S.data && S.tab === "overview" && app.querySelector(".tr") && !app.querySelector(".tm-as")) renderTeam();
+  if (S.data && (S.tab === "overview" || S.tab === "hydration") && app.querySelector(".tr") && !app.querySelector(".tm-as")) renderTeam();
  }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
+
+ // Ferramentas partilhadas com a Hidratação (admin-team-hydration.js): mesmo aspeto, diálogos e relatórios.
+ window.TmTeamKit = {S, API, GROUPS, el, btn, svgEl, fmt, api, say, message, pill, today, initials, tableOf, dialog, field, input, select, submitWith,
+  moreMenu, twoLineSelect, byPosName, posMatch, posChips, page, bi, h3, trpKpis, trpTable, printPages, dnum, teamTitle, emblemUrl, cutColor, mixWhite, rgba, seasonOf,
+  renderTeam, panel, app, get data() { return S.data; }, get members() { return S.members; }};
 
  /* ---------- entrada pela navegação ---------- */
  window.tmOpenTeamReports = async aid => {
