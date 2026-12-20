@@ -547,3 +547,39 @@ html body #admin-workspace:not(#z1):not(#z2):has(#team-report-panel.is-team-view
 #team-report-panel .tr-toolbar .th-sub{align-self:center}
 @media (max-width:720px){#team-report-panel .tr-topbar-name{flex:1 1 0}#team-report-panel .tr-utabs{flex:1 1 100%;gap:22px}#team-report-panel .tr-page-head h2{font-size:24px}}
 @media (prefers-reduced-motion:reduce){#team-report-panel .tr-utab,#team-report-panel .tr-utab::after,#team-report-panel .tr-topbar-back{transition:none;animation:none}}
+
+/* Tabelas: ordenar e filtrar em cada coluna (20/12/2026, canvas «Tabelas e filtros», F3) */
+#team-report-panel .tr-table th:has(.tr-th){padding-top:4px;padding-bottom:4px}
+#team-report-panel .tr-th{display:inline-flex;align-items:center;gap:5px;margin:0 -6px;padding:4px 6px;border:0;border-radius:7px;background:none;color:var(--tm-ui-muted)!important;font:400 12px "Inter Tight",-apple-system,sans-serif;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s}
+#team-report-panel .tr-th:hover,#team-report-panel .tr-th:focus-visible{background:var(--tm-ui-subcard);color:var(--tm-ui-text)!important;outline:none}
+#team-report-panel .tr-th.is-on{color:var(--tm-ui-text)!important;font-weight:600}
+#team-report-panel .tr-th-ic{display:inline-flex;font-size:11px;opacity:.55}
+#team-report-panel .tr-th.is-on .tr-th-ic{opacity:1}
+#team-report-panel .tr-th-dot{width:6px;height:6px;border-radius:50%;background:var(--tr-brand)}
+#team-report-panel th.num .tr-th{flex-direction:row}
+#team-report-panel .tr-smart-foot{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#team-report-panel .tr-link-muted{padding:0;border:0;background:none;color:var(--tm-ui-text);text-decoration:underline;font-size:12px;cursor:pointer}
+#team-report-panel .tr-colmenu{position:fixed;z-index:70;width:260px;box-sizing:border-box;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--tm-ui-subcard);box-shadow:0 14px 36px rgba(0,0,0,.32);overflow:auto;animation:tr-pop .14s ease-out;transform-origin:top left;font:500 14px "Inter Tight",-apple-system,sans-serif;color:var(--tm-ui-text)}
+#team-report-panel .tr-colmenu.is-up{transform-origin:bottom left}
+#team-report-panel .tr-colmenu-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border:0;border-radius:8px;background:none;color:var(--tm-ui-text);text-align:left;font:inherit;cursor:pointer}
+#team-report-panel .tr-colmenu-item:hover,#team-report-panel .tr-colmenu-item:focus-visible{background:color-mix(in srgb,var(--tm-ui-text) 9%,transparent);outline:none}
+#team-report-panel .tr-colmenu-item.is-on{font-weight:600}
+#team-report-panel .tr-colmenu-item.is-muted{color:var(--tm-ui-muted)}
+#team-report-panel .tr-colmenu-arrow{width:14px;text-align:center;color:var(--tm-ui-muted)}
+#team-report-panel .tr-colmenu-sep{height:1px;margin:5px 4px;background:var(--tm-ui-divider);flex:none}
+#team-report-panel .tr-colmenu-search{height:34px;margin:2px 4px 4px;padding:0 10px;border:0;border-radius:8px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:inherit;font-size:14px}
+#team-report-panel .tr-colmenu-search:focus-visible{outline:2px solid var(--tr-brand);outline-offset:0}
+#team-report-panel .tr-colmenu-list{display:flex;flex-direction:column}
+#team-report-panel .tr-colmenu-check{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:8px;cursor:pointer}
+#team-report-panel .tr-colmenu-check:hover{background:color-mix(in srgb,var(--tm-ui-text) 7%,transparent)}
+#team-report-panel .tr-colmenu-check input{width:16px;height:16px;margin:0;accent-color:var(--tr-brand);flex:none}
+#team-report-panel .tr-colmenu-check.is-all{font-weight:600}
+#team-report-panel .tr-colmenu-check[hidden]{display:none}
+#team-report-panel .tr-daytime{white-space:nowrap}
+/* Lápis de editar a equipa, ao lado do nome */
+#team-report-panel .tr-topbar-who{display:inline-flex;align-items:center;gap:4px;margin-right:auto;min-width:0}
+#team-report-panel .tr-topbar-who .tr-topbar-name{margin-right:0}
+#team-report-panel .tr-topbar-edit{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--tm-ui-muted);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s,color .15s}
+#team-report-panel .tr-topbar-edit:hover,#team-report-panel .tr-topbar-edit:focus-visible{background:var(--tm-ui-hover);color:var(--tm-ui-text);outline:none}
+@media (prefers-reduced-motion:reduce){#team-report-panel .tr-colmenu{animation:none}}
+@media (max-width:720px){#team-report-panel .tr-topbar-who{flex:1 1 0}}

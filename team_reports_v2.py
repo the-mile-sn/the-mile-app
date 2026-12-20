@@ -560,6 +560,8 @@ def overview(c,team_id,moment_id=None,compare_id=None):
                 "group":group_of(prof["field_position"] or person["member"]["position"]),
                 "status":"published" if pub else ("draft" if anyrec else "pending"),
                 "record_id":(pub or anyrec or {}).get("id"),"assessed_on":(pub or anyrec or {}).get("assessed_on"),
+                # Hora em que a avaliação foi guardada pela primeira vez (segundos desde 1970, UTC).
+                "saved_at":(pub or anyrec or {}).get("created_at"),
                 "values":values,"previous":prev_values,"cutoffs":cut(person,pub) if pub else None,
                 "cutoffs_from":("team" if pub and team_cutoffs_on(history,group_of(prof["field_position"] or person["member"]["position"]),pub["assessed_on"]) else "person") if pub else None,
                 "category":category(values["sum_8"],cut(person,pub)) if values else None,
