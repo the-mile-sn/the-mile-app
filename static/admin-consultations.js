@@ -1323,7 +1323,13 @@
    const have = client.arm_point_cm && client.thigh_point_cm;
    pts.hidden = !!(have && !editing);
    pointsBtn.hidden = !(have && !editing);
-   pointsBtn.textContent = have ? "Pontos de medição · braço " + num(client.arm_point_cm) + " cm · coxa " + num(client.thigh_point_cm) + " cm" : "";
+   // Com partes (20/12/2026): no registo da Avaliação aparece como uma pequena tabela; nos outros sítios, numa linha.
+   pointsBtn.replaceChildren();
+   if (have) {
+    const sep = () => el("span", "tm-cq-points-sep", " · ");
+    const item = (label, v) => { const x = el("span", "tm-cq-points-item"); x.append(el("span", "", label + " "), el("b", "", num(v) + " cm")); return x; };
+    pointsBtn.append(el("span", "tm-cq-points-title", "Pontos de medição"), sep(), item("braço", client.arm_point_cm), sep(), item("coxa", client.thigh_point_cm));
+   }
    if (have && !editing) return;
    pts.append(el("h3", "", "Pontos de medição"));
    const row = el("div", "tm-cq-points-row is-edit");
@@ -1418,28 +1424,32 @@
   const results = el("section", "tm-cq-card tm-cq-results-list");
   // Com a ficha: registo à esquerda (Básicos · Pregas · Perímetros) e, ao lado, o painel com a Evolução,
   // o Crescimento (OMS) e os bonecos; por baixo do registo, os Resultados com a diferença para a anterior.
-  const layout = el("div", "tm-cq-assess-layout"), leftSide = el("div", "tm-cq-assess-left");
-  const resultsSlot = el("div", "tm-cq-assess-results tm-as is-embedded is-inline"); // mesmas regras de estilo da ficha
-  const panel = el("section", "tm-cq-assess-panel"), panelTabs = el("div", "tm-cq-panel-tabs"), live = el("div", "tm-cq-assess-live");
-  panel.append(panelTabs, live);
-  let panelView = "evo", panelPinned = false;
-  function setPanel(view, pinned) {
-   if (pinned) panelPinned = true;
-   panelView = view; panel.dataset.view = view;
-   window.dispatchEvent(new Event("resize")); // o gráfico ajusta-se à largura do painel quando aparece
-   for (const b of panelTabs.children) b.setAttribute("aria-pressed", String(b.dataset.view === view));
-  }
-  for (const [view, label] of [["evo", "Evolução"], ["growth", "Crescimento"], ["skin", "Pregas"], ["girth", "Perímetros"]]) {
+  // 20/12/2026 (canvas «Consulta › Avaliação», aprovado): em cima só o registo; por baixo, os quatro
+  // cartões de Avaliações, os Resultados, a Evolução com o boneco ao lado (carregar num ponto mostra a
+  // evolução dessa medida) e o Crescimento (OMS). As peças vêm da ficha de Avaliações desta pessoa.
+  const live = el("div", "tm-cq-assess-live"); live.hidden = true;
+  const slot = cls => el("div", cls + " tm-as is-embedded is-inline"); // as regras de estilo da ficha aplicam-se
+  const tilesSlot = slot("tm-cq-slot-tiles"), resultsSlot = el("section", "tm-cq-assess-results");
+  const evoCard = el("section", "tm-cq-assess-evo"), chartSlot = slot("tm-cq-slot-chart"), figSlot = slot("tm-cq-slot-figs");
+  const figSide = el("div", "tm-cq-evo-figs"), figSwitch = el("div", "tm-cq-side-switch"), growthSlot = slot("tm-cq-slot-growth");
+  const cutoffSlot = slot("tm-cq-slot-cutoffs"), sumRow = el("div", "tm-cq-sumrow");
+  figSwitch.setAttribute("role", "group"); figSwitch.setAttribute("aria-label", "Boneco");
+  const figBtns = [["skin", "Pregas"], ["girth", "Perímetros"]].map(([view, label]) => {
    const b = el("button", "", label); b.type = "button"; b.dataset.view = view;
-   b.addEventListener("click", () => setPanel(view, true)); panelTabs.append(b);
-  }
-  setPanel("evo");
+   b.addEventListener("click", () => setFig(view)); figSwitch.append(b); return b;
+  });
+  function setFig(view) { figSlot.dataset.view = view; for (const b of figBtns) b.setAttribute("aria-pressed", String(b.dataset.view === view)); }
+  setFig("skin");
+  figSide.append(figSwitch, figSlot); evoCard.append(chartSlot, figSide);
   if (inline) {
+   const extra = el("div", "tm-cq-basics-extra"); extra.append(pointsBtn); basicsCard.append(extra);
+   skinCard.append(sumRow, cutoffSlot);
    colA.append(basicsCard, pts); colB.append(skinCard); colC.append(perimCard); grid.classList.add("is-register");
-   grid.append(colA, colB, colC); leftSide.append(grid, resultsSlot); layout.append(leftSide, panel); host.append(layout);
-   // Ao escrever numa prega ou num perímetro, o painel mostra o boneco certo (até se escolher outra vista).
-   skinCard.addEventListener("focusin", () => { if (!panelPinned) setPanel("skin"); });
-   perimCard.addEventListener("focusin", () => { if (!panelPinned) setPanel("girth"); });
+   resultsSlot.append(results); tiles.hidden = true;
+   grid.append(colA, colB, colC); host.append(grid, tilesSlot, resultsSlot, evoCard, growthSlot, live);
+   // Ao escrever numa prega ou num perímetro, o boneco ao lado do gráfico acompanha.
+   skinCard.addEventListener("focusin", () => setFig("skin"));
+   perimCard.addEventListener("focusin", () => setFig("girth"));
   } else {
    colA.append(basicsCard, skinCard); colB.append(perimCard); colC.append(pregas, perim, results);
    grid.append(colA, colB, colC); host.append(grid);
@@ -1456,7 +1466,7 @@
   const eqSel = el("select", "tm-cq-select"); eqSel.disabled = closed;
   // Todas as equações aparecem; as que não se aplicam a esta pessoa ficam bloqueadas com o motivo.
   for (const e of focus.equations || []) { const o = el("option", "", e.available === false ? e.label + " · " + e.reason : e.label); o.value = e.key; o.disabled = e.available === false; eqSel.append(o); }
-  eqSel.value = equation; eqWrap.append(eqSel); tools.append(pointsBtn, eqWrap);
+  eqSel.value = equation; eqWrap.append(eqSel); if (!inline) tools.append(pointsBtn, eqWrap); tools.hidden = inline;
   // Evolução (16/12/2026 → 20/12/2026): sem acesso à ficha inline, continua o botão que abre por cima.
   if (!inline && evoId && window.TmAssessments && can("avaliacoes")) {
    const evo = pillBtn("", "is-quiet tm-cq-evo-btn", () => openEvolution(evoId, focus.booking.client_name));
@@ -1469,14 +1479,18 @@
    const outer = window.scrollY;
    inlineAssess = live;
    await window.TmAssessments.openEmbedded({mount: live, key: "c:" + evoId, inline: true, backLabel: "Voltar à consulta"});
-   // «Crescimento (OMS)» e «Outros indicadores» abertos: percentis e resultados com a evolução.
-   for (const head of live.querySelectorAll(".tm-as-more-head[aria-expanded='false']")) head.click();
-   // «Outros indicadores» passa para baixo do registo, como Resultados.
-   const more = live.querySelector(".tm-as-more:not(.tm-as-growth)");
-   if (more) { more.querySelector(".tm-as-more-head")?.replaceChildren("Resultados"); resultsSlot.replaceChildren(more); }
-   const growthTab = panelTabs.querySelector('[data-view="growth"]');
-   growthTab.hidden = !live.querySelector(".tm-as-growth");
-   if (growthTab.hidden && panelView === "growth") setPanel("evo");
+   // «Crescimento (OMS)» aberto (percentis).
+   const growth = live.querySelector(".tm-as-growth");
+   const head = growth && growth.querySelector(".tm-as-more-head[aria-expanded='false']"); if (head) head.click();
+   // Cada peça da ficha vai para o seu lugar (mantém o que faz: carregar, ver, editar).
+   const put = (target, node) => { target.replaceChildren(...(node ? [node] : [])); target.hidden = !node; };
+   put(tilesSlot, live.querySelector(".tm-as-body > .tm-as-metrics"));
+   put(chartSlot, live.querySelector(".tm-as-evo"));
+   put(figSlot, live.querySelector(".tm-as-figures"));
+   put(growthSlot, growth);
+   put(cutoffSlot, figSlot.querySelector(".tm-as-cutoffs"));
+   evoCard.hidden = chartSlot.hidden;
+   window.dispatchEvent(new Event("resize")); // o gráfico ajusta-se à largura
    if (Math.abs(window.scrollY - outer) > 2) window.scrollTo(0, outer);
   }
   if (inline) setTimeout(showLive);
@@ -1529,14 +1543,32 @@
     tile("IMM", r && r.smi != null ? r.smi : null, "kg/m²", prevR.smi ?? null, false),
     tile("Massa gorda", r && r.fat_pct != null ? r.fat_pct : null, "%", prevR.fat_pct ?? null, true));
   }
+  // Com o painel (20/12/2026): os Resultados ficam em linhas simples, em duas colunas, por baixo do registo.
+  function splitResults() {
+   if (!inline) return;
+   const rows = [...results.children].filter(x => x.tagName !== "H3" && !x.classList.contains("tm-cq-section-head")), head = rows[0] && rows[0].classList.contains("is-head") ? rows[0] : null;
+   const body = head ? rows.slice(1) : rows, half = Math.ceil(body.length / 2);
+   const grid = el("div", "tm-cq-res-grid");
+   for (const part of [body.slice(0, half), body.slice(half)]) { const col = el("div", "tm-cq-res-col"); if (head) col.append(head.cloneNode(true)); col.append(...part); grid.append(col); }
+   if (head) head.remove(); results.append(grid);
+  }
+  function drawSum(r) {
+   if (!inline) return;
+   const cur = r && r.sum8 != null ? r.sum8 : null, old = prevR && prevR.sum8 != null ? prevR.sum8 : null;
+   sumRow.replaceChildren(el("strong", "", "Σ 8 pregas"), el("strong", "tm-cq-sum-today", cur == null ? "—" : num(cur)),
+    el("span", "tm-cq-unit", "mm"), el("span", "tm-cq-res-prev", old == null ? "" : num(old)),
+    cur != null && old != null ? delta(cur, old, true) : el("span"));
+  }
   function drawResults(r) {
-   lastResults = r; drawTiles(r);
+   lastResults = r; drawTiles(r); drawSum(r);
    const missing = (r && r.missing) || [];
    const names = {sex: "sexo", birth_date: "data de nascimento", height_cm: "altura"};
    notice.textContent = missing.length ? "Para os cálculos faltam no perfil: " + missing.map(x => names[x] || x).join(", ") + "."
     : (r && r.equation_blocked ? "A equação escolhida não se aplica a esta pessoa (" + r.equation_blocked + "). Escolhe outra." : "");
    notice.hidden = !notice.textContent;
    results.replaceChildren(el("h3", "", "Resultados"));
+   // Com o painel, a equação fica ao lado de «Resultados» (é o que ela muda).
+   if (inline) { const hd = el("div", "tm-cq-section-head"); const t = results.firstChild; results.replaceChildren(hd); hd.append(t, eqWrap); }
    const cur = k => r ? (k.startsWith("c.") ? (r.corrected || {})[k.slice(2)] : r[k]) ?? null : null;
    const old = k => (k.startsWith("c.") ? (prevR.corrected || {})[k.slice(2)] : prevR[k]) ?? null;
    // Como nas medições: hoje, avaliação anterior e variação (16/12/2026).
@@ -1554,6 +1586,7 @@
       v != null && o != null ? delta(v, o, lowerIsBetter) : el("span", "tm-cq-muted", ""));
      results.append(row);
     }
+    splitResults();
     return;
    }
    for (const [label, key, unit, lowerIsBetter] of [["Massa gorda", "fat_kg", "kg", true], ["Massa muscular (Lee)", "muscle_kg", "kg", false],
@@ -1564,6 +1597,7 @@
     if (v != null && old(key) != null) row.append(delta(v, old(key), lowerIsBetter));
     results.append(row);
    }
+   splitResults();
   }
   function schedule() { clearTimeout(timer); dirty = true; setSaved("Por guardar…"); timer = setTimeout(push, 700); }
   async function push() {
