@@ -44,7 +44,7 @@
 
  /* ---------- lista de equipas ---------- */
  async function showList() {
-  S.view = "list"; S.team = null; S.data = null;
+  S.view = "list"; S.team = null; S.data = null; S.shownTab = null; panel.classList.remove("is-team-view");
   const token = ++generation;
   const d = await api("");
   if (token !== generation) return;
@@ -91,26 +91,42 @@
   renderTeam();
  }
  const teamTitle = () => S.data.team.club + " · " + S.data.team.name;
+ // Cabeçalho das páginas com separadores (20/12/2026, canvas «Navegação e separadores», proposta E):
+ // uma só seta (volta à página anterior), emblema e nome à esquerda, separadores sublinhados à
+ // direita sobre uma linha fina; por baixo, o separador ativo como título e as ações.
+ const BACK_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+ function topBar(label, onBack, badge, name, tabs) {
+  const bar = el("header", "tr-topbar"), back = btn("tr-topbar-back", "", onBack);
+  back.innerHTML = BACK_SVG; back.setAttribute("aria-label", label); back.title = label;
+  bar.append(back);
+  if (badge) bar.append(badge);
+  bar.append(el("strong", "tr-topbar-name", name));
+  if (tabs) bar.append(tabs);
+  return bar;
+ }
+ const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["reports", "Relatórios"]];
  function renderTeam() {
-  const d = S.data, root = el("div", "tr");
-  root.append(btn("tr-back", "‹ Equipas", () => showList().catch(e => say(message(e), true))));
-  const head = el("header", "tr-team-head");
-  const badge = el("span", "tr-emblem is-large", initials(d.team.club));
+  const d = S.data, root = el("div", "tr is-team");
+  panel.classList.add("is-team-view");
+  const badge = el("span", "tr-emblem is-small", initials(d.team.club));
   if (d.team.has_emblem) loadEmblem(d.team.id, badge);
-  const copy = el("div", "tr-team-head-copy");
-  copy.append(el("h2", "", teamTitle()), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
+  // O sublinhado só anima quando se muda de separador (não a cada atualização da página).
+  const entering = S.shownTab !== S.tab; S.shownTab = S.tab;
+  const tabs = el("nav", "tr-utabs"); tabs.setAttribute("aria-label", "Área da equipa");
+  for (const [k, l] of TABS) {
+   const b = btn("tr-utab", l, () => { if (S.tab !== k) { S.tab = k; renderTeam(); } }); if (S.tab === k) { b.setAttribute("aria-current", "page"); if (entering) b.classList.add("is-entering"); } tabs.append(b);
+  }
+  const head = el("section", "tr-page-head");
+  const copy = el("div", "tr-page-head-copy");
+  copy.append(el("h2", "", TABS.find(t => t[0] === S.tab)[1]), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
   const acts = el("div", "tr-actions");
   const H = window.TmTeamHydration;
   if (S.tab === "hydration" && H) acts.append(...H.headActions());
   else acts.append(btn("tr-ghost", "Editar equipa", () => teamDialog(d.team)),
    btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)));
-  acts.append(btn("tr-primary", "Gerar relatório", () => { if (S.tab === "hydration") S.reportArea = "hydration"; else if (S.tab !== "reports") S.reportArea = "anthropometry"; S.tab = "reports"; renderTeam(); }));
-  head.append(badge, copy, acts);
-  const tabs = el("nav", "tr-tabs"); tabs.setAttribute("aria-label", "Área da equipa");
-  for (const [k, l] of [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["reports", "Relatórios"]]) {
-   const b = btn("tr-tab", l, () => { S.tab = k; renderTeam(); }); b.setAttribute("aria-pressed", String(S.tab === k)); tabs.append(b);
-  }
-  root.append(head, tabs);
+  if (S.tab !== "reports") acts.append(btn("tr-primary", "Gerar relatório", () => { S.reportArea = S.tab === "hydration" ? "hydration" : "anthropometry"; S.tab = "reports"; renderTeam(); }));
+  head.append(copy, acts);
+  root.append(topBar("Voltar a Equipas", () => showList().catch(e => say(message(e), true)), badge, teamTitle(), tabs), head);
   const body = el("div", "tr-body");
   const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
   ({overview: renderOverview, roster: renderRoster, moments: renderMoments, hydration, reports: renderReports})[S.tab](body);
@@ -1106,7 +1122,7 @@
  // Ferramentas partilhadas com a Hidratação (admin-team-hydration.js): mesmo aspeto, diálogos e relatórios.
  window.TmTeamKit = {S, API, GROUPS, el, btn, svgEl, fmt, api, say, message, pill, today, initials, tableOf, dialog, field, input, select, submitWith,
   moreMenu, twoLineSelect, byPosName, posMatch, posChips, page, bi, h3, trpKpis, trpTable, printPages, dnum, teamTitle, emblemUrl, cutColor, mixWhite, rgba, seasonOf,
-  renderTeam, panel, app, get data() { return S.data; }, get members() { return S.members; }};
+  renderTeam, topBar, panel, app, get data() { return S.data; }, get members() { return S.members; }};
 
  /* ---------- entrada pela navegação ---------- */
  window.tmOpenTeamReports = async aid => {
