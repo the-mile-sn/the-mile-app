@@ -11,6 +11,7 @@ Os jogadores elegíveis de um teste são os do plantel nesse dia (``v2_report_me
 from datetime import date, datetime, timezone
 import math
 import secrets
+import time
 
 import team_reports_v2 as teams
 
@@ -40,6 +41,16 @@ def initialize(c):
         team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
         athlete_id TEXT NOT NULL REFERENCES v2_athletes(id),
         note TEXT NOT NULL, PRIMARY KEY(team_id,athlete_id))""")
+    # 20/12/2026: hora do registo de cada jogador, guardada automaticamente na primeira gravação.
+    if "recorded_at" not in _columns(c, "v2_hydration_results"):
+        c.execute("ALTER TABLE v2_hydration_results ADD COLUMN recorded_at BIGINT")
+
+
+def _columns(c, table):
+    if hasattr(c, "conn"):
+        rows = c.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=?", (table,)).fetchall()
+        return {r["column_name"] for r in rows}
+    return {r["name"] for r in c.execute("PRAGMA table_info(" + table + ")").fetchall()}
 
 
 def _now():
@@ -165,11 +176,15 @@ def save_results(c, team_id, test_id, results):
             pre = post = fluids = None
         if pre is not None and post is not None and abs(pre - post) > pre * 0.1:
             raise ValueError("invalid_weight_change")
+        old = c.execute("SELECT recorded_at FROM v2_hydration_results WHERE test_id=? AND athlete_id=?", (test_id, aid)).fetchone()
         c.execute("DELETE FROM v2_hydration_results WHERE test_id=? AND athlete_id=?", (test_id, aid))
         if any(v is not None for v in (usg, color, pre, post, fluids)):
-            c.execute("INSERT INTO v2_hydration_results VALUES(?,?,?,?,?,?,?,?)",
+            # A hora fica a da primeira gravação (corrigir um valor não a muda).
+            when = old["recorded_at"] if old and old["recorded_at"] else int(time.time())
+            c.execute("""INSERT INTO v2_hydration_results(test_id,athlete_id,usg,urine_color,weight_pre,weight_post,fluids_l,updated_at,recorded_at)
+                VALUES(?,?,?,?,?,?,?,?,?)""",
                       (test_id, aid, round(usg, 3) if usg is not None else None, color,
-                       pre, post, fluids, _now()))
+                       pre, post, fluids, _now(), when))
 
 
 def save_note(c, team_id, athlete_id, note):
@@ -199,7 +214,7 @@ def derive(row, test, cfg):
             "dehydrated" if usg > cfg["usg_max"] else "hydrated"
     r = lambda v, d: round(v, d) if v is not None else None
     return {"usg": usg, "urine_color": color, "weight_pre": pre, "weight_post": post, "fluids_l": fluids,
-            "lost_kg": r(lost, 2), "loss_pct": r(loss, 2), "sweat_lph": r(sweat, 2), "replace_l": r(replace, 2),
+            "recorded_at": row.get("recorded_at"), "lost_kg": r(lost, 2), "loss_pct": r(loss, 2), "sweat_lph": r(sweat, 2), "replace_l": r(replace, 2),
             "status": status, "color_ok": None if color is None else color <= cfg["color_max"],
             "loss_ok": None if loss is None else loss <= cfg["loss_max"]}
 

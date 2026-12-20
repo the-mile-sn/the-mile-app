@@ -52,7 +52,7 @@
    if (!H.sel || !d.tests.some(t => t.id === H.sel)) H.sel = d.current;
   } catch (e) { K().say(msg(e), true); }
   finally { if (H.loading === p) H.loading = null; }
-  if (K().S.tab === "hydration" || K().S.tab === "reports") K().renderTeam();
+  if (K().S.tab === "hydration") K().renderTeam();
  }
  const reload = () => load();
  function ready(body) {
@@ -264,25 +264,39 @@
   const card = el("section", "tr-card");
   const h = el("div", "tr-card-head"); h.append(el("h3", "", "Jogadores neste teste"), el("span", "tr-muted", "clica num jogador para abrir a ficha de hidratação")); card.append(h);
   const ses = !!cur.session_minutes;
-  const heads = ["Jogador", "Posição", ["Densidade", "num"], ["vs. anterior", "num"], ["Cor", "num"]].concat(ses ? [["Peso pré", "num"], ["Peso pós", "num"], ["Perda", "num"], ["Líquidos", "num"], ["Taxa sudação", "num"], ["Repor", "num"]] : []).concat(["Estado"]);
-  const rows = H.data.players.slice().sort((a, b) => (!!b.values - !!a.values) || byPosName(a.group, a.name, b.group, b.name)).map(p => {
+  const {smartTable, colName, colPos} = K();
+  const V = (p, k) => p.values ? p.values[k] : null;
+  const dlOf = p => { const v = p.values, pv = p.previous; return v && pv && v.usg != null && pv.usg != null ? Math.round((v.usg - pv.usg) * 1000) : null; };
+  const numCol = (key, label, k, f) => ({key, label, cls: "num", sort: p => V(p, k), text: p => V(p, k) == null ? "—" : f(V(p, k))});
+  const cols = [colName(p => p.name), colPos(p => p.position), timeCol(),
+   numCol("usg", "Densidade", "usg", fu),
+   {key: "delta", label: "vs. anterior", cls: "num", sort: dlOf, text: p => dlOf(p) == null ? "—" : (dlOf(p) > 0 ? "+" : dlOf(p) < 0 ? "−" : "±") + Math.abs(dlOf(p))},
+   numCol("cor", "Cor", "urine_color", String)].concat(ses ? [numCol("pre", "Peso pré", "weight_pre", v => fmt(v) + " kg"), numCol("post", "Peso pós", "weight_post", v => fmt(v) + " kg"),
+   numCol("loss", "Perda", "loss_pct", v => fmt(v) + " %"), numCol("fl", "Líquidos", "fluids_l", v => fmt(v) + " L"), numCol("sweat", "Taxa sudação", "sweat_lph", v => fmt(v, 2) + " L/h"), numCol("rep", "Repor", "replace_l", v => fmt(v) + " L")] : [])
+   .concat([{key: "state", label: "Estado", sort: p => ({hydrated: 0, dehydrated: 1, severe: 2})[p.values && p.values.status] ?? 3, text: p => statusOf(p.values)[0]}]);
+  const rowOf = p => {
    const v = p.values, pv = p.previous, go = () => openPlayer(p.athlete_id);
    const usg = el("span", "tr-sum"); const dot = el("i"); dot.style.background = v ? colorFor(v.status) : "transparent"; usg.append(dot, fu(v && v.usg));
    const dl = v && pv && v.usg != null && pv.usg != null ? Math.round((v.usg - pv.usg) * 1000) : null;
    const dEl = el("span", dl == null ? "tr-muted" : dl < 0 ? "is-good" : dl > 0 ? "is-bad" : "", dl == null ? "—" : (dl > 0 ? "+" : dl < 0 ? "−" : "±") + Math.abs(dl));
    const cor = el("span", "th-cor"); if (v && v.urine_color) { const c = el("i"); c.style.background = URINE[v.urine_color - 1]; cor.append(c, String(v.urine_color)); } else cor.textContent = "—";
    const [st, kind] = statusOf(v);
-   const cells = [btn("tr-link", p.name, go), p.position || "—", usg, dEl, cor];
+   const cells = [btn("tr-link", p.name, go), p.position || "—", timeCell(p), usg, dEl, cor];
    if (ses) { const loss = el("span", v && v.loss_ok === false ? "is-bad" : "", v && v.loss_pct != null ? fmt(v.loss_pct) + " %" : "—");
     cells.push(v && v.weight_pre != null ? fmt(v.weight_pre) + " kg" : "—", v && v.weight_post != null ? fmt(v.weight_post) + " kg" : "—", loss,
      v && v.fluids_l != null ? fmt(v.fluids_l) + " L" : "—", v && v.sweat_lph != null ? fmt(v.sweat_lph, 2) + " L/h" : "—", v && v.replace_l != null ? fmt(v.replace_l) + " L" : "—"); }
    cells.push(pill(st, kind));
    return {open: go, cells, dim: H.pos && p.group !== H.pos};
-  });
-  card.append(tableOf(heads, rows));
+  };
+  card.append(smartTable("hyd:" + cur.id, cols, H.data.players, rowOf, {sort: "pos"}));
   if (ses) card.append(el("p", "tr-muted tr-note", "Taxa de sudação = (peso pré − peso pós + líquidos ingeridos) ÷ duração da sessão. «Repor» = " + H.data.settings.replace_pct + " % do peso perdido."));
   return card;
  }
+
+ // Hora de cada registo: a da primeira gravação (automática), no fuso de quem vê.
+ const recTime = p => p.values && p.values.recorded_at ? K().hhmm(p.values.recorded_at) : null;
+ function timeCol() { return {key: "time", label: "Hora", sort: p => recTime(p), text: p => recTime(p) || "—"}; }
+ function timeCell(p) { return K().el("span", recTime(p) ? "" : "tr-muted", recTime(p) || "—"); }
 
  /* ---------- Testes (registo) ---------- */
  function localDerive(r, test) {
@@ -322,17 +336,18 @@
   if (t.session_minutes) { chip("Sessão", t.session_minutes + " min"); if (t.temperature_c != null) chip("Temperatura", fmt(t.temperature_c, 0) + " °C"); } else chip("Sessão", "sem pesagens");
   detail.append(chips);
   const ses = !!t.session_minutes;
-  const wrap = el("div", "tr-table-wrap"), table = el("table", "tr-table th-entry"), thead = el("thead"), hr = el("tr");
-  const heads = [["", ""], ["Pos.", ""], ["Densidade", "num"], ["Cor (1–8)", "num"]].concat(ses ? [["Peso pré (kg)", "num"], ["Peso pós (kg)", "num"], ["Líquidos (L)", "num"], ["Perda", "num"], ["Taxa sudação", "num"]] : []).concat([["Estado", ""]]);
-  for (const [l, c] of heads) hr.append(el("th", c, l));
-  thead.append(hr); table.append(thead);
-  const tbody = el("tbody");
-  const rows = d.players.slice().sort((a, b) => byPosName(a.group, a.name, b.group, b.name));
-  for (const p of rows) {
-   const tr = el("tr"), key = f => t.id + "." + p.athlete_id + "." + f;
+  const {smartTable, colName, colPos} = K();
+  const V = (p, k) => p.values ? p.values[k] : null;
+  const nc = (key, label, k, f) => ({key, label, cls: "num", sort: p => V(p, k), text: p => V(p, k) == null ? "—" : f(V(p, k))});
+  const cols = [colName(p => p.name), colPos(p => p.group), timeCol(), nc("usg", "Densidade", "usg", fu), nc("cor", "Cor (1–8)", "urine_color", String)]
+   .concat(ses ? [nc("pre", "Peso pré (kg)", "weight_pre", v => fmt(v)), nc("post", "Peso pós (kg)", "weight_post", v => fmt(v)), nc("fl", "Líquidos (L)", "fluids_l", v => fmt(v)), nc("loss", "Perda", "loss_pct", v => fmt(v) + " %"), nc("sweat", "Taxa sudação", "sweat_lph", v => fmt(v, 2) + " L/h")] : [])
+   .concat([{key: "state", label: "Estado", sort: p => ({hydrated: 0, dehydrated: 1, severe: 2})[p.values && p.values.status] ?? 3, text: p => statusOf(p.values)[0]}]);
+  const rows = d.players;
+  const rowOf = p => {
+   const key = f => t.id + "." + p.athlete_id + "." + f;
    const val = f => key(f) in H.edits ? H.edits[key(f)] : shown(p.values ? p.values[f] : null, f);
    const name = btn("tr-link", p.name, () => openPlayer(p.athlete_id));
-   const cells = [name, el("span", "tr-muted", p.group || "—")];
+   const cells = [name, el("span", "tr-muted", p.group || "—"), timeCell(p)];
    const calc = {loss: el("span"), sweat: el("span"), state: el("span"), chip: el("i", "th-cor-chip")};
    const refresh = () => {
     const r = localDerive(Object.fromEntries(FIELDS.map(f => [f, val(f)])), t);
@@ -345,7 +360,6 @@
     save.textContent = dirty() ? "Guardar alterações" : "Guardar";
    };
    const inputCell = (f, w, mode, ph) => { const i = el("input", "th-cell"); i.inputMode = mode; i.value = val(f); i.placeholder = ph || "—"; if (w) i.style.width = w + "px";
-    i.setAttribute("aria-label", heads.find(h => h)[0] + " " + f + " · " + p.name);
     i.addEventListener("input", () => { H.edits[key(f)] = i.value; refresh(); }); return i; };
    const usg = inputCell("usg", 80, "decimal", "1.0__"); usg.setAttribute("aria-label", "Densidade urinária de " + p.name);
    const corBox = el("span", "th-cor"); const cor = inputCell("urine_color", 52, "numeric"); cor.setAttribute("aria-label", "Cor da urina de " + p.name); corBox.append(calc.chip, cor);
@@ -357,10 +371,11 @@
     cells.push(pre, post, fl, calc.loss, calc.sweat);
    }
    cells.push(calc.state);
-   cells.forEach((c, i) => { const td = el("td", heads[i][1]); td.append(c); tr.append(td); });
-   tbody.append(tr); refresh();
-  }
-  table.append(tbody); wrap.append(table);
+   setTimeout(refresh, 0);
+   return {cells};
+  };
+  const wrap = smartTable("hydtest:" + t.id, cols, rows, rowOf, {sort: "pos", cls: "th-entry"});
+  const table = wrap;
   // Enter passa para a linha de baixo, na mesma coluna (como numa folha de cálculo).
   table.addEventListener("keydown", e => {
    if (e.key !== "Enter" || !e.target.matches("input.th-cell")) return;
@@ -464,7 +479,7 @@
   root.append(K().topBar("Voltar a " + teamTitle() + " · Hidratação", () => K().renderTeam(), el("span", "tr-emblem is-small", K().initials(d.name)), d.name || "—"));
   const head = el("section", "tr-page-head"), copy = el("div", "tr-page-head-copy");
   copy.append(el("h2", "", "Hidratação"), el("p", "tr-muted", (d.position || "Sem posição") + " · " + teamTitle() + " · pontos de corte da equipa"));
-  const acts = el("div", "tr-actions"); acts.append(btn("tr-primary", "Relatório individual", () => { H.report.kind = "individual"; H.report.player = aid; K().S.reportArea = "hydration"; K().S.tab = "reports"; K().renderTeam(); }));
+  const acts = el("div", "tr-actions"); acts.append(btn("tr-primary", "Relatório individual", () => { H.report.kind = "individual"; H.report.player = aid; K().S.reportFor = "hydration"; K().S.tab = "hydration"; K().renderTeam(); }));
   head.append(copy, acts); root.append(head);
   const hist = d.history, last = hist.at(-1);
   if (!last) root.append(el("section", "tr-card tr-empty", "Ainda não há testes de hidratação para este jogador."));
@@ -540,8 +555,9 @@
   const d = H.data, R = H.report;
   const layout = el("div", "tr-report");
   const opts = el("section", "tr-card tr-report-options"); opts.setAttribute("aria-label", "Opções do relatório");
-  opts.append(el("h3", "", "Gerar relatório"), area);
+  if (area) opts.append(area);
   if (!d.tests.length) { opts.append(el("p", "tr-muted", "Ainda não há testes de hidratação.")); body.append(opts); return; }
+  opts.prepend(el("h3", "", "Opções"));
   const seg = el("div", "tr-segment is-wide"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Tipo de relatório");
   for (const [v, l] of [["collective", "Coletivo"], ["individual", "Individual"]]) { const b = btn("tr-chip", l, () => { R.kind = v; K().renderTeam(); }); b.setAttribute("aria-pressed", String(R.kind === v)); seg.append(b); }
   opts.append(seg);

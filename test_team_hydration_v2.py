@@ -45,6 +45,11 @@ class TeamHydrationTests(unittest.TestCase):
         self.assertAlmostEqual(a["sweat_lph"], round((1.3 + 1.0) / (95 / 60), 2), places=2)
         self.assertAlmostEqual(a["replace_l"], 1.95, places=2)
         self.assertEqual(rows[self.b]["values"]["status"], "dehydrated")
+        first = a["recorded_at"]
+        self.assertIsInstance(first, int)
+        self.save(t, [{"athlete_id": self.a, "usg": 1.019, "urine_color": 2, "weight_pre": 72.6, "weight_post": 71.3, "fluids_l": 1.0}])
+        again = next(p for p in self.admin.request(self.base)["body"]["players"] if p["athlete_id"] == self.a)["values"]
+        self.assertEqual(again["recorded_at"], first)
         self.assertFalse(rows[self.b]["values"]["color_ok"])
         test = d["tests"][0]
         self.assertEqual((test["eligible"], test["tested"], test["hydrated"], test["dehydrated"]), (2, 2, 1, 1))

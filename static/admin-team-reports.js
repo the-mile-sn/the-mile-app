@@ -78,7 +78,7 @@
 
  /* ---------- equipa ---------- */
  async function openTeam(id, tab) {
-  S.view = "team"; S.team = id; S.tab = tab || S.tab || "overview"; S.moment = null; S.compare = null; S.pos = ""; S.posSel = new Set(); S.selMoment = null;
+  S.view = "team"; S.team = id; S.tab = tab || S.tab || "overview"; S.reportFor = null; S.tables = {}; S.moment = null; S.compare = null; S.pos = ""; S.posSel = new Set(); S.selMoment = null;
   await reload();
  }
  async function reload() {
@@ -95,16 +95,21 @@
  // uma só seta (volta à página anterior), emblema e nome à esquerda, separadores sublinhados à
  // direita sobre uma linha fina; por baixo, o separador ativo como título e as ações.
  const BACK_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
- function topBar(label, onBack, badge, name, tabs) {
+ const PENCIL_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+ function topBar(label, onBack, badge, name, tabs, onEdit) {
   const bar = el("header", "tr-topbar"), back = btn("tr-topbar-back", "", onBack);
   back.innerHTML = BACK_SVG; back.setAttribute("aria-label", label); back.title = label;
   bar.append(back);
   if (badge) bar.append(badge);
-  bar.append(el("strong", "tr-topbar-name", name));
+  const who = el("span", "tr-topbar-who"); who.append(el("strong", "tr-topbar-name", name));
+  if (onEdit) { const pen = btn("tr-topbar-edit", "", onEdit); pen.innerHTML = PENCIL_SVG; pen.setAttribute("aria-label", "Editar equipa"); pen.title = "Editar equipa"; who.append(pen); }
+  bar.append(who);
   if (tabs) bar.append(tabs);
   return bar;
  }
- const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["reports", "Relatórios"]];
+ // Separadores da equipa (20/12/2026: sai «Relatórios» — cada separador gera o seu relatório).
+ const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"]];
+ const REPORT_TAB = {anthropometry: "moments", hydration: "hydration"};
  function renderTeam() {
   const d = S.data, root = el("div", "tr is-team");
   panel.classList.add("is-team-view");
@@ -114,22 +119,27 @@
   const entering = S.shownTab !== S.tab; S.shownTab = S.tab;
   const tabs = el("nav", "tr-utabs"); tabs.setAttribute("aria-label", "Área da equipa");
   for (const [k, l] of TABS) {
-   const b = btn("tr-utab", l, () => { if (S.tab !== k) { S.tab = k; renderTeam(); } }); if (S.tab === k) { b.setAttribute("aria-current", "page"); if (entering) b.classList.add("is-entering"); } tabs.append(b);
+   const b = btn("tr-utab", l, () => { if (S.tab !== k || S.reportFor) { S.tab = k; S.reportFor = null; renderTeam(); } }); if (S.tab === k) { b.setAttribute("aria-current", "page"); if (entering) b.classList.add("is-entering"); } tabs.append(b);
   }
   const head = el("section", "tr-page-head");
   const copy = el("div", "tr-page-head-copy");
-  copy.append(el("h2", "", TABS.find(t => t[0] === S.tab)[1]), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
+  const tabName = TABS.find(t => t[0] === S.tab)[1];
+  copy.append(el("h2", "", S.reportFor ? "Relatório · " + tabName : tabName), el("p", "tr-muted", d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
   const acts = el("div", "tr-actions");
   const H = window.TmTeamHydration;
-  if (S.tab === "hydration" && H) acts.append(...H.headActions());
-  else acts.append(btn("tr-ghost", "Editar equipa", () => teamDialog(d.team)),
-   btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)));
-  if (S.tab !== "reports") acts.append(btn("tr-primary", "Gerar relatório", () => { S.reportArea = S.tab === "hydration" ? "hydration" : "anthropometry"; S.tab = "reports"; renderTeam(); }));
-  head.append(copy, acts);
-  root.append(topBar("Voltar a Equipas", () => showList().catch(e => say(message(e), true)), badge, teamTitle(), tabs), head);
+  // Ações só onde fazem sentido: Visão geral e Plantel ficam limpos; cada separador gera o seu relatório.
+  if (!S.reportFor) {
+   if (S.tab === "hydration" && H) acts.append(...H.headActions(), btn("tr-primary", "Gerar relatório", () => { S.reportFor = "hydration"; renderTeam(); }));
+   if (S.tab === "moments") acts.append(btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)), btn("tr-primary", "Gerar relatório", () => { S.reportFor = "anthropometry"; renderTeam(); }));
+  }
+  head.append(copy); if (acts.childNodes.length) head.append(acts);
+  // A seta volta à página anterior: do relatório para o separador; do separador para a lista de equipas.
+  const back = S.reportFor ? ["Voltar a " + tabName, () => { S.reportFor = null; renderTeam(); }] : ["Voltar a Equipas", () => showList().catch(e => say(message(e), true))];
+  root.append(topBar(back[0], back[1], badge, teamTitle(), tabs, () => teamDialog(d.team)), head);
   const body = el("div", "tr-body");
   const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
-  ({overview: renderOverview, roster: renderRoster, moments: renderMoments, hydration, reports: renderReports})[S.tab](body);
+  if (S.reportFor) renderReports(body);
+  else ({overview: renderOverview, roster: renderRoster, moments: renderMoments, hydration})[S.tab](body);
   root.append(body, toast);
   app.replaceChildren(root);
  }
@@ -346,15 +356,23 @@
   const k = S.metric, dir = METRICS[k][2];
   const card = el("section", "tr-card");
   const h = el("div", "tr-card-head"); h.append(el("h3", "", "Jogadores nesta avaliação"), el("span", "tr-muted", "clica num jogador para abrir a ficha individual")); card.append(h);
-  const rows = S.data.players.slice().sort((a, b) => byPosName(a.group, a.name, b.group, b.name));
-  const table = tableOf(["Jogador", "Posição", ["Soma 8 pregas", "num"], ["vs. anterior", "num"], ["Gordura", "num"], ["Peso", "num"], ["IMM", "num"], "Estado"], rows.map(p => {
+  const dOf = p => p.values && p.previous && p.values.sum_8 != null && p.previous.sum_8 != null ? Math.round((p.values.sum_8 - p.previous.sum_8) * 10) / 10 : null;
+  const vOf = (p, k) => p.values ? p.values[k] : null;
+  const cols = [colName(p => p.name), colPos(p => p.position),
+   {key: "sum", label: "Soma 8 pregas", cls: "num", sort: p => vOf(p, "sum_8"), text: p => vOf(p, "sum_8") == null ? "—" : fmt(vOf(p, "sum_8")) + " mm"},
+   {key: "delta", label: "vs. anterior", cls: "num", sort: dOf, text: p => dOf(p) == null ? "—" : (dOf(p) > 0 ? "+" : dOf(p) < 0 ? "−" : "") + fmt(Math.abs(dOf(p)))},
+   {key: "fat", label: "Gordura", cls: "num", sort: p => vOf(p, "body_fat"), text: p => vOf(p, "body_fat") == null ? "—" : fmt(vOf(p, "body_fat")) + " %"},
+   {key: "weight", label: "Peso", cls: "num", sort: p => vOf(p, "weight"), text: p => vOf(p, "weight") == null ? "—" : fmt(vOf(p, "weight")) + " kg"},
+   {key: "smi", label: "IMM", cls: "num", sort: p => vOf(p, "smi"), text: p => vOf(p, "smi") == null ? "—" : fmt(vOf(p, "smi"))},
+   {key: "state", label: "Estado", sort: p => ["pending", "draft", "published"].indexOf(p.status), text: p => stateOf(p)[0]}];
+  const table = smartTable("overview", cols, S.data.players, p => {
    const v = p.values, prev = p.previous, delta = v && prev && v.sum_8 != null && prev.sum_8 != null ? v.sum_8 - prev.sum_8 : null;
    const name = btn("tr-link", p.name, () => openPlayer(p.athlete_id));
    const sum = el("span", "tr-sum"); const dot = el("i"); if (p.category != null) dot.style.background = cutColor(p.category); sum.append(dot, v ? fmt(v.sum_8) + " mm" : "—");
    const dl = el("span", delta == null ? "tr-muted" : delta < 0 ? "is-good" : delta > 0 ? "is-bad" : "", delta == null ? "—" : (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)));
    const [st, kind] = stateOf(p);
    return {cells: [name, p.position || "—", sum, dl, v ? fmt(v.body_fat) + " %" : "—", v ? fmt(v.weight) + " kg" : "—", v ? fmt(v.smi) : "—", pill(st, kind)], dim: S.pos && p.group !== S.pos};
-  }));
+  }, {sort: "pos"});
   card.append(table); return card;
  }
  function tableOf(headers, rows) {
@@ -371,6 +389,91 @@
   }
   table.append(tbody); wrap.append(table); return wrap;
  }
+
+ /* ---------- Tabelas: ordenar e filtrar em cada coluna (canvas «Tabelas e filtros», F3) ----------
+    cols: [{key, label, cls, sort: item => valor para ordenar (número, texto ou null), text: item => rótulo do filtro}]
+    O estado (ordem e filtros) fica por tabela em S.tables[id] e mantém-se ao atualizar a página. */
+ const CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+ const cmpVal = (a, b) => a == null && b == null ? 0 : a == null ? 1 : b == null ? -1 : typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b), "pt-PT", {numeric: true, sensitivity: "base"});
+ function smartTable(id, cols, items, rowOf, opts = {}) {
+  S.tables = S.tables || {};
+  const st = S.tables[id] || (S.tables[id] = {sort: opts.sort || null, dir: 1, hide: {}});
+  const labelOf = (c, it) => { const t = c.text ? c.text(it) : c.sort(it); return t == null || t === "" ? "—" : String(t); };
+  const wrap = el("div", "tr-smart");
+  const draw = () => {
+   let list = items.filter(it => cols.every(c => !(st.hide[c.key] && st.hide[c.key].size) || !st.hide[c.key].has(labelOf(c, it))));
+   if (st.sort) { const c = cols.find(x => x.key === st.sort); if (c) list = list.slice().sort((a, b) => { const x = c.sort(a), y = c.sort(b); if (x == null || y == null) return cmpVal(x, y); return cmpVal(x, y) * st.dir; }); }
+   const table = tableOf(cols.map(c => [c.label, c.cls || ""]).concat(opts.extra || []), list.map(rowOf));
+   if (opts.cls) table.querySelector("table").classList.add(opts.cls);
+   table.querySelectorAll("thead th").forEach((th, i) => {
+    const c = cols[i]; if (!c) return;
+    const sorted = st.sort === c.key, filtered = !!(st.hide[c.key] && st.hide[c.key].size);
+    th.textContent = ""; th.setAttribute("aria-sort", sorted ? (st.dir > 0 ? "ascending" : "descending") : "none");
+    const b = btn("tr-th" + (sorted || filtered ? " is-on" : ""), "", () => colMenu(b, c));
+    b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-label", c.label + " · ordenar e filtrar");
+    b.append(el("span", "", c.label));
+    if (filtered) b.append(el("i", "tr-th-dot"));
+    const ic = el("span", "tr-th-ic"); ic.innerHTML = sorted ? (st.dir > 0 ? "↑" : "↓") : CHEV; b.append(ic);
+    th.append(b);
+   });
+   const shown = list.length, total = items.length, any = Object.values(st.hide).some(x => x && x.size);
+   const parts = [table];
+   if (!total) parts.splice(0, 1, el("p", "tr-muted", opts.empty || "Sem dados."));
+   else if (any) { const f = el("p", "tr-muted tr-note tr-smart-foot", "A mostrar " + shown + " de " + total + " · "); f.append(btn("tr-link-muted", "Limpar filtros", () => { st.hide = {}; draw(); })); parts.push(f); }
+   wrap.replaceChildren(...parts);
+  };
+  function colMenu(anchor, c) {
+   document.querySelectorAll(".tr-colmenu").forEach(m => m.remove());
+   const menu = el("div", "tr-colmenu"); menu.setAttribute("role", "menu"); menu.setAttribute("aria-label", c.label);
+   const close = () => { menu.remove(); document.removeEventListener("click", outside, true); document.removeEventListener("keydown", esc); window.removeEventListener("scroll", onScroll, true); };
+   const outside = e => { if (!menu.contains(e.target) && !anchor.contains(e.target)) close(); };
+   const esc = e => { if (e.key === "Escape") { close(); anchor.focus(); } };
+   const onScroll = e => { if (!menu.contains(e.target)) close(); };
+   const vals = [...new Map(items.map(it => [labelOf(c, it), c.sort(it)])).entries()].sort((a, b) => cmpVal(a[1], b[1])).map(x => x[0]);
+   const num = items.some(it => typeof c.sort(it) === "number");
+   const asc = num ? "Do menor para o maior" : "De A a Z", desc = num ? "Do maior para o menor" : "De Z a A";
+   for (const [txt, dir, arrow] of [[asc, 1, "↑"], [desc, -1, "↓"]]) {
+    const on = st.sort === c.key && st.dir === dir;
+    const b = btn("tr-colmenu-item" + (on ? " is-on" : ""), "", () => { st.sort = c.key; st.dir = dir; draw(); close(); });
+    b.setAttribute("role", "menuitemradio"); b.setAttribute("aria-checked", String(on)); b.append(el("span", "tr-colmenu-arrow", arrow), txt); menu.append(b);
+   }
+   if (st.sort === c.key) menu.append(btn("tr-colmenu-item is-muted", "Sem ordenação", () => { st.sort = null; draw(); close(); }));
+   menu.append(el("span", "tr-colmenu-sep"));
+   const hide = st.hide[c.key] || (st.hide[c.key] = new Set());
+   const listBox = el("div", "tr-colmenu-list");
+   const all = el("label", "tr-colmenu-check is-all"); const allCb = el("input"); allCb.type = "checkbox";
+   all.append(allCb, el("span", "", "Selecionar tudo"));
+   const sync = () => { allCb.checked = hide.size === 0; allCb.indeterminate = hide.size > 0 && hide.size < vals.length; };
+   allCb.addEventListener("change", () => { if (allCb.checked) hide.clear(); else vals.forEach(v => hide.add(v)); listBox.querySelectorAll("input").forEach(x => { x.checked = allCb.checked; }); sync(); draw(); });
+   let search = null;
+   if (vals.length > 8) { search = el("input", "tr-colmenu-search"); search.type = "search"; search.placeholder = "Pesquisar"; search.setAttribute("aria-label", "Pesquisar em " + c.label); menu.append(search); }
+   menu.append(all);
+   for (const v of vals) {
+    const row = el("label", "tr-colmenu-check"); const cb = el("input"); cb.type = "checkbox"; cb.checked = !hide.has(v);
+    cb.addEventListener("change", () => { if (cb.checked) hide.delete(v); else hide.add(v); sync(); draw(); });
+    row.append(cb, el("span", "", v)); row.dataset.v = v.toLocaleLowerCase("pt-PT"); listBox.append(row);
+   }
+   if (search) search.addEventListener("input", () => { const q = search.value.trim().toLocaleLowerCase("pt-PT"); listBox.querySelectorAll("label").forEach(l => { l.hidden = q && !l.dataset.v.includes(q); }); });
+   menu.append(listBox); sync();
+   panel.append(menu);
+   const r = anchor.getBoundingClientRect(), w = 260;
+   menu.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left - 6)) + "px";
+   const below = window.innerHeight - r.bottom;
+   if (below < 320 && r.top > below) { menu.style.bottom = (window.innerHeight - r.top + 6) + "px"; menu.style.maxHeight = (r.top - 16) + "px"; menu.classList.add("is-up"); }
+   else { menu.style.top = (r.bottom + 6) + "px"; menu.style.maxHeight = (below - 16) + "px"; }
+   setTimeout(() => { document.addEventListener("click", outside, true); document.addEventListener("keydown", esc); window.addEventListener("scroll", onScroll, true); }, 0);
+   (search || menu.querySelector("button")).focus();
+  }
+  draw();
+  return wrap;
+ }
+ // Colunas comuns: jogador (A–Z), posição (GR · DC · DL · MED · AV) e estado.
+ const colName = get => ({key: "name", label: "Jogador", sort: x => get(x)});
+ const colPos = get => ({key: "pos", label: "Posição", sort: x => { const g = get(x); return g ? posRank(GROUP[String(g).toUpperCase()] || g) : null; }, text: x => get(x) || "—"});
+ // Hora local (do computador de quem vê) de um carimbo em segundos; só quando foi no próprio dia.
+ const hhmm = secs => { if (!secs) return ""; const d = new Date(Number(secs) * (secs > 1e12 ? 1 : 1000)); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+ const sameDay = (secs, iso) => { if (!secs || !iso) return false; const d = new Date(Number(secs) * (secs > 1e12 ? 1 : 1000)); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") === iso; };
+ function dayTime(iso, secs) { const s = el("span", "tr-daytime"); s.append(iso ? dayLabel(iso) : "—"); if (iso && sameDay(secs, iso)) s.append(el("span", "tr-muted", " " + hhmm(secs))); return s; }
 
  /* ---------- ficha individual (a mesma dos clientes) ---------- */
  const GROUP = {GR: "GR", DC: "DC", DD: "DL", DE: "DL", DL: "DL", MDC: "MED", MC: "MED", MOC: "MED", MED: "MED", ED: "AV", EE: "AV", PL: "AV", AV: "AV"};
@@ -448,17 +551,21 @@
   const search = el("input", "tr-search"); search.type = "search"; search.placeholder = "Pesquisar jogador"; search.setAttribute("aria-label", "Pesquisar jogador"); search.value = S.search;
   const tools = el("div", "tr-roster-tools"); tools.append(search, btn("tr-ghost tr-pill-btn", "+ Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
   h.append(tools);
-  card.append(h, posChips());
+  card.append(h);
   const host = el("div");
+  const cols = [colName(m => m.name), colPos(m => m.field_position || m.position),
+   {key: "since", label: "Na equipa desde", sort: m => m.started_on, text: m => dayLabel(m.started_on)},
+   {key: "account", label: "Tipo de conta", sort: m => accountType(m)[0]},
+   {key: "app", label: "App", sort: m => m.user_id ? "Ativa" : null, text: m => m.user_id ? "Ativa" : "—"},
+   {key: "last", label: "Última avaliação", sort: m => m.last_assessed || null, text: m => m.last_assessed ? dayLabel(m.last_assessed) : "—"}];
   const draw = () => {
    const q = S.search.trim().toLocaleLowerCase("pt-PT");
-   const rows = list.filter(m => (!q || m.name.toLocaleLowerCase("pt-PT").includes(q)) && posMatch(memberGroup(m)))
-    .sort((a, b) => byPosName(memberGroup(a), a.name, memberGroup(b), b.name)).map(m => {
+   const found = list.filter(m => !q || m.name.toLocaleLowerCase("pt-PT").includes(q));
+   host.replaceChildren(found.length ? smartTable("roster", cols, found, m => {
     const [t, kind] = accountType(m);
     const menu = moreMenu("Ações de " + m.name, [["Ficha", () => openPlayer(m.athlete_id)], ["Saída", () => exitDialog(m), true]]);
     return {open: () => profileDialog(m), cells: [btn("tr-link", m.name, () => profileDialog(m)), m.field_position || m.position || "—", dayLabel(m.started_on), pill(t, kind), m.user_id ? "Ativa" : "—", m.last_assessed ? dayLabel(m.last_assessed) : "—", menu]};
-   });
-   host.replaceChildren(rows.length ? tableOf(["Jogador", "Posição", "Na equipa desde", "Tipo de conta", "App", "Última avaliação", ""], rows) : el("p", "tr-muted", list.length ? "Ninguém encontrado." : "Ainda não há jogadores no plantel."));
+   }, {extra: [["", ""]], sort: "pos"}) : el("p", "tr-muted", list.length ? "Ninguém encontrado." : "Ainda não há jogadores no plantel."));
   };
   search.addEventListener("input", () => { S.search = search.value; draw(); });
   draw();
@@ -487,28 +594,30 @@
   if (m.id !== d.current) { detail.append(el("p", "tr-muted", "A carregar…")); S.moment = m.id; reload().catch(e => say(message(e), true)); layout.append(list, detail); body.append(layout); return; }
   const players = d.players, pending = players.filter(p => p.status === "pending").length, drafts = players.filter(p => p.status === "draft");
   const head = el("div", "tr-card-head tr-moment-head");
-  const copy = el("div"); copy.append(el("h3", "", m.name), el("p", "tr-muted", span(m.started_on, m.ended_on) + " · cada avaliação fica também na ficha individual do jogador"));
+  const pub = players.filter(p => p.status === "published").length;
+  // Estado em texto (sem botões); filtra-se no cabeçalho da coluna «Estado».
+  const copy = el("div"); copy.append(el("h3", "", m.name), el("p", "tr-muted", span(m.started_on, m.ended_on) + " · " + pub + (pub === 1 ? " publicada" : " publicadas") + " · " + drafts.length + " rascunho · " + pending + " por avaliar"));
   head.append(copy);
-  if (pending) head.append(pill(pending + " por avaliar", "warn"));
   head.append(btn("tr-ghost", "Editar datas", () => momentDialog(m)));
   if (drafts.length) head.append(btn("tr-primary", "Publicar rascunhos (" + drafts.length + ")", () => publishDrafts(drafts)));
   detail.append(head);
-  const chips = el("div", "tr-chips");
-  for (const [v, l] of [["", "Todos · " + players.length], ["pending", "Por avaliar · " + pending], ["draft", "Rascunho · " + drafts.length], ["published", "Publicada · " + players.filter(p => p.status === "published").length]]) {
-   const b = btn("tr-chip", l, () => { S.filter = v; renderTeam(); }); b.setAttribute("aria-pressed", String(S.filter === v)); chips.append(b);
-  }
-  detail.append(chips, posChips());
-  const rows = players.filter(p => (!S.filter || p.status === S.filter) && posMatch(p.group)).sort((a, b) => byPosName(a.group, a.name, b.group, b.name)).map(p => {
+  const vOf = (p, k) => p.values ? p.values[k] : null;
+  const cols = [colName(p => p.name), colPos(p => p.position),
+   {key: "when", label: "Data e hora", sort: p => p.assessed_on ? p.assessed_on + (sameDay(p.saved_at, p.assessed_on) ? " " + hhmm(p.saved_at) : "") : null, text: p => p.assessed_on ? dayLabel(p.assessed_on) : "—"},
+   {key: "weight", label: "Peso", cls: "num", sort: p => vOf(p, "weight"), text: p => vOf(p, "weight") == null ? "—" : fmt(vOf(p, "weight")) + " kg"},
+   {key: "sum", label: "Soma 8 pregas", cls: "num", sort: p => vOf(p, "sum_8"), text: p => vOf(p, "sum_8") == null ? "—" : fmt(vOf(p, "sum_8")) + " mm"},
+   {key: "state", label: "Estado", sort: p => ["pending", "draft", "published"].indexOf(p.status), text: p => stateOf(p)[0]}];
+  const table = smartTable("moment:" + m.id, cols, players, p => {
    const [st, kind] = stateOf(p);
    // Linha inteira: abre a avaliação na ficha (ou regista, se ainda não há). «…»: editar ou apagar.
    const go = p.status === "pending" ? () => registerFor(p, null) : p.status === "draft" ? () => registerFor(p, p.record_id) : () => openPlayer(p.athlete_id, p.record_id);
    const action = el("div", "tr-row-actions");
    if (p.status === "pending") action.append(btn("tr-primary tr-small", "Registar", go));
    else action.append(moreMenu("Ações da avaliação de " + p.name, [["Editar", () => registerFor(p, p.record_id)], ["Apagar", () => deleteAssessment(p), true]]));
-   return {open: go, cells: [btn("tr-link", p.name, go), p.position || "—", p.assessed_on ? dayLabel(p.assessed_on) : "—", p.values ? fmt(p.values.weight) + " kg" : "—", p.values ? fmt(p.values.sum_8) + " mm" : "—", pill(st, kind), action]};
-  });
-  detail.append(tableOf(["Jogador", "Posição", "Data", ["Peso", "num"], ["Soma 8 pregas", "num"], "Estado", ["", "num"]], rows),
-   el("p", "tr-muted tr-note", "Carrega num jogador para abrir a avaliação. «Registar» abre a mesma janela de avaliação dos clientes, com a data limitada aos dias desta avaliação coletiva."));
+   return {open: go, cells: [btn("tr-link", p.name, go), p.position || "—", dayTime(p.assessed_on, p.saved_at), p.values ? fmt(p.values.weight) + " kg" : "—", p.values ? fmt(p.values.sum_8) + " mm" : "—", pill(st, kind), action]};
+  }, {extra: [["", "num"]], sort: "pos"});
+  detail.append(table,
+   el("p", "tr-muted tr-note", "Carrega num jogador para abrir a avaliação. «Registar» abre a mesma janela de avaliação dos clientes, com a data limitada aos dias desta avaliação coletiva. A hora é a do momento em que a avaliação foi guardada. Clica num cabeçalho para ordenar ou filtrar."));
   layout.append(list, detail); body.append(layout);
  }
  async function registerFor(p, recordId) {
@@ -739,14 +848,11 @@
  const INDIVIDUAL = {cover: ["Capa", 1], main: ["Indicadores e evolução", 1], body: ["Pregas e perímetros", 1], team: ["Comparação com a equipa", 1]};
  function renderReports(body) {
   const d = S.data, R = S.report;
-  // Área do relatório: Antropometria (avaliações coletivas) ou Hidratação (testes).
-  const area = el("div", "tr-segment is-wide"); area.setAttribute("role", "group"); area.setAttribute("aria-label", "Área do relatório");
-  for (const [v, l] of [["anthropometry", "Antropometria"], ["hydration", "Hidratação"]]) { const b = btn("tr-chip", l, () => { S.reportArea = v; renderTeam(); }); b.setAttribute("aria-pressed", String((S.reportArea || "anthropometry") === v)); area.append(b); }
-  if (S.reportArea === "hydration" && window.TmTeamHydration) { window.TmTeamHydration.renderReport(body, area); return; }
-  if (!d.moments.length) { const c = el("section", "tr-card tr-report-options"); c.append(el("h3", "", "Gerar relatório"), area, el("p", "tr-muted", "Ainda não há avaliações coletivas.")); body.append(c); return; }
+  // O relatório abre a partir do próprio separador (Antropometria ou Hidratação).
+  if (S.reportFor === "hydration" && window.TmTeamHydration) { window.TmTeamHydration.renderReport(body, null); return; }
+  if (!d.moments.length) { const c = el("section", "tr-card tr-report-options"); c.append(el("p", "tr-muted", "Ainda não há avaliações coletivas.")); body.append(c); return; }
   const layout = el("div", "tr-report");
   const opts = el("section", "tr-card tr-report-options"); opts.setAttribute("aria-label", "Opções do relatório");
-  opts.append(el("h3", "", "Gerar relatório"), area);
   const seg = el("div", "tr-segment is-wide"); seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Tipo de relatório");
   for (const [v, l] of [["collective", "Coletivo"], ["individual", "Individual"]]) { const b = btn("tr-chip", l, () => { R.kind = v; renderTeam(); }); b.setAttribute("aria-pressed", String(R.kind === v)); seg.append(b); }
   opts.append(seg);
@@ -1116,13 +1222,13 @@
 
  // Troca de tema: o gráfico de barras e as cores da visão geral seguem o modo claro/escuro.
  new MutationObserver(() => {
-  if (S.data && (S.tab === "overview" || S.tab === "hydration") && app.querySelector(".tr") && !app.querySelector(".tm-as")) renderTeam();
+  if (S.data && (S.tab === "overview" || S.tab === "hydration") && !S.reportFor && app.querySelector(".tr.is-team") && !app.querySelector(".tm-as")) renderTeam();
  }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
 
  // Ferramentas partilhadas com a Hidratação (admin-team-hydration.js): mesmo aspeto, diálogos e relatórios.
  window.TmTeamKit = {S, API, GROUPS, el, btn, svgEl, fmt, api, say, message, pill, today, initials, tableOf, dialog, field, input, select, submitWith,
   moreMenu, twoLineSelect, byPosName, posMatch, posChips, page, bi, h3, trpKpis, trpTable, printPages, dnum, teamTitle, emblemUrl, cutColor, mixWhite, rgba, seasonOf,
-  renderTeam, topBar, panel, app, get data() { return S.data; }, get members() { return S.members; }};
+  renderTeam, topBar, smartTable, colName, colPos, hhmm, sameDay, panel, app, get data() { return S.data; }, get members() { return S.members; }};
 
  /* ---------- entrada pela navegação ---------- */
  window.tmOpenTeamReports = async aid => {
