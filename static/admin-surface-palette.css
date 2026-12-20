@@ -15139,3 +15139,19 @@ html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5)
 html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-favourable .tm-cq-tile-trend{color:#28724e}
 html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-unfavourable{background:#fff0e9!important;border-left-color:#c97a4c!important}
 html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-tiles .tm-cq-tile.is-unfavourable .tm-cq-tile-trend{color:#9e542e}
+/* Consulta › Avaliação (20/12/2026): sem cartões soltos — registo e resultados numa só superfície,
+   colunas separadas por linhas finas (nada fica desalinhado). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-left{background:var(--tm-ui-card);border-radius:20px;padding:18px 20px;gap:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register{gap:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack{gap:18px!important;padding:0 18px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack:first-child{padding-left:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack:last-child{padding-right:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack+.tm-cq-stack{border-left:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register>.tm-cq-stack{align-self:stretch}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card{background:transparent!important;padding:0!important;border-radius:0!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results{border-top:1px solid var(--tm-ui-divider);margin-top:18px;padding-top:4px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-as-more{background:transparent!important;padding:0!important;border-radius:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-as-more-head{padding-left:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card>h3,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card>.tm-cq-section-head{height:30px!important;margin:0 0 6px!important;display:flex!important;align-items:center!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-side-switch button{padding:4px 10px!important}
