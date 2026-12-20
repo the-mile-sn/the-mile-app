@@ -520,3 +520,30 @@ html[data-admin-theme="light"] #team-report-panel .th-cut-line{border-top-color:
 @media (prefers-reduced-motion:reduce){#team-report-panel .th-loss-bar,#team-report-panel .th-scale span,#team-report-panel .th-cell{transition:none}}
 #team-report-panel .tr-vbars-axis.th-axis-wide{flex-basis:44px}
 #team-report-panel .th-hint{margin:-4px 0 0}
+
+/* Cabeçalho com separadores (20/12/2026, canvas «Navegação e separadores», proposta E): uma só seta,
+   equipa à esquerda e separadores sublinhados à direita, sobre uma linha fina — como o menu de um site. */
+html body #admin-workspace:not(#z1):not(#z2):has(#team-report-panel.is-team-view:not([hidden])) #tm-dashboard-return{display:none!important}
+#team-report-panel .tr-topbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:1px solid var(--tm-ui-divider);margin:-6px 0 0!important}
+#team-report-panel .tr-topbar-back{flex:none;width:40px;height:40px;margin-left:-10px;padding:0;border:0;border-radius:50%;background:none;color:var(--tm-ui-text);display:inline-flex;align-items:center;justify-content:center;transition:background .15s}
+#team-report-panel .tr-topbar-back:hover{background:var(--tm-ui-hover)}
+#team-report-panel .tr-topbar-back:focus-visible{outline:2px solid var(--tr-brand);outline-offset:2px}
+#team-report-panel .tr-emblem.is-small{width:34px;height:34px;font-size:11px}
+#team-report-panel .tr-topbar-name{font-size:17px;font-weight:600;letter-spacing:-.2px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#team-report-panel .tr-utabs{display:flex;gap:28px;align-self:stretch;max-width:100%;overflow-x:auto;scrollbar-width:none}
+#team-report-panel .tr-utabs::-webkit-scrollbar{display:none}
+#team-report-panel .tr-utab{position:relative;flex:none;padding:18px 2px;border:0;background:none;color:var(--tm-ui-muted)!important;font-size:16px;white-space:nowrap;transition:color .18s ease}
+#team-report-panel .tr-utab:hover{color:var(--tm-ui-text)!important}
+#team-report-panel .tr-utab::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;border-radius:2px;background:var(--tm-ui-text);transform:scaleX(0);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#team-report-panel .tr-utab[aria-current="page"]{color:var(--tm-ui-text)!important;font-weight:600}
+#team-report-panel .tr-utab[aria-current="page"]::after{transform:scaleX(1)}
+#team-report-panel .tr-utab.is-entering::after{animation:tr-underline .28s cubic-bezier(.2,.8,.2,1)}
+#team-report-panel .tr-utab:focus-visible{outline:2px solid var(--tr-brand);outline-offset:-2px;border-radius:6px}
+@keyframes tr-underline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#team-report-panel .tr-page-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px;margin-top:6px}
+#team-report-panel .tr-page-head-copy{flex:1;min-width:220px}
+#team-report-panel .tr-page-head h2{margin:0;font-size:30px;font-weight:600;letter-spacing:-.6px}
+#team-report-panel .tr-page-head p{margin:2px 0 0;font-size:14px}
+#team-report-panel .tr-toolbar .th-sub{align-self:center}
+@media (max-width:720px){#team-report-panel .tr-topbar-name{flex:1 1 0}#team-report-panel .tr-utabs{flex:1 1 100%;gap:22px}#team-report-panel .tr-page-head h2{font-size:24px}}
+@media (prefers-reduced-motion:reduce){#team-report-panel .tr-utab,#team-report-panel .tr-utab::after,#team-report-panel .tr-topbar-back{transition:none;animation:none}}

@@ -73,21 +73,23 @@
   if (!ready(body)) return;
   const nav = el("div", "tr-segment th-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Hidratação");
   for (const [v, l] of [["dashboard", "Dashboard"], ["tests", "Testes"]]) { const b = btn("tr-chip", l, () => { H.sub = v; K().renderTeam(); }); b.setAttribute("aria-pressed", String(H.sub === v)); nav.append(b); }
-  body.append(nav);
   if (!H.data.tests.length) {
+   body.append(nav);
    const c = el("section", "tr-card tr-empty");
    c.append(el("h3", "", "Ainda não há testes de hidratação"), el("p", "tr-muted", "Cria um teste (dia e momento da recolha) e regista a densidade urinária, a cor da urina e, se houver sessão, as pesagens antes e depois."),
     btn("tr-ghost tr-pill-btn", "+ Teste de hidratação", () => testDialog(null)));
    body.append(c); return;
   }
-  (H.sub === "tests" ? renderTests : renderDashboard)(body);
+  // Dashboard · Testes: segmento à esquerda da barra de filtros (no Dashboard) ou por cima do registo.
+  if (H.sub === "tests") { body.append(nav); renderTests(body); } else renderDashboard(body, nav);
  }
 
  /* ---------- Dashboard ---------- */
- function renderDashboard(body) {
+ function renderDashboard(body, nav) {
   const {el, btn, pill, twoLineSelect, GROUPS} = K();
   const d = H.data, cur = testOf(d.current), cmp = d.compare ? testOf(d.compare) : null;
   const bar = el("section", "tr-toolbar");
+  if (nav) bar.append(nav);
   bar.append(twoLineSelect("Teste", d.tests.slice().reverse().map(t => [t.id, tlabel(t)]), d.current, v => { H.test = v; H.compare = null; H.sel = v; reload(); }));
   const earlier = d.tests.filter(t => (t.tested_on + t.created_at) < (cur.tested_on + cur.created_at)).reverse();
   if (earlier.length) bar.append(twoLineSelect("Comparar com", earlier.map(t => [t.id, tlabel(t)]), d.compare, v => { H.compare = v; reload(); }));
@@ -458,12 +460,12 @@
   const {el, btn, pill, fmt, svgEl, app, panel, tableOf, teamTitle} = K();
   let d;
   try { d = await K().api(base() + "/players/" + encodeURIComponent(aid)); } catch (e) { K().say(msg(e), true); return; }
-  const root = el("div", "tr th-player");
-  root.append(btn("tr-back", "‹ " + teamTitle() + " · Hidratação", () => K().renderTeam()));
-  const head = el("header", "tr-team-head"), badge = el("span", "tr-emblem is-large", K().initials(d.name));
-  const copy = el("div", "tr-team-head-copy"); copy.append(el("h2", "", d.name || "—"), el("p", "tr-muted", (d.position || "Sem posição") + " · " + teamTitle() + " · pontos de corte da equipa"));
+  const root = el("div", "tr is-team th-player");
+  root.append(K().topBar("Voltar a " + teamTitle() + " · Hidratação", () => K().renderTeam(), el("span", "tr-emblem is-small", K().initials(d.name)), d.name || "—"));
+  const head = el("section", "tr-page-head"), copy = el("div", "tr-page-head-copy");
+  copy.append(el("h2", "", "Hidratação"), el("p", "tr-muted", (d.position || "Sem posição") + " · " + teamTitle() + " · pontos de corte da equipa"));
   const acts = el("div", "tr-actions"); acts.append(btn("tr-primary", "Relatório individual", () => { H.report.kind = "individual"; H.report.player = aid; K().S.reportArea = "hydration"; K().S.tab = "reports"; K().renderTeam(); }));
-  head.append(badge, copy, acts); root.append(head);
+  head.append(copy, acts); root.append(head);
   const hist = d.history, last = hist.at(-1);
   if (!last) root.append(el("section", "tr-card tr-empty", "Ainda não há testes de hidratação para este jogador."));
   else {
