@@ -583,3 +583,8 @@ html body #admin-workspace:not(#z1):not(#z2):has(#team-report-panel.is-team-view
 #team-report-panel .tr-topbar-edit:hover,#team-report-panel .tr-topbar-edit:focus-visible{background:var(--tm-ui-hover);color:var(--tm-ui-text);outline:none}
 @media (prefers-reduced-motion:reduce){#team-report-panel .tr-colmenu{animation:none}}
 @media (max-width:720px){#team-report-panel .tr-topbar-who{flex:1 1 0}}
+/* Plantel: pesquisa e «+ Adicionar jogador» ao lado do título; a tabela começa no cabeçalho */
+#team-report-panel .tr-page-head .tr-search{flex:0 1 260px;width:260px;max-width:100%;font-size:15px}
+#team-report-panel .tr-page-head .tr-actions{align-items:center}
+#team-report-panel .tr-roster>.tr-smart>.tr-table-wrap{margin-top:-6px}
+@media (max-width:720px){#team-report-panel .tr-page-head .tr-search{flex:1 1 100%;width:auto}}

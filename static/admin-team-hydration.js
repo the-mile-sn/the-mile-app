@@ -473,10 +473,11 @@
  /* ---------- ficha de hidratação do jogador ---------- */
  async function openPlayer(aid) {
   const {el, btn, pill, fmt, svgEl, app, panel, tableOf, teamTitle} = K();
+  K().pushScroll();
   let d;
-  try { d = await K().api(base() + "/players/" + encodeURIComponent(aid)); } catch (e) { K().say(msg(e), true); return; }
+  try { d = await K().api(base() + "/players/" + encodeURIComponent(aid)); } catch (e) { K().popScroll(); K().say(msg(e), true); return; }
   const root = el("div", "tr is-team th-player");
-  root.append(K().topBar("Voltar a " + teamTitle() + " · Hidratação", () => K().renderTeam(), el("span", "tr-emblem is-small", K().initials(d.name)), d.name || "—"));
+  root.append(K().topBar("Voltar a " + teamTitle() + " · Hidratação", () => { K().renderTeam(); K().popScroll(); }, el("span", "tr-emblem is-small", K().initials(d.name)), d.name || "—"));
   const head = el("section", "tr-page-head"), copy = el("div", "tr-page-head-copy");
   copy.append(el("h2", "", "Hidratação"), el("p", "tr-muted", (d.position || "Sem posição") + " · " + teamTitle() + " · pontos de corte da equipa"));
   const acts = el("div", "tr-actions"); acts.append(btn("tr-primary", "Relatório individual", () => { H.report.kind = "individual"; H.report.player = aid; K().S.reportFor = "hydration"; K().S.tab = "hydration"; K().renderTeam(); }));

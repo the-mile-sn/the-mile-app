@@ -42,6 +42,14 @@
   metric: "sum_8", pos: "", selMoment: null, filter: "", search: "", report: {kind: "collective", player: "", off: {sheets: true, team: true}}};
  let generation = 0;
 
+ /* ---------- voltar ao mesmo sítio (20/12/2026) ----------
+    Ao entrar numa página guarda-se a posição da página de onde se veio; a seta repõe-na. */
+ const scroller = () => { let p = panel.parentElement; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight) return p; p = p.parentElement; } return document.scrollingElement || document.documentElement; };
+ const scrollStack = [];
+ const pushScroll = () => { const sc = scroller(); scrollStack.push({sc, y: sc.scrollTop}); };
+ const popScroll = () => { const m = scrollStack.pop(); if (!m) return; const go = () => { m.sc.scrollTop = m.y; }; requestAnimationFrame(() => { go(); setTimeout(go, 80); setTimeout(go, 300); }); };
+ const dropScroll = () => { scrollStack.pop(); };
+
  /* ---------- lista de equipas ---------- */
  async function showList() {
   S.view = "list"; S.team = null; S.data = null; S.shownTab = null; panel.classList.remove("is-team-view");
@@ -56,7 +64,7 @@
   if (!S.teams.length) { const empty = el("section", "tr-card tr-empty"); empty.append(el("p", "tr-muted", "Ainda não há equipas. Cria a primeira para juntar jogadores num plantel e fazer avaliações coletivas.")); root.append(empty); }
   const grid = el("div", "tr-team-grid");
   for (const t of S.teams) {
-   const card = btn("tr-card tr-team-card", "", () => openTeam(t.id).catch(e => say(message(e), true)));
+   const card = btn("tr-card tr-team-card", "", () => { pushScroll(); openTeam(t.id).catch(e => say(message(e), true)); });
    const badge = el("span", "tr-emblem", initials(t.club));
    if (t.has_emblem) loadEmblem(t.id, badge);
    const copy = el("span", "tr-team-copy");
@@ -119,7 +127,7 @@
   const entering = S.shownTab !== S.tab; S.shownTab = S.tab;
   const tabs = el("nav", "tr-utabs"); tabs.setAttribute("aria-label", "Área da equipa");
   for (const [k, l] of TABS) {
-   const b = btn("tr-utab", l, () => { if (S.tab !== k || S.reportFor) { S.tab = k; S.reportFor = null; renderTeam(); } }); if (S.tab === k) { b.setAttribute("aria-current", "page"); if (entering) b.classList.add("is-entering"); } tabs.append(b);
+   const b = btn("tr-utab", l, () => { if (S.tab !== k || S.reportFor) { if (S.reportFor) dropScroll(); S.tab = k; S.reportFor = null; renderTeam(); } }); if (S.tab === k) { b.setAttribute("aria-current", "page"); if (entering) b.classList.add("is-entering"); } tabs.append(b);
   }
   const head = el("section", "tr-page-head");
   const copy = el("div", "tr-page-head-copy");
@@ -129,12 +137,17 @@
   const H = window.TmTeamHydration;
   // Ações só onde fazem sentido: Visão geral e Plantel ficam limpos; cada separador gera o seu relatório.
   if (!S.reportFor) {
-   if (S.tab === "hydration" && H) acts.append(...H.headActions(), btn("tr-primary", "Gerar relatório", () => { S.reportFor = "hydration"; renderTeam(); }));
-   if (S.tab === "moments") acts.append(btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)), btn("tr-primary", "Gerar relatório", () => { S.reportFor = "anthropometry"; renderTeam(); }));
+   if (S.tab === "roster") {
+    const search = el("input", "tr-search"); search.type = "search"; search.placeholder = "Pesquisar jogador"; search.setAttribute("aria-label", "Pesquisar jogador"); search.value = S.search || "";
+    S.rosterSearch = search;
+    acts.append(search, btn("tr-ghost tr-pill-btn", "+ Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
+   }
+   if (S.tab === "hydration" && H) acts.append(...H.headActions(), btn("tr-primary", "Gerar relatório", () => { pushScroll(); S.reportFor = "hydration"; renderTeam(); }));
+   if (S.tab === "moments") acts.append(btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)), btn("tr-primary", "Gerar relatório", () => { pushScroll(); S.reportFor = "anthropometry"; renderTeam(); }));
   }
   head.append(copy); if (acts.childNodes.length) head.append(acts);
   // A seta volta à página anterior: do relatório para o separador; do separador para a lista de equipas.
-  const back = S.reportFor ? ["Voltar a " + tabName, () => { S.reportFor = null; renderTeam(); }] : ["Voltar a Equipas", () => showList().catch(e => say(message(e), true))];
+  const back = S.reportFor ? ["Voltar a " + tabName, () => { S.reportFor = null; renderTeam(); popScroll(); }] : ["Voltar a Equipas", () => showList().then(popScroll).catch(e => say(message(e), true))];
   root.append(topBar(back[0], back[1], badge, teamTitle(), tabs, () => teamDialog(d.team)), head);
   const body = el("div", "tr-body");
   const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
@@ -168,9 +181,7 @@
   const earlier = d.moments.filter(m => m.started_on < cur.started_on).reverse();
   if (earlier.length) bar.append(twoLineSelect("Comparar com", earlier.map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.compare, v => { S.compare = v; reload().catch(e => say(message(e), true)); }));
   bar.append(pill(cur.assessed + " de " + cur.eligible + " avaliados", cur.assessed === cur.eligible ? "ok" : "warn"));
-  const chips = el("div", "tr-chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "Filtrar posição");
-  for (const [v, l] of [["", "Todas"], ...GROUPS.map(g => [g, g])]) { const b = btn("tr-chip", l, () => { S.pos = v; renderTeam(); }); b.setAttribute("aria-pressed", String(S.pos === v)); chips.append(b); }
-  bar.append(chips); body.append(bar);
+  body.append(bar);
   if (!cur.assessed) { const c = el("section", "tr-card tr-empty"); c.append(el("p", "tr-muted", "Ainda não há avaliações publicadas nesta avaliação coletiva."), btn("tr-ghost", "Ver avaliações", () => { S.tab = "moments"; S.selMoment = cur.id; renderTeam(); })); body.append(c); return; }
   // Cartões: os 4 indicadores principais da ficha, em média do plantel.
   const kpis = el("section", "tr-kpis"); kpis.setAttribute("aria-label", "Médias do plantel");
@@ -486,10 +497,11 @@
  }
  function openPlayer(athleteId, selectedId) {
   if (!window.TmAssessments || !window.TmAssessments.openEmbedded) { say("A ficha individual ainda não carregou. Tenta de novo.", true); return; }
+  pushScroll();
   const holder = el("div", "tr-person");
   app.replaceChildren(holder);
   window.TmAssessments.openEmbedded({mount: holder, key: "a:" + athleteId, selectedId, backLabel: teamTitle(), team: {evolution: S.data.evolution, cutoffsFor},
-   onBack: () => reload().catch(e => say(message(e), true))});
+   onBack: () => reload().then(popScroll).catch(e => say(message(e), true))});
   panel.scrollIntoView({block: "start"});
  }
 
@@ -544,14 +556,10 @@
   return [...by.values()];
  }
  function renderRoster(body) {
-  const card = el("section", "tr-card");
-  const h = el("div", "tr-card-head tr-roster-head");
+  // Sem título repetido: a tabela começa no cabeçalho; pesquisa e «+ Adicionar jogador» ficam ao lado do título da página.
+  const card = el("section", "tr-card tr-roster");
   const list = currentMembers();
-  h.append(el("h3", "", "Plantel · " + list.length + (list.length === 1 ? " jogador" : " jogadores")));
-  const search = el("input", "tr-search"); search.type = "search"; search.placeholder = "Pesquisar jogador"; search.setAttribute("aria-label", "Pesquisar jogador"); search.value = S.search;
-  const tools = el("div", "tr-roster-tools"); tools.append(search, btn("tr-ghost tr-pill-btn", "+ Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
-  h.append(tools);
-  card.append(h);
+  const search = S.rosterSearch || el("input");
   const host = el("div");
   const cols = [colName(m => m.name), colPos(m => m.field_position || m.position),
    {key: "since", label: "Na equipa desde", sort: m => m.started_on, text: m => dayLabel(m.started_on)},
@@ -1228,12 +1236,13 @@
  // Ferramentas partilhadas com a Hidratação (admin-team-hydration.js): mesmo aspeto, diálogos e relatórios.
  window.TmTeamKit = {S, API, GROUPS, el, btn, svgEl, fmt, api, say, message, pill, today, initials, tableOf, dialog, field, input, select, submitWith,
   moreMenu, twoLineSelect, byPosName, posMatch, posChips, page, bi, h3, trpKpis, trpTable, printPages, dnum, teamTitle, emblemUrl, cutColor, mixWhite, rgba, seasonOf,
-  renderTeam, topBar, smartTable, colName, colPos, hhmm, sameDay, panel, app, get data() { return S.data; }, get members() { return S.members; }};
+  renderTeam, topBar, pushScroll, popScroll, smartTable, colName, colPos, hhmm, sameDay, panel, app, get data() { return S.data; }, get members() { return S.members; }};
 
  /* ---------- entrada pela navegação ---------- */
  window.tmOpenTeamReports = async aid => {
   try {
    if (window.TmAssessments && window.TmAssessments.leaveEmbed && app.querySelector(".tm-as")) window.TmAssessments.leaveEmbed();
+   scrollStack.length = 0;
    if (!aid) return await showList();
    const d = await api("/client-directory");
    const member = d.clients.find(r => r.id === aid);
