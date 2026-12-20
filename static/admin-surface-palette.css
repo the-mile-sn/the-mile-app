@@ -15268,3 +15268,6 @@ html[data-admin-theme] #calendar-section .calendar-day-classification-field:has(
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time::-webkit-datetime-edit{padding:0;line-height:44px}
 }
+/* Menus e receitas (20/12/2026): o Livre fica branco, como no Planeamento (antes caía num cinzento). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="free"]{--tm-menu-read-bg:#F7F7F8;--tm-menu-read-fg:#25262B;box-shadow:inset 0 0 0 1px #bfc0c5!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #menus-panel .tm-menu-week-dot[data-color="free"]{background:#F7F7F8;box-shadow:inset 0 0 0 1px #bfc0c5}
