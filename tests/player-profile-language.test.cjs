@@ -64,7 +64,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const freeMenuContrast=priorHtml.includes("jogador-v2.css?v=326-free-menu")&&html.includes("jogador-v2.css?v=327-free-menu-contrast");
     // Livre sem plano: card vazio e suplementação legível (20/12/2026) — só regras .tone-free acrescentadas.
     const freeSupplementInk=priorHtml.includes("jogador-v2.css?v=327-free-menu-contrast")&&html.includes("jogador-v2.css?v=328-free-supplement-ink");
-    if(freeVisual||freeHeader||freeMenu||freeMenuContrast||freeSupplementInk){
+    const freeEmptyCard=priorHtml.includes("jogador-v2.css?v=328-free-supplement-ink")&&html.includes("jogador-v2.css?v=329-free-empty-card");
+    if(freeVisual||freeHeader||freeMenu||freeMenuContrast||freeSupplementInk||freeEmptyCard){
       assert.ok(css.startsWith(priorCss),"Free visual changes must append only");
       const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
       const rules=[...added.matchAll(/([^{}]+)\{([^{}]*)\}/g)];
@@ -120,7 +121,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const expectedWithFreeMenu=freeMenu?expectedWithFreeHeader.replace("jogador-v2.css?v=325-free-header","jogador-v2.css?v=326-free-menu"):expectedWithFreeHeader;
     const expectedWithFreeMenuContrast=freeMenuContrast?expectedWithFreeMenu.replace("jogador-v2.css?v=326-free-menu","jogador-v2.css?v=327-free-menu-contrast"):expectedWithFreeMenu;
     const expectedWithFreeSupplementInk=freeSupplementInk?expectedWithFreeMenuContrast.replace("jogador-v2.css?v=327-free-menu-contrast","jogador-v2.css?v=328-free-supplement-ink").replace('-free-visual-v1"','-free-visual-v1-free-empty-v1"'):expectedWithFreeMenuContrast;
-    assert.equal(html,expectedWithFreeSupplementInk,"Existing Player HTML changed outside approved scoped feature asset versions");
+    const expectedWithFreeEmptyCard=freeEmptyCard?expectedWithFreeSupplementInk.replace("jogador-v2.css?v=328-free-supplement-ink","jogador-v2.css?v=329-free-empty-card").replace('-free-empty-v1"','-free-empty-v2"'):expectedWithFreeSupplementInk;
+    assert.equal(html,expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),

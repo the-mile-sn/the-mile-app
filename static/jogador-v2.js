@@ -3532,6 +3532,11 @@ async function overview(){
    section.append(change);
   }
   attachSupplements(section,(supplementsByDay[d]||[]).filter(x=>(x.moment===meal||(meal==="lunch"&&x.moment==="lunch_or_dinner"))));
+  // Livre sem nada para mostrar por dentro (20/12/2026): o card não abre (abria vazio).
+  if(color==="free"&&section.children.length===1){
+   section.classList.add("is-free-empty");section.open=false;
+   section.addEventListener("toggle",()=>{if(section.open)section.open=false;});head.setAttribute("aria-disabled","true");
+  }
   root.append(section);
  }
  if((supplementsByDay[d]||[]).length)root.append(supplementsCard(supplementsByDay[d]));

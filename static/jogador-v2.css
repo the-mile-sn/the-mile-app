@@ -6138,3 +6138,7 @@ body:has(#login-panel:not([hidden])){padding-top:0}
 .tone-free{--supplement-ink:var(--meal-free-text);--supplement-divider:rgba(34,35,42,.14)}
 .tone-free .supplement-in-meal,.tone-free .supplement-in-meal strong{color:var(--meal-free-text)!important}
 .tone-free>summary+.supplement-in-meal{border-top:0;padding-top:2px}
+
+/* Livre sem conteúdo por dentro (20/12/2026): card fechado, sem seta. */
+#overview .daily-meal.tone-free.is-free-empty>.daily-meal-head{cursor:default}
+#overview .daily-meal.tone-free.is-free-empty>.daily-meal-head::after{display:none!important}
