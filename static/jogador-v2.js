@@ -1058,7 +1058,7 @@ function appendFreeMealContent(host,meal,date=null){
  const value=source[meal];
  const content=document.createElement("div");content.className="free-meal-content";
  if(!value){
-  const pending=document.createElement("p");pending.className="free-meal-guidance";pending.textContent=playerText("Plano ainda não publicado.","Plan not yet published.");content.append(pending);
+  // Livre sem plano publicado (20/12/2026): o card fica vazio, sem «Plano ainda não publicado».
  }else{
   if(value.guidance){const advice=document.createElement("p");advice.className="free-meal-guidance";advice.textContent=value.guidance;content.append(advice);}
   if(value.show_foods&&value.reference_options?.length){
