@@ -15257,3 +15257,14 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 /* Microciclo por guardar (20/12/2026): o dia mostra o novo microciclo, tracejado, até se carregar em Guardar. */
 html[data-admin-theme] #calendar-section .calendar-day.is-class-draft{outline:1px dashed currentColor!important;outline-offset:-3px!important}
 html[data-admin-theme] #calendar-section .calendar-day-classification-field:has(>.calendar-day-classification-trigger.is-class-draft){outline:1px dashed currentColor!important;outline-offset:-2px!important}
+/* Novo evento › Hora do jogo no computador (20/12/2026): no Safari o valor ficava acima do rótulo;
+   o mesmo acerto que já existia no telemóvel (campo com a altura da linha e texto centrado). */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form #calendar-new-time-wrap{align-items:center!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time{
+  -webkit-appearance:none!important;appearance:none!important;display:flex!important;align-items:center!important;
+  height:44px!important;min-height:44px!important;margin:0 0 0 6px!important;padding:0!important;line-height:44px!important;text-align:left!important;font-size:15px!important;color:var(--tm-ui-text)!important;
+ }
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time::-webkit-date-and-time-value{text-align:left;margin:0;min-height:0}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #calendar-event-form input#calendar-new-time::-webkit-datetime-edit{padding:0;line-height:44px}
+}
