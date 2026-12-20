@@ -1435,7 +1435,13 @@
   }
   setPanel("evo");
   if (inline) {
+   // Na 1.ª coluna, por baixo de Básicos: pontos de medição e o resumo do Crescimento (OMS).
+   const extra = el("div", "tm-cq-basics-extra"), growthBox = el("button", "tm-cq-growth-mini"); growthBox.type = "button"; growthBox.hidden = true;
+   growthBox.addEventListener("click", () => setPanel("growth", true));
+   extra.append(pointsBtn, growthBox); basicsCard.append(extra);
    colA.append(basicsCard, pts); colB.append(skinCard); colC.append(perimCard); grid.classList.add("is-register");
+   resultsSlot.className = "tm-cq-assess-results"; resultsSlot.append(results);
+   panel.growthBox = growthBox;
    grid.append(colA, colB, colC); leftSide.append(grid, resultsSlot); layout.append(leftSide, panel); host.append(layout);
    // Ao escrever numa prega ou num perímetro, o painel mostra o boneco certo (até se escolher outra vista).
    skinCard.addEventListener("focusin", () => { if (!panelPinned) setPanel("skin"); });
@@ -1456,7 +1462,7 @@
   const eqSel = el("select", "tm-cq-select"); eqSel.disabled = closed;
   // Todas as equações aparecem; as que não se aplicam a esta pessoa ficam bloqueadas com o motivo.
   for (const e of focus.equations || []) { const o = el("option", "", e.available === false ? e.label + " · " + e.reason : e.label); o.value = e.key; o.disabled = e.available === false; eqSel.append(o); }
-  eqSel.value = equation; eqWrap.append(eqSel); tools.append(pointsBtn, eqWrap);
+  eqSel.value = equation; eqWrap.append(eqSel); if (!inline) tools.append(pointsBtn, eqWrap); tools.hidden = inline;
   // Evolução (16/12/2026 → 20/12/2026): sem acesso à ficha inline, continua o botão que abre por cima.
   if (!inline && evoId && window.TmAssessments && can("avaliacoes")) {
    const evo = pillBtn("", "is-quiet tm-cq-evo-btn", () => openEvolution(evoId, focus.booking.client_name));
@@ -1471,11 +1477,20 @@
    await window.TmAssessments.openEmbedded({mount: live, key: "c:" + evoId, inline: true, backLabel: "Voltar à consulta"});
    // «Crescimento (OMS)» e «Outros indicadores» abertos: percentis e resultados com a evolução.
    for (const head of live.querySelectorAll(".tm-as-more-head[aria-expanded='false']")) head.click();
-   // «Outros indicadores» passa para baixo do registo, como Resultados.
-   const more = live.querySelector(".tm-as-more:not(.tm-as-growth)");
-   if (more) { more.querySelector(".tm-as-more-head")?.replaceChildren("Resultados"); resultsSlot.replaceChildren(more); }
    const growthTab = panelTabs.querySelector('[data-view="growth"]');
    growthTab.hidden = !live.querySelector(".tm-as-growth");
+   // Resumo dos percentis da OMS na coluna de Básicos (abre o Crescimento no painel).
+   const gsum = live.querySelector(".tm-as-growth-summary"), gbox = panel.growthBox;
+   if (gbox) {
+    gbox.hidden = !gsum;
+    if (gsum) {
+     const parts = gsum.textContent.split(" · ").filter(t => /\bP\d/.test(t));
+     gbox.replaceChildren(el("span", "tm-cq-muted", "Crescimento (OMS)"));
+     const line = el("span", "tm-cq-growth-pills");
+     for (const t of parts) { const [name, pct] = t.split(/ (?=P)/); const item = el("span", ""); item.append(name + " ", el("b", "", pct)); line.append(item); }
+     gbox.append(line);
+    }
+   }
    if (growthTab.hidden && panelView === "growth") setPanel("evo");
    if (Math.abs(window.scrollY - outer) > 2) window.scrollTo(0, outer);
   }
@@ -1529,6 +1544,15 @@
     tile("IMM", r && r.smi != null ? r.smi : null, "kg/m²", prevR.smi ?? null, false),
     tile("Massa gorda", r && r.fat_pct != null ? r.fat_pct : null, "%", prevR.fat_pct ?? null, true));
   }
+  // Com o painel (20/12/2026): os Resultados ficam em linhas simples, em duas colunas, por baixo do registo.
+  function splitResults() {
+   if (!inline) return;
+   const rows = [...results.children].filter(x => x.tagName !== "H3" && !x.classList.contains("tm-cq-section-head")), head = rows[0] && rows[0].classList.contains("is-head") ? rows[0] : null;
+   const body = head ? rows.slice(1) : rows, half = Math.ceil(body.length / 2);
+   const grid = el("div", "tm-cq-res-grid");
+   for (const part of [body.slice(0, half), body.slice(half)]) { const col = el("div", "tm-cq-res-col"); if (head) col.append(head.cloneNode(true)); col.append(...part); grid.append(col); }
+   if (head) head.remove(); results.append(grid);
+  }
   function drawResults(r) {
    lastResults = r; drawTiles(r);
    const missing = (r && r.missing) || [];
@@ -1537,6 +1561,8 @@
     : (r && r.equation_blocked ? "A equação escolhida não se aplica a esta pessoa (" + r.equation_blocked + "). Escolhe outra." : "");
    notice.hidden = !notice.textContent;
    results.replaceChildren(el("h3", "", "Resultados"));
+   // Com o painel, a equação fica ao lado de «Resultados» (é o que ela muda).
+   if (inline) { const hd = el("div", "tm-cq-section-head"); const t = results.firstChild; results.replaceChildren(hd); hd.append(t, eqWrap); }
    const cur = k => r ? (k.startsWith("c.") ? (r.corrected || {})[k.slice(2)] : r[k]) ?? null : null;
    const old = k => (k.startsWith("c.") ? (prevR.corrected || {})[k.slice(2)] : prevR[k]) ?? null;
    // Como nas medições: hoje, avaliação anterior e variação (16/12/2026).
@@ -1554,6 +1580,7 @@
       v != null && o != null ? delta(v, o, lowerIsBetter) : el("span", "tm-cq-muted", ""));
      results.append(row);
     }
+    splitResults();
     return;
    }
    for (const [label, key, unit, lowerIsBetter] of [["Massa gorda", "fat_kg", "kg", true], ["Massa muscular (Lee)", "muscle_kg", "kg", false],
@@ -1564,6 +1591,7 @@
     if (v != null && old(key) != null) row.append(delta(v, old(key), lowerIsBetter));
     results.append(row);
    }
+   splitResults();
   }
   function schedule() { clearTimeout(timer); dirty = true; setSaved("Por guardar…"); timer = setTimeout(push, 700); }
   async function push() {

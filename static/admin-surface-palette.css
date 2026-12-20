@@ -15155,3 +15155,29 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card>h3,
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-card>.tm-cq-section-head{height:30px!important;margin:0 0 6px!important;display:flex!important;align-items:center!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess3.is-register .tm-cq-side-switch button{padding:4px 10px!important}
+/* Resultados em linhas (duas colunas), equação no título; pontos e OMS na coluna de Básicos. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-results-list{background:transparent!important;padding:14px 0 0!important;border-radius:0!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-section-head h3{margin:0!important;font-size:15px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq{display:inline-flex;align-items:center;gap:8px;margin:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq .tm-cq-select{height:32px!important;min-width:170px;width:auto!important;border-radius:999px!important;font-size:13px!important;padding:0 32px 0 12px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col{padding:0 18px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col:first-child{padding-left:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col+.tm-cq-res-col{border-left:1px solid var(--tm-ui-divider);padding-right:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row{display:grid!important;grid-template-columns:minmax(0,1fr) 64px 56px 44px!important;gap:6px!important;align-items:center;padding:5px 0!important;font-size:13px!important;text-align:right}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row>:first-child{text-align:left}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row.is-head{font-size:11px!important;color:var(--tm-ui-muted);padding:0 0 2px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row strong{font-weight:600}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-prev{color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-kvline{display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:13px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra>button{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:400 13px/1.4 Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-text)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra>button[hidden]{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-basics-extra>button:hover{opacity:.75}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-growth-pills{display:flex;flex-wrap:wrap;gap:6px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-growth-pills>span{display:inline-flex;gap:4px;align-items:center;padding:3px 10px;border-radius:999px;background:var(--tm-ui-subcard);font-size:12.5px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-growth-pills b{font-weight:600}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq{flex:0 0 auto!important;width:auto!important;margin-left:auto!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq .tm-cq-select{flex:0 0 auto!important;width:200px!important;max-width:200px!important;min-width:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row{border:0!important;box-shadow:none!important}
