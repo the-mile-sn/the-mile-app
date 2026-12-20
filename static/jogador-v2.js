@@ -3535,7 +3535,7 @@ async function overview(){
   // Livre sem nada para mostrar por dentro (20/12/2026): o card não abre (abria vazio).
   if(color==="free"&&section.children.length===1){
    section.classList.add("is-free-empty");section.open=false;
-   head.addEventListener("click",event=>event.preventDefault());head.tabIndex=-1;head.setAttribute("aria-disabled","true");
+   section.addEventListener("toggle",()=>{if(section.open)section.open=false;});head.setAttribute("aria-disabled","true");
   }
   root.append(section);
  }
