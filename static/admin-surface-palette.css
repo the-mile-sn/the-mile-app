@@ -15234,3 +15234,23 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-chart .tm-as-evo.is-expanded{position:fixed!important;inset:16px!important;z-index:10000!important;background:var(--tm-ui-card)!important;padding:24px 28px!important;border-radius:20px!important;box-shadow:0 20px 60px rgba(0,0,0,.25)!important;overflow:auto!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-sumrow>:nth-child(4),html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-sumrow>:nth-child(5){text-align:right!important;justify-self:end}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-res-col .tm-cq-res-row{padding:9px 0!important;font-size:14.5px!important}
+
+/* Planeamento com jogador aberto (20/12/2026): os dias continuam em cartões isolados,
+   mas o mês, os eventos e a média semanal deixam de estar dentro de quadros brancos —
+   ficam diretamente sobre o fundo da página (duas camadas, não três). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-main-card,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-events-card,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-week-card{background:transparent!important;padding:8px 0!important;border-radius:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-events-card{border-top:1px solid var(--tm-ui-divider)!important;padding-top:18px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-week-card{border-top:1px solid var(--tm-ui-divider)!important;padding-top:22px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout{gap:22px!important}
+/* Separadores do Planeamento no canto superior direito, ao nível do título, como em Equipas:
+   texto discreto com sublinhado no ativo, sem pílula de fundo e sem divisória. */
+@media(min-width:900px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy:has(>.tm-planning-unified-header>#backoffice-nav:not([hidden])){position:relative!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav{position:absolute!important;top:-61px!important;right:0!important;height:44px!important;display:flex!important;align-items:center!important;gap:26px!important;padding:0!important;margin:0!important;background:transparent!important;border:0!important;box-shadow:none!important;flex-wrap:nowrap!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button{position:relative!important;min-height:0!important;padding:8px 1px!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--tm-ui-muted)!important;font-size:15px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button:hover{color:var(--tm-ui-text)!important;background:transparent!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button[aria-pressed="true"]{color:var(--tm-ui-text)!important;font-weight:600!important;background:transparent!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy .tm-planning-unified-header>#backoffice-nav button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--tm-ui-text)}
+}
