@@ -3258,7 +3258,11 @@ function navigatePlanningCalendar(delta,today=false){
   planningCalendarWeek=isoDay(anchor);selectedNutritionWeek=planningCalendarWeek;
   calendarMonth=new Date(anchor.getFullYear(),anchor.getMonth(),1);
   selectedCalendarDay=null;expandedCalendarMealDate=null;expandedCalendarMealKey=null;
- }else calendarMonth=today?new Date(current.getFullYear(),current.getMonth(),1):new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);
+ }else{
+  calendarMonth=today?new Date(current.getFullYear(),current.getMonth(),1):new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+delta,1);
+  // A média semanal volta a ancorar no novo mês (semana de hoje ou a primeira do mês).
+  selectedNutritionWeek=null;
+ }
  loadCalendar().catch(e=>status(e.message,"warn"));
 }
 function setPlanningCalendarView(view){
@@ -3310,8 +3314,8 @@ async function loadCalendar(){
    if(selectedNutritionWeek===todayWeek)return;
    selectedNutritionWeek=todayWeek;loadCalendar().catch(e=>status(e.message,"warn"));
   });
-  const range=document.createElement("strong");navigation.append(range,previous,todayButton,next);weekly.appendChild(navigation);
-  if(isWeek){previous.hidden=true;todayButton.hidden=true;next.hidden=true;}
+  // 20/12/2026: sem navegador de semanas aqui — a média segue o dia escolhido no calendário (ou a semana de hoje).
+  const range=document.createElement("strong");navigation.append(range);weekly.appendChild(navigation);
   const monday=new Date(selectedNutritionWeek+"T12:00:00");
   const sunday=new Date(monday);sunday.setDate(monday.getDate()+6);
   range.textContent=monday.toLocaleDateString("pt-PT",{day:"2-digit",month:"short"})+" – "+sunday.toLocaleDateString("pt-PT",{day:"2-digit",month:"short",year:"numeric"});

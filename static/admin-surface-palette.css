@@ -15239,9 +15239,7 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
    mas o mês, os eventos e a média semanal deixam de estar dentro de quadros brancos —
    ficam diretamente sobre o fundo da página (duas camadas, não três). */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-main-card,
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-events-card,
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-week-card{background:transparent!important;padding:8px 0!important;border-radius:0!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-events-card{border-top:1px solid var(--tm-ui-divider)!important;padding-top:18px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout>.tm-calendar-week-card{border-top:1px solid var(--tm-ui-divider)!important;padding-top:22px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section.tm-calendar-layout{gap:22px!important}
 /* Separadores do Planeamento no canto superior direito, ao nível do título, como em Equipas:
@@ -15272,6 +15270,8 @@ html[data-admin-theme] #calendar-section .calendar-day-classification-field:has(
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #menus-panel :is(.tm-menu-read-card,.tm-menu-week-cell)[data-color="free"]{--tm-menu-read-bg:#FFFFFF;--tm-menu-read-fg:#25262B}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #menus-panel .tm-menu-week-dot[data-color="free"]{background:#FFFFFF;box-shadow:inset 0 0 0 1px #bfc0c5}
 /* Menus e receitas sem quadros brancos por trás (20/12/2026), como no calendário do Microciclo:
-   a semana e as secções (Alterações, Histórico, Receitas) ficam sobre o fundo da página, separadas por linhas discretas. */
+   a semana fica sobre o fundo da página; as secções com seta (Alterações, Histórico, Receitas) mantêm o cartão. */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #menus-panel>.menu-planning-card{background:transparent!important;padding:8px 0!important;border-radius:0!important;box-shadow:none!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #menus-panel>details:is(.tm-menu-history-card,.tm-recipe-access-accordion){background:transparent!important;border-radius:0!important;box-shadow:none!important;border-top:1px solid var(--tm-ui-divider)!important;padding-left:0!important;padding-right:0!important}
+
+/* Planeamento (20/12/2026): secções com seta mantêm o cartão (Eventos do mês); a Média semanal fica sem navegador. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #nutrition-weekly-summary .tm-calendar-week-navigation{justify-content:flex-start!important}
