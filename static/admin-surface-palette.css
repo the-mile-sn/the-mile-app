@@ -15178,3 +15178,37 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq{flex:0 0 auto!important;width:auto!important;margin-left:auto!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-assess-results .tm-cq-eq .tm-cq-select{flex:0 0 auto!important;width:200px!important;max-width:200px!important;min-width:0!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-res-col .tm-cq-res-row{border:0!important;box-shadow:none!important}
+/* Consulta › Avaliação (20/12/2026, canvas aprovado): registo em cima; por baixo cartões, Resultados,
+   Evolução com o boneco ao lado e Crescimento (OMS). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register{background:var(--tm-ui-card)!important;border-radius:20px!important;padding:20px 22px!important;margin:0 0 16px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register>.tm-cq-stack+.tm-cq-stack{border-left-color:var(--tm-ui-divider)!important;border-left-color:color-mix(in srgb,var(--tm-ui-divider) 55%,transparent)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-tiles{margin:0 0 16px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-tiles>.tm-as-metrics{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:14px!important;margin:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus :is(.tm-cq-assess-results,.tm-cq-assess-evo,.tm-cq-slot-growth){background:var(--tm-ui-card);border-radius:20px;padding:20px 22px;margin:0 0 16px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess-results .tm-cq-results-list{padding:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess-evo{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,460px);gap:28px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess-evo[hidden]{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus :is(.tm-cq-slot-chart,.tm-cq-slot-figs,.tm-cq-slot-growth,.tm-cq-slot-cutoffs) .tm-as-card,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-growth>.tm-as-more{background:transparent!important;padding:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-evo-figs{border-left:1px solid color-mix(in srgb,var(--tm-ui-divider) 55%,transparent);padding-left:24px;display:flex;flex-direction:column;gap:10px;min-width:0}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-evo-figs>.tm-cq-side-switch{align-self:flex-end}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-figs .tm-as-figures{display:block!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-figs[data-view="skin"] .tm-as-figures>section:nth-child(2),
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-figs[data-view="girth"] .tm-as-figures>section:nth-child(1),
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-figs :is(.tm-as-section-head,.tm-as-sum,.tm-as-cutoffs,.tm-cq-dot-leads,.tm-cq-tape-lead,.tm-cq-dot-value,.tm-cq-tape-value){display:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-sumrow{display:grid;grid-template-columns:minmax(0,1fr) 68px 30px 32px;gap:4px;align-items:center;font-size:13px;margin-top:8px;padding-top:8px;border-top:1px solid color-mix(in srgb,var(--tm-ui-divider) 55%,transparent)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-sumrow>:nth-child(2){text-align:right;padding-right:7px;font-weight:600}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-sumrow strong{font-weight:600}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-sumrow .tm-cq-res-prev{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-cutoffs{margin-top:10px;font-size:12.5px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-cutoffs[hidden]{display:none}
+@media(max-width:1100px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess-evo{grid-template-columns:1fr}html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-evo-figs{border-left:0;padding-left:0}html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-slot-tiles>.tm-as-metrics{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-points-item b{font-weight:inherit}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra{border-top:0!important;padding-top:0!important;margin-top:26px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra>button{display:grid!important;gap:0!important;width:100%}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra .tm-cq-points-sep{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra .tm-cq-points-title{font-size:15px;font-weight:600;height:30px;display:flex;align-items:center;margin-bottom:6px}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra .tm-cq-points-item{display:flex;justify-content:space-between;align-items:center;height:30px;font-size:inherit;text-transform:none}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra .tm-cq-points-item>span:first-letter{text-transform:uppercase}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-basics-extra .tm-cq-points-item b{display:inline-flex;align-items:center;justify-content:flex-end;min-width:58px;height:28px;padding:0 9px;border-radius:9px;background:var(--tm-ui-subcard);font-weight:400}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-as.is-inline.tm-cq-slot-growth{padding:20px 22px!important;margin:0 0 16px!important}
