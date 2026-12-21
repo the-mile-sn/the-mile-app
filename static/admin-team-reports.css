@@ -861,3 +861,20 @@ html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-
 #team-report-panel .tr-ag-additem{padding:10px 12px;border:0;border-radius:9px;background:none;text-align:left;font-size:14px}
 #team-report-panel .tr-ag-additem:is(:hover,:focus-visible){background:var(--tm-ui-hover)}
 #team-report-panel .tr-ag-fields{display:flex;gap:10px}
+/* Arrastar para reordenar (guidelines e listas de itens) */
+#team-report-panel .tml-grip{width:28px;height:32px;flex:0 0 auto;padding:0;border:0;border-radius:8px;background:none;color:var(--tm-ui-muted)!important;display:inline-flex;align-items:center;justify-content:center;cursor:grab;touch-action:none}
+#team-report-panel .tml-grip:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)!important}
+#team-report-panel .is-sorting,#team-report-panel .is-sorting *{cursor:grabbing!important;user-select:none}
+#team-report-panel .tml-gitems{display:flex;flex-direction:column;gap:8px}
+#team-report-panel .tml-secs{display:flex;flex-direction:column;gap:14px}
+#team-report-panel .tml-gitem.is-dragging,#team-report-panel .tml-item.is-dragging{border-radius:12px;background:var(--tm-ui-hover);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#team-report-panel .tml-sec.is-dragging{box-shadow:0 0 0 2px var(--tr-brand),0 16px 40px rgba(0,0,0,.28)}
+#team-report-panel .tml-gitem .tml-grip{margin-top:6px}
+#team-report-panel .tml-gnum{min-width:30px}
+@media (prefers-reduced-motion:no-preference){#team-report-panel .tml-sec,#team-report-panel .tml-gitem,#team-report-panel .tml-item{transition:background .15s,box-shadow .15s}}
+.tml-point>div:last-child,.tml-note-p{white-space:pre-line}
+#team-report-panel .tml-blocks,#team-report-panel .tml-part-rows{display:flex;flex-direction:column;gap:8px}
+#team-report-panel .tml-part{padding-left:4px}
+#team-report-panel .tml-block.is-dragging,#team-report-panel .tml-part.is-dragging{background:var(--tm-ui-hover);box-shadow:0 8px 24px rgba(0,0,0,.22)}
+#team-report-panel .tml-ico.is-danger{background:none!important;box-shadow:none!important}
+#team-report-panel .tml-gitem .tml-ta{resize:none;overflow:hidden}

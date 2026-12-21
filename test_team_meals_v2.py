@@ -49,22 +49,36 @@ class TeamMealsTests(unittest.TestCase):
         self.assertIn("2026-12-30", nxt["days"])
 
     def test_templates_belong_to_their_nutritionist(self):
+        first = self.admin.request(self.base + "/templates")["body"]["templates"]
+        self.assertEqual([t["name"] for t in first], ["Modelo The Mile"])
+        tm = first[0]
+        self.assertTrue(tm["is_default"])
+        self.assertEqual(len(tm["data"]["sections"]), 4)
+        self.assertEqual([len(s["items"]) for s in tm["data"]["sections"]], [7, 5, 2, 11])
+        img = tm["data"]["sections"][3]["items"][-1]
+        self.assertEqual(img["type"], "image")
+        self.assertEqual(self.admin.request(self.base + "/images/" + img["image"])["status"], 200)
+        self.assertEqual(tm["data"]["contact"]["email"], "filipesousa@themile.pt")
         data = {"intro": "Orientações.", "sections": [{"title": "Sopas", "items": [
             {"type": "point", "text": "Sem estrugido."}, {"type": "note", "text": "Nota neutra."}]}],
                 "contact": {"name": "Nutricionista A", "email": "a@x.pt"}}
         r = self.admin.request(self.base + "/templates", "POST", {"name": "Estágio padrão", "data": data})
         self.assertEqual(r["status"], 201, r)
         mine = self.admin.request(self.base + "/templates")["body"]["templates"]
-        self.assertEqual(len(mine), 1)
-        self.assertTrue(mine[0]["is_default"])
-        self.assertEqual(mine[0]["data"]["sections"][0]["items"][1]["type"], "note")
+        self.assertEqual(sorted(t["name"] for t in mine), ["Estágio padrão", "Modelo The Mile"])
+        made = [t for t in mine if t["name"] == "Estágio padrão"][0]
+        self.assertEqual(made["data"]["sections"][0]["items"][1]["type"], "note")
+        # Apagado, o Modelo The Mile não volta.
+        self.assertEqual(self.admin.request(self.base + "/templates/" + tm["id"], "DELETE")["status"], 200)
+        self.assertEqual([t["name"] for t in self.admin.request(self.base + "/templates")["body"]["templates"]], ["Estágio padrão"])
         other = self.second_admin()
-        self.assertEqual(other.request(self.base + "/templates")["body"]["templates"], [])
+        theirs = other.request(self.base + "/templates")["body"]["templates"]
+        self.assertEqual([t["name"] for t in theirs], ["Modelo The Mile"])
         denied = other.request(self.base + "/templates/" + r["body"]["id"], "PUT", {"name": "X", "data": data})
         self.assertEqual(denied["status"], 404)
-        # Outra equipa não vê os modelos desta.
+        # Outra equipa tem o seu próprio Modelo The Mile, sem os modelos desta.
         t2 = self.admin.request("/api/v2/team-reports", "POST", {"club": "FC Exemplo", "name": "Sub-17"})["body"]["id"]
-        self.assertEqual(self.admin.request("/api/v2/team-reports/" + t2 + "/meals/templates")["body"]["templates"], [])
+        self.assertEqual([t["name"] for t in self.admin.request("/api/v2/team-reports/" + t2 + "/meals/templates")["body"]["templates"]], ["Modelo The Mile"])
 
     def test_rules_suggest_times_from_kickoff(self):
         rules = self.admin.request(self.base + "/rules")["body"]
