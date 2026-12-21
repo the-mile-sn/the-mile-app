@@ -878,3 +878,12 @@ html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-
 #team-report-panel .tml-block.is-dragging,#team-report-panel .tml-part.is-dragging{background:var(--tm-ui-hover);box-shadow:0 8px 24px rgba(0,0,0,.22)}
 #team-report-panel .tml-ico.is-danger{background:none!important;box-shadow:none!important}
 #team-report-panel .tml-gitem .tml-ta{resize:none;overflow:hidden}
+/* Modelos de refeições */
+#team-report-panel .tml-side-group{margin-top:16px;padding-top:14px;border-top:1px solid var(--tm-ui-divider)}
+#team-report-panel .tml-import{display:flex;flex-direction:column;gap:6px}
+#team-report-panel .tml-import .tml-side-k{margin-top:6px}
+#team-report-panel .tml-import-item{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border:0;border-radius:12px;background:var(--tm-ui-subcard);text-align:left}
+#team-report-panel .tml-import-item .tr-muted{font-size:12px}
+#team-report-panel .tml-import-item[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--tr-brand)}
+#team-report-panel .tml-import-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--tr-soft)}
+#team-report-panel .tml-import-hint .tr-chip{background:var(--tm-ui-card)}

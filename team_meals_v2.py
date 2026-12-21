@@ -26,6 +26,7 @@ from datetime import date, datetime, timedelta, timezone
 from PIL import Image, ImageOps
 
 import team_reports_v2 as teams
+from team_meals_seed_v2 import THE_MILE_MEALS
 
 MEALS = ("breakfast", "coffee", "lunch", "snack", "dinner", "supper")
 LUNCH_PARTS = ("soup", "meat", "fish", "sides", "salads", "veg", "dessert")
@@ -64,6 +65,10 @@ def initialize(c):
         owner_id TEXT NOT NULL, match_date TEXT NOT NULL, match_time TEXT,
         opponent TEXT, venue TEXT, competition TEXT, round_label TEXT, hotel TEXT,
         template_id TEXT, data_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_team_meal_models (
+        id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
+        owner_id TEXT NOT NULL, name TEXT NOT NULL, meal_type TEXT NOT NULL,
+        data_json TEXT NOT NULL, updated_at TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_team_meal_seeded (
         team_id TEXT NOT NULL, owner_id TEXT NOT NULL, seed TEXT NOT NULL,
         PRIMARY KEY(team_id,owner_id,seed))""")
@@ -458,6 +463,82 @@ def games(c, team_id, day=None):
 
 
 # ---------- Estágios ----------
+def _blocks(blocks, code):
+    if not isinstance(blocks, list) or len(blocks) > 20:
+        raise ValueError(code)
+    clean = []
+    for b in blocks:
+        if not isinstance(b, dict) or b.get("kind") not in BLOCK_KINDS:
+            raise ValueError(code)
+        clean.append({"kind": b["kind"], "title": _text(b.get("title"), 160, code, True),
+                      "instruction": _text(b.get("instruction"), 400, code),
+                      "items": _items(b.get("items"), code, allow_sections=True)})
+    return clean
+
+
+# ---------- Modelos de refeições (21/12/2026) ----------
+# Refeições-tipo (ex.: «Jantar MD-1», mais controlado, e «Jantar MD», mais livre) com local,
+# blocos, instruções, notas e alimentos. Num estágio, «Importar refeição» copia o modelo para a
+# refeição e depois muda-se só o que for preciso. Como os modelos de guidelines: de cada
+# nutricionista, em cada equipa.
+def _model_fields(payload):
+    if payload.get("meal_type") not in MEALS:
+        raise ValueError("invalid_meal_model")
+    data = payload.get("data") or {}
+    if not isinstance(data, dict):
+        raise ValueError("invalid_meal_model")
+    return (_text(payload.get("name"), 120, "invalid_meal_model_name", True), payload["meal_type"],
+            {"place": _text(data.get("place"), 160, "invalid_meal_model"), "blocks": _blocks(data.get("blocks") or [], "invalid_meal_model")})
+
+
+def meal_models(c, team_id, owner_id):
+    _team(c, team_id)
+    _seed_meal_models(c, team_id, owner_id)
+    rows = c.execute("""SELECT id,name,meal_type,data_json,updated_at FROM v2_team_meal_models
+        WHERE team_id=? AND owner_id=? ORDER BY name""", (team_id, owner_id)).fetchall()
+    out = []
+    for r in rows:
+        data = json.loads(r["data_json"])
+        for b in data["blocks"]:
+            _fill_names(c, [i for i in b["items"] if i.get("type") == "item"])
+        out.append({"id": r["id"], "name": r["name"], "meal_type": r["meal_type"], "data": data, "updated_at": r["updated_at"]})
+    order = {m: i for i, m in enumerate(MEALS)}
+    out.sort(key=lambda m: (order[m["meal_type"]], m["name"]))
+    return out
+
+
+def _own_model(c, team_id, owner_id, model_id):
+    if not c.execute("SELECT 1 FROM v2_team_meal_models WHERE id=? AND team_id=? AND owner_id=?", (model_id, team_id, owner_id)).fetchone():
+        raise LookupError("meal_model_not_found")
+
+
+def create_meal_model(c, team_id, owner_id, payload):
+    _team(c, team_id)
+    name, kind, data = _model_fields(payload)
+    key = secrets.token_hex(16)
+    c.execute("INSERT INTO v2_team_meal_models VALUES(?,?,?,?,?,?,?)", (key, team_id, owner_id, name, kind, _dump(data), _now()))
+    return key
+
+
+def update_meal_model(c, team_id, owner_id, model_id, payload):
+    _own_model(c, team_id, owner_id, model_id)
+    name, kind, data = _model_fields(payload)
+    c.execute("UPDATE v2_team_meal_models SET name=?,meal_type=?,data_json=?,updated_at=? WHERE id=?", (name, kind, _dump(data), _now(), model_id))
+
+
+def delete_meal_model(c, team_id, owner_id, model_id):
+    _own_model(c, team_id, owner_id, model_id)
+    c.execute("DELETE FROM v2_team_meal_models WHERE id=?", (model_id,))
+
+
+def _seed_meal_models(c, team_id, owner_id):
+    if c.execute("SELECT 1 FROM v2_team_meal_seeded WHERE team_id=? AND owner_id=? AND seed='the_mile_meals'", (team_id, owner_id)).fetchone():
+        return
+    for name, kind, data in THE_MILE_MEALS:
+        n, k, d = _model_fields({"name": name, "meal_type": kind, "data": data})
+        c.execute("INSERT INTO v2_team_meal_models VALUES(?,?,?,?,?,?,?)", (secrets.token_hex(16), team_id, owner_id, n, k, _dump(d), _now()))
+    c.execute("INSERT INTO v2_team_meal_seeded VALUES(?,?,?)", (team_id, owner_id, "the_mile_meals"))
+
 def _camp_data(c, raw):
     if not isinstance(raw, dict):
         raise ValueError("invalid_camp")
@@ -471,13 +552,7 @@ def _camp_data(c, raw):
         blocks = m.get("blocks") or []
         if not isinstance(blocks, list) or len(blocks) > 20:
             raise ValueError("invalid_camp")
-        clean = []
-        for b in blocks:
-            if not isinstance(b, dict) or b.get("kind") not in BLOCK_KINDS:
-                raise ValueError("invalid_camp")
-            clean.append({"kind": b["kind"], "title": _text(b.get("title"), 160, "invalid_camp", True),
-                          "instruction": _text(b.get("instruction"), 400, "invalid_camp"),
-                          "items": _items(b.get("items"), "invalid_camp", allow_sections=True)})
+        clean = _blocks(blocks, "invalid_camp")
         images = m.get("images") or []
         if not isinstance(images, list) or len(images) > 6:
             raise ValueError("invalid_camp")

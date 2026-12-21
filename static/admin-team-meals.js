@@ -21,7 +21,7 @@
   invalid_template: "Confirma o modelo: cada secção precisa de um título.", invalid_template_name: "Dá um nome ao modelo.", template_not_found: "Este modelo já não existe ou não é teu.",
   invalid_time_rules: "Confirma as regras: uma por refeição e dia, horas no formato 20:00.", invalid_camp: "Confirma os dados do estágio.",
   invalid_meal_time: "Hora inválida (ex.: 14:30).", invalid_date: "Data inválida.", camp_not_found: "Este estágio já não existe.",
-  invalid_meal_image: "Não foi possível ler a imagem. Usa PNG, JPG ou WebP.", meal_document_too_large: "O documento ficou demasiado grande.", week_menu_not_found: "A semana anterior não tem menu."};
+  invalid_meal_image: "Não foi possível ler a imagem. Usa PNG, JPG ou WebP.", invalid_meal_model_name: "Dá um nome ao modelo de refeição.", invalid_meal_model: "Confirma o modelo de refeição: cada bloco precisa de um título.", meal_model_not_found: "Este modelo de refeição já não existe ou não é teu.", meal_document_too_large: "O documento ficou demasiado grande.", week_menu_not_found: "A semana anterior não tem menu."};
  const msg = e => ERR[e.message] || K().message(e);
  const M = {team: null, sub: "week", week: null, wk: null, dishes: null, templates: null, rules: null, games: null, camps: null,
   camp: null, meal: null, tpl: null, info: "template", me: null, saving: null, saveState: ""};
@@ -83,13 +83,14 @@
  /* ---------- dados ---------- */
  async function ensure() {
   const team = K().S.team;
-  if (M.team !== team) Object.assign(M, {team, week: null, wk: null, templates: null, rules: null, games: null, camps: null, camp: null, meal: null, tpl: null});
+  if (M.team !== team) Object.assign(M, {team, week: null, wk: null, templates: null, rules: null, models: null, mm: null, games: null, camps: null, camp: null, meal: null, tpl: null});
   const jobs = [];
   if (!M.me) jobs.push(request("/api/me").then(r => { M.me = r.user; }).catch(() => { M.me = {}; }));
   if (!M.dishes) jobs.push(request("/api/v2/dishes").then(r => { M.dishes = (r.dishes || []).filter(d => d.active !== 0 && d.active !== false); }).catch(() => { M.dishes = []; }));
   if (!M.wk) jobs.push(loadWeek(M.week));
   if (!M.templates) jobs.push(api("/templates").then(r => { M.templates = r.templates; }));
   if (!M.rules) jobs.push(api("/rules").then(r => { M.rules = r; }));
+  if (!M.models) jobs.push(api("/meal-models").then(r => { M.models = r.models; }));
   if (!M.camps) jobs.push(api("/camps").then(r => { M.camps = r.camps; }));
   if (!M.games) jobs.push(api("/games").then(r => { M.games = r.games; }));
   await Promise.all(jobs);
@@ -97,7 +98,7 @@
  async function loadWeek(day) { const r = await api("/week" + (day ? "?date=" + day : "")); M.wk = r; M.week = r.week_start; }
  let loading = null;
  function ready(body) {
-  if (M.team === K().S.team && M.wk && M.templates && M.rules && M.camps && M.dishes && M.games) return true;
+  if (M.team === K().S.team && M.wk && M.templates && M.rules && M.models && M.camps && M.dishes && M.games) return true;
   body.append(el("p", "tr-muted", "A carregar os menus e refeições…"));
   if (!loading) loading = ensure().then(() => { loading = null; if (K().S.tab === "meals") K().renderTeam(); }).catch(e => { loading = null; K().say(msg(e), true); });
   return false;
@@ -171,6 +172,7 @@
   if (M.sub === "week") return [actBtn("secondary", "report", "Gerar PDF", () => weekPdf()), actBtn("secondary", "plus", "Copiar semana anterior", () => copyPrevWeek())];
   if (M.sub === "camps" && !M.camp) return [actBtn("primary", "plus", "Novo estágio", () => newCampDialog())];
   if (M.sub === "info" && M.info === "template") return [actBtn("primary", "plus", "Novo modelo", () => newTemplate())];
+  if (M.sub === "info" && M.info === "meal") return [actBtn("primary", "plus", "Novo modelo de refeição", () => newMealModel())];
   return [];
  }
  function render(body) {
@@ -418,7 +420,8 @@
   if (!meals.length) { s.append(el("p", "tr-muted", "Marca primeiro as refeições no passo 2.")); return s; }
   if (!meals.some(m => m.id === M.meal)) M.meal = meals[0].id;
   const m = meals.find(x => x.id === M.meal);
-  right.append(btn("tr-ghost tr-small", "Copiar de…", () => copyMealDialog(m)));
+  right.append(btn("tr-ghost tr-small", "Guardar como modelo", () => saveAsModelDialog(m)), btn("tr-ghost tr-small", "Copiar de outro estágio", () => copyMealDialog(m)),
+   btn("tr-primary tr-small", "Importar refeição", () => importMealDialog(m)));
   const tabs = el("div", "tml-mtabs");
   for (const x of meals) { const b = btn("tml-mtab", dayShort(x.day) + " · " + (x.time || "--:--") + " " + MEAL[x.type], () => { M.meal = x.id; rerender(); }); b.setAttribute("aria-pressed", String(x.id === M.meal)); tabs.append(b); }
   s.append(tabs);
@@ -431,23 +434,67 @@
   m.images.forEach((id, i) => imgs.append(imagePicker("Imagem " + (i + 1), id, nid => { if (nid) m.images[i] = nid; else m.images.splice(i, 1); saveCamp(); rerender(); })));
   if (m.images.length < 6) imgs.append(imagePicker("+ Imagem da refeição", null, nid => { if (nid) { m.images.push(nid); saveCamp(); rerender(); } }));
   s.append(imgs);
-  const blocksBox = el("div", "tml-blocks"); s.append(blocksBox);
-  sortable(blocksBox, ".tml-block", (from, to) => { moveIn(m.blocks, from, to); saveCamp(); rerender(); });
+  if (!m.blocks.length) {
+   const hint = el("div", "tml-import-hint");
+   const sug = M.models.filter(x => x.meal_type === m.type);
+   hint.append(el("span", "tr-muted", sug.length ? "Começa por um modelo: " : "Sem modelos de " + MEAL[m.type].toLocaleLowerCase("pt-PT") + ". "));
+   for (const x of sug.slice(0, 4)) hint.append(btn("tr-chip", x.name, () => { m.blocks = clone(x.data.blocks); if (x.data.place) m.place = x.data.place; saveCamp(); rerender(); K().say("«" + x.name + "» importado. Muda só o que for preciso."); }));
+   s.append(hint);
+  }
+  blocksEditor(s, m, saveCamp);
+  return s;
+ }
+ // Blocos de uma refeição (estágio ou modelo de refeição): arrastar, título, instrução e itens.
+ function blocksEditor(host, m, save) {
+  const blocksBox = el("div", "tml-blocks"); host.append(blocksBox);
+  sortable(blocksBox, ".tml-block", (from, to) => { moveIn(m.blocks, from, to); save(); rerender(); });
   m.blocks.forEach((b, bi) => {
    const box = el("div", "tml-block");
    const bh = el("div", "tml-block-head");
    bh.append(grip("Bloco " + b.title), el("span", "tr-pill", (BLOCKS.find(x => x[0] === b.kind) || BLOCKS[3])[1]));
-   const title = bind(K().input("text", b.title, {maxLength: 160, className: "tr-input tml-btitle"}), b, "title"); title.setAttribute("aria-label", "Título do bloco");
-   bh.append(title, K().moreMenu("Ações do bloco", [
-    ["Apagar bloco", () => { m.blocks.splice(bi, 1); saveCamp(); rerender(); }, true]]));
-   const ins = bind(K().input("text", b.instruction || "", {maxLength: 400, placeholder: "Instrução (ex.: pratos rasos grandes, mín. 24 cm)", className: "tr-input tml-instr"}), b, "instruction");
-   box.append(bh, ins, itemList(b.items, saveCamp, {sections: b.kind === "buffet", notes: true}));
+   const title = K().input("text", b.title, {maxLength: 160, className: "tr-input tml-btitle"}); title.setAttribute("aria-label", "Título do bloco");
+   title.addEventListener("input", () => { b.title = title.value; if (title.value.trim()) save(); });
+   bh.append(title, K().moreMenu("Ações do bloco", [["Apagar bloco", () => { m.blocks.splice(bi, 1); save(); rerender(); }, true]]));
+   const ins = K().input("text", b.instruction || "", {maxLength: 400, placeholder: "Instrução (ex.: pratos rasos grandes, mín. 24 cm)", className: "tr-input tml-instr"});
+   ins.addEventListener("input", () => { b.instruction = ins.value; save(); });
+   box.append(bh, ins, itemList(b.items, save, {sections: b.kind === "buffet", notes: true}));
    blocksBox.append(box);
   });
   const add = el("div", "tml-addblock");
-  for (const [k, l, t] of BLOCKS) add.append(btn("tr-ghost tr-small", "+ " + l, () => { m.blocks.push({kind: k, title: t || l, instruction: "", items: []}); saveCamp(); rerender(); }));
-  s.append(add);
-  return s;
+  for (const [k, l, t] of BLOCKS) add.append(btn("tr-ghost tr-small", "+ " + l, () => { m.blocks.push({kind: k, title: t || l, instruction: "", items: []}); save(); rerender(); }));
+  host.append(add);
+ }
+ // Importar um modelo de refeição: copia local, blocos, instruções, notas e alimentos; depois muda-se só o que for preciso.
+ function importMealDialog(target) {
+  const ui = K().dialog("Importar refeição · " + MEAL[target.type]);
+  const same = M.models.filter(x => x.meal_type === target.type), others = M.models.filter(x => x.meal_type !== target.type);
+  if (!M.models.length) { ui.fields.append(el("p", "tr-muted", "Ainda não tens modelos de refeições nesta equipa. Cria-os em Informações gerais › Modelos de refeições.")); K().submitWith(ui, "Fechar", async () => {}); return; }
+  const list = el("div", "tml-import");
+  let chosen = (same[0] || others[0]).id;
+  const paint = () => {
+   list.replaceChildren();
+   const group = (label, arr) => { if (!arr.length) return; list.append(el("span", "tr-muted tml-side-k", label)); for (const x of arr) {
+    const b = btn("tml-import-item", "", () => { chosen = x.id; paint(); }); b.setAttribute("aria-pressed", String(chosen === x.id));
+    const n = x.data.blocks.reduce((a, bl) => a + bl.items.filter(i => i.type !== "section").length, 0);
+    b.append(el("strong", "", x.name), el("span", "tr-muted", MEAL[x.meal_type] + " · " + x.data.blocks.length + (x.data.blocks.length === 1 ? " bloco" : " blocos") + " · " + n + " alimentos"));
+    list.append(b); } };
+   group("Modelos de " + MEAL[target.type].toLocaleLowerCase("pt-PT"), same); group("Outros modelos", others);
+  };
+  paint(); ui.fields.append(list);
+  if (target.blocks.length) ui.fields.append(el("p", "tr-muted", "Os blocos atuais desta refeição são substituídos."));
+  K().submitWith(ui, "Importar", async () => {
+   const x = M.models.find(y => y.id === chosen); if (!x) return;
+   target.blocks = clone(x.data.blocks); if (x.data.place) target.place = x.data.place; saveCamp(); rerender(); K().say("«" + x.name + "» importado. Muda só o que for preciso.");
+  });
+ }
+ function saveAsModelDialog(m) {
+  const ui = K().dialog("Guardar como modelo de refeição");
+  const name = K().field(ui.fields, "Nome do modelo", K().input("text", MEAL[m.type] + " ", {maxLength: 120, placeholder: "Ex.: Jantar MD-1"}));
+  ui.fields.append(el("p", "tr-muted", "Guarda o local, os blocos, as instruções, as notas e os alimentos desta refeição."));
+  K().submitWith(ui, "Guardar modelo", async () => {
+   await api("/meal-models", "POST", {name: name.value.trim(), meal_type: m.type, data: {place: m.place || "", blocks: m.blocks}});
+   M.models = (await api("/meal-models")).models; K().say("Modelo guardado.");
+  });
  }
  async function copyMealDialog(target) {
   const ui = K().dialog("Copiar ementa para " + MEAL[target.type]);
@@ -710,11 +757,19 @@
    side.append(b);
   }
   side.append(btn("tr-ghost tr-small", "+ Novo modelo", () => newTemplate()));
+  side.append(el("span", "tr-muted tml-side-k tml-side-group", "Modelos de refeições"));
+  for (const x of M.models) {
+   const b = btn("tml-side-item", "", () => { M.info = "meal"; M.mm = x.id; rerender(); });
+   b.setAttribute("aria-pressed", String(M.info === "meal" && M.mm === x.id));
+   b.append(el("strong", "", x.name), el("span", "tr-muted", MEAL[x.meal_type])); side.append(b);
+  }
+  side.append(btn("tr-ghost tr-small", "+ Novo modelo de refeição", () => newMealModel()));
   const rb = btn("tml-side-item is-rules", "", () => { M.info = "rules"; rerender(); }); rb.setAttribute("aria-pressed", String(M.info === "rules"));
   rb.append(el("strong", "", "Regras de horários"), el("span", "tr-muted", "Sugestão de horas a partir do início do jogo"));
   side.append(rb);
   wrap.append(side, main); body.append(wrap);
   if (M.info === "rules") return renderRules(main);
+  if (M.info === "meal") { const x = M.models.find(y => y.id === M.mm); if (x) return renderMealModel(main, x); M.info = "template"; }
   const t = M.templates.find(x => x.id === M.tpl);
   if (!t) { const c = el("section", "tr-card tr-empty"); c.append(el("h3", "", "Ainda não tens modelos de guidelines"), el("p", "tr-muted", "Cria um modelo com as orientações para o catering. Podes ter vários (ex.: estágio padrão, jogo cedo)."), btn("tr-ghost tr-pill-btn", "+ Novo modelo", () => newTemplate())); main.append(c); return; }
   renderTemplate(main, t);
@@ -807,6 +862,32 @@
   const b = btn("tr-ghost tr-small", "+ Imagem", () => f.click());
   f.addEventListener("change", async () => { const file = f.files && f.files[0]; if (!file) return; try { const r = await api("/images", "POST", {image: await shrink(file)}); s.items.push({id: Math.random().toString(36).slice(2, 12), type: "image", image: r.id, text: ""}); saveTpl(t); rerender(); } catch (e) { K().say(msg(e), true); } });
   const w = el("span"); w.append(b, f); return w;
+ }
+ async function newMealModel() {
+  const ui = K().dialog("Novo modelo de refeição");
+  const name = K().field(ui.fields, "Nome", K().input("text", "", {maxLength: 120, placeholder: "Ex.: Jantar MD"}));
+  const type = K().field(ui.fields, "Refeição", K().select(MEALS, "dinner"));
+  K().submitWith(ui, "Criar", async () => {
+   const r = await api("/meal-models", "POST", {name: name.value.trim(), meal_type: type.value, data: {place: "", blocks: []}});
+   M.models = (await api("/meal-models")).models; M.info = "meal"; M.mm = r.id; M.sub = "info"; rerender();
+  });
+ }
+ const saveModel = x => autosave(() => api("/meal-models/" + x.id, "PUT", {name: x.name, meal_type: x.meal_type, data: x.data}).then(() => { x.updated_at = new Date().toISOString(); }));
+ function renderMealModel(main, x) {
+  const head = el("div", "tml-tpl-head");
+  const name = K().input("text", x.name, {maxLength: 120, className: "tr-input tml-tpl-name"}); name.setAttribute("aria-label", "Nome do modelo de refeição");
+  name.addEventListener("input", () => { x.name = name.value; if (name.value.trim()) saveModel(x); });
+  head.append(name, el("span", "tml-save tr-muted", M.saveState), K().moreMenu("Ações do modelo", [
+   ["Duplicar", async () => { try { const r = await api("/meal-models", "POST", {name: (x.name + " (cópia)").slice(0, 120), meal_type: x.meal_type, data: x.data}); M.models = (await api("/meal-models")).models; M.mm = r.id; rerender(); } catch (e) { K().say(msg(e), true); } }],
+   ["Apagar modelo", async () => { if (!confirm("Apagar o modelo «" + x.name + "»?")) return; try { await api("/meal-models/" + x.id, "DELETE"); M.models = (await api("/meal-models")).models; M.info = "template"; rerender(); } catch (e) { K().say(msg(e), true); } }, true]]));
+  main.append(head);
+  const c = el("section", "tr-card tml-card");
+  const meta = el("div", "tml-fields4");
+  const type = K().field(meta, "Refeição", K().select(MEALS, x.meal_type)); type.addEventListener("change", () => { x.meal_type = type.value; saveModel(x); });
+  const place = K().field(meta, "Local", K().input("text", x.data.place || "", {maxLength: 160, placeholder: "Ex.: Sala de refeições"})); place.addEventListener("input", () => { x.data.place = place.value; saveModel(x); });
+  c.append(meta, el("p", "tr-muted", "Ao criar um estágio, em Ementas › «Importar refeição», este modelo é copiado para a refeição; depois muda-se só o que for preciso."));
+  blocksEditor(c, x.data, () => saveModel(x));
+  main.append(c);
  }
  function renderRules(main) {
   const card = el("section", "tr-card tml-card");
