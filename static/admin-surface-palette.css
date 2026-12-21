@@ -15277,3 +15277,12 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 /* Novo evento (20/12/2026): com o mês sem quadro branco, o formulário aberto fica num cartão próprio. */
 @media(min-width:681px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-month-card>.tm-calendar-event-subcard>#calendar-event-form.is-open{background:var(--tm-ui-card)!important;border-radius:20px!important;padding-left:24px!important;padding-right:24px!important;padding-bottom:22px!important;box-shadow:none!important;position:relative!important}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #calendar-section #calendar-event-form.is-open .calendar-event-form-title{left:0!important}}
+/* Planeamento › Suplementação, Modelo e Registos (20/12/2026): a mesma lógica do Microciclo —
+   o conteúdo principal fica sobre o fundo da página, sem quadro branco por trás;
+   secções com seta (ex.: Ajustes pós-jogo) mantêm o cartão. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy #supplements-panel>.supp-associated-card,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy>:is(#supplements-panel,#consumption-panel),
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy #consumption-panel>.tm-consumption-toolbar,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy #consumption-results>.tm-consumption-empty,
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy>#matrix{background:transparent!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy #supplements-panel>.supp-associated-card>div:has(>.supp-associated-row){padding-left:0!important;padding-right:0!important}
