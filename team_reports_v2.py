@@ -587,3 +587,59 @@ def overview(c,team_id,moment_id=None,compare_id=None):
     return {"team":team,"moments":moms,"current":pick_id(current),"compare":pick_id(compare),
             "evolution":evolution,"players":players,"sum8_history":sum8_history,"cutoffs":cutoffs_view(c,team_id),
             "squad":len([m for m in latest.values() if active_on(m,date.today().isoformat())])}
+
+
+def agenda(c,team_id,day,days=14):
+    """Agenda da equipa (Visão geral, 21/12/2026): do dia escolhido até `days` dias depois.
+
+    Junta, só para os jogadores do plantel em cada dia: jogos e viagens/eventos (os mesmos
+    do Início), aniversários (data de nascimento do perfil), avaliações coletivas
+    (antropometria) e testes de hidratação. Só leitura.
+    """
+    from datetime import timedelta
+    start=date.fromisoformat(valid_date(day))
+    end=start+timedelta(days=max(1,min(int(days),62))-1)
+    s,e=start.isoformat(),end.isoformat()
+    mem=[m for m in _memberships(c,team_id) if m["started_on"]<=e and (m["ended_on"] is None or m["ended_on"]>=s)]
+    def active(aid,d):
+        return any(m["athlete_id"]==aid and m["started_on"]<=d and (m["ended_on"] is None or m["ended_on"]>=d) for m in mem)
+    ids=sorted({m["athlete_id"] for m in mem})
+    items=[]
+    if ids:
+        marks=",".join("?"*len(ids))
+        games={}
+        for r in c.execute(f"""SELECT m.athlete_id,a.name,m.match_date,m.match_time FROM v2_match_events m
+            JOIN v2_athletes a ON a.id=m.athlete_id WHERE m.match_date BETWEEN ? AND ? AND m.athlete_id IN ({marks})""",(s,e,*ids)).fetchall():
+            if not active(r["athlete_id"],r["match_date"]): continue
+            g=games.setdefault((r["match_date"],r["match_time"] or ""),[])
+            g.append(r["name"])
+        for (d,t),names in games.items():
+            items.append({"date":d,"time":t,"kind":"game","title":"Jogo","detail":str(len(names))+(" jogador" if len(names)==1 else " jogadores"),"people":sorted(names)})
+        for r in c.execute(f"""SELECT e.athlete_id,a.name,e.event_date,e.kind,e.title,e.session FROM v2_calendar_events e
+            JOIN v2_athletes a ON a.id=e.athlete_id WHERE e.event_date BETWEEN ? AND ? AND e.kind IN ('travel','other')
+            AND e.athlete_id IN ({marks})""",(s,e,*ids)).fetchall():
+            if not active(r["athlete_id"],r["event_date"]): continue
+            items.append({"date":r["event_date"],"time":"","moment":"Manhã" if r["session"]=="morning" else "Tarde" if r["session"]=="afternoon" else "",
+                          "kind":"travel" if r["kind"]=="travel" else "event","title":r["title"] or ("Viagem" if r["kind"]=="travel" else "Evento"),"detail":r["name"]})
+    d=start
+    while d<=end:
+        iso=d.isoformat()
+        for m in mem:
+            b=str(m.get("birth_date") or "")
+            if len(b)>=10 and b[5:10]==iso[5:10] and active(m["athlete_id"],iso):
+                age=d.year-int(b[:4]) if b[:4].isdigit() else None
+                items.append({"date":iso,"time":"","moment":"Dia todo","kind":"birthday","title":"Aniversário"+(" · "+str(age)+" anos" if age else ""),"detail":m["name"]})
+        d+=timedelta(days=1)
+    for r in c.execute("""SELECT id,name,started_on,ended_on FROM v2_report_moments WHERE team_id=? AND started_on<=? AND ended_on>=?""",(team_id,e,s)).fetchall():
+        d=max(start,date.fromisoformat(r["started_on"]))
+        while d<=min(end,date.fromisoformat(r["ended_on"])):
+            items.append({"date":d.isoformat(),"time":"","moment":"Dia todo","kind":"assessment","title":"Avaliação antropométrica","detail":r["name"],"ref":r["id"]})
+            d+=timedelta(days=1)
+    try:
+        for r in c.execute("""SELECT id,tested_on,moment FROM v2_hydration_tests WHERE team_id=? AND tested_on BETWEEN ? AND ?""",(team_id,s,e)).fetchall():
+            items.append({"date":r["tested_on"],"time":"","moment":r["moment"],"kind":"hydration","title":"Teste de hidratação","detail":r["moment"],"ref":r["id"]})
+    except Exception:
+        pass
+    order={"game":0,"travel":1,"event":2,"assessment":3,"hydration":4,"birthday":5}
+    items.sort(key=lambda x:(x["date"],x.get("time") or "99:99",order.get(x["kind"],9),x["title"]))
+    return {"from":s,"to":e,"items":items}

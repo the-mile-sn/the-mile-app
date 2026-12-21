@@ -589,3 +589,44 @@ html body #admin-workspace:not(#z1):not(#z2):has(#team-report-panel.is-team-view
 #team-report-panel .tr-roster>.tr-smart>.tr-table-wrap{margin-top:-6px}
 @media (max-width:720px){#team-report-panel .tr-page-head .tr-search{flex:1 1 100%;width:auto}}
 #team-report-panel .tr-table td.num + td:not(.num),#team-report-panel .tr-table th.num + th:not(.num){padding-left:28px}
+
+/* Visão geral: agenda da equipa (21/12/2026), no estilo da agenda do Início */
+#team-report-panel .tr-ag{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
+@media (max-width:900px){#team-report-panel .tr-ag{grid-template-columns:minmax(0,1fr)}}
+#team-report-panel .tr-ag-main,#team-report-panel .tr-ag-side{display:flex;flex-direction:column;gap:14px}
+#team-report-panel .tr-ag-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#team-report-panel .tr-ag-head h3{margin:0;font-size:20px;font-weight:600;letter-spacing:-.3px}
+#team-report-panel .tr-ag-head h3::first-letter{text-transform:uppercase}
+#team-report-panel .tr-ag-head p{margin:2px 0 0;font-size:13px;min-height:1em}
+#team-report-panel .tr-ag-nav{display:flex;align-items:center;gap:4px;padding:3px;border-radius:12px;background:var(--tm-ui-subcard)}
+#team-report-panel .tr-ag-arrow,#team-report-panel .tr-ag-today{height:34px;border:0;border-radius:9px;background:none;color:var(--tm-ui-text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:background .15s}
+#team-report-panel .tr-ag-arrow{width:34px;padding:0}
+#team-report-panel .tr-ag-arrow svg{width:18px;height:18px}
+#team-report-panel .tr-ag-today{padding:0 12px;font:500 13px "Inter Tight",-apple-system,sans-serif}
+#team-report-panel .tr-ag-today:disabled{color:var(--tm-ui-muted);cursor:default}
+#team-report-panel .tr-ag-arrow:hover,#team-report-panel .tr-ag-today:not(:disabled):hover{background:var(--tm-ui-card)}
+#team-report-panel .tr-ag-list,#team-report-panel .tr-ag-upcoming{display:flex;flex-direction:column;gap:8px}
+#team-report-panel .tr-ag-row{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border:0;border-radius:14px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);text-align:left;font:inherit}
+#team-report-panel button.tr-ag-row{cursor:pointer;transition:background .15s,transform .12s}
+#team-report-panel button.tr-ag-row:hover{background:var(--tm-ui-hover)}
+#team-report-panel button.tr-ag-row:active{transform:scale(.99)}
+#team-report-panel .tr-ag-icon{flex:none;width:36px;height:36px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--tr-brand) 18%,transparent);color:var(--tr-brand)}
+#team-report-panel .tr-ag-icon svg{width:19px;height:19px}
+#team-report-panel .tr-ag-row.is-game .tr-ag-icon{background:color-mix(in srgb,#5FAE74 18%,transparent);color:#5FAE74}
+#team-report-panel .tr-ag-row.is-hydration .tr-ag-icon{background:color-mix(in srgb,#6FB3E0 18%,transparent);color:#6FB3E0}
+#team-report-panel .tr-ag-row.is-birthday .tr-ag-icon{background:color-mix(in srgb,#F2A067 18%,transparent);color:#F2A067}
+#team-report-panel .tr-ag-copy{flex:1;min-width:0;display:flex;flex-direction:column}
+#team-report-panel .tr-ag-copy strong{font-weight:600}
+#team-report-panel .tr-ag-copy .tr-muted{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#team-report-panel .tr-ag-when{flex:none;font-size:13px;color:var(--tm-ui-muted);font-variant-numeric:tabular-nums}
+#team-report-panel .tr-ag-empty{margin:0;padding:22px 4px;color:var(--tm-ui-muted);font-size:14px}
+#team-report-panel .tr-ag-day{display:flex;flex-direction:column;gap:6px}
+#team-report-panel .tr-ag-day+.tr-ag-day{margin-top:6px}
+#team-report-panel .tr-ag-daylabel{align-self:flex-start;padding:2px 0;border:0;background:none;color:var(--tm-ui-muted);font:600 12px "Inter Tight",-apple-system,sans-serif;text-transform:capitalize;cursor:pointer}
+#team-report-panel .tr-ag-daylabel:hover{color:var(--tm-ui-text)}
+#team-report-panel .tr-ag-side .tr-ag-row{padding:10px 12px}
+#team-report-panel .tr-ag-side .tr-ag-icon{width:30px;height:30px;border-radius:9px}
+html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-game .tr-ag-icon{color:#3F8A57}
+html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-hydration .tr-ag-icon{color:#2F7DB3}
+html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-icon{color:#C76A2E}
+@media (prefers-reduced-motion:reduce){#team-report-panel button.tr-ag-row{transition:none}}

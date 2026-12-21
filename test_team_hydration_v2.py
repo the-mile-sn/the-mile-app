@@ -106,5 +106,15 @@ class TeamHydrationTests(unittest.TestCase):
         self.assertEqual(len(self.admin.request(self.base + "/players/" + self.b)["body"]["history"]), 1)
 
 
+    def test_team_agenda_lists_tests_and_birthdays(self):
+        self.make_test("2026-12-10")
+        r = self.admin.request("/api/v2/team-reports/" + self.tid + "/agenda?date=2026-12-09&days=3")
+        self.assertEqual(r["status"], 200, r)
+        self.assertEqual([(i["date"], i["kind"]) for i in r["body"]["items"]], [("2026-12-10", "hydration")])
+        b = self.admin.request("/api/v2/team-reports/" + self.tid + "/agenda?date=2027-03-01&days=1")["body"]["items"]
+        self.assertEqual(sorted(i["detail"] for i in b if i["kind"] == "birthday"), ["João Correia", "Tomás Reis"])
+        self.assertEqual(self.admin.request("/api/v2/team-reports/" + self.tid + "/agenda?date=x")["status"], 400)
+
+
 if __name__ == "__main__":
     unittest.main()

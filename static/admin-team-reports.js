@@ -116,6 +116,7 @@
   return bar;
  }
  // Separadores da equipa (20/12/2026: sai «Relatórios» — cada separador gera o seu relatório).
+ // 21/12/2026: Visão geral = agenda da equipa; o dashboard antropométrico passa para a Antropometria.
  const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"]];
  const REPORT_TAB = {anthropometry: "moments", hydration: "hydration"};
  function renderTeam() {
@@ -152,12 +153,75 @@
   const body = el("div", "tr-body");
   const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
   if (S.reportFor) renderReports(body);
-  else ({overview: renderOverview, roster: renderRoster, moments: renderMoments, hydration})[S.tab](body);
+  else ({overview: renderAgenda, roster: renderRoster, moments: renderAnthro, hydration})[S.tab](body);
   root.append(body, toast);
   app.replaceChildren(root);
  }
 
- /* ---------- Visão geral ---------- */
+ /* ---------- Antropometria: Dashboard · Avaliações (como na Hidratação) ---------- */
+ function renderAnthro(body) {
+  S.asub = S.asub || "dashboard";
+  const nav = el("div", "tr-segment th-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Antropometria");
+  for (const [v, l] of [["dashboard", "Dashboard"], ["moments", "Avaliações"]]) { const b = btn("tr-chip", l, () => { S.asub = v; renderTeam(); }); b.setAttribute("aria-pressed", String(S.asub === v)); nav.append(b); }
+  if (S.asub === "moments" && S.data.moments.length) { body.append(nav); renderMoments(body); }
+  else renderOverview(body, nav);
+ }
+
+ /* ---------- Visão geral: agenda da equipa (21/12/2026) ----------
+    Por agora só a agenda, no estilo do Início: o dia escolhido e os próximos dias, com jogos,
+    viagens, aniversários, avaliações antropométricas e testes de hidratação do plantel. */
+ const AG_ICONS = {
+  game: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l4 2.9-1.5 4.7h-5L8 10.4z"/>',
+  travel: '<path d="M10.5 13.5L4 11l1.5-1.5 7 1 4-4a2 2 0 0 1 3 3l-4 4 1 7L18 22l-2.5-6.5L12 19v3l-1.5-1-1-3-3-1-1-1.5h3z"/>',
+  event: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  assessment: '<path d="M4 19l6-7 4 4 6-9"/><path d="M4 5v14h16"/>',
+  hydration: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  birthday: '<path d="M4 20h16v-7H4zM6 13V9h12v4M12 9V6"/><path d="M12 3.5c.8.8.8 1.7 0 2.5-.8-.8-.8-1.7 0-2.5z"/>'};
+ const agFmtLong = new Intl.DateTimeFormat("pt-PT", {timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric"});
+ const agFmtShort = new Intl.DateTimeFormat("pt-PT", {timeZone: "UTC", weekday: "short", day: "numeric", month: "short"});
+ const agShift = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+ function agRow(it) {
+  const go = it.kind === "assessment" ? () => { S.tab = "moments"; S.asub = "moments"; S.selMoment = it.ref; if (S.moment !== it.ref) { S.moment = it.ref; S.compare = null; reload().catch(e => say(message(e), true)); } else renderTeam(); }
+   : it.kind === "hydration" && window.TmTeamHydration ? () => { S.tab = "hydration"; window.TmTeamHydration.openTest(it.ref); } : null;
+  const row = go ? btn("tr-ag-row is-" + it.kind, "", go) : el("div", "tr-ag-row is-" + it.kind);
+  const ic = el("span", "tr-ag-icon"); ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (AG_ICONS[it.kind] || AG_ICONS.event) + "</svg>";
+  const copy = el("span", "tr-ag-copy"); copy.append(el("strong", "", it.title));
+  if (it.detail) copy.append(el("span", "tr-muted", it.detail));
+  if (it.people && it.people.length) row.title = it.people.join(", ");
+  row.append(ic, copy);
+  const when = it.time || it.moment; if (when) row.append(el("span", "tr-ag-when", when));
+  return row;
+ }
+ function renderAgenda(body) {
+  const day = S.agendaDay || today();
+  const grid = el("div", "tr-ag");
+  const main = el("section", "tr-card tr-ag-main"); main.setAttribute("aria-label", "Agenda do dia");
+  const head = el("div", "tr-ag-head");
+  const title = el("div"); title.append(el("h3", "", agFmtLong.format(new Date(day + "T12:00:00Z"))), el("p", "tr-muted", day === today() ? "Hoje" : ""));
+  const nav = el("div", "tr-ag-nav"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Navegar entre dias");
+  const prev = btn("tr-ag-arrow", "", () => { S.agendaDay = agShift(day, -1); renderTeam(); }); prev.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>'; prev.setAttribute("aria-label", "Dia anterior");
+  const next = btn("tr-ag-arrow", "", () => { S.agendaDay = agShift(day, 1); renderTeam(); }); next.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>'; next.setAttribute("aria-label", "Dia seguinte");
+  const todayBtn = btn("tr-ag-today", "Hoje", () => { S.agendaDay = today(); renderTeam(); }); todayBtn.disabled = day === today();
+  nav.append(prev, todayBtn, next); head.append(title, nav);
+  const list = el("div", "tr-ag-list"); list.setAttribute("aria-live", "polite"); list.append(el("p", "tr-muted", "A consultar a agenda…"));
+  main.append(head, list);
+  const side = el("section", "tr-card tr-ag-side"); side.setAttribute("aria-label", "Próximos dias");
+  const sh = el("div", "tr-card-head"); sh.append(el("h3", "", "Próximos dias"), el("span", "tr-muted", "14 dias")); side.append(sh);
+  const upcoming = el("div", "tr-ag-upcoming"); side.append(upcoming);
+  grid.append(main, side); body.append(grid);
+  api("/" + encodeURIComponent(S.team) + "/agenda?date=" + day + "&days=15").then(d => {
+   const mine = d.items.filter(i => i.date === day), later = d.items.filter(i => i.date > day);
+   list.replaceChildren(...(mine.length ? mine.map(agRow) : [el("p", "tr-ag-empty", "Sem jogos, avaliações ou acontecimentos neste dia.")]));
+   if (!later.length) upcoming.replaceChildren(el("p", "tr-ag-empty", "Nada marcado nos próximos dias."));
+   else {
+    const groups = [];
+    for (const it of later) { let g = groups.at(-1); if (!g || g.date !== it.date) { g = {date: it.date, items: []}; groups.push(g); } g.items.push(it); }
+    upcoming.replaceChildren(...groups.map(g => { const box = el("div", "tr-ag-day"); const lab = btn("tr-ag-daylabel", agFmtShort.format(new Date(g.date + "T12:00:00Z")), () => { S.agendaDay = g.date; renderTeam(); }); box.append(lab, ...g.items.map(agRow)); return box; }));
+   }
+  }).catch(e => list.replaceChildren(el("p", "tr-error", message(e))));
+ }
+
+ /* ---------- Visão geral (dashboard antropométrico, agora em Antropometria › Dashboard) ---------- */
  function twoLineSelect(caption, options, value, onChange) {
   const label = el("label", "tr-select2");
   label.append(el("span", "tr-muted", caption));
@@ -167,9 +231,10 @@
   label.append(sel); return label;
  }
  const momentOf = id => S.data.evolution.find(m => m.id === id);
- function renderOverview(body) {
+ function renderOverview(body, nav) {
   const d = S.data;
   if (!d.moments.length) {
+   if (nav) body.append(nav);
    const empty = el("section", "tr-card tr-empty");
    empty.append(el("h3", "", "Ainda não há avaliações coletivas"), el("p", "tr-muted", "Cria uma avaliação coletiva (os dias em que o plantel é avaliado). As avaliações de cada jogador ficam também na ficha individual."),
     btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)));
@@ -177,12 +242,13 @@
   }
   const cur = momentOf(d.current), cmp = d.compare ? momentOf(d.compare) : null;
   const bar = el("section", "tr-toolbar");
+  if (nav) bar.append(nav);
   bar.append(twoLineSelect("Avaliação coletiva", d.moments.slice().reverse().map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.current, v => { S.moment = v; S.compare = null; reload().catch(e => say(message(e), true)); }));
   const earlier = d.moments.filter(m => m.started_on < cur.started_on).reverse();
   if (earlier.length) bar.append(twoLineSelect("Comparar com", earlier.map(m => [m.id, m.name + " · " + span(m.started_on, m.ended_on)]), d.compare, v => { S.compare = v; reload().catch(e => say(message(e), true)); }));
   bar.append(pill(cur.assessed + " de " + cur.eligible + " avaliados", cur.assessed === cur.eligible ? "ok" : "warn"));
   body.append(bar);
-  if (!cur.assessed) { const c = el("section", "tr-card tr-empty"); c.append(el("p", "tr-muted", "Ainda não há avaliações publicadas nesta avaliação coletiva."), btn("tr-ghost", "Ver avaliações", () => { S.tab = "moments"; S.selMoment = cur.id; renderTeam(); })); body.append(c); return; }
+  if (!cur.assessed) { const c = el("section", "tr-card tr-empty"); c.append(el("p", "tr-muted", "Ainda não há avaliações publicadas nesta avaliação coletiva."), btn("tr-ghost", "Ver avaliações", () => { S.tab = "moments"; S.asub = "moments"; S.selMoment = cur.id; renderTeam(); })); body.append(c); return; }
   // Cartões: os 4 indicadores principais da ficha, em média do plantel.
   const kpis = el("section", "tr-kpis"); kpis.setAttribute("aria-label", "Médias do plantel");
   for (const [k, [label, unit, dir]] of Object.entries(METRICS)) {
@@ -735,7 +801,7 @@
   submitWith(ui, m ? "Guardar" : "Criar", async () => {
    const body = {name: name.value, start: start.value, end: end.value}, base = "/" + encodeURIComponent(S.team) + "/moments";
    if (m) await api(base + "/" + encodeURIComponent(m.id), "PUT", body);
-   else { const r = await api(base, "POST", body); S.moment = r.id; S.selMoment = r.id; S.compare = null; S.tab = "moments"; }
+   else { const r = await api(base, "POST", body); S.moment = r.id; S.selMoment = r.id; S.compare = null; S.tab = "moments"; S.asub = "moments"; }
    await reload();
   }, del);
  }
@@ -1231,7 +1297,7 @@
 
  // Troca de tema: o gráfico de barras e as cores da visão geral seguem o modo claro/escuro.
  new MutationObserver(() => {
-  if (S.data && (S.tab === "overview" || S.tab === "hydration") && !S.reportFor && app.querySelector(".tr.is-team") && !app.querySelector(".tm-as")) renderTeam();
+  if (S.data && ((S.tab === "moments" && S.asub !== "moments") || S.tab === "hydration") && !S.reportFor && app.querySelector(".tr.is-team") && !app.querySelector(".tm-as")) renderTeam();
  }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
 
  // Ferramentas partilhadas com a Hidratação (admin-team-hydration.js): mesmo aspeto, diálogos e relatórios.
