@@ -4334,7 +4334,9 @@ def application(env, start_response):
                             return respond(200, {'ok': True})
                         if sub == 'templates' and len(parts) == 6:
                             if method == 'GET':
-                                return respond(200, {'templates': team_meals_v2.templates(c, tid, uid)})
+                                out = team_meals_v2.templates(c, tid, uid, {'name': user['name'], 'email': user['email']})
+                                c.commit()
+                                return respond(200, {'templates': out})
                             if method == 'POST':
                                 new = team_meals_v2.create_template(c, tid, uid, read_json(env))
                                 c.commit()

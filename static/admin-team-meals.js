@@ -35,6 +35,49 @@
  const dayRow = day => { const x = new Date(day + "T12:00:00Z"), w = x.getUTCDay(); return WD[w].toLocaleLowerCase("pt-PT") + (w > 0 && w < 6 ? "-feira" : "") + ", " + x.getUTCDate() + " " + MONTHS[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
  const clone = o => JSON.parse(JSON.stringify(o));
  const el = (...a) => K().el(...a), btn = (...a) => K().btn(...a);
+ // Arrastar para reordenar (rato e toque): pega-se no ⋮⋮ e larga-se no sítio; a numeração refaz-se sozinha.
+ const GRIP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+ const grip = label => { const g = btn("tml-grip", ""); g.innerHTML = GRIP; g.setAttribute("aria-label", label + " (arrastar; ou setas ↑ ↓ do teclado)"); g.title = "Arrastar para mudar a ordem"; return g; };
+ const scrollerOf = n => { let p = n.parentElement; while (p && p !== document.body) { const cs = getComputedStyle(p); if (/(auto|scroll)/.test(cs.overflowY) && p.scrollHeight > p.clientHeight) return p; p = p.parentElement; } return document.scrollingElement; };
+ function sortable(list, itemSel, onDrop) {
+  const items = () => [...list.children].filter(n => n.matches(itemSel));
+  list.addEventListener("keydown", e => {
+   const g = e.target.closest(".tml-grip"); if (!g || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+   const item = g.closest(itemSel); if (!item || item.parentElement !== list) return;
+   const all = items(), from = all.indexOf(item), to = from + (e.key === "ArrowUp" ? -1 : 1);
+   if (to < 0 || to >= all.length) return; e.preventDefault(); onDrop(from, to, true);
+  });
+  list.addEventListener("pointerdown", e => {
+   const g = e.target.closest(".tml-grip"); if (!g || e.button > 0) return;
+   const item = g.closest(itemSel); if (!item || item.parentElement !== list) return;
+   e.preventDefault();
+   const from = items().indexOf(item), sc = scrollerOf(list);
+   item.classList.add("is-dragging"); list.classList.add("is-sorting");
+   let timer = null, y = e.clientY;
+   const place = () => {
+    for (const other of items()) {
+     if (other === item) continue;
+     const r = other.getBoundingClientRect(), mid = r.top + r.height / 2;
+     const before = item.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING;
+     if (before && y > mid) { other.after(item); return; }
+     if (!before && y < mid) { other.before(item); return; }
+    }
+   };
+   const tick = () => { const edge = 70, top = sc === document.scrollingElement ? 0 : sc.getBoundingClientRect().top, bottom = sc === document.scrollingElement ? innerHeight : sc.getBoundingClientRect().bottom;
+    if (y < top + edge) sc.scrollTop -= 14; else if (y > bottom - edge) sc.scrollTop += 14; else return; place(); };
+   const move = ev => { y = ev.clientY; place(); };
+   const up = () => {
+    // Escuta na janela: mover o elemento no DOM faz perder a captura do ponteiro.
+    window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); clearInterval(timer);
+    item.classList.remove("is-dragging"); list.classList.remove("is-sorting");
+    const to = items().indexOf(item);
+    if (to !== from) onDrop(from, to);
+   };
+   timer = setInterval(tick, 30);
+   window.addEventListener("pointermove", move); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  });
+ }
+ const moveIn = (arr, from, to) => { const [x] = arr.splice(from, 1); arr.splice(to, 0, x); };
  const checkbox = () => { const c = document.createElement("input"); c.type = "checkbox"; c.className = "tml-cb"; return c; };
 
  /* ---------- dados ---------- */
@@ -87,15 +130,15 @@
     const note = it.type !== "section" && opts.notes ? K().input("text", it.note || "", {placeholder: "Nota (ex.: mínimo 3 kg)", className: "tr-input tml-note"}) : null;
     if (note) note.addEventListener("input", () => { it.note = note.value; onChange(); });
     const moves = el("span", "tml-item-acts");
-    const up = btn("tml-ico", "↑", () => { if (i) { [items[i - 1], items[i]] = [items[i], items[i - 1]]; paint(); onChange(); } }); up.setAttribute("aria-label", "Subir");
-    const down = btn("tml-ico", "↓", () => { if (i < items.length - 1) { [items[i + 1], items[i]] = [items[i], items[i + 1]]; paint(); onChange(); } }); down.setAttribute("aria-label", "Descer");
     const del = btn("tml-ico is-danger", "×", () => { items.splice(i, 1); paint(); onChange(); }); del.setAttribute("aria-label", "Retirar");
-    moves.append(up, down, del);
-    row.append(txt); if (note) row.append(note); row.append(moves);
+    moves.append(del);
+    row.append(grip(it.text), txt); if (note) row.append(note); row.append(moves);
     list.append(row);
    });
   };
   paint();
+  // Arrastar só reordena a lista (não volta a desenhar a página inteira).
+  sortable(list, ".tml-item", (from, to) => { moveIn(items, from, to); paint(); onChange(); list.querySelectorAll(".tml-grip")[to]?.focus(); });
   const add = el("div", "tml-add");
   const q = K().input("search", "", {placeholder: opts.placeholder || "Pesquisar na base de dados ou escrever texto livre", className: "tr-input"});
   q.setAttribute("aria-label", "Adicionar item");
@@ -388,17 +431,18 @@
   m.images.forEach((id, i) => imgs.append(imagePicker("Imagem " + (i + 1), id, nid => { if (nid) m.images[i] = nid; else m.images.splice(i, 1); saveCamp(); rerender(); })));
   if (m.images.length < 6) imgs.append(imagePicker("+ Imagem da refeição", null, nid => { if (nid) { m.images.push(nid); saveCamp(); rerender(); } }));
   s.append(imgs);
+  const blocksBox = el("div", "tml-blocks"); s.append(blocksBox);
+  sortable(blocksBox, ".tml-block", (from, to) => { moveIn(m.blocks, from, to); saveCamp(); rerender(); });
   m.blocks.forEach((b, bi) => {
    const box = el("div", "tml-block");
    const bh = el("div", "tml-block-head");
-   bh.append(el("span", "tr-pill", (BLOCKS.find(x => x[0] === b.kind) || BLOCKS[3])[1]));
+   bh.append(grip("Bloco " + b.title), el("span", "tr-pill", (BLOCKS.find(x => x[0] === b.kind) || BLOCKS[3])[1]));
    const title = bind(K().input("text", b.title, {maxLength: 160, className: "tr-input tml-btitle"}), b, "title"); title.setAttribute("aria-label", "Título do bloco");
-   bh.append(title, K().moreMenu("Ações do bloco", [["Subir", () => { if (bi) { [m.blocks[bi - 1], m.blocks[bi]] = [m.blocks[bi], m.blocks[bi - 1]]; saveCamp(); rerender(); } }],
-    ["Descer", () => { if (bi < m.blocks.length - 1) { [m.blocks[bi + 1], m.blocks[bi]] = [m.blocks[bi], m.blocks[bi + 1]]; saveCamp(); rerender(); } }],
+   bh.append(title, K().moreMenu("Ações do bloco", [
     ["Apagar bloco", () => { m.blocks.splice(bi, 1); saveCamp(); rerender(); }, true]]));
    const ins = bind(K().input("text", b.instruction || "", {maxLength: 400, placeholder: "Instrução (ex.: pratos rasos grandes, mín. 24 cm)", className: "tr-input tml-instr"}), b, "instruction");
    box.append(bh, ins, itemList(b.items, saveCamp, {sections: b.kind === "buffet", notes: true}));
-   s.append(box);
+   blocksBox.append(box);
   });
   const add = el("div", "tml-addblock");
   for (const [k, l, t] of BLOCKS) add.append(btn("tr-ghost tr-small", "+ " + l, () => { m.blocks.push({kind: k, title: t || l, instruction: "", items: []}); saveCamp(); rerender(); }));
@@ -450,7 +494,7 @@
  });
  // Pontos das guidelines numerados: só os pontos (as notas e as imagens não têm número).
  function numbered(tpl) {
-  return (tpl.sections || []).map((s, si) => { let n = 0; return {title: (si + 1) + ". " + s.title, items: s.items.map((it, ii) => ({...it, key: si + "." + ii, n: it.type === "point" ? (si + 1) + "." + (++n) : ""}))}; });
+  return (tpl.sections || []).map((s, si) => { let n = 0; return {title: (si + 1) + ". " + s.title, items: s.items.map((it, ii) => ({...it, key: it.id || si + "." + ii, n: it.type === "point" ? (si + 1) + "." + (++n) : ""}))}; });
  }
  function cardGuidelines(c) {
   const s = card(3, "Guidelines");
@@ -488,13 +532,13 @@
   const order = el("div", "tml-parts");
   order.append(el("span", "tr-muted", "Ordem e partes do documento"));
   const parts = c.data.parts = c.data.parts && c.data.parts.length ? c.data.parts : Object.keys(PARTS).map(p => [p, true]);
+  const partRows = el("div", "tml-part-rows"); order.append(partRows);
+  sortable(partRows, ".tml-part", (from, to) => { moveIn(parts, from, to); saveCamp(); rerender(); });
   parts.forEach((p, i) => {
    const r = el("div", "tml-part");
    const cb = checkbox(); cb.checked = !!p[1]; cb.setAttribute("aria-label", "Incluir " + PARTS[p[0]]);
    cb.addEventListener("change", () => { p[1] = cb.checked; saveCamp(); });
-   const up = btn("tml-ico", "↑", () => { if (i) { [parts[i - 1], parts[i]] = [parts[i], parts[i - 1]]; saveCamp(); rerender(); } }); up.setAttribute("aria-label", "Subir");
-   const dn = btn("tml-ico", "↓", () => { if (i < parts.length - 1) { [parts[i + 1], parts[i]] = [parts[i], parts[i + 1]]; saveCamp(); rerender(); } }); dn.setAttribute("aria-label", "Descer");
-   r.append(cb, el("span", "", PARTS[p[0]]), up, dn); order.append(r);
+   r.append(grip(PARTS[p[0]]), cb, el("span", "", PARTS[p[0]])); partRows.append(r);
   });
   row.append(lay, order); s.append(row);
   if ((c.data.layout || "classic") === "visual") { const ci = el("div", "tml-logos"); ci.append(imagePicker("Imagem de capa", c.data.cover_image, id => { c.data.cover_image = id; saveCamp(); rerender(); })); s.append(ci); }
@@ -556,7 +600,7 @@
   const box = P("tml-guides" + (layout === "compact" ? " is-cols" : ""));
   let vi = 0;
   (tpl.sections || []).forEach((sec, si) => {
-   const items = sec.items.map((it, ii) => ({...it, key: si + "." + ii})).filter(it => !off.has(it.key)); if (!items.length) return;
+   const items = sec.items.map((it, ii) => ({...it, key: it.id || si + "." + ii})).filter(it => !off.has(it.key)); if (!items.length) return;
    vi++; let n = 0;
    const s = P("tml-gsection"); s.append(P("tml-h", vi + ". " + sec.title));
    for (const it of items) {
@@ -699,16 +743,21 @@
   const intro = el("section", "tr-card tml-card"); intro.append(el("span", "tr-muted tml-side-k", "Introdução"));
   const ta = el("textarea", "tr-input tml-ta"); ta.value = d.intro || ""; ta.rows = 3; ta.maxLength = 2000; ta.setAttribute("aria-label", "Introdução");
   ta.addEventListener("input", () => { d.intro = ta.value; saveTpl(t); }); intro.append(ta); main.append(intro);
+  const secs = el("div", "tml-secs");
+  main.append(secs);
+  sortable(secs, ".tml-sec", (from, to, kb) => { moveIn(d.sections, from, to); saveTpl(t); rerender(); if (kb) document.querySelectorAll("#team-report-panel .tml-sec > .tml-sec-head .tml-grip")[to]?.focus(); });
   d.sections.forEach((s, si) => {
-   const card = el("section", "tr-card tml-card");
+   const card = el("section", "tr-card tml-card tml-sec");
    const h = el("div", "tml-sec-head");
-   h.append(el("span", "tml-sec-n", (si + 1) + "."));
+   h.append(grip("Secção " + (si + 1)), el("span", "tml-sec-n", (si + 1) + "."));
    const st = K().input("text", s.title, {maxLength: 160, className: "tr-input tml-sec-title"}); st.setAttribute("aria-label", "Título da secção " + (si + 1));
    st.addEventListener("input", () => { s.title = st.value; if (st.value.trim()) saveTpl(t); });
-   h.append(st, K().moreMenu("Ações da secção", [["Subir", () => { if (si) { [d.sections[si - 1], d.sections[si]] = [d.sections[si], d.sections[si - 1]]; saveTpl(t); rerender(); } }],
-    ["Descer", () => { if (si < d.sections.length - 1) { [d.sections[si + 1], d.sections[si]] = [d.sections[si], d.sections[si + 1]]; saveTpl(t); rerender(); } }],
+   h.append(st, K().moreMenu("Ações da secção", [
     ["Apagar secção", () => { if (s.items.length && !confirm("Apagar a secção «" + s.title + "» e os seus pontos?")) return; d.sections.splice(si, 1); saveTpl(t); rerender(); }, true]]));
    card.append(h);
+   const rows = el("div", "tml-gitems");
+   sortable(rows, ".tml-gitem", (from, to, kb) => { moveIn(s.items, from, to); saveTpl(t); rerender(); if (kb) document.querySelectorAll("#team-report-panel .tml-sec")[si]?.querySelectorAll(".tml-gitem .tml-grip")[to]?.focus(); });
+   card.append(rows);
    let n = 0;
    s.items.forEach((it, ii) => {
     const row = el("div", "tml-gitem is-" + it.type);
@@ -723,19 +772,20 @@
      fieldEl = el("textarea", "tr-input tml-ta" + (it.type === "note" ? " is-note" : "")); fieldEl.rows = 2; fieldEl.value = it.text || ""; fieldEl.maxLength = 2000;
      fieldEl.placeholder = it.type === "note" ? "Nota (sem número, aparece em cor neutra)" : "Texto do ponto";
      fieldEl.setAttribute("aria-label", it.type === "note" ? "Nota" : "Ponto " + lab.textContent);
-     fieldEl.addEventListener("input", () => { it.text = fieldEl.value; saveTpl(t); });
+     // A caixa cresce com o texto (pontos longos, como o 1.7, ficam inteiros à vista).
+     const fit = n => { n.style.height = "auto"; n.style.height = n.scrollHeight + 2 + "px"; };
+     fieldEl.addEventListener("input", () => { it.text = fieldEl.value; fit(fieldEl); saveTpl(t); });
+     requestAnimationFrame(() => fit(fieldEl));
     }
     const acts = el("span", "tml-item-acts");
-    const up = btn("tml-ico", "↑", () => { if (ii) { [s.items[ii - 1], s.items[ii]] = [s.items[ii], s.items[ii - 1]]; saveTpl(t); rerender(); } }); up.setAttribute("aria-label", "Subir");
-    const dn = btn("tml-ico", "↓", () => { if (ii < s.items.length - 1) { [s.items[ii + 1], s.items[ii]] = [s.items[ii], s.items[ii + 1]]; saveTpl(t); rerender(); } }); dn.setAttribute("aria-label", "Descer");
     const del = btn("tml-ico is-danger", "×", () => { s.items.splice(ii, 1); saveTpl(t); rerender(); }); del.setAttribute("aria-label", "Apagar");
-    acts.append(up, dn, del);
-    row.append(lab, fieldEl, acts); card.append(row);
+    acts.append(del);
+    row.append(grip(it.type === "point" ? "Ponto " + lab.textContent : it.type === "note" ? "Nota" : "Imagem"), lab, fieldEl, acts); rows.append(row);
    });
    const adds = el("div", "tml-addblock");
-   adds.append(btn("tr-ghost tr-small", "+ Ponto", () => { s.items.push({type: "point", text: ""}); rerender(); }),
-    imageAdd(s, t), btn("tr-ghost tr-small", "+ Nota", () => { s.items.push({type: "note", text: ""}); rerender(); }));
-   card.append(adds); main.append(card);
+   adds.append(btn("tr-ghost tr-small", "+ Ponto", () => { s.items.push({id: Math.random().toString(36).slice(2, 12), type: "point", text: ""}); rerender(); }),
+    imageAdd(s, t), btn("tr-ghost tr-small", "+ Nota", () => { s.items.push({id: Math.random().toString(36).slice(2, 12), type: "note", text: ""}); rerender(); }));
+   card.append(adds); secs.append(card);
   });
   main.append(btn("tr-ghost tr-small tml-addsec", "+ Adicionar secção", () => { const title = prompt("Título da secção"); if (title && title.trim()) { d.sections.push({title: title.trim(), items: []}); saveTpl(t); rerender(); } }));
   // Contactos: último bloco de cada modelo.
@@ -755,7 +805,7 @@
  function imageAdd(s, t) {
   const f = K().input("file", null); f.accept = "image/png,image/jpeg,image/webp"; f.hidden = true;
   const b = btn("tr-ghost tr-small", "+ Imagem", () => f.click());
-  f.addEventListener("change", async () => { const file = f.files && f.files[0]; if (!file) return; try { const r = await api("/images", "POST", {image: await shrink(file)}); s.items.push({type: "image", image: r.id, text: ""}); saveTpl(t); rerender(); } catch (e) { K().say(msg(e), true); } });
+  f.addEventListener("change", async () => { const file = f.files && f.files[0]; if (!file) return; try { const r = await api("/images", "POST", {image: await shrink(file)}); s.items.push({id: Math.random().toString(36).slice(2, 12), type: "image", image: r.id, text: ""}); saveTpl(t); rerender(); } catch (e) { K().say(msg(e), true); } });
   const w = el("span"); w.append(b, f); return w;
  }
  function renderRules(main) {

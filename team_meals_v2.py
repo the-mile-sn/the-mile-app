@@ -18,6 +18,7 @@ migrações. O PDF é gerado no browser (impressão em A4), como os relatórios 
 import base64
 import io
 import json
+import os
 import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
@@ -63,6 +64,9 @@ def initialize(c):
         owner_id TEXT NOT NULL, match_date TEXT NOT NULL, match_time TEXT,
         opponent TEXT, venue TEXT, competition TEXT, round_label TEXT, hotel TEXT,
         template_id TEXT, data_json TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_team_meal_seeded (
+        team_id TEXT NOT NULL, owner_id TEXT NOT NULL, seed TEXT NOT NULL,
+        PRIMARY KEY(team_id,owner_id,seed))""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_team_meal_images (
         id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
         owner_id TEXT NOT NULL, image_base64 TEXT NOT NULL, created_at TEXT NOT NULL)""")
@@ -217,6 +221,82 @@ def save_base(c, team_id, items):
 
 
 # ---------- Informações gerais: modelos de guidelines ----------
+# «Modelo The Mile» (21/12/2026): as guidelines do plano de estágio de exemplo (J34), dadas a cada
+# nutricionista em cada equipa como ponto de partida. É uma cópia dele: pode alterá-la ou apagá-la
+# (apagada, não volta a aparecer).
+THE_MILE_NAME = "Modelo The Mile"
+_P = lambda t: {"type": "point", "text": t}
+THE_MILE_TEMPLATE = {
+    "intro": "Este documento fornece as orientações necessárias para que as refeições em estágio da equipa decorram de acordo com o rigor, condições e contexto que pretendemos.",
+    "sections": [
+        {"title": "Orientação para preparação/confeção", "items": [
+            _P("Não utilizar caldos ou concentrados alimentares tipo «Knorr», «Maggi», etc."),
+            _P("Deverão utilizar o mínimo de azeite possível em todos os preparados."),
+            _P("Sem maionese, óleo, ou outros molhos ou gorduras na confeção e tempero dos alimentos."),
+            _P("Temperar de forma normal (sal e pimenta), sem necessidade de redução ao teor de sal."),
+            _P("Não utilizar demasiadas especiarias nem picantes."),
+            _P("Recomendamos utilizar 1 colher de sopa de azeite por cada 3 pessoas que vão usufruir da refeição (por exemplo, num estufado para 30 pessoas, devem usar 10 colheres de sopa de azeite)."),
+            _P("Quando é descrito o tipo de confeção culinária, devem respeitar as seguintes indicações específicas:\n"
+               "Estufados: podem utilizar cebola, alho, tomate, pimento, louro, sumo de limão, juntamente com a peça de carne ou peixe a cozinhar - só ligar o fogão no final.\n"
+               "Assados: combinar com água, sumo de limão e/ou cerveja sem álcool. Mais uma vez, juntando cebola, alho, tomate, curgete, chuchu e pimento ajudará a acrescentar mais «sumo» a este preparado.\n"
+               "Grelhados: cozinhar o alimento numa base quente sem qualquer tipo de gordura (azeite, manteiga, óleos ou outras fontes de gordura) em contacto ou com o mínimo possível (utilizar azeite em spray ou untar a frigideira com guardanapo)."),
+        ]},
+        {"title": "Sopas, legumes e saladas", "items": [
+            _P("É importante não fazer o estrugido inicial na sopa, de forma a não acrescentar qualquer fonte de gordura."),
+            _P("Não há necessidade de redução de batata nem de sal."),
+            _P("A textura deverá ser mais líquida e cremosa, ao invés de pastosa/grossa."),
+            _P("Os legumes cozidos, salteados ou grelhados deverão sempre apresentar-se bem cozinhados, evitando uma textura mais crua."),
+            _P("Não deve ser colocado tempero nas saladas/legumes, ficando ao critério de cada pessoa a sua utilização."),
+        ]},
+        {"title": "Carnes e peixes", "items": [
+            _P("Todas as carnes deverão ser cortes magros com o mínimo teor possível de gordura, apresentados sem gordura ou peles visíveis."),
+            _P("Os peixes deverão ser apresentados em filete, lombo ou medalhões, sem espinhas e/ou peles visíveis."),
+        ]},
+        {"title": "Disposição e apresentação do catering", "items": [
+            _P("Todos os alimentos quentes deverão ser servidos quentes, sendo providenciados todos os cuidados para que a sua temperatura se mantenha."),
+            _P("Para o tempero das saladas/hortícolas, deve ser disponibilizado unicamente azeite virgem extra e várias variedades de vinagres (balsâmico e normal)."),
+            _P("Todos os alimentos devem estar expostos e prontos 10 minutos antes da hora prevista."),
+            _P("Por favor, estejam preparados para reabastecer rapidamente sempre que algum alimento terminar, estando sempre os elementos do catering (mínimo 2 pessoas) atentos a essa necessidade."),
+            _P("Nunca apresentar rechauds com fundo de gordura."),
+            _P("Por favor, rotular os rechauds com o nome dos pratos/guarnições em português e inglês. Ex: Bifes de frango/Chicken steak."),
+            _P("Providenciar os equipamentos/materiais necessários nas mesas/salas, da forma descrita e solicitada no plano."),
+            _P("As sopas deverão ser sempre servidas à mesa pelos elementos do catering (mínimo 2 pessoas), imediatamente após o último jogador se sentar na mesa."),
+            _P("O layout da sala deverá ser: uma mesa para os jogadores, com afastamento adequado entre lugares e uma mesa para os elementos do staff, com afastamento adequado entre lugares."),
+            _P("A adição de alimentos não descritos no plano só é permitida mediante aviso prévio aos elementos do staff do clube, assim como qualquer outra sugestão de preparação ou apresentação."),
+            {"type": "image", "image": "@buffet", "text": "Representação gráfica da ordem e organização pretendida"},
+        ]},
+    ],
+    "contact": {"role": "Nutricionista",
+                "message": "O plano de refeições está sujeito a alterações. Algum comentário, dúvida ou questão, poderá ser feito para os contactos abaixo enumerados. Obrigado pela atenção, agradecemos o cuidado."},
+}
+_BUFFET = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static", "team-meals-the-mile-buffet.jpg")
+
+
+def _seed_the_mile(c, team_id, owner_id, owner=None):
+    """Dá o «Modelo The Mile» uma vez a cada nutricionista em cada equipa."""
+    if c.execute("SELECT 1 FROM v2_team_meal_seeded WHERE team_id=? AND owner_id=? AND seed='the_mile'", (team_id, owner_id)).fetchone():
+        return
+    data = json.loads(json.dumps(THE_MILE_TEMPLATE))
+    image_id = None
+    try:
+        with open(_BUFFET, "rb") as fh:
+            image_id = secrets.token_hex(16)
+            c.execute("INSERT INTO v2_team_meal_images VALUES(?,?,?,?,?)",
+                      (image_id, team_id, owner_id, base64.b64encode(fh.read()).decode("ascii"), _now()))
+    except OSError:
+        image_id = None
+    for s in data["sections"]:
+        s["items"] = [dict(it, image=image_id) if it.get("image") == "@buffet" else it for it in s["items"]
+                      if it.get("image") != "@buffet" or image_id]
+    if owner:
+        data["contact"]["name"] = owner.get("name") or ""
+        data["contact"]["email"] = owner.get("email") or ""
+    data = _template_data(data)
+    first = not c.execute("SELECT 1 FROM v2_team_meal_templates WHERE team_id=? AND owner_id=?", (team_id, owner_id)).fetchone()
+    c.execute("INSERT INTO v2_team_meal_templates VALUES(?,?,?,?,?,?,?)",
+              (secrets.token_hex(16), team_id, owner_id, THE_MILE_NAME, _dump(data), 1 if first else 0, _now()))
+    c.execute("INSERT INTO v2_team_meal_seeded VALUES(?,?,?)", (team_id, owner_id, "the_mile"))
+
 def _template_data(raw):
     if not isinstance(raw, dict):
         raise ValueError("invalid_template")
@@ -234,13 +314,15 @@ def _template_data(raw):
         for it in items:
             if not isinstance(it, dict) or it.get("type") not in ("point", "note", "image"):
                 raise ValueError("invalid_template")
+            # Cada ponto tem um id estável: desligar um ponto num estágio sobrevive a reordenações.
+            key = _text(it.get("id"), 24, "invalid_template") or secrets.token_hex(5)
             if it["type"] == "image":
-                clean.append({"type": "image", "image": _text(it.get("image"), 64, "invalid_template", True),
+                clean.append({"id": key, "type": "image", "image": _text(it.get("image"), 64, "invalid_template", True),
                               "text": _text(it.get("text"), 300, "invalid_template")})
             else:
                 text = _text(it.get("text"), 2000, "invalid_template")
                 if text:
-                    clean.append({"type": it["type"], "text": text})
+                    clean.append({"id": key, "type": it["type"], "text": text})
         out_sections.append({"title": _text(s.get("title"), 160, "invalid_template", True), "items": clean})
     contact = raw.get("contact") or {}
     if not isinstance(contact, dict):
@@ -250,8 +332,9 @@ def _template_data(raw):
     return {"intro": _text(raw.get("intro"), 2000, "invalid_template"), "sections": out_sections, "contact": contact}
 
 
-def templates(c, team_id, owner_id):
+def templates(c, team_id, owner_id, owner=None):
     _team(c, team_id)
+    _seed_the_mile(c, team_id, owner_id, owner)
     rows = c.execute("""SELECT id,name,data_json,is_default,updated_at FROM v2_team_meal_templates
         WHERE team_id=? AND owner_id=? ORDER BY is_default DESC,name""", (team_id, owner_id)).fetchall()
     return [{"id": r["id"], "name": r["name"], "data": json.loads(r["data_json"]), "is_default": bool(r["is_default"]),
