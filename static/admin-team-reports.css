@@ -887,3 +887,22 @@ html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-
 #team-report-panel .tml-import-item[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--tr-brand)}
 #team-report-panel .tml-import-hint{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:var(--tr-soft)}
 #team-report-panel .tml-import-hint .tr-chip{background:var(--tm-ui-card)}
+/* Itens editáveis no sítio; alimento, nota, instrução, secção (21/12/2026) */
+#team-report-panel .tml-item{align-items:flex-start}
+#team-report-panel .tml-item-input{flex:1;min-width:0;padding:5px 8px;border:0;border-radius:8px;background:none;color:var(--tm-ui-text);font:500 14px/1.4 "Inter Tight",-apple-system,sans-serif;resize:none;overflow:hidden}
+#team-report-panel .tml-item-input:hover{background:var(--tm-ui-hover)}
+#team-report-panel .tml-item-input:focus{outline:0;background:var(--tm-ui-subcard);box-shadow:inset 0 0 0 1px var(--tr-brand)}
+#team-report-panel .tml-item.is-section .tml-item-input{font-weight:600}
+#team-report-panel .tml-item.is-note .tml-item-input,#team-report-panel .tml-item.is-instruction .tml-item-input{color:var(--tm-ui-muted)}
+#team-report-panel .tml-item.is-instruction .tml-item-input{font-style:italic}
+#team-report-panel .tml-item>.tml-grip{margin-top:1px}
+#team-report-panel .tml-tag{flex:0 0 auto;margin-top:6px;padding:2px 8px;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-muted);font-size:11px;white-space:nowrap}
+#team-report-panel .tml-note{flex:0 0 160px;height:32px;font-size:13px;background:transparent;color:var(--tm-ui-muted)}
+#team-report-panel .tml-note:hover,#team-report-panel .tml-note:focus,#team-report-panel .tml-note.has-value{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
+#team-report-panel .tml-add{flex-wrap:wrap;align-items:center}
+#team-report-panel .tml-add>.tr-input{flex:1;min-width:220px}
+#team-report-panel .tml-kinds{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--tm-ui-subcard)}
+#team-report-panel .tml-kind{min-height:34px;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--tm-ui-muted)!important;font-size:13px}
+#team-report-panel .tml-kind[aria-pressed="true"]{background:var(--tm-ui-card);color:var(--tm-ui-text)!important;font-weight:600}
+.tml-it.is-note{color:#8e8e93}
+.tml-it.is-instruction{color:#8e8e93;font-style:italic}

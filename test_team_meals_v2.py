@@ -164,8 +164,11 @@ class TeamMealsTests(unittest.TestCase):
         sup = [m for m in models if m["meal_type"] == "supper"][0]
         self.assertEqual(sup["data"]["place"], "Quarto do departamento médico")
         r = self.admin.request(mm, "POST", {"name": "Jantar MD", "meal_type": "dinner", "data": {"place": "", "blocks": [
-            {"kind": "buffet", "title": "Buffet livre", "items": [{"type": "section", "text": "Pizzas"}, {"text": "Pizza margherita", "note": "massa fina"}]}]}})
+            {"kind": "buffet", "title": "Buffet livre", "items": [{"type": "section", "text": "Pizzas"}, {"text": "Pizza margherita", "note": "massa fina"},
+                                                              {"type": "note", "text": "Repor sempre"}, {"type": "instruction", "text": "Servir quente"}, {"type": "section", "text": ""}]}]}})
         self.assertEqual(r["status"], 201, r)
+        saved = [m for m in self.admin.request(mm)["body"]["models"] if m["id"] == r["body"]["id"]][0]
+        self.assertEqual([i["type"] for i in saved["data"]["blocks"][0]["items"]], ["section", "item", "note", "instruction"])
         self.assertEqual(self.admin.request(mm + "/" + r["body"]["id"], "PUT", {"name": "Jantar MD", "meal_type": "dinner", "data": {"blocks": []}})["status"], 200)
         self.assertEqual(self.admin.request(mm, "POST", {"name": "X", "meal_type": "brunch", "data": {}})["status"], 400)
         other = self.second_admin()
