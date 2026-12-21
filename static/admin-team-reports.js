@@ -187,13 +187,15 @@
   event: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
   assessment: '<path d="M4 19l6-7 4 4 6-9"/><path d="M4 5v14h16"/>',
   hydration: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  training: '<path d="M6.5 6.5l11 11M4 9l5-5M15 20l5-5M3 10.5l1.5 1.5M10.5 3l1.5 1.5M12 19.5l1.5 1.5M19.5 12l1.5 1.5"/>',
   birthday: '<path d="M4 20h16v-7H4zM6 13V9h12v4M12 9V6"/><path d="M12 3.5c.8.8.8 1.7 0 2.5-.8-.8-.8-1.7 0-2.5z"/>'};
  const agFmtLong = new Intl.DateTimeFormat("pt-PT", {timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric"});
  const agFmtShort = new Intl.DateTimeFormat("pt-PT", {timeZone: "UTC", weekday: "short", day: "numeric", month: "short"});
  const agShift = (d, n) => { const x = new Date(d + "T12:00:00Z"); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
  function agRow(it) {
   const go = it.kind === "assessment" ? () => { S.tab = "moments"; S.asub = "moments"; S.selMoment = it.ref; if (S.moment !== it.ref) { S.moment = it.ref; S.compare = null; reload().catch(e => say(message(e), true)); } else renderTeam(); }
-   : it.kind === "hydration" && window.TmTeamHydration ? () => { S.tab = "hydration"; window.TmTeamHydration.openTest(it.ref); } : null;
+   : it.kind === "hydration" && window.TmTeamHydration ? () => { S.tab = "hydration"; window.TmTeamHydration.openTest(it.ref); }
+   : (it.kind === "game" || it.kind === "training") && it.ref ? () => teamEntryView(it) : null;
   const row = go ? btn("tr-ag-row is-" + it.kind, "", go) : el("div", "tr-ag-row is-" + it.kind);
   const ic = el("span", "tr-ag-icon"); ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (AG_ICONS[it.kind] || AG_ICONS.event) + "</svg>";
   const copy = el("span", "tr-ag-copy"); copy.append(el("strong", "", it.title));
@@ -213,7 +215,10 @@
   const prev = btn("tr-ag-arrow", "", () => { S.agendaDay = agShift(day, -1); renderTeam(); }); prev.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M14.5 6.5L9 12l5.5 5.5"/></svg>'; prev.setAttribute("aria-label", "Dia anterior");
   const next = btn("tr-ag-arrow", "", () => { S.agendaDay = agShift(day, 1); renderTeam(); }); next.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9.5 6.5L15 12l-5.5 5.5"/></svg>'; next.setAttribute("aria-label", "Dia seguinte");
   const todayBtn = btn("tr-ag-today", "Hoje", () => { S.agendaDay = today(); renderTeam(); }); todayBtn.disabled = day === today();
-  nav.append(prev, todayBtn, next); head.append(title, nav);
+  nav.append(prev, todayBtn, next);
+  // + como no Início: jogo ou treino para todo o plantel (é daqui que os estágios vão buscar os jogos).
+  const tools = el("div", "tr-ag-tools"); tools.append(nav, addMenu(day));
+  head.append(title, tools);
   const list = el("div", "tr-ag-list"); list.setAttribute("aria-live", "polite"); list.append(el("p", "tr-muted", "A consultar a agenda…"));
   main.append(head, list);
   const side = el("section", "tr-card tr-ag-side"); side.setAttribute("aria-label", "Próximos dias");
@@ -230,6 +235,51 @@
     upcoming.replaceChildren(...groups.map(g => { const box = el("div", "tr-ag-day"); const lab = btn("tr-ag-daylabel", agFmtShort.format(new Date(g.date + "T12:00:00Z")), () => { S.agendaDay = g.date; renderTeam(); }); box.append(lab, ...g.items.map(agRow)); return box; }));
    }
   }).catch(e => list.replaceChildren(el("p", "tr-error", message(e))));
+ }
+
+ function addMenu(day) {
+  const wrap = el("div", "tr-ag-addwrap"), add = btn("tr-ag-add", "");
+  add.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>';
+  add.setAttribute("aria-label", "Adicionar"); add.title = "Adicionar"; add.setAttribute("aria-haspopup", "menu"); add.setAttribute("aria-expanded", "false");
+  const menu = el("div", "tr-ag-addmenu"); menu.setAttribute("role", "menu"); menu.hidden = true;
+  const close = () => { menu.hidden = true; add.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
+  const outside = e => { if (!wrap.contains(e.target)) close(); };
+  for (const [k, l] of [["game", "Novo jogo"], ["training", "Novo treino"]]) { const b = btn("tr-ag-additem", l, () => { close(); teamEntryDialog(k, day); }); b.setAttribute("role", "menuitem"); menu.append(b); }
+  add.addEventListener("click", e => { e.stopPropagation(); if (!menu.hidden) return close(); menu.hidden = false; add.setAttribute("aria-expanded", "true"); document.addEventListener("click", outside, true); menu.querySelector("button")?.focus(); });
+  menu.addEventListener("keydown", e => { if (e.key === "Escape") { close(); add.focus(); } });
+  wrap.append(add, menu); return wrap;
+ }
+ const ENTRY_ERR = {empty_squad_on_date: "Não há jogadores no plantel nesse dia.", invalid_match_time: "Hora inválida (ex.: 18:00).", invalid_opponent: "Adversário inválido.", invalid_title: "Escreve o nome do treino.", invalid_event: "Escolhe manhã ou tarde."};
+ function teamEntryDialog(kind, day) {
+  const ui = dialog(kind === "game" ? "Novo jogo" : "Novo treino");
+  ui.fields.append(el("p", "tr-muted", "Fica no calendário de todos os jogadores do plantel nesse dia" + (kind === "game" ? " e aparece na lista de jogos dos planos de estágio." : ".")));
+  const date = field(ui.fields, "Data", input("date", day));
+  let time, opp, venue, session, title;
+  if (kind === "game") {
+   const row = el("div", "tr-ag-fields"); time = field(row, "Hora", input("time", "")); venue = field(row, "Local", select([["", "—"], ["home", "Casa"], ["away", "Fora"]], "")); ui.fields.append(row);
+   opp = field(ui.fields, "Adversário", input("text", "", {maxLength: 80}));
+  } else {
+   session = field(ui.fields, "Sessão", select([["morning", "Manhã"], ["afternoon", "Tarde"]], "morning"));
+   title = field(ui.fields, "Nome", input("text", "Treino", {maxLength: 100}));
+  }
+  submitWith(ui, "Adicionar", async () => {
+   const body = kind === "game" ? {kind, date: date.value, time: time.value, opponent: opp.value, venue: venue.value} : {kind, date: date.value, session: session.value, title: title.value};
+   let out;
+   try { out = await api("/" + encodeURIComponent(S.team) + "/calendar", "POST", body); } catch (e) { throw Error(ENTRY_ERR[e.message] ? ENTRY_ERR[e.message] : e.message); }
+   window.TmTeamMeals?.reset?.();
+   S.agendaDay = date.value; renderTeam();
+   say((kind === "game" ? "Jogo" : "Treino") + " adicionado a " + out.created + (out.created === 1 ? " jogador" : " jogadores") + (out.skipped.length ? " · já tinham " + (kind === "game" ? "jogo" : "treino") + " nesse dia: " + out.skipped.join(", ") : "") + ".");
+  });
+ }
+ function teamEntryView(it) {
+  const ui = dialog(it.title);
+  ui.fields.append(el("p", "tr-muted", agFmtLong.format(new Date(it.date + "T12:00:00Z")) + (it.time ? " · " + it.time : it.moment ? " · " + it.moment : "")), el("p", "", (it.people || []).join(", ")));
+  const del = btn("tr-ghost is-danger", "Apagar para o plantel", async () => {
+   if (!confirm("Apagar " + (it.kind === "game" ? "este jogo" : "este treino") + " do calendário de todos os jogadores do plantel?")) return;
+   try { await api("/" + encodeURIComponent(S.team) + "/calendar", "DELETE", it.ref); window.TmTeamMeals?.reset?.(); ui.dlg.close(); renderTeam(); say("Apagado."); } catch (e) { ui.error.textContent = message(e); }
+  });
+  ui.actions.append(del, btn("tr-primary", "Fechar", () => ui.dlg.close()));
+  ui.dlg.showModal();
  }
 
  /* ---------- Visão geral (dashboard antropométrico, agora em Antropometria › Dashboard) ---------- */

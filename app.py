@@ -4252,6 +4252,20 @@ def application(env, start_response):
                         raise Problem(400, str(exc))
                     c.commit()
                     return respond(200, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'calendar' and method in ('POST', 'DELETE'):
+                    # Visão geral › +: jogo ou treino para todo o plantel desse dia.
+                    try:
+                        if method == 'POST':
+                            out = team_reports_v2.add_team_entry(c, parts[3], read_json(env), user['id'])
+                            c.commit()
+                            return respond(201, out)
+                        n = team_reports_v2.delete_team_entry(c, parts[3], read_json(env))
+                        c.commit()
+                        return respond(200, {'deleted': n})
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc) or 'invalid_team_entry')
                 if len(parts) == 5 and parts[4] == 'agenda' and method == 'GET':
                     # Visão geral da equipa: agenda (jogos, viagens, aniversários, avaliações, testes).
                     q = parse_qs(env.get('QUERY_STRING', ''))

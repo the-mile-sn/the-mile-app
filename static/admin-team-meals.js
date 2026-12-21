@@ -788,5 +788,5 @@
   card.append(list, ex, acts); main.append(card);
  }
 
- window.TmTeamMeals = {render, headActions, reset: () => { M.team = null; }};
+ window.TmTeamMeals = {render, headActions, reset: () => { M.team = null; M.games = null; }};
 })();

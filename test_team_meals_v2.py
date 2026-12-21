@@ -114,5 +114,31 @@ class TeamMealsTests(unittest.TestCase):
         self.assertEqual((g[0]["match_date"], g[0]["match_time"], g[0]["opponent"]), ("2099-01-09", "18:00", "Sporting CP"))
 
 
+    def test_team_game_and_training_from_overview(self):
+        r = self.admin.request("/api/v2/team-reports/" + self.tid + "/new-player", "POST",
+                               {"name": "Tomás Reis", "sex": "M", "ethnicity": "none", "birth_date": "2008-03-01",
+                                "height_cm": 178, "position": "GR", "started_on": "2026-07-01"})
+        self.assertEqual(r["status"], 201, r)
+        cal = "/api/v2/team-reports/" + self.tid + "/calendar"
+        g = self.admin.request(cal, "POST", {"kind": "game", "date": "2099-01-09", "time": "18:00", "opponent": "Sporting CP", "venue": "away"})
+        self.assertEqual(g["status"], 201, g)
+        self.assertEqual(g["body"]["created"], 1)
+        again = self.admin.request(cal, "POST", {"kind": "game", "date": "2099-01-09", "time": "18:00"})
+        self.assertEqual(again["body"]["skipped"], ["Tomás Reis"])
+        t = self.admin.request(cal, "POST", {"kind": "training", "date": "2099-01-08", "session": "morning", "title": "Treino"})
+        self.assertEqual(t["body"]["created"], 1, t)
+        games = self.admin.request(self.base + "/games")["body"]["games"]
+        self.assertEqual(games[0]["opponent"], "Sporting CP")
+        ag = self.admin.request("/api/v2/team-reports/" + self.tid + "/agenda?date=2099-01-08&days=3")["body"]["items"]
+        kinds = {i["kind"]: i for i in ag}
+        self.assertEqual(kinds["game"]["title"], "Jogo · Sporting CP (fora)")
+        self.assertEqual(kinds["training"]["moment"], "Manhã")
+        d = self.admin.request(cal, "DELETE", kinds["game"]["ref"])
+        self.assertEqual(d["body"]["deleted"], 1)
+        self.assertEqual(self.admin.request(self.base + "/games")["body"]["games"], [])
+        bad = self.admin.request(cal, "POST", {"kind": "game", "date": "2001-01-01"})
+        self.assertEqual(bad["status"], 400)
+
+
 if __name__ == "__main__":
     unittest.main()

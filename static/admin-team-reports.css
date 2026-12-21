@@ -851,3 +851,13 @@ html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-
 #team-report-panel .tml-start{align-self:flex-start}
 #team-report-panel .tml-ico.is-danger{background:none}
 #team-report-panel .tml-thumb{aspect-ratio:auto;height:120px}
+/* Visão geral › + (jogo ou treino), como no Início */
+#team-report-panel .tr-ag-tools{display:flex;align-items:center;gap:8px}
+#team-report-panel .tr-ag-addwrap{position:relative}
+#team-report-panel .tr-ag-add{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--tm-brand,#6e8db0);color:var(--tm-brand-ink,#f5f5f7)!important;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+#team-report-panel .tr-ag-add svg{width:20px;height:20px}
+#team-report-panel .tr-ag-add:hover{filter:brightness(1.08)}
+#team-report-panel .tr-ag-addmenu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;min-width:180px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:var(--tm-ui-card);box-shadow:0 14px 40px rgba(0,0,0,.3)}
+#team-report-panel .tr-ag-additem{padding:10px 12px;border:0;border-radius:9px;background:none;text-align:left;font-size:14px}
+#team-report-panel .tr-ag-additem:is(:hover,:focus-visible){background:var(--tm-ui-hover)}
+#team-report-panel .tr-ag-fields{display:flex;gap:10px}
