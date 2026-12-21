@@ -116,7 +116,9 @@ def _dump(data):
 
 
 def _items(raw, code, allow_sections=False):
-    """Lista de itens: prato da base de dados (dish_id + nome) ou texto livre, com nota opcional."""
+    """Lista de itens: alimento (prato da base de dados ou texto livre, com nota opcional), nota ou
+    instrução (texto em cor neutra, 21/12/2026), secção (só no buffet) ou imagem. Linhas vazias
+    (ex.: a meio de uma edição) são ignoradas."""
     if raw is None:
         return []
     if not isinstance(raw, list) or len(raw) > 200:
@@ -127,7 +129,14 @@ def _items(raw, code, allow_sections=False):
             raise ValueError(code)
         kind = it.get("type") or "item"
         if kind == "section" and allow_sections:
-            out.append({"type": "section", "text": _text(it.get("text"), 120, code, True)})
+            text = _text(it.get("text"), 120, code)
+            if text:
+                out.append({"type": "section", "text": text})
+            continue
+        if kind in ("note", "instruction"):
+            text = _text(it.get("text"), 600, code)
+            if text:
+                out.append({"type": kind, "text": text})
             continue
         if kind not in ("item", "image"):
             raise ValueError(code)

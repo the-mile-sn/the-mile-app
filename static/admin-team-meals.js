@@ -119,52 +119,80 @@
 
  /* ---------- seletor de pratos / texto livre ---------- */
  // Lista editável de itens: pratos da base de dados (pesquisa) ou texto livre; secções opcionais.
+ // Lista editável: alimentos (base de dados ou texto livre, com nota), notas e instruções (cor neutra) e,
+ // no buffet, secções. Tudo se edita no sítio (21/12/2026): mudar o texto de um prato da base de dados
+ // passa-o a texto livre.
+ const KINDS = [["item", "Alimento"], ["note", "Nota"], ["instruction", "Instrução"], ["section", "Secção"]];
+ const KIND_HINT = {item: "Pesquisar na base de dados ou escrever um alimento", note: "Escrever uma nota (aparece em cor neutra)",
+  instruction: "Escrever uma instrução (aparece em cor neutra)", section: "Nome da secção (ex.: Vegetais frios e saladas)"};
  function itemList(items, onChange, opts = {}) {
   const box = el("div", "tml-items");
   const list = el("div", "tml-item-rows");
+  const fit = n => { n.style.height = "auto"; n.style.height = n.scrollHeight + "px"; };
   const paint = () => {
    list.replaceChildren();
    items.forEach((it, i) => {
-    const row = el("div", "tml-item" + (it.type === "section" ? " is-section" : ""));
-    const txt = el("span", "tml-item-text", it.text);
-    if (it.dish_id) row.classList.add("is-dish");
-    const note = it.type !== "section" && opts.notes ? K().input("text", it.note || "", {placeholder: "Nota (ex.: mínimo 3 kg)", className: "tr-input tml-note"}) : null;
-    if (note) note.addEventListener("input", () => { it.note = note.value; onChange(); });
+    const kind = it.type || "item";
+    const row = el("div", "tml-item is-" + kind);
+    const txt = el("textarea", "tml-item-input"); txt.rows = 1; txt.value = it.text || ""; txt.maxLength = kind === "section" ? 120 : kind === "item" ? 300 : 600;
+    txt.setAttribute("aria-label", (KINDS.find(k => k[0] === kind) || KINDS[0])[1] + ": " + (it.text || ""));
+    const dishTag = it.dish_id ? el("span", "tml-tag", "base de dados") : null;
+    txt.addEventListener("input", () => {
+     it.text = txt.value.replace(/\n/g, " "); fit(txt);
+     if (it.dish_id) { it.dish_id = null; dishTag?.remove(); }
+     onChange();
+    });
+    txt.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); txt.blur(); } });
+    requestAnimationFrame(() => fit(txt));
+    const lead = kind === "note" || kind === "instruction" ? el("span", "tml-tag is-" + kind, kind === "note" ? "Nota" : "Instrução") : null;
+    const note = kind === "item" && opts.notes ? K().input("text", it.note || "", {placeholder: "+ nota", className: "tr-input tml-note" + (it.note ? " has-value" : "")}) : null;
+    if (note) { note.setAttribute("aria-label", "Nota do alimento"); note.addEventListener("input", () => { it.note = note.value; note.classList.toggle("has-value", !!note.value); onChange(); }); }
     const moves = el("span", "tml-item-acts");
     const del = btn("tml-ico is-danger", "×", () => { items.splice(i, 1); paint(); onChange(); }); del.setAttribute("aria-label", "Retirar");
     moves.append(del);
-    row.append(grip(it.text), txt); if (note) row.append(note); row.append(moves);
+    row.append(grip(it.text)); if (lead) row.append(lead); row.append(txt); if (dishTag) row.append(dishTag); if (note) row.append(note); row.append(moves);
     list.append(row);
    });
   };
   paint();
   // Arrastar só reordena a lista (não volta a desenhar a página inteira).
   sortable(list, ".tml-item", (from, to) => { moveIn(items, from, to); paint(); onChange(); list.querySelectorAll(".tml-grip")[to]?.focus(); });
+  // Escrever algo novo: escolher primeiro se é alimento, nota ou instrução (ou secção, no buffet).
+  let mode = "item";
   const add = el("div", "tml-add");
-  const q = K().input("search", "", {placeholder: opts.placeholder || "Pesquisar na base de dados ou escrever texto livre", className: "tr-input"});
-  q.setAttribute("aria-label", "Adicionar item");
+  const kinds = el("div", "tml-kinds"); kinds.setAttribute("role", "group"); kinds.setAttribute("aria-label", "Tipo do que vais escrever");
+  const q = K().input("search", "", {placeholder: KIND_HINT.item, className: "tr-input"});
+  q.setAttribute("aria-label", "Adicionar");
+  for (const [k, l] of KINDS) {
+   if (k === "section" && !opts.sections) continue;
+   const b = btn("tml-kind", l, () => { mode = k; q.placeholder = KIND_HINT[k]; sug.hidden = true; kinds.querySelectorAll(".tml-kind").forEach(x => x.setAttribute("aria-pressed", String(x === b))); q.focus(); });
+   b.setAttribute("aria-pressed", String(k === mode)); kinds.append(b);
+  }
   const sug = el("div", "tml-sug"); sug.hidden = true;
   const push = it => { items.push(it); q.value = ""; sug.hidden = true; paint(); onChange(); q.focus(); };
   const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-PT");
   q.addEventListener("input", () => {
-   const t = norm(q.value.trim());
    sug.replaceChildren();
-   if (t.length < 2) { sug.hidden = true; return; }
+   const t = norm(q.value.trim());
+   if (mode !== "item" || t.length < 2) { sug.hidden = true; return; }
    const hits = (M.dishes || []).filter(d => norm(d.name_pt).includes(t) || norm(d.category).includes(t)).slice(0, 8);
    for (const d of hits) { const b = btn("tml-sug-item", "", () => push({type: "item", dish_id: d.id, text: d.name_pt, note: ""})); b.append(el("span", "", d.name_pt), el("span", "tr-muted", d.category)); sug.append(b); }
    const free = btn("tml-sug-item is-free", "", () => push({type: "item", dish_id: null, text: q.value.trim(), note: ""})); free.append(el("span", "", "Texto livre: «" + q.value.trim() + "»"));
    sug.append(free); sug.hidden = false;
   });
   q.addEventListener("keydown", e => {
-   if (e.key === "Enter") { e.preventDefault(); const first = sug.querySelector(".tml-sug-item"); if (first && !sug.hidden) first.click(); }
-   if (e.key === "Escape") sug.hidden = true;
+   if (e.key === "Escape") { sug.hidden = true; return; }
+   if (e.key !== "Enter") return;
+   e.preventDefault();
+   const v = q.value.trim(); if (!v) return;
+   if (mode === "item") { const first = sug.querySelector(".tml-sug-item"); if (first && !sug.hidden) first.click(); else push({type: "item", dish_id: null, text: v, note: ""}); }
+   else push({type: mode, text: v});
   });
-  add.append(q);
-  if (opts.sections) add.append(btn("tr-ghost tr-small", "+ Secção", () => { const t = prompt("Nome da secção (ex.: Vegetais frios e saladas)"); if (t && t.trim()) push({type: "section", text: t.trim()}); }));
+  add.append(kinds, q);
   box.append(list, add, sug);
   return box;
  }
- const itemsText = items => (items || []).filter(i => i.type !== "section").map(i => i.text).join(" · ");
+ const itemsText = items => (items || []).filter(i => !i.type || i.type === "item").map(i => i.text).join(" · ");
 
  /* ---------- cabeçalho ---------- */
  function headActions() {
@@ -475,7 +503,7 @@
    list.replaceChildren();
    const group = (label, arr) => { if (!arr.length) return; list.append(el("span", "tr-muted tml-side-k", label)); for (const x of arr) {
     const b = btn("tml-import-item", "", () => { chosen = x.id; paint(); }); b.setAttribute("aria-pressed", String(chosen === x.id));
-    const n = x.data.blocks.reduce((a, bl) => a + bl.items.filter(i => i.type !== "section").length, 0);
+    const n = x.data.blocks.reduce((a, bl) => a + bl.items.filter(i => !i.type || i.type === "item").length, 0);
     b.append(el("strong", "", x.name), el("span", "tr-muted", MEAL[x.meal_type] + " · " + x.data.blocks.length + (x.data.blocks.length === 1 ? " bloco" : " blocos") + " · " + n + " alimentos"));
     list.append(b); } };
    group("Modelos de " + MEAL[target.type].toLocaleLowerCase("pt-PT"), same); group("Outros modelos", others);
@@ -680,6 +708,8 @@
   const w = P(""); w.append(P("", ct.name || ""), P("tml-muted", [ct.role, ct.license].filter(Boolean).join(" ")), P("tml-muted", ct.email || ""), P("tml-muted", ct.phone || ""));
   who.append(w); row.append(who); s.append(row); return s;
  }
+ // Notas e instruções saem em cor neutra; o alimento leva a sua nota entre parênteses.
+ const pdfItem = it => it.type === "note" ? P("tml-it is-note", it.text) : it.type === "instruction" ? P("tml-it is-instruction", it.text) : P("tml-it", it.text + (it.note ? " (" + it.note + ")" : ""));
  const VISUAL = ["#DDF0C8", "#FCE3BE", "#EDEDF0", "#CDEBFA", "#F6D6E4", "#E4DDF7"];
  function mealBlock(m, layout) {
   const b = P("tml-meal");
@@ -693,11 +723,11 @@
     for (const it of bl.items) {
      if (it.type === "section") { cur = P("tml-vcard"); cur.style.background = VISUAL[i++ % VISUAL.length]; cur.append(P("tml-vcard-h", it.text)); cards.append(cur); continue; }
      if (!cur) { cur = P("tml-vcard"); cur.style.background = VISUAL[i++ % VISUAL.length]; cards.append(cur); }
-     cur.append(P("tml-it", it.text + (it.note ? " (" + it.note + ")" : "")));
+     cur.append(pdfItem(it));
     }
     box.append(cards);
    } else {
-    for (const it of bl.items) box.append(it.type === "section" ? P("tml-sec", it.text) : P("tml-it", it.text + (it.note ? " (" + it.note + ")" : "")));
+    for (const it of bl.items) box.append(it.type === "section" ? P("tml-sec", it.text) : pdfItem(it));
    }
    b.append(box);
   }
@@ -867,9 +897,24 @@
   const ui = K().dialog("Novo modelo de refeição");
   const name = K().field(ui.fields, "Nome", K().input("text", "", {maxLength: 120, placeholder: "Ex.: Jantar MD"}));
   const type = K().field(ui.fields, "Refeição", K().select(MEALS, "dinner"));
+  // Começar a partir de um modelo já criado e depois mudar o que for preciso.
+  const from = K().field(ui.fields, "Começar a partir de", K().select([["", "Em branco"], ...M.models.map(x => [x.id, x.name + " · " + MEAL[x.meal_type]])], ""));
+  from.addEventListener("change", () => { const x = M.models.find(y => y.id === from.value); if (x) { type.value = x.meal_type; if (!name.value.trim()) name.value = x.name + " (variante)"; } });
   K().submitWith(ui, "Criar", async () => {
-   const r = await api("/meal-models", "POST", {name: name.value.trim(), meal_type: type.value, data: {place: "", blocks: []}});
+   const src = M.models.find(y => y.id === from.value);
+   const r = await api("/meal-models", "POST", {name: name.value.trim(), meal_type: type.value, data: src ? {place: src.data.place || "", blocks: clone(src.data.blocks)} : {place: "", blocks: []}});
    M.models = (await api("/meal-models")).models; M.info = "meal"; M.mm = r.id; M.sub = "info"; rerender();
+  });
+ }
+ function importIntoModel(x) {
+  const others = M.models.filter(y => y.id !== x.id);
+  const ui = K().dialog("Importar para «" + x.name + "»");
+  if (!others.length) { ui.fields.append(el("p", "tr-muted", "Ainda não há outros modelos de refeições.")); K().submitWith(ui, "Fechar", async () => {}); return; }
+  const sel = K().field(ui.fields, "Copiar de", K().select(others.map(y => [y.id, y.name + " · " + MEAL[y.meal_type]]), (others.find(y => y.meal_type === x.meal_type) || others[0]).id));
+  if (x.data.blocks.length) ui.fields.append(el("p", "tr-muted", "Os blocos atuais deste modelo são substituídos."));
+  K().submitWith(ui, "Importar", async () => {
+   const y = M.models.find(z => z.id === sel.value); x.data.blocks = clone(y.data.blocks); if (y.data.place) x.data.place = y.data.place;
+   await api("/meal-models/" + x.id, "PUT", {name: x.name, meal_type: x.meal_type, data: x.data}); rerender(); K().say("«" + y.name + "» importado. Muda só o que for preciso.");
   });
  }
  const saveModel = x => autosave(() => api("/meal-models/" + x.id, "PUT", {name: x.name, meal_type: x.meal_type, data: x.data}).then(() => { x.updated_at = new Date().toISOString(); }));
@@ -877,7 +922,8 @@
   const head = el("div", "tml-tpl-head");
   const name = K().input("text", x.name, {maxLength: 120, className: "tr-input tml-tpl-name"}); name.setAttribute("aria-label", "Nome do modelo de refeição");
   name.addEventListener("input", () => { x.name = name.value; if (name.value.trim()) saveModel(x); });
-  head.append(name, el("span", "tml-save tr-muted", M.saveState), K().moreMenu("Ações do modelo", [
+  const imp = btn("tr-ghost tr-small", "Importar refeição", () => importIntoModel(x));
+  head.append(name, el("span", "tml-save tr-muted", M.saveState), imp, K().moreMenu("Ações do modelo", [
    ["Duplicar", async () => { try { const r = await api("/meal-models", "POST", {name: (x.name + " (cópia)").slice(0, 120), meal_type: x.meal_type, data: x.data}); M.models = (await api("/meal-models")).models; M.mm = r.id; rerender(); } catch (e) { K().say(msg(e), true); } }],
    ["Apagar modelo", async () => { if (!confirm("Apagar o modelo «" + x.name + "»?")) return; try { await api("/meal-models/" + x.id, "DELETE"); M.models = (await api("/meal-models")).models; M.info = "template"; rerender(); } catch (e) { K().say(msg(e), true); } }, true]]));
   main.append(head);
