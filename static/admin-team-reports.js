@@ -126,7 +126,7 @@
  }
  // Separadores da equipa (20/12/2026: sai «Relatórios» — cada separador gera o seu relatório).
  // 21/12/2026: Visão geral = agenda da equipa; o dashboard antropométrico passa para a Antropometria.
- const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"]];
+ const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["meals", "Menus e refeições"]];
  const REPORT_TAB = {anthropometry: "moments", hydration: "hydration"};
  function renderTeam() {
   const d = S.data, root = el("div", "tr is-team");
@@ -153,6 +153,7 @@
     acts.append(search, actBtn("primary", "plus", "Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
    }
    if (S.tab === "hydration" && H) acts.append(...H.headActions(() => { pushScroll(); S.reportFor = "hydration"; renderTeam(); }));
+   if (S.tab === "meals" && window.TmTeamMeals) acts.append(...window.TmTeamMeals.headActions());
    if (S.tab === "moments") acts.append(actBtn("secondary", "report", "Gerar relatório", () => { pushScroll(); S.reportFor = "anthropometry"; renderTeam(); }), actBtn("primary", "plus", "Avaliação coletiva", () => momentDialog(null)));
   }
   head.append(copy); if (acts.childNodes.length) head.append(acts);
@@ -161,8 +162,9 @@
   root.append(topBar(back[0], back[1], badge, teamTitle(), tabs, () => teamDialog(d.team)), head);
   const body = el("div", "tr-body");
   const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
+  const meals = b => { if (window.TmTeamMeals) window.TmTeamMeals.render(b); else b.append(el("p", "tr-muted", "A carregar os menus e refeições…")); };
   if (S.reportFor) renderReports(body);
-  else ({overview: renderAgenda, roster: renderRoster, moments: renderAnthro, hydration})[S.tab](body);
+  else ({overview: renderAgenda, roster: renderRoster, moments: renderAnthro, hydration, meals})[S.tab](body);
   root.append(body, toast);
   app.replaceChildren(root);
  }

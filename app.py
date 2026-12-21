@@ -54,6 +54,7 @@ import supplements_v2
 import assessments_v2
 import team_reports_v2
 import team_hydration_v2
+import team_meals_v2
 import monitoring_v2
 import prescription_effective_v2
 import effective_nutrition_v2
@@ -421,6 +422,7 @@ def initialize():
             body_assessments_v2.initialize(c)
             team_reports_v2.initialize(c)
             team_hydration_v2.initialize(c)
+            team_meals_v2.initialize(c)
             # Fichas juntadas antes de 18/12/2026: registos, avaliações e formulário passam para a ficha que ficou.
             try:
                 repaired = consult_clients_v2.repair_merged(c)
@@ -813,7 +815,7 @@ def application(env, start_response):
             '/admin-translations-embedded.css': ('admin-translations-embedded.css','text/css; charset=utf-8'),
         }
         static_files = {
-            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-reports.css': 'admin-team-reports.css',
+            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-reports.css': 'admin-team-reports.css',
             '/': 'admin-microcycles.html' if SITE_ROLE == 'admin' and not env.get('QUERY_STRING','').startswith('activate=') else 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/logo.png': 'logo.png',
             '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/admin-apple-touch-icon.png': 'admin-apple-touch-icon.png', '/admin-icon-192.png': 'admin-icon-192.png', '/admin-icon-512.png': 'admin-icon-512.png', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
@@ -4290,6 +4292,88 @@ def application(env, start_response):
                             team_hydration_v2.save_note(c, tid, parts[6], read_json(env).get('note'))
                             c.commit()
                             return respond(200, {'ok': True})
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
+                    raise Problem(404, 'not_found')
+                if len(parts) >= 5 and parts[4] == 'meals':
+                    # Equipas · Menus e refeições (21/12/2026): semanal, estágios e informações gerais.
+                    tid, uid = parts[3], user['id']
+                    q = parse_qs(env.get('QUERY_STRING', ''))
+                    sub = parts[5] if len(parts) > 5 else ''
+                    key = parts[6] if len(parts) > 6 else None
+                    try:
+                        if sub == 'week' and method == 'GET' and key is None:
+                            return respond(200, team_meals_v2.week(c, tid, (q.get('date') or [''])[0]))
+                        if sub == 'week' and method == 'PUT' and key and len(parts) == 7:
+                            team_meals_v2.save_week(c, tid, key, read_json(env).get('days'))
+                            c.commit()
+                            return respond(200, team_meals_v2.week(c, tid, key))
+                        if sub == 'week' and method == 'POST' and key and len(parts) == 8 and parts[7] == 'copy':
+                            team_meals_v2.copy_week(c, tid, key, read_json(env).get('target'))
+                            c.commit()
+                            return respond(200, {'ok': True})
+                        if sub == 'base' and method == 'PUT' and len(parts) == 6:
+                            team_meals_v2.save_base(c, tid, read_json(env).get('items'))
+                            c.commit()
+                            return respond(200, {'ok': True})
+                        if sub == 'templates' and len(parts) == 6:
+                            if method == 'GET':
+                                return respond(200, {'templates': team_meals_v2.templates(c, tid, uid)})
+                            if method == 'POST':
+                                new = team_meals_v2.create_template(c, tid, uid, read_json(env))
+                                c.commit()
+                                return respond(201, {'id': new})
+                        if sub == 'templates' and key and len(parts) == 7 and method in ('PUT', 'DELETE'):
+                            if method == 'PUT':
+                                team_meals_v2.update_template(c, tid, uid, key, read_json(env))
+                            else:
+                                team_meals_v2.delete_template(c, tid, uid, key)
+                            c.commit()
+                            return respond(200, {'ok': True})
+                        if sub == 'templates' and key and len(parts) == 8 and parts[7] == 'duplicate' and method == 'POST':
+                            new = team_meals_v2.duplicate_template(c, tid, uid, key)
+                            c.commit()
+                            return respond(201, {'id': new})
+                        if sub == 'rules' and len(parts) == 6:
+                            if method == 'GET':
+                                return respond(200, team_meals_v2.rules(c, tid, uid))
+                            if method == 'PUT':
+                                team_meals_v2.save_rules(c, tid, uid, read_json(env).get('rules'))
+                                c.commit()
+                                return respond(200, team_meals_v2.rules(c, tid, uid))
+                        if sub == 'games' and method == 'GET' and len(parts) == 6:
+                            return respond(200, {'games': team_meals_v2.games(c, tid)})
+                        if sub == 'camps' and len(parts) == 6:
+                            if method == 'GET':
+                                return respond(200, {'camps': team_meals_v2.camps(c, tid)})
+                            if method == 'POST':
+                                new = team_meals_v2.create_camp(c, tid, uid, read_json(env))
+                                c.commit()
+                                return respond(201, {'id': new})
+                        if sub == 'camps' and key and len(parts) == 7:
+                            if method == 'GET':
+                                return respond(200, team_meals_v2.camp(c, tid, key, uid))
+                            if method == 'PUT':
+                                team_meals_v2.update_camp(c, tid, key, read_json(env))
+                                c.commit()
+                                return respond(200, team_meals_v2.camp(c, tid, key, uid))
+                            if method == 'DELETE':
+                                team_meals_v2.delete_camp(c, tid, key)
+                                c.commit()
+                                return respond(200, {'ok': True})
+                        if sub == 'camps' and key and len(parts) == 8 and parts[7] == 'duplicate' and method == 'POST':
+                            new = team_meals_v2.duplicate_camp(c, tid, key, uid)
+                            c.commit()
+                            return respond(201, {'id': new})
+                        if sub == 'images' and len(parts) == 6 and method == 'POST':
+                            new = team_meals_v2.save_image(c, tid, uid, read_json(env).get('image'))
+                            c.commit()
+                            return respond(201, {'id': new})
+                        if sub == 'images' and key and len(parts) == 7 and method == 'GET':
+                            raw, mime = team_meals_v2.image(c, tid, key)
+                            return respond(200, raw, mime)
                     except LookupError as exc:
                         raise Problem(404, str(exc))
                     except ValueError as exc:
