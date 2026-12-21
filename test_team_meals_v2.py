@@ -154,5 +154,27 @@ class TeamMealsTests(unittest.TestCase):
         self.assertEqual(bad["status"], 400)
 
 
+    def test_meal_models_seeded_and_owned(self):
+        mm = self.base + "/meal-models"
+        models = self.admin.request(mm)["body"]["models"]
+        self.assertEqual([m["name"] for m in models], ["Pequeno-almoço MD", "Coffee-break MD", "Almoço MD (pré-jogo)", "Jantar MD-1", "Ceia MD-1"])
+        dinner = [m for m in models if m["name"] == "Jantar MD-1"][0]
+        self.assertEqual(dinner["meal_type"], "dinner")
+        self.assertEqual([b["kind"] for b in dinner["data"]["blocks"]], ["table", "serve", "buffet", "buffet"])
+        sup = [m for m in models if m["meal_type"] == "supper"][0]
+        self.assertEqual(sup["data"]["place"], "Quarto do departamento médico")
+        r = self.admin.request(mm, "POST", {"name": "Jantar MD", "meal_type": "dinner", "data": {"place": "", "blocks": [
+            {"kind": "buffet", "title": "Buffet livre", "items": [{"type": "section", "text": "Pizzas"}, {"text": "Pizza margherita", "note": "massa fina"}]}]}})
+        self.assertEqual(r["status"], 201, r)
+        self.assertEqual(self.admin.request(mm + "/" + r["body"]["id"], "PUT", {"name": "Jantar MD", "meal_type": "dinner", "data": {"blocks": []}})["status"], 200)
+        self.assertEqual(self.admin.request(mm, "POST", {"name": "X", "meal_type": "brunch", "data": {}})["status"], 400)
+        other = self.second_admin()
+        self.assertNotIn("Jantar MD", [m["name"] for m in other.request(mm)["body"]["models"]])
+        self.assertEqual(other.request(mm + "/" + r["body"]["id"], "DELETE")["status"], 404)
+        # Apagados, os modelos The Mile não voltam.
+        self.assertEqual(self.admin.request(mm + "/" + dinner["id"], "DELETE")["status"], 200)
+        self.assertNotIn("Jantar MD-1", [m["name"] for m in self.admin.request(mm)["body"]["models"]])
+
+
 if __name__ == "__main__":
     unittest.main()

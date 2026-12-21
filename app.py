@@ -4352,6 +4352,22 @@ def application(env, start_response):
                             new = team_meals_v2.duplicate_template(c, tid, uid, key)
                             c.commit()
                             return respond(201, {'id': new})
+                        if sub == 'meal-models' and len(parts) == 6:
+                            if method == 'GET':
+                                out = team_meals_v2.meal_models(c, tid, uid)
+                                c.commit()
+                                return respond(200, {'models': out})
+                            if method == 'POST':
+                                new = team_meals_v2.create_meal_model(c, tid, uid, read_json(env))
+                                c.commit()
+                                return respond(201, {'id': new})
+                        if sub == 'meal-models' and key and len(parts) == 7 and method in ('PUT', 'DELETE'):
+                            if method == 'PUT':
+                                team_meals_v2.update_meal_model(c, tid, uid, key, read_json(env))
+                            else:
+                                team_meals_v2.delete_meal_model(c, tid, uid, key)
+                            c.commit()
+                            return respond(200, {'ok': True})
                         if sub == 'rules' and len(parts) == 6:
                             if method == 'GET':
                                 return respond(200, team_meals_v2.rules(c, tid, uid))
