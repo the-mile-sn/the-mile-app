@@ -1,0 +1,118 @@
+"""Equipas · Menus e refeições: semanal, modelos de guidelines por nutricionista, regras e estágios."""
+import base64
+import io
+import unittest
+
+from PIL import Image
+
+import test_app as fixtures
+import app
+import team_meals_v2
+
+
+class TeamMealsTests(unittest.TestCase):
+    def setUp(self):
+        self.portal = fixtures.PortalTest(methodName="test_deactivation_revokes_session")
+        self.portal.setUp()
+        self.admin = self.portal.admin
+        made = self.admin.request("/api/v2/team-reports", "POST", {"club": "FC Exemplo", "name": "Sub-19"})
+        self.tid = made["body"]["id"]
+        self.base = "/api/v2/team-reports/" + self.tid + "/meals"
+
+    def second_admin(self):
+        other = fixtures.Client()
+        with app.connect() as c:
+            uid = c.execute("SELECT id FROM users WHERE email=?", ("raquelgomes@themile.pt",)).fetchone()["id"]
+            link = app.activation(c, uid)
+        self.assertEqual(other.activate(link)["status"], 200)
+        return other
+
+    def test_week_base_and_lunch_parts(self):
+        r = self.admin.request(self.base + "/base", "PUT", {"items": [{"text": "Pão variado"}, {"text": "Fruta da época"}]})
+        self.assertEqual(r["status"], 200, r)
+        days = {"2026-12-23": {"breakfast": [{"text": "Panquecas de aveia"}],
+                               "lunch": {"soup": [{"text": "Sopa de legumes"}], "veg": [{"text": "Brócolos"}], "dessert": [{"text": "Fruta"}]}}}
+        r = self.admin.request(self.base + "/week/2026-12-23", "PUT", {"days": days})
+        self.assertEqual(r["status"], 200, r)
+        self.assertEqual(r["body"]["week_start"], "2026-12-21")
+        d = self.admin.request(self.base + "/week?date=2026-12-24")["body"]
+        self.assertEqual([i["text"] for i in d["base"]], ["Pão variado", "Fruta da época"])
+        day = d["days"]["2026-12-23"]
+        self.assertEqual(day["breakfast"][0]["text"], "Panquecas de aveia")
+        self.assertEqual(day["lunch"]["veg"][0]["text"], "Brócolos")
+        self.assertEqual(d["lunch_parts"], ["soup", "meat", "fish", "sides", "salads", "veg", "dessert"])
+        bad = self.admin.request(self.base + "/week/2026-12-23", "PUT", {"days": {"2027-01-05": {}}})
+        self.assertEqual(bad["status"], 400)
+        r = self.admin.request(self.base + "/week/2026-12-21/copy", "POST", {"target": "2026-12-28"})
+        self.assertEqual(r["status"], 200, r)
+        nxt = self.admin.request(self.base + "/week?date=2026-12-28")["body"]
+        self.assertIn("2026-12-30", nxt["days"])
+
+    def test_templates_belong_to_their_nutritionist(self):
+        data = {"intro": "Orientações.", "sections": [{"title": "Sopas", "items": [
+            {"type": "point", "text": "Sem estrugido."}, {"type": "note", "text": "Nota neutra."}]}],
+                "contact": {"name": "Nutricionista A", "email": "a@x.pt"}}
+        r = self.admin.request(self.base + "/templates", "POST", {"name": "Estágio padrão", "data": data})
+        self.assertEqual(r["status"], 201, r)
+        mine = self.admin.request(self.base + "/templates")["body"]["templates"]
+        self.assertEqual(len(mine), 1)
+        self.assertTrue(mine[0]["is_default"])
+        self.assertEqual(mine[0]["data"]["sections"][0]["items"][1]["type"], "note")
+        other = self.second_admin()
+        self.assertEqual(other.request(self.base + "/templates")["body"]["templates"], [])
+        denied = other.request(self.base + "/templates/" + r["body"]["id"], "PUT", {"name": "X", "data": data})
+        self.assertEqual(denied["status"], 404)
+        # Outra equipa não vê os modelos desta.
+        t2 = self.admin.request("/api/v2/team-reports", "POST", {"club": "FC Exemplo", "name": "Sub-17"})["body"]["id"]
+        self.assertEqual(self.admin.request("/api/v2/team-reports/" + t2 + "/meals/templates")["body"]["templates"], [])
+
+    def test_rules_suggest_times_from_kickoff(self):
+        rules = self.admin.request(self.base + "/rules")["body"]
+        self.assertTrue(rules["is_default"])
+        got = team_meals_v2.suggest(rules["rules"], "18:00")
+        self.assertEqual(got[("lunch", 0)], "14:30")
+        self.assertEqual(got[("breakfast", 0)], "10:00")
+        self.assertEqual(got[("dinner", -1)], "20:00")
+        bad = self.admin.request(self.base + "/rules", "PUT", {"rules": [{"meal": "lunch", "day": 0, "mode": "before", "value": "x"}]})
+        self.assertEqual(bad["status"], 400)
+
+    def test_camp_round_trip_and_image(self):
+        payload = {"match_date": "2027-01-09", "match_time": "18:00", "opponent": "Sporting CP", "round_label": "J34", "hotel": "Hotel",
+                   "data": {"meals": [
+                       {"day": "2027-01-08", "type": "dinner", "time": "20:00", "place": "Sala de refeições", "blocks": [
+                           {"kind": "buffet", "title": "Dispor em buffet", "items": [{"type": "section", "text": "Guarnições"}, {"text": "Arroz basmati"}]}]},
+                       {"day": "2027-01-09", "type": "lunch", "time": "14:30", "blocks": []}],
+                       "layout": "compact", "parts": [["cover", False], ["guidelines", True], ["schedule", True], ["meals", True], ["contacts", True]]}}
+        r = self.admin.request(self.base + "/camps", "POST", payload)
+        self.assertEqual(r["status"], 201, r)
+        camp = self.admin.request(self.base + "/camps/" + r["body"]["id"])["body"]
+        self.assertEqual(camp["data"]["layout"], "compact")
+        self.assertEqual(camp["data"]["meals"][0]["blocks"][0]["items"][0]["type"], "section")
+        self.assertIn({"meal": "lunch", "day": 0, "time": "14:30"}, camp["suggested"])
+        bad = dict(payload, match_time="25:00")
+        self.assertEqual(self.admin.request(self.base + "/camps", "POST", bad)["status"], 400)
+        buf = io.BytesIO()
+        Image.new("RGB", (40, 30), (200, 100, 50)).save(buf, format="PNG")
+        r = self.admin.request(self.base + "/images", "POST", {"image": base64.b64encode(buf.getvalue()).decode()})
+        self.assertEqual(r["status"], 201, r)
+        img = self.admin.request(self.base + "/images/" + r["body"]["id"])
+        self.assertEqual(img["status"], 200)
+        self.assertTrue(img["headers"]["Content-Type"].startswith("image/"))
+        self.assertEqual(self.admin.request(self.base + "/games")["body"]["games"], [])
+
+    def test_games_come_from_the_squad_calendar(self):
+        import microcycles_v2
+        r = self.admin.request("/api/v2/team-reports/" + self.tid + "/new-player", "POST",
+                               {"name": "Tomás Reis", "sex": "M", "ethnicity": "none", "birth_date": "2008-03-01",
+                                "height_cm": 178, "position": "GR", "started_on": "2026-07-01"})
+        self.assertEqual(r["status"], 201, r)
+        with app.connect() as c:
+            microcycles_v2.add_match(c, r["body"]["id"], "2099-01-09", "18:00", "Sporting CP", "away")
+            c.commit()
+        g = self.admin.request(self.base + "/games")["body"]["games"]
+        self.assertEqual(len(g), 1)
+        self.assertEqual((g[0]["match_date"], g[0]["match_time"], g[0]["opponent"]), ("2099-01-09", "18:00", "Sporting CP"))
+
+
+if __name__ == "__main__":
+    unittest.main()
