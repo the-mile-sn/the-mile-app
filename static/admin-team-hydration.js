@@ -64,9 +64,9 @@
  const testOf = id => H.data.tests.find(t => t.id === id);
 
  /* ---------- cabeçalho e separadores ---------- */
- function headActions() {
-  const {btn} = K();
-  return [btn("tr-ghost", "Pontos de corte", () => settingsDialog()), btn("tr-ghost tr-pill-btn", "+ Teste de hidratação", () => testDialog(null))];
+ function headActions(openReport) {
+  const {actBtn} = K();
+  return [actBtn("tertiary", "sliders", "Pontos de corte", () => settingsDialog()), actBtn("secondary", "report", "Gerar relatório", openReport), actBtn("primary", "plus", "Teste de hidratação", () => testDialog(null))];
  }
  function render(body) {
   const {el, btn} = K();

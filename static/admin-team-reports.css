@@ -630,3 +630,13 @@ html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-game .tr-ag-icon
 html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-hydration .tr-ag-icon{color:#2F7DB3}
 html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-icon{color:#C76A2E}
 @media (prefers-reduced-motion:reduce){#team-report-panel button.tr-ag-row{transition:none}}
+
+/* Ações do cabeçalho: primário, secundário, terciário (ícone + texto) */
+#team-report-panel .tr-act{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px 0 14px;border:0;border-radius:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s ease,color .15s ease}
+#team-report-panel .tr-act svg{flex:none}
+#team-report-panel .tr-act-primary{background:var(--tm-action-main-bg);color:var(--tm-action-main-fg)!important}
+#team-report-panel .tr-act-primary:hover{background:var(--tm-action-main-hover)}
+#team-report-panel .tr-act-secondary{background:var(--tm-ui-subcard);color:inherit}
+#team-report-panel .tr-act-secondary:hover{background:var(--tm-ui-hover)}
+#team-report-panel .tr-act-tertiary{background:transparent;color:var(--tm-ui-muted);padding:0 12px}
+#team-report-panel .tr-act-tertiary:hover{background:var(--tm-ui-hover);color:inherit}
