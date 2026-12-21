@@ -637,14 +637,14 @@
    const q = S.search.trim().toLocaleLowerCase("pt-PT");
    const found = list.filter(m => !q || m.name.toLocaleLowerCase("pt-PT").includes(q));
    host.replaceChildren(found.length ? smartTable("roster", cols, found, m => {
-    const menu = moreMenu("Ações de " + m.name, [["Ficha", () => openPlayer(m.athlete_id)], ["Saída", () => exitDialog(m), true]]);
-    return {open: () => profileDialog(m), cells: [btn("tr-link", m.name, () => profileDialog(m)), m.field_position || m.position || "—", dayLabel(m.started_on), m.birth_date ? dayLabel(m.birth_date) : "—",
+    const menu = moreMenu("Ações de " + m.name, [["Editar", () => profileDialog(m)], ["Saída", () => exitDialog(m), true]]);
+    return {open: () => openPlayer(m.athlete_id), cells: [btn("tr-link", m.name, () => openPlayer(m.athlete_id)), m.field_position || m.position || "—", dayLabel(m.started_on), m.birth_date ? dayLabel(m.birth_date) : "—",
      m.last_weight_kg != null ? fmt(m.last_weight_kg) + " kg" : "—", m.last_height_cm != null ? fmt(m.last_height_cm, 0) + " cm" : "—", m.last_assessed ? dayLabel(m.last_assessed) : "—", menu]};
    }, {extra: [["", ""]], sort: "pos"}) : el("p", "tr-muted", list.length ? "Ninguém encontrado." : "Ainda não há jogadores no plantel."));
   };
   search.addEventListener("input", () => { S.search = search.value; draw(); });
   draw();
-  card.append(host, el("p", "tr-muted tr-note", "Carrega num jogador para ver e editar o perfil (posição, data de nascimento, altura e pontos de medição), que é o mesmo da ficha do cliente. Peso e altura são os da avaliação publicada mais recente."));
+  card.append(host, el("p", "tr-muted tr-note", "Carrega num jogador para abrir a ficha; em «…» › Editar alteras o perfil (posição, data de nascimento, altura e pontos de medição), que é o mesmo da ficha do cliente. Peso e altura são os da avaliação publicada mais recente."));
   const past = S.members.filter(m => m.ended_on && m.ended_on < today() && !list.some(x => x.athlete_id === m.athlete_id));
   if (past.length) { const d = el("details", "tr-past"); d.append(el("summary", "", "Saíram do plantel · " + past.length)); d.append(tableOf(["Jogador", "Entrada", "Saída"], past.map(m => ({cells: [m.name, dayLabel(m.started_on), dayLabel(m.ended_on)]})))); card.append(d); }
   body.append(card);
