@@ -24,6 +24,15 @@
  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
  const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; if (fn) b.addEventListener("click", fn); return b; };
  const svgEl = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
+ // Botões de ação do cabeçalho: primário (ação principal), secundário e terciário, sempre ícone + texto.
+ const ACT_ICONS = {plus: ["M12 5v14", "M5 12h14"], report: ["M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z", "M14 3v5h5", "M9 13h6", "M9 17h6"],
+  sliders: ["M4 7h10", "M18 7h2", "M4 17h4", "M12 17h8", "M16 5v4", "M10 15v4"]};
+ function actBtn(level, icon, label, fn) {
+  const b = btn("tr-act tr-act-" + level, "", fn);
+  const svg = svgEl("svg", {viewBox: "0 0 24 24", width: 18, height: 18, fill: "none", stroke: "currentColor", "stroke-width": 1.9, "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true"});
+  for (const d of ACT_ICONS[icon] || []) svg.append(svgEl("path", {d}));
+  b.append(svg, el("span", "", label)); return b;
+ }
  const fmt = (v, d = 1) => v == null || !Number.isFinite(Number(v)) ? "—" : Number(v).toLocaleString("pt-PT", {minimumFractionDigits: d, maximumFractionDigits: d});
  const today = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
  const dayLabel = iso => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return Number(d) + " " + MONTHS[Number(m) - 1] + " " + y; };
@@ -141,10 +150,10 @@
    if (S.tab === "roster") {
     const search = el("input", "tr-search"); search.type = "search"; search.placeholder = "Pesquisar jogador"; search.setAttribute("aria-label", "Pesquisar jogador"); search.value = S.search || "";
     S.rosterSearch = search;
-    acts.append(search, btn("tr-ghost tr-pill-btn", "+ Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
+    acts.append(search, actBtn("primary", "plus", "Adicionar jogador", () => playerDialog().catch(e => say(message(e), true))));
    }
-   if (S.tab === "hydration" && H) acts.append(...H.headActions(), btn("tr-primary", "Gerar relatório", () => { pushScroll(); S.reportFor = "hydration"; renderTeam(); }));
-   if (S.tab === "moments") acts.append(btn("tr-ghost tr-pill-btn", "+ Avaliação coletiva", () => momentDialog(null)), btn("tr-primary", "Gerar relatório", () => { pushScroll(); S.reportFor = "anthropometry"; renderTeam(); }));
+   if (S.tab === "hydration" && H) acts.append(...H.headActions(() => { pushScroll(); S.reportFor = "hydration"; renderTeam(); }));
+   if (S.tab === "moments") acts.append(actBtn("secondary", "report", "Gerar relatório", () => { pushScroll(); S.reportFor = "anthropometry"; renderTeam(); }), actBtn("primary", "plus", "Avaliação coletiva", () => momentDialog(null)));
   }
   head.append(copy); if (acts.childNodes.length) head.append(acts);
   // A seta volta à página anterior: do relatório para o separador; do separador para a lista de equipas.
@@ -1301,7 +1310,7 @@
  }).observe(document.documentElement, {attributes: true, attributeFilter: ["data-admin-theme"]});
 
  // Ferramentas partilhadas com a Hidratação (admin-team-hydration.js): mesmo aspeto, diálogos e relatórios.
- window.TmTeamKit = {S, API, GROUPS, el, btn, svgEl, fmt, api, say, message, pill, today, initials, tableOf, dialog, field, input, select, submitWith,
+ window.TmTeamKit = {S, API, GROUPS, el, btn, actBtn, svgEl, fmt, api, say, message, pill, today, initials, tableOf, dialog, field, input, select, submitWith,
   moreMenu, twoLineSelect, byPosName, posMatch, posChips, page, bi, h3, trpKpis, trpTable, printPages, dnum, teamTitle, emblemUrl, cutColor, mixWhite, rgba, seasonOf,
   renderTeam, topBar, pushScroll, popScroll, smartTable, colName, colPos, hhmm, sameDay, panel, app, get data() { return S.data; }, get members() { return S.members; }};
 
