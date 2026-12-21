@@ -608,13 +608,29 @@ def agenda(c,team_id,day,days=14):
     if ids:
         marks=",".join("?"*len(ids))
         games={}
-        for r in c.execute(f"""SELECT m.athlete_id,a.name,m.match_date,m.match_time FROM v2_match_events m
+        for r in c.execute(f"""SELECT m.athlete_id,a.name,m.match_date,m.match_time,m.opponent,m.venue FROM v2_match_events m
             JOIN v2_athletes a ON a.id=m.athlete_id WHERE m.match_date BETWEEN ? AND ? AND m.athlete_id IN ({marks})""",(s,e,*ids)).fetchall():
             if not active(r["athlete_id"],r["match_date"]): continue
-            g=games.setdefault((r["match_date"],r["match_time"] or ""),[])
-            g.append(r["name"])
-        for (d,t),names in games.items():
-            items.append({"date":d,"time":t,"kind":"game","title":"Jogo","detail":str(len(names))+(" jogador" if len(names)==1 else " jogadores"),"people":sorted(names)})
+            g=games.setdefault((r["match_date"],r["match_time"] or ""),{"names":[],"opponent":"","venue":""})
+            g["names"].append(r["name"])
+            if r["opponent"] and not g["opponent"]: g["opponent"]=r["opponent"]
+            if r["venue"] and not g["venue"]: g["venue"]=r["venue"]
+        for (d,t),g in games.items():
+            names=g["names"]
+            place=" (casa)" if g["venue"]=="home" else " (fora)" if g["venue"]=="away" else ""
+            items.append({"date":d,"time":t,"kind":"game","title":"Jogo"+(" · "+g["opponent"]+place if g["opponent"] else place),
+                          "detail":str(len(names))+(" jogador" if len(names)==1 else " jogadores"),"people":sorted(names),
+                          "ref":{"kind":"game","date":d,"time":t}})
+        trainings={}
+        for r in c.execute(f"""SELECT e.athlete_id,a.name,e.event_date,e.kind,e.title,e.session FROM v2_calendar_events e
+            JOIN v2_athletes a ON a.id=e.athlete_id WHERE e.event_date BETWEEN ? AND ? AND e.kind='training'
+            AND e.athlete_id IN ({marks})""",(s,e,*ids)).fetchall():
+            if not active(r["athlete_id"],r["event_date"]): continue
+            trainings.setdefault((r["event_date"],r["session"],r["title"]),[]).append(r["name"])
+        for (d,sess,title),names in trainings.items():
+            items.append({"date":d,"time":"","moment":"Manhã" if sess=="morning" else "Tarde","kind":"training","title":title or "Treino",
+                          "detail":str(len(names))+(" jogador" if len(names)==1 else " jogadores"),"people":sorted(names),
+                          "ref":{"kind":"training","date":d,"session":sess,"title":title}})
         for r in c.execute(f"""SELECT e.athlete_id,a.name,e.event_date,e.kind,e.title,e.session FROM v2_calendar_events e
             JOIN v2_athletes a ON a.id=e.athlete_id WHERE e.event_date BETWEEN ? AND ? AND e.kind IN ('travel','other')
             AND e.athlete_id IN ({marks})""",(s,e,*ids)).fetchall():
@@ -640,6 +656,72 @@ def agenda(c,team_id,day,days=14):
             items.append({"date":r["tested_on"],"time":"","moment":r["moment"],"kind":"hydration","title":"Teste de hidratação","detail":r["moment"],"ref":r["id"]})
     except Exception:
         pass
-    order={"game":0,"travel":1,"event":2,"assessment":3,"hydration":4,"birthday":5}
+    order={"game":0,"training":1,"travel":2,"event":3,"assessment":4,"hydration":5,"birthday":6}
     items.sort(key=lambda x:(x["date"],x.get("time") or "99:99",order.get(x["kind"],9),x["title"]))
     return {"from":s,"to":e,"items":items}
+
+
+# ---------- jogos e treinos da equipa (21/12/2026) ----------
+# Criados a partir da Visão geral da equipa (botão +), para todos os jogadores do plantel nesse
+# dia. Ficam no calendário de cada jogador (os mesmos jogos e treinos do Início e do microciclo)
+# e são estes jogos que os planos de estágio (Menus e refeições) vão buscar.
+def _squad_on(c,team_id,day):
+    if not c.execute("SELECT 1 FROM v2_report_teams WHERE id=?",(team_id,)).fetchone():
+        raise LookupError("unknown_team")
+    return [m for m in _memberships(c,team_id) if active_on(m,day)]
+
+
+def add_team_entry(c,team_id,payload,actor):
+    import microcycles_v2, events_v2
+    kind=payload.get("kind")
+    day=valid_date(payload.get("date"))
+    squad=_squad_on(c,team_id,day)
+    if not squad:
+        raise ValueError("empty_squad_on_date")
+    done,skipped=0,[]
+    if kind=="game":
+        hour=microcycles_v2.valid_match_time(payload.get("time") or None)
+        rival=microcycles_v2.valid_opponent(payload.get("opponent"))
+        place=microcycles_v2.valid_venue(payload.get("venue") or None)
+        for m in squad:
+            aid=m["athlete_id"]
+            if c.execute("SELECT 1 FROM v2_match_events WHERE athlete_id=? AND match_date=?",(aid,day)).fetchone() or \
+               c.execute("SELECT 1 FROM v2_calendar_events WHERE athlete_id=? AND event_date=? AND kind='off'",(aid,day)).fetchone():
+                skipped.append(m["name"]); continue
+            microcycles_v2.add_match(c,aid,day,hour,rival,place)
+            done+=1
+    elif kind=="training":
+        session=payload.get("session")
+        title=str(payload.get("title") or "Treino").strip() or "Treino"
+        events_v2.validate_event(day,"training",session,title)
+        for m in squad:
+            aid=m["athlete_id"]
+            if c.execute("SELECT 1 FROM v2_calendar_events WHERE athlete_id=? AND event_date=? AND session=? AND kind='training'",(aid,day,session)).fetchone():
+                skipped.append(m["name"]); continue
+            events_v2.create_event(c,aid,{"event_date":day,"kind":"training","session":session,"title":title},actor)
+            done+=1
+    else:
+        raise ValueError("invalid_team_entry")
+    return {"created":done,"skipped":sorted(set(skipped))}
+
+
+def delete_team_entry(c,team_id,payload):
+    kind=payload.get("kind")
+    day=valid_date(payload.get("date"))
+    ids=[m["athlete_id"] for m in _squad_on(c,team_id,day)]
+    if not ids:
+        return 0
+    marks=",".join("?"*len(ids))
+    if kind=="game":
+        t=payload.get("time") or ""
+        rows=c.execute(f"SELECT id FROM v2_match_events WHERE match_date=? AND COALESCE(match_time,'')=? AND athlete_id IN ({marks})",(day,t,*ids)).fetchall()
+        for r in rows:
+            c.execute("DELETE FROM v2_match_events WHERE id=?",(r["id"],))
+        return len(rows)
+    if kind=="training":
+        rows=c.execute(f"SELECT id FROM v2_calendar_events WHERE event_date=? AND kind='training' AND session=? AND title=? AND athlete_id IN ({marks})",
+                       (day,payload.get("session"),payload.get("title") or "",*ids)).fetchall()
+        for r in rows:
+            c.execute("DELETE FROM v2_calendar_events WHERE id=?",(r["id"],))
+        return len(rows)
+    raise ValueError("invalid_team_entry")
