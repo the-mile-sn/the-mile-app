@@ -4250,6 +4250,13 @@ def application(env, start_response):
                         raise Problem(400, str(exc))
                     c.commit()
                     return respond(200, {'ok': True})
+                if len(parts) == 5 and parts[4] == 'agenda' and method == 'GET':
+                    # Visão geral da equipa: agenda (jogos, viagens, aniversários, avaliações, testes).
+                    q = parse_qs(env.get('QUERY_STRING', ''))
+                    try:
+                        return respond(200, team_reports_v2.agenda(c, parts[3], (q.get('date') or [''])[0], int((q.get('days') or ['14'])[0])))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc) or 'invalid_date')
                 if len(parts) >= 5 and parts[4] == 'hydration':
                     # Equipas · Hidratação: testes, registo por jogador, pontos de corte e notas.
                     tid = parts[3]

@@ -741,5 +741,7 @@
   return svg;
  }
 
- window.TmTeamHydration = {render, renderReport, headActions, openPlayer, reset: () => { H.team = null; H.data = null; }};
+ // Abrir um teste a partir da agenda da Visão geral.
+ function openTest(id) { H.sub = "tests"; H.sel = id; H.edits = {}; if (H.team === K().S.team && H.test === id && H.data) { K().renderTeam(); return; } H.test = id; H.compare = null; if (H.team !== K().S.team) H.team = null; K().renderTeam(); load(); }
+ window.TmTeamHydration = {render, renderReport, headActions, openPlayer, openTest, reset: () => { H.team = null; H.data = null; }};
 })();
