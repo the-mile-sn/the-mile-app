@@ -270,7 +270,9 @@ test("visual changes keep role-scoped Chef endpoints, four tabs and edit rules i
   assert.ok(js.includes(fragment),fragment);
  }
  assert.match(js,/previewReadOnly&&method!=="GET"/);
- assert.match(js,/if\(!previewReadOnly&&key>=dateKey\(new Date\(\)\)\)/);
+ // Read-only preview shows the edit controls; saving is refused by request() and the server.
+ assert.match(js,/if\(key>=dateKey\(new Date\(\)\)\)\{/);
+ assert.match(js,/tmAdminPreview\?\.blocked\(\)/);
  assert.match(js,/if\(chefViewMode==="week"\)\{renderChefWeekly\(root\);return;\}/);
  assert.match(js,/renderChefDaily\(dayContent\)/);
  for(const tab of ["home","plans","menus","profile"])assert.match(html,new RegExp('data-tab="'+tab+'"'));
@@ -379,7 +381,7 @@ test("Menus offers Approved dish / Suggestion but preserves historical category 
  assert.match(js,/request\("\/api\/v2\/chef\/menus","PUT"/);
  assert.match(js,/menu_date:date,meal,kind:"dish"/);
  assert.match(js,/dish_id:selectedDish\.id/);
- assert.match(js,/if\(previewReadOnly\|\|date<dateKey\(new Date\(\)\)\)return/);
+ assert.match(js,/if\(date<dateKey\(new Date\(\)\)\)return/);
  assert.match(js,/pending:"Menu por atribuir"/);
  assert.match(js,/item\?"tone-"\+color:"tone-neutral chef-menu-unassigned"/);
  assert.match(css,/\.chef-menu-entry\.chef-menu-unassigned\{background:#303135;color:#f2f2f4\}/);

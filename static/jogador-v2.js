@@ -108,6 +108,7 @@ function playerPhaseLabel(value){
 }
 function applyPlayerNativeLanguage(language){
  playerUiLanguage=language==="en"?"en":"pt";
+ if(typeof window!=="undefined")window.tmAdminPreview?.refresh();
  Object.assign(names,playerMealLanguages[playerUiLanguage]);
  Object.assign(colorNames,playerColourLanguages[playerUiLanguage]);
  document.documentElement.lang=playerUiLanguage==="en"?"en-GB":"pt-PT";
@@ -124,6 +125,9 @@ function applyPlayerNativeLanguage(language){
  document.querySelector("#menus-next-week")?.setAttribute("aria-label",playerText("Semana seguinte","Next week"));
 }
 let playerSessionEpoch=0;
+// Backoffice read-only preview: editing screens stay visible, saving is refused (also by the server).
+let playerAdminPreview=false;
+const PLAYER_PREVIEW_SILENT_POSTS=new Set(['/api/v2/player/consumption-preview']);
 let playerLanguageSaving=false;
 function syncPlayerLanguageSelector(preferences){
  const card=$("profile-language-card");
@@ -287,6 +291,7 @@ function animateDailySwipeEntry(){
  ],{duration:320,easing:"cubic-bezier(0.2,0.7,0.2,1)"});
 }
 function revokePlayerView(){
+ playerAdminPreview=false;window.tmAdminPreview?.disable();
  window.tmNotificationActivation?.reset();
  window.tmNotificationInbox?.reset();
  pendingDailySwipeDirection=0;
@@ -327,6 +332,12 @@ function revokePlayerView(){
  $("password").value="";$("status").textContent="Sessão terminada. Inicia sessão novamente.";
 }
 async function api(path,opts={}){
+ const method=String(opts.method||'GET').toUpperCase();
+ if(playerAdminPreview&&method!=='GET'&&method!=='HEAD'&&path!=='/api/logout'){
+  if(!PLAYER_PREVIEW_SILENT_POSTS.has(path))window.tmAdminPreview?.blocked();
+  const err=new Error(window.tmAdminPreview?.message()||playerText('Na pré-visualização nada é guardado','Nothing is saved in preview'));
+  err.status=403;err.adminPreview=true;throw err;
+ }
  const epoch=playerSessionEpoch;
  const r=await fetch(path,{credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},...opts});
  const data=await r.json().catch(()=>({}));
@@ -812,6 +823,8 @@ async function session(){
   return;
  }
  playerSessionScreen("A carregar os teus dados…");
+ playerAdminPreview=!!sessionData.admin_preview;
+ if(playerAdminPreview)window.tmAdminPreview?.enable({language:()=>playerUiLanguage});
  loadPlayerLoadingPhoto(epoch);
  profileUsername=sessionData.user.username||"";
  playerCsrf=sessionData.csrf||"";
