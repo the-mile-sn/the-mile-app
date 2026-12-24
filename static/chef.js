@@ -104,7 +104,12 @@ function node(tag,cls,value){
 }
 function asText(value){return typeof value==="string"?value:String(value??"");}
 async function request(path,method="GET",body=null){
-  if(previewReadOnly&&method!=="GET"&&path!=="/api/logout")throw new Error("admin_preview_read_only");
+  if(previewReadOnly&&method!=="GET"&&path!=="/api/logout"){
+    // Read-only Backoffice preview: the forms stay visible, nothing is saved (the server refuses too).
+    window.tmAdminPreview?.blocked();
+    const err=new Error(window.tmAdminPreview?.message()||(lang==="en"?"Nothing is saved in preview":"Na pré-visualização nada é guardado"));
+    err.status=403;err.adminPreview=true;throw err;
+  }
   const res=await fetch(path,{method,credentials:"same-origin",cache:"no-store",
     headers:{"Content-Type":"application/json",...(method!=="GET"?{"X-CSRF-Token":csrf}:{})},
     ...(body===null?{}:{body:JSON.stringify(body)})});
@@ -134,6 +139,7 @@ async function init(){
     lang=chef.language==="en"?"en":"pt";
     prescriptions=(await request("/api/v2/chef/plans")).options_by_color||{};
     show("chef");
+    if(previewReadOnly)window.tmAdminPreview?.enable({language:()=>lang});
     await loadWeek();
     if(!previewReadOnly){
      const actor=sessionUser;
@@ -289,7 +295,7 @@ const chefExecutionConfirmIcon=[
 function executionForm(date,meal,card){
   // Two distinct actions: confirm the planned dish directly, or edit exceptions.
   // Execution remains limited to lunch/dinner; the backend keeps an immutable history.
-  if(previewReadOnly||(meal!=="lunch"&&meal!=="dinner"))return;
+  if(meal!=="lunch"&&meal!=="dinner")return;
   const now=executions.find(e=>e.menu_date===date&&e.meal===meal);
   const pt=lang==="pt";
   const names=pt
@@ -394,7 +400,7 @@ function executionForm(date,meal,card){
       });
       await loadWeek();
     }catch(err){
-      formFeedback.textContent=txt().fail;
+      formFeedback.textContent=err.adminPreview?err.message:txt().fail;
     }finally{
       save.disabled=false;edit.disabled=false;confirm.disabled=false;
     }
@@ -419,7 +425,7 @@ function executionForm(date,meal,card){
       });
       await loadWeek();
     }catch(err){
-      feedback.textContent=txt().fail;
+      feedback.textContent=err.adminPreview?err.message:txt().fail;
     }finally{
       confirm.disabled=false;edit.disabled=false;
     }
@@ -428,7 +434,7 @@ function executionForm(date,meal,card){
   card.append(root);
 }
 function editMenuForm(date,meal,item,slot){
- if(previewReadOnly||date<dateKey(new Date()))return;
+ if(date<dateKey(new Date()))return;
  const pt=lang==="pt";
  const holder=node("div","chef-menu-editor");
  const heading=node("h3","chef-menu-editor-title",pt
@@ -550,7 +556,7 @@ function editMenuForm(date,meal,item,slot){
     local_date:dateKey(new Date())
    });
    await loadWeek();
-  }catch(err){feedback.textContent=txt().fail;}
+  }catch(err){feedback.textContent=err.adminPreview?err.message:txt().fail;}
   finally{save.disabled=cancel.disabled=false;}
  };
  slot.append(holder);
@@ -1068,7 +1074,7 @@ function renderChefMenuDay(root,key){
   const slot=node("article","chef-menu-entry "+(item?"tone-"+color:"tone-neutral chef-menu-unassigned"));
   slot.append(node("div","chef-menu-meal-label",mealNames[lang][meal]));
   appendChefMenuDish(slot,item,txt().pending);
-  if(!previewReadOnly&&key>=dateKey(new Date())){
+  if(key>=dateKey(new Date())){
    const edit=miniButton(lang==="pt"?(item?"Alterar prato":"Definir prato"):(item?"Change dish":"Set dish"),()=>{
     const existing=slot.querySelector(".chef-menu-editor");
     if(existing){existing.remove();return;}
@@ -1234,7 +1240,7 @@ function renderProfile(root){
     const updated=await request("/api/v2/chef/plans").catch(()=>null);
     if(updated?.options_by_color)prescriptions=updated.options_by_color;
     await loadWeek();
-   }catch(error){button.disabled=false;languageFeedback.textContent=txt().fail;}
+   }catch(error){button.disabled=false;languageFeedback.textContent=error.adminPreview?error.message:txt().fail;}
   };
   segment.append(button);
  }
