@@ -122,7 +122,11 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const expectedWithFreeMenuContrast=freeMenuContrast?expectedWithFreeMenu.replace("jogador-v2.css?v=326-free-menu","jogador-v2.css?v=327-free-menu-contrast"):expectedWithFreeMenu;
     const expectedWithFreeSupplementInk=freeSupplementInk?expectedWithFreeMenuContrast.replace("jogador-v2.css?v=327-free-menu-contrast","jogador-v2.css?v=328-free-supplement-ink").replace('-free-visual-v1"','-free-visual-v1-free-empty-v1"'):expectedWithFreeMenuContrast;
     const expectedWithFreeEmptyCard=freeEmptyCard?expectedWithFreeSupplementInk.replace("jogador-v2.css?v=328-free-supplement-ink","jogador-v2.css?v=329-free-empty-card").replace('-free-empty-v1"','-free-empty-v2"'):expectedWithFreeSupplementInk;
-    assert.equal(html,expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
+    // Read-only Backoffice preview (24/12/2026): adds only the shared preview script and bumps the player script version.
+    const htmlWithoutAdminPreview=html
+      .replace('<script src="/tm-admin-preview.js?v=1" defer></script>','')
+      .replace('-free-empty-v2-admin-preview-v1"','-free-empty-v2"');
+    assert.equal(htmlWithoutAdminPreview,expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),

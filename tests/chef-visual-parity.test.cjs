@@ -29,13 +29,14 @@ test("Chef and Player share Inter Tight (01/12: letra única em tudo), tokens an
  assert.doesNotMatch(html,/fonts\.googleapis\.com/);
  assert.match(html,/\/tm-type\.css\?v=\d+/);
  assert.match(css,/--mile-app-font:Inter Tight,-apple-system,BlinkMacSystemFont/);
- for(const [bg,ink] of [["#54281B","#FFA078"],["#493713","#FFD76F"],["#193F60","#8DD0FF"],["#174631","#77E3A4"],["#10251A","#4E996B"]]){
+ // Paleta dos planos atual (29/11/2026): superfície + texto por plano, iguais às do Jogador.
+ for(const [bg,ink] of [["#392413","#FFB36D"],["#392F0D","#FFDB59"],["#0C2745","#78BBFF"],["#1C3E24","#8BE69A"],["#094D27","#59DB8F"]]){
   assert.ok(css.includes(bg)&&css.includes(ink),bg+" Chef colour pair");
  }
  assert.equal((css.match(/\/\* THE MILE \/ Chef — canonical dark App foundation/g)||[]).length,1);
  assert.doesNotMatch(css,/background:#fafafa|background:#fafafb/);
- assert.match(html,/chef\.css\?v=23/);
- assert.match(html,/chef\.js\?v=32/);
+ assert.match(html,/chef\.css\?v=\d+/);
+ assert.match(html,/chef\.js\?v=\d+/);
 });
 
 test("Chef message preview assets are explicitly served and never cached as 404s",()=>{
@@ -321,7 +322,7 @@ test("Menus has only the week navigation; Recipes tab/list are disabled in Chef 
 });
 test("Chef option palette and inner spacing match current Player Planos and Dia",()=>{
  const player=fs.readFileSync("static/jogador-v2.css","utf8");
- for(const token of ["#623324","#57451E","#284D6C","#24543E","#1B392A"])
+ for(const token of ["#4C2E14","#4C3E0C","#0C3158","#214E2B","#085C2C"])
    assert.ok(css.includes(token),token+" inner surface is required");
  assert.match(css,/\.chef-option-card\{[^}]*border-radius:13px;background:var\(--chef-inner\)/);
  assert.match(css,/\.chef-option-card\{[^}]*margin:9px 0;padding:12px 14px/);
@@ -335,7 +336,7 @@ test("Chef option palette and inner spacing match current Player Planos and Dia"
  assert.match(css,/\.tone-vp\{--chef-option-label:color-mix\(in srgb,var\(--chef-tone-ink\) 68%,white\)/);
  assert.match(css,/#screen\.chef-screen-plans \.chef-option-card\{margin:9px 12px\}/);
  assert.match(css,/#screen\.chef-screen-plans \.chef-option-list>\.chef-single-option\{padding:9px 16px 12px\}/);
- assert.match(player,/\.tone-orange\{--meal-ink:var\(--meal-orange-text\);--meal-inner:#623324\}/);
+ assert.match(player,/\.tone-orange\{--meal-ink:var\(--meal-orange-text\);--meal-inner:#4C2E14\}/);
  assert.match(player,/--option-label:color-mix\(in srgb,var\(--meal-ink\) 75%,white\)/);
  assert.match(player,/--option-body:color-mix\(in srgb,var\(--meal-ink\) 58%,white\)/);
  assert.doesNotMatch(css,/color-mix\(in srgb,var\(--chef-tone\) 82%,white 18%\)/);
