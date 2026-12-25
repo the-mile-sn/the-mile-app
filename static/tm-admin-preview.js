@@ -11,18 +11,11 @@
  };
  const t=()=>copy[lang()==="en"?"en":"pt"];
  function style(){
+  // The app's CSP only allows same-origin stylesheets, so the styles live in a file.
   if(document.getElementById("tm-admin-preview-style"))return;
-  const s=document.createElement("style");
-  s.id="tm-admin-preview-style";
-  s.textContent=
-   ".tm-admin-preview-pill{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);"+
-   "z-index:2147483000;pointer-events:none;padding:6px 14px;border-radius:999px;font:600 12px/1.3 'Inter Tight','Inter',system-ui,sans-serif;"+
-   "letter-spacing:.01em;color:#3a3a3c;background:rgba(244,244,245,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);"+
-   "box-shadow:0 4px 18px rgba(0,0,0,.08);white-space:nowrap;transition:background .2s,color .2s}"+
-   ".tm-admin-preview-pill.is-blocked{background:rgba(63,82,111,.92);color:#fff}"+
-   "@media (prefers-color-scheme:dark){.tm-admin-preview-pill{color:#e5e5ea;background:rgba(44,44,46,.82)}}"+
-   "body.tm-admin-preview button[type=submit]:not(.tm-preview-allow){opacity:.45;cursor:not-allowed}";
-  document.head.append(s);
+  const link=document.createElement("link");
+  link.id="tm-admin-preview-style";link.rel="stylesheet";link.href="/tm-admin-preview.css?v=1";
+  document.head.append(link);
  }
  function render(){if(pill)pill.textContent=pill.classList.contains("is-blocked")?t().blocked:t().idle;}
  window.tmAdminPreview={
