@@ -14,7 +14,7 @@
   // The app's CSP only allows same-origin stylesheets, so the styles live in a file.
   if(document.getElementById("tm-admin-preview-style"))return;
   const link=document.createElement("link");
-  link.id="tm-admin-preview-style";link.rel="stylesheet";link.href="/tm-admin-preview.css?v=1";
+  link.id="tm-admin-preview-style";link.rel="stylesheet";link.href="/tm-admin-preview.css?v=2";
   document.head.append(link);
  }
  function render(){if(pill)pill.textContent=pill.classList.contains("is-blocked")?t().blocked:t().idle;}
