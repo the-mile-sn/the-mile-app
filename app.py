@@ -157,7 +157,7 @@ DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
 BASE_URL = os.environ.get('MILE_BASE_URL', 'http://localhost:8000').strip().rstrip('/')
 ALLOWED_ORIGINS = {BASE_URL, 'https://the-mile-app.onrender.com'}
 ALLOWED_ORIGIN_HOSTS = {h for h in (urlparse(x).hostname for x in ALLOWED_ORIGINS) if h}
-ALLOWED_ORIGIN_HOSTS.update({'app.themile.pt', 'admin.themile.pt', 'the-mile-app.onrender.com', 'the-mile-app-test.onrender.com'})
+ALLOWED_ORIGIN_HOSTS.update({'app.themile.pt', 'admin.themile.pt', 'the-mile-app.onrender.com'})
 SITE_ROLE = os.environ.get('MILE_SITE_ROLE', 'both').strip().lower()
 if SITE_ROLE not in ('both', 'admin', 'player'):
     raise RuntimeError('Invalid MILE_SITE_ROLE')
