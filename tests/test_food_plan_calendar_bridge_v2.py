@@ -6,6 +6,7 @@ No database writes outside in-memory fixtures and no player app changes.
 import json
 import sqlite3
 import unittest
+from unittest import mock
 
 from food_plan_calendar_bridge_v2 import option_values, slots, resolve
 
@@ -31,6 +32,13 @@ def draft(athlete_id="a1", user_id="u1", kind="Plano amarelo", meals=None):
 
 class BridgeNutritionTests(unittest.TestCase):
     def setUp(self):
+        # Estes testes verificam os cálculos de nutrição com uma base pequena em memória.
+        # No arranque do backoffice correm com as variáveis de produção, onde o histórico
+        # General/Free está ligado; a base de teste não tem essa tabela, por isso o
+        # histórico fica desligado aqui (o histórico tem testes próprios).
+        flags = mock.patch.dict("os.environ", {"MILE_GENERAL_FREE_HISTORY_ENABLED": "0"})
+        flags.start()
+        self.addCleanup(flags.stop)
         self.library = {
             "pao": dict(id="pao", variant="plain", edible_fraction=1.0,
                         kcal=250.0, protein_g=10.0, carbs_g=50.0, fat_g=2.0,
