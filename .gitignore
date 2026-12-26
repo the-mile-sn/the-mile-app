@@ -1,0 +1,4 @@
+# Bases de dados locais e ficheiros de dados: nunca no repositório
+data/
+*.sqlite3
+*.sqlite3-journal
