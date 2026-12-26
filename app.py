@@ -676,6 +676,20 @@ def application(env, start_response):
     try:
         method = env.get('REQUEST_METHOD', 'GET')
         path = env.get('PATH_INFO', '/')
+        # Render health check (Settings → Health Check Path = /healthz). Render keeps the
+        # previous version serving until this answers 200, so deploys don't show 502s.
+        # Public, no session, no data: only says whether the app can reach its database.
+        if path == '/healthz' and method in ('GET', 'HEAD'):
+            try:
+                with connect() as health_db:
+                    health_db.execute('SELECT 1').fetchone()
+            except Exception:
+                logging.exception('health check failed')
+                body = b'{"ok": false}'
+                headers.extend([('Content-Type', 'application/json; charset=utf-8'), ('Content-Length', str(len(body)))])
+                start_response('503 Service Unavailable', headers)
+                return [body]
+            return respond(200, {'ok': True})
         # Deployment-level separation. The test environment defaults to both.
         # Role authorization remains mandatory on all protected API endpoints.
         if SITE_ROLE == 'player':
