@@ -2,6 +2,7 @@
 import base64
 import csv
 import io
+import ipaddress
 from PIL import Image, ImageOps, UnidentifiedImageError
 import zipfile
 import hashlib
@@ -2432,13 +2433,16 @@ def application(env, start_response):
 
             if path in ('/api/login', '/api/activate') and method == 'POST':
                 body = read_json(env)
-                limit_key = digest(env.get('REMOTE_ADDR', '') + ':' + path)
+                account_key = None
+                limit_key = digest(client_ip(env) + ':' + path)
                 rate_limit(c, limit_key, now)
                 password = body.get('password', '')
                 if not isinstance(password, str) or len(password) > 256:
                     raise Problem(400, 'password')
                 if path == '/api/login':
                     identifier = str(body.get('identifier', body.get('email', ''))).strip().lower()
+                    account_key = digest('account:' + identifier + ':' + path)
+                    rate_limit(c, account_key, now)
                     u = c.execute("SELECT * FROM users WHERE active=1 AND ((role='admin' AND lower(email)=?) OR (role IN ('player','chef') AND username=?))", (identifier, identifier)).fetchone()
                     if u and not (SITE_ROLE == 'both' or u['role'] == SITE_ROLE or (SITE_ROLE == 'player' and u['role'] == 'chef')):
                         u = None
@@ -2468,15 +2472,19 @@ def application(env, start_response):
                 session_seconds = PLAYER_SESSION_SECONDS if u['role'] in ('player','chef') else ADMIN_SESSION_SECONDS
                 c.execute('INSERT INTO sessions VALUES(?,?,?,?)', (digest(session_token), u['id'], csrf, now + session_seconds))
                 c.execute('DELETE FROM attempts WHERE key=?', (limit_key,))
+                if account_key: c.execute('DELETE FROM attempts WHERE key=?', (account_key,))
                 c.commit()
                 headers.append(('Set-Cookie', f'mile_session={session_token}; HttpOnly; SameSite=Lax; Path=/; Max-Age={session_seconds}' + ('; Secure' if SECURE else '')))
                 return respond(200, {'ok': True})
 
             if path == '/api/change-password' and method == 'POST':
                 body = read_json(env)
-                limit_key = digest(env.get('REMOTE_ADDR', '') + ':' + path)
+                account_key = None
+                limit_key = digest(client_ip(env) + ':' + path)
                 rate_limit(c, limit_key, now)
                 identifier = str(body.get('identifier', '')).strip().lower()
+                account_key = digest('account:' + identifier + ':' + path)
+                rate_limit(c, account_key, now)
                 current = body.get('current_password', '')
                 new = body.get('new_password', '')
                 if not isinstance(current, str) or not isinstance(new, str) or len(new) < 8 or len(new) > 256:
@@ -2489,6 +2497,7 @@ def application(env, start_response):
                 c.execute('UPDATE users SET password=? WHERE id=?', (password_hash(new), target['id']))
                 c.execute('DELETE FROM sessions WHERE user_id=?', (target['id'],))
                 c.execute('DELETE FROM attempts WHERE key=?', (limit_key,))
+                if account_key: c.execute('DELETE FROM attempts WHERE key=?', (account_key,))
                 c.commit()
                 return respond(200, {'ok': True})
 
@@ -2967,6 +2976,23 @@ def admin(user):
 def authorize_owner(user, uid):
     if user['role'] != 'admin' and user['id'] != uid:
         raise Problem(403, 'forbidden')
+
+
+def client_ip(env):
+    """IP real de quem faz o pedido.
+
+    No Render todos os pedidos chegam através do proxy da plataforma, por isso
+    REMOTE_ADDR é sempre o IP interno do proxy. O IP do visitante vem no primeiro
+    valor de X-Forwarded-For. Se faltar ou for inválido, usa REMOTE_ADDR.
+    O limite por conta (abaixo) não depende deste valor.
+    """
+    for value in (env.get('HTTP_X_FORWARDED_FOR') or '').split(','):
+        value = value.strip()
+        try:
+            return str(ipaddress.ip_address(value))
+        except ValueError:
+            break
+    return env.get('REMOTE_ADDR', '')
 
 
 def rate_limit(c, key, now):
