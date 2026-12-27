@@ -92,11 +92,11 @@ test("native Planos tab keeps the editor and blocks unsaved navigation",async()=
     columns:getComputedStyle(summary).gridTemplateColumns,
     cardPadding:getComputedStyle(card).paddingTop};
   });
-  assert.equal(editorCss.display,"grid",JSON.stringify(editorCss));
-  assert.equal(editorCss.columns.split(" ").length,4,JSON.stringify(editorCss));
-  assert.notEqual(editorCss.cardPadding,"0px",JSON.stringify(editorCss));
-  // Fluxo 30/11: jogador e tipo só aparecem em «Terminar plano».
-  assert.equal(await page.locator("#tm-plan-page .plan-selectors").isVisible(),false);
+  // 27/12/2026 (canvas aprovado): totais numa linha à direita, sem cartões.
+  assert.equal(editorCss.display,"flex",JSON.stringify(editorCss));
+  assert.equal(editorCss.cardPadding,"0px",JSON.stringify(editorCss));
+  // 27/12/2026: no computador, jogador e tipo de plano escolhem-se logo no topo (opcional; «Terminar plano» continua a pedir).
+  assert.equal(await page.locator("#tm-plan-page .plan-selectors").isVisible(),true);
   assert.equal(await page.locator("#tm-plan-page #plan-finish").isVisible(),false,"Sem refeições não há Terminar plano");
   await page.locator("#tm-plan-page [data-add-meal]:visible").first().click();
   await page.locator("#tm-plan-page [data-meal-choice]").first().click();
@@ -185,9 +185,9 @@ test("WebKit/Safari-style engine renders Planos cards, macros and small Peri-tre
    return {display:getComputedStyle(stats).display,columns:getComputedStyle(stats).gridTemplateColumns,
     pad:getComputedStyle(first).paddingTop,background:getComputedStyle(first).backgroundColor};
   });
-  assert.equal(cardCss.display,"grid",JSON.stringify(cardCss));
-  assert.equal(cardCss.columns.split(" ").length,4,JSON.stringify(cardCss));
-  assert.notEqual(cardCss.pad,"0px");
+  // 27/12/2026 (canvas aprovado): totais numa linha à direita, sem cartões.
+  assert.equal(cardCss.display,"flex",JSON.stringify(cardCss));
+  assert.equal(cardCss.pad,"0px",JSON.stringify(cardCss));
   await page.screenshot({path:"plans-native-webkit-editor.png",fullPage:true});
   assert.deepEqual(errors,[]);
   await context.close();
@@ -260,6 +260,8 @@ test("adaptable recipe association preserves the prescribed foods and saves only
   const editor=page.locator("#tm-plan-page #plan-editor");
   await editor.waitFor({state:"visible"});
   assert.equal(await editor.locator(".plan-recipe-associations").count(),0);
+  // 27/12/2026: «Associar receita» está no ⋯ da opção.
+  await editor.locator(".plan-option-more>.plan-more-button").click();
   await editor.getByRole("button",{name:"Associar receita",exact:true}).click();
   const panel=editor.getByRole("dialog",{name:"Associar receita"});
   await panel.waitFor();
