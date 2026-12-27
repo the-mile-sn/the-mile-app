@@ -541,3 +541,33 @@ html[data-admin-theme="dark"] .free-meal-settings .free-switch input:checked+i{b
 .free-meal-settings .free-meal-guidance{display:flex;flex-direction:column;gap:6px}
 html[data-admin-theme] body .free-meal-settings .free-meal-guidance textarea{box-sizing:border-box;width:100%;min-height:64px;padding:12px 14px!important;border:0!important;border-radius:14px!important;background:var(--tm-ui-card,#fff)!important;color:inherit!important;font:400 14px/1.45 "Inter Tight",-apple-system,sans-serif!important;resize:vertical;box-shadow:none!important}
 @media (max-width:640px){.free-meal-settings .free-meal-macros{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Editar refeição › ordem das opções (27/12/2026, canvas aprovado). */
+#plan-editor .plan-popup-label{font-size:13px;font-weight:500;opacity:.7}
+#plan-editor .plan-popup-orderhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:6px}
+#plan-editor .plan-popup-orderhead small{font-size:12px;opacity:.6}
+#plan-editor .plan-option-order{display:flex;flex-direction:column;gap:6px}
+#plan-editor .plan-option-order-row{display:flex;align-items:center;gap:12px;min-height:48px;padding:0 12px;border-radius:12px;background:var(--tm-shell-surface-muted,#22252b);touch-action:pan-y}
+#plan-editor .plan-option-order-row.is-dragging{position:relative;z-index:2;box-shadow:0 10px 26px rgba(15,20,30,.22);background:var(--tm-shell-surface,#1b1d22)}
+#plan-editor .plan-option-order-row .drag-handle{flex:none;width:28px;height:32px;border:0;border-radius:8px;background:none;color:inherit;opacity:.55;font-size:16px;cursor:grab;touch-action:none}
+#plan-editor .plan-option-order-row .drag-handle:focus-visible{outline:2px solid #8aabc9;opacity:1}
+#plan-editor .plan-option-order-n{flex:none;width:64px;font-size:13px;opacity:.65}
+#plan-editor .plan-option-order-title{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#plan-editor .plan-option-order-kcal{flex:none;font-size:13px;opacity:.65;font-variant-numeric:tabular-nums}
+#plan-editor .plan-option-order-warn{margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#c48a2c 16%,transparent);color:#e7b56a;font-size:13px;line-height:1.45}
+html[data-admin-theme="light"] #plan-editor .plan-option-order-row{background:#eef0f4}
+html[data-admin-theme="light"] #plan-editor .plan-option-order-row.is-dragging{background:#fff}
+html[data-admin-theme="light"] #plan-editor .plan-option-order-warn{color:#7a5410}
+
+/* «Terminar plano» sempre à vista (27/12/2026, canvas aprovado): no computador flutua no canto, em vidro,
+   como «Plano e fecho ›» nas consultas; no telemóvel fica por baixo do plano, com a largura toda. */
+@media (min-width:831px){
+ #plan-editor#plan-editor .actions>#plan-finish{position:fixed!important;right:32px;bottom:28px;z-index:50;min-height:50px!important;padding:0 24px!important;border-radius:999px!important;
+  background:rgba(60,79,110,.62)!important;color:#fff!important;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
+  box-shadow:0 10px 30px rgba(15,20,30,.18),inset 0 1px 0 rgba(255,255,255,.22)!important}
+ #plan-editor#plan-editor .actions>#plan-finish:hover{background:rgba(60,79,110,.82)!important}
+ #plan-editor#plan-editor .actions>#plan-finish::after{content:" ›"}
+ html[data-admin-theme="dark"] #plan-editor#plan-editor .actions>#plan-finish{background:rgba(138,171,201,.38)!important}
+ html[data-admin-theme="light"] #plan-editor#plan-editor .actions>#plan-finish{background:rgba(60,79,110,.62)!important}
+ #plan-editor{padding-bottom:96px}
+}
