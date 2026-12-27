@@ -337,17 +337,26 @@ function mountPlanRecipePanel(o){
   let chosen=existing?.recipe_id||"",ingredients=new Set(existing?.food_indices||[]);
   area.replaceChildren();
   const search=el("input");search.type="search";search.placeholder="Pesquisar receita";search.setAttribute("aria-label","Pesquisar receita");
-  const select=el("select");select.setAttribute("aria-label","Receita associada");
+  // 27/12/2026 (canvas aprovado): uma só pesquisa — os resultados aparecem logo por baixo e escolhe-se ao tocar
+  // (antes havia a pesquisa e, à parte, uma lista para escolher).
+  const select=el("div","plan-recipe-results");select.setAttribute("role","listbox");select.setAttribute("aria-label","Receita associada");
   const choices=el("div","plan-recipe-ingredients"),feedback=el("small","plan-recipe-feedback");
   feedback.setAttribute("role","status");
   function paintRecipes(){
    const term=search.value.toLocaleLowerCase("pt").trim();
-   select.replaceChildren(new Option("Selecionar receita",""));
+   select.replaceChildren();
+   const norm=v=>String(v||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLocaleLowerCase("pt");
+   const t=norm(term);let shown=0;
    for(const r of catalog){
-    if(takenRecipes.has(r.id)||(!r.name.toLocaleLowerCase("pt").includes(term)&&r.id!==chosen))continue;
-    select.append(new Option(r.name+" · "+(r.recipe_type==="adaptable"?"Adaptável":"Padrão"),r.id));
+    if(takenRecipes.has(r.id)||(!norm(r.name).includes(t)&&r.id!==chosen))continue;
+    if(++shown>8&&r.id!==chosen)continue;
+    const b=el("button","plan-recipe-result"+(r.id===chosen?" is-on":""));b.type="button";b.setAttribute("role","option");b.setAttribute("aria-selected",String(r.id===chosen));
+    b.append(el("span","plan-recipe-avatar",r.name.split(/\s+/).slice(0,2).map(w=>w[0]||"").join("").toUpperCase()));
+    const copy=el("span","plan-recipe-result-copy");copy.append(el("strong","",r.name),el("small","",r.recipe_type==="adaptable"?"Adaptável":"Padrão"));b.append(copy);
+    b.onclick=()=>{chosen=r.id;ingredients=new Set();feedback.textContent="";paintRecipes();paintIngredients()};
+    select.append(b);
    }
-   select.value=chosen;
+   if(!select.childElementCount)select.append(el("p","plan-recipe-empty",term?"Sem receitas com esse nome.":"Sem receitas publicadas por associar."));
   }
   function paintIngredients(){
    choices.replaceChildren();const r=catalog.find(r=>r.id===chosen);
@@ -362,7 +371,7 @@ function mountPlanRecipePanel(o){
    });
   }
   search.oninput=paintRecipes;
-  select.onchange=()=>{chosen=select.value;ingredients=new Set();feedback.textContent="";paintIngredients()};
+
   const actions=el("div","plan-recipe-actions");
   actions.append(btn("Cancelar",()=>{if((o.recipe_links||[]).length)showList();else close()}),btn("Guardar associação",()=>{
    const r=catalog.find(r=>r.id===chosen);
@@ -536,13 +545,19 @@ function draw(){
       const q=norm(search.value.trim());selectedFoodId="";showPreview();
       if(!q){results.hidden=true;results.innerHTML="";return}
       const matches=foods.filter(f=>norm(f.display_name).includes(q)).sort((a,b)=>{const an=norm(a.display_name),bn=norm(b.display_name);const rank=n=>n.startsWith(q)?0:n.split(/\s+/).some(w=>w.startsWith(q))?1:2;return rank(an)-rank(bn)||an.localeCompare(bn,"pt")}).slice(0,60);
-      results.innerHTML=matches.length?matches.map(f=>'<button type="button" class="food-result" data-food-id="'+esc(f.id)+'"><span class="food-result-name">'+esc(f.display_name)+'</span>'+(f.notes?.trim()?'<small class="food-result-note">'+esc(f.notes.trim())+'</small>':'')+'</button>').join(""):'<div class="food-no-results">Sem resultados</div>';
+      // 27/12/2026 (canvas aprovado): o mesmo estilo das outras pesquisas — o que se escreveu a negrito e,
+      // por baixo, os valores por 100 g; ↑/↓ para escolher e Enter para adicionar.
+      const mark=name=>{const n=norm(name),i=n.indexOf(q);return i<0?esc(name):esc(name.slice(0,i))+'<b>'+esc(name.slice(i,i+q.length))+'</b>'+esc(name.slice(i+q.length))};
+      const per100=f=>{const k=Number(f.kcal),pr=Number(f.protein_g),c=Number(f.carbs_g),g=Number(f.fat_g);return Number.isFinite(k)&&f.kcal!=null?fmtKcal(k)+' kcal · P '+fmt(pr)+' · HC '+fmt(c)+' · G '+fmt(g)+' por 100 g':''};
+      results.innerHTML=matches.length?matches.map((f,i)=>'<button type="button" class="food-result'+(i===0?' is-active':'')+'" data-food-id="'+esc(f.id)+'"><span class="food-result-name">'+mark(f.display_name)+'</span>'+(per100(f)?'<small class="food-result-values">'+per100(f)+'</small>':'')+(f.notes?.trim()?'<small class="food-result-note">'+esc(f.notes.trim())+'</small>':'')+'</button>').join("")+'<div class="food-results-hint">↑ ↓ para escolher · Enter para adicionar</div>':'<div class="food-no-results">Sem resultados</div>';
       results.hidden=false;
       results.querySelectorAll("[data-food-id]").forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.foodId;search.value=foodById.get(selectedFoodId)?.display_name||"";results.hidden=true;showPreview();$("food-grams")?.focus()});
     };
     search.oninput=renderMatches;
     search.onfocus=()=>{if(search.value&&!selectedFoodId)renderMatches()};
-    search.onkeydown=e=>{if(e.key==="Escape")results.hidden=true;if(e.key==="Enter"){const first=results.querySelector("[data-food-id]");if(first&&!results.hidden){e.preventDefault();first.click()}}};
+    search.onkeydown=e=>{if(e.key==="Escape")results.hidden=true;
+      if((e.key==="ArrowDown"||e.key==="ArrowUp")&&!results.hidden){const items=[...results.querySelectorAll("[data-food-id]")];if(!items.length)return;e.preventDefault();let k=items.findIndex(x=>x.classList.contains("is-active"));k=e.key==="ArrowDown"?Math.min(items.length-1,k+1):Math.max(0,k-1);items.forEach((x,j)=>x.classList.toggle("is-active",j===k));items[k].scrollIntoView({block:"nearest"});return}
+      if(e.key==="Enter"){const pick=results.querySelector("[data-food-id].is-active")||results.querySelector("[data-food-id]");if(pick&&!results.hidden){e.preventDefault();pick.click()}}};
   }
   if($("food-grams"))$("food-grams").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("add-food")?.click()}};
   if($("add-food"))$("add-food").onclick=()=>{const id=selectedFoodId,grams=Number($("food-grams").value);if(!id||!Number.isFinite(grams)||grams<=0||grams>100000){status("Seleciona um alimento e uma quantidade válida.");return}const o=plan.meals[active].options[option];ensureOrder(o);const parent=alternativeParent;o.foods.push({...{id,grams},...(parent!=null?{alternative_to:parent,...(o.foods[parent]?.timing?{timing:o.foods[parent].timing}:{}),...(o.foods[parent]?.timing_splits?.length?{timing_splits:o.foods[parent].timing_splits.map(part=>({...part}))}:{})}:{})});alternativeParent=null;const index=o.foods.length-1;const pos=parent==null?-1:o.order.findLastIndex(x=>x.type==="food"&&(x.index===parent||o.foods[x.index]?.alternative_to===parent));o.order.splice(pos<0?o.order.length:pos+1,0,{type:"food",index});if(planDoseDisplay&&planDoseDisplay.grams===grams)o.foods[index].display_quantity=planDoseDisplay.label;planDoseDisplay=null;if(window.matchMedia("(max-width:830px)").matches)planAddOpen=false;draw()};
@@ -1330,10 +1345,13 @@ function openFinishSheet(mode){
  '</div>';
  $("plan-editor").appendChild(layer);
  const q=sel=>layer.querySelector(sel),error=text=>{q("#plan-finish-error").textContent=text||""};
- const close=()=>{layer.remove();document.removeEventListener("keydown",onKey)};
- const onKey=e=>{if(e.key==="Escape")close()};document.addEventListener("keydown",onKey);
+ const close=()=>{layer.remove();document.removeEventListener("keydown",onKey,true)};
+ // Esc com um seletor aberto fecha só o seletor (verificado antes de o seletor tratar a tecla).
+ const onKey=e=>{if(e.key==="Escape"&&!layer.querySelector(".tm-select-open"))close()};document.addEventListener("keydown",onKey,true);
  const updateName=()=>{const p=players.find(x=>x.id===q("#plan-finish-player").value),t=q("#plan-finish-type").value;q("#plan-finish-name").textContent=p&&t?"Nome do plano: "+p.name+" - "+t:"";const blocked=!!p&&specialPublicationBlocked(p.athlete_id,t);q("[data-finish-publish]").disabled=blocked;error(blocked?specialPublicationHint:"");};
  q("#plan-finish-player").onchange=updateName;q("#plan-finish-type").onchange=updateName;updateName();
+ // 27/12/2026 (canvas aprovado): o nosso seletor — o jogador escolhe-se a escrever o nome (pesquisa), o tipo sem contorno.
+ window.tmRefreshAdminSelect?.(q("#plan-finish-player"));window.tmRefreshAdminSelect?.(q("#plan-finish-type"));
  q("[data-finish-close]").onclick=close;
  layer.addEventListener("click",e=>{if(e.target===layer)close()});
  if(q("[data-finish-discard]"))q("[data-finish-discard]").onclick=()=>{close();if(!plan.id)newPlan();leaveEditor()};

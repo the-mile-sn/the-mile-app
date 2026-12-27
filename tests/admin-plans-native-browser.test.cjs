@@ -103,8 +103,16 @@ test("native Planos tab keeps the editor and blocks unsaved navigation",async()=
   await page.locator("#tm-plan-page #plan-finish").click();
   const sheet=page.locator("#tm-plan-page #plan-finish-layer");
   await sheet.waitFor({state:"visible"});
-  await sheet.locator("#plan-finish-player").selectOption("user-1");
-  await sheet.locator("#plan-finish-type").selectOption("Plano azul");
+  // 27/12/2026: «Terminar plano» usa o nosso seletor (o jogador tem pesquisa); escolhe-se como a equipa escolhe.
+  const pick=async(id,label)=>{
+   const shell=sheet.locator("#"+id).locator("xpath=ancestor::*[contains(@class,'tm-select-shell')][1]");
+   await shell.locator(".tm-select-trigger").click();
+   await page.locator(".tm-select-option:visible",{hasText:label}).first().click();
+  };
+  await pick("plan-finish-player","Atleta de teste");
+  await pick("plan-finish-type","Plano azul");
+  assert.equal(await sheet.locator("#plan-finish-player").inputValue(),"user-1");
+  assert.equal(await sheet.locator("#plan-finish-type").inputValue(),"Plano azul");
   assert.match(await sheet.locator("#plan-finish-name").textContent(),/Atleta de teste - Plano azul/);
   await sheet.locator("[data-finish-close]").click();
   assert.equal(await sheet.count(),0);
@@ -256,7 +264,8 @@ test("adaptable recipe association preserves the prescribed foods and saves only
   const panel=editor.getByRole("dialog",{name:"Associar receita"});
   await panel.waitFor();
   await panel.getByRole("searchbox",{name:"Pesquisar receita"}).fill("Panquecas");
-  await panel.getByLabel("Receita associada",{exact:true}).selectOption(recipe);
+  // 27/12/2026: uma só pesquisa — a receita escolhe-se na lista de resultados.
+  await panel.getByRole("listbox",{name:"Receita associada"}).getByRole("option",{name:/Panquecas de aveia/}).click();
   const ingredients=panel.locator(".plan-recipe-ingredient input");
   assert.equal(await ingredients.count(),3);
   const positions=await panel.locator(".plan-recipe-ingredient").evaluateAll(rows=>rows.map(row=>{
