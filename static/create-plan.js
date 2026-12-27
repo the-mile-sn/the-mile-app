@@ -549,7 +549,7 @@ function draw(){
       // por baixo, os valores por 100 g; ↑/↓ para escolher e Enter para adicionar.
       const mark=name=>{const n=norm(name),i=n.indexOf(q);return i<0?esc(name):esc(name.slice(0,i))+'<b>'+esc(name.slice(i,i+q.length))+'</b>'+esc(name.slice(i+q.length))};
       const per100=f=>{const k=Number(f.kcal),pr=Number(f.protein_g),c=Number(f.carbs_g),g=Number(f.fat_g);return Number.isFinite(k)&&f.kcal!=null?fmtKcal(k)+' kcal · P '+fmt(pr)+' · HC '+fmt(c)+' · G '+fmt(g)+' por 100 g':''};
-      results.innerHTML=matches.length?matches.map((f,i)=>'<button type="button" class="food-result'+(i===0?' is-active':'')+'" data-food-id="'+esc(f.id)+'"><span class="food-result-name">'+mark(f.display_name)+'</span>'+(per100(f)?'<small class="food-result-values">'+per100(f)+'</small>':'')+(f.notes?.trim()?'<small class="food-result-note">'+esc(f.notes.trim())+'</small>':'')+'</button>').join("")+'<div class="food-results-hint">↑ ↓ para escolher · Enter para adicionar</div>':'<div class="food-no-results">Sem resultados</div>';
+      results.innerHTML=matches.length?matches.map((f,i)=>'<button type="button" class="food-result'+(i===0?' is-active':'')+'" data-food-id="'+esc(f.id)+'"><span class="food-result-name">'+mark(f.display_name)+'</span>'+(per100(f)?'<small class="food-result-values">'+per100(f)+'</small>':'')+(f.notes?.trim()?'<small class="food-result-note">'+esc(f.notes.trim())+'</small>':'')+'</button>').join(""):'<div class="food-no-results">Sem resultados</div>';
       results.hidden=false;
       results.querySelectorAll("[data-food-id]").forEach(b=>b.onclick=()=>{selectedFoodId=b.dataset.foodId;search.value=foodById.get(selectedFoodId)?.display_name||"";results.hidden=true;showPreview();$("food-grams")?.focus()});
     };
@@ -587,7 +587,7 @@ function draw(){
    // (arrastar pela pega ⠿ ou Alt + ↑/↓, como os alimentos). Nome e ordem aplicam-se ao carregar em «Guardar».
    const sortable=meal.options.length>1;
    layer.innerHTML='<div class="plan-popup" role="dialog" aria-modal="true" aria-label="Editar refeição"><strong class="plan-edit-title">Editar refeição</strong>'+(sortable?'<span class="plan-popup-label">Nome</span>':'')+'<div class="plan-popup-names"></div>'+
-    (sortable?'<div class="plan-popup-orderhead"><span class="plan-popup-label">Ordem das opções</span><small>arrasta ou Alt + ↑/↓</small></div><div class="plan-option-order" role="list"></div><p class="plan-option-order-warn" hidden></p>':'')+
+    (sortable?'<div class="plan-popup-orderhead"><span class="plan-popup-label">Ordem das opções</span></div><div class="plan-option-order" role="list"></div><p class="plan-option-order-warn" hidden></p>':'')+
     '<div class="plan-popup-actions'+(sortable?'':' single')+'"><button type="button" class="plan-popup-cancel">Cancelar</button>'+(sortable?'<button type="button" class="plan-popup-save">Guardar</button>':'')+'</div></div>';
    const list=layer.querySelector(".plan-popup-names");
    let pickedName=meal.name;
