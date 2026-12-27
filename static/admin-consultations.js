@@ -296,6 +296,43 @@
   wrap.append(btn, menu);
   return wrap;
  }
+ // Data na lista de consultas: com o ano quando não é o ano corrente (os registos anteriores podem ser antigos).
+ const pastDay = iso => dayLabel(iso) + (iso && iso.slice(0, 4) !== String(new Date().getFullYear()) ? " " + iso.slice(0, 4) : "");
+ // Registo de consulta anterior ao backoffice (data + notas): criar, editar e apagar — o mesmo pedido que o perfil em Clientes.
+ function pastNoteForm(clientId, n) {
+  const base = "/api/v2/admin/consult-clients/" + encodeURIComponent(clientId) + "/history-notes";
+  const f = el("form", "tm-cf-past-form");
+  const d = el("input", "tm-cf-past-day"); d.type = "date"; d.required = true; d.max = new Date().toISOString().slice(0, 10); d.value = n ? n.day : ""; d.setAttribute("aria-label", "Data da consulta");
+  const tx = el("textarea", "tm-cf-past-note"); tx.rows = 4; tx.required = true; tx.placeholder = "Notas da consulta"; tx.value = n ? n.note : ""; tx.setAttribute("aria-label", "Notas da consulta");
+  const acts = el("div", "tm-cf-past-actions");
+  const msg = el("p", "tm-cf-past-msg"); msg.setAttribute("role", "status");
+  const cancel = el("button", "tm-cf-plink", "Cancelar"); cancel.type = "button";
+  const save = el("button", "tm-cf-past-save", "Guardar"); save.type = "submit";
+  if (n) {
+   const del = el("button", "tm-cf-past-del", "Apagar"); del.type = "button"; acts.append(del);
+   del.addEventListener("click", async () => {
+    if (!confirm("Apagar este registo anterior?")) return;
+    try { await api(base + "/" + encodeURIComponent(n.id), {method: "DELETE"}); reloadDetail(clientId); } catch (e) { msg.textContent = e.message; }
+   });
+  }
+  acts.append(cancel, save);
+  f.append(d, tx, acts, msg);
+  cancel.addEventListener("click", () => {
+   f.hidden = true; msg.textContent = "";
+   if (n) { d.value = n.day; tx.value = n.note; const box = f.parentElement; box.querySelector(".tm-cf-past-text").hidden = false; box.querySelector(".tm-cf-past-edit").hidden = false; }
+   else { d.value = ""; tx.value = ""; }
+  });
+  f.addEventListener("submit", async e => {
+   e.preventDefault(); save.disabled = true; msg.textContent = "";
+   try {
+    const body = {day: d.value, note: tx.value};
+    if (n) await api(base + "/" + encodeURIComponent(n.id), {method: "PUT", body: JSON.stringify({...body, version: n.version})});
+    else await api(base, {method: "POST", body: JSON.stringify(body)});
+    reloadDetail(clientId);
+   } catch (err) { msg.textContent = err.code === "invalid_date" ? "Escolhe uma data até hoje." : err.code === "invalid_note" ? "Escreve as notas." : err.message; save.disabled = false; }
+  });
+  return f;
+ }
  function profileSection(title) {
   const s = el("section", "tm-cf-psec");
   s.append(el("h3", "tm-cf-psec-title", title));
@@ -309,33 +346,32 @@
  function renderDetail(view) {
   const host = $("tm-cq-detail"); host.replaceChildren();
   const p = view.profile, form = view.form, g = form && form.glance;
-  const back = el("button", "tm-cd-back", "‹ Clientes"); back.type = "button";
+  // Cabeçalho fora dos cartões, como o perfil em Clientes (27/12/2026, canvas aprovado): fotografia, nome,
+  // idade e modalidade/nível em cima; o ⋯ à direita.
+  const head = el("header", "tm-cf-top");
+  const back = el("button", "tm-cf-back", "‹"); back.type = "button"; back.setAttribute("aria-label", "Voltar aos clientes");
   back.addEventListener("click", () => showDirectory(true));
-  host.append(back);
+  const who = el("div", "tm-cf-top-who");
+  who.append(el("h1", "", p.name));
+  const tags = el("div", "tm-cf-top-tags");
+  const age = ageOf(p.birth_date);
+  if (age) tags.append(el("span", "tm-cq-muted tm-cf-age", age));
+  const t = g && g.training;
+  if (t) {
+   for (const sp of t.sports) tags.append(el("span", "tm-cf-sport-pill", sp));
+   if (t.level) tags.append(el("span", "tm-cf-level-pill", t.level));
+   if (t.competes) tags.append(el("span", "tm-cf-level-pill is-soft", "Compete"));
+  }
+  if (tags.childElementCount) who.append(tags);
+  head.append(back, avatar(p.name, p.photo_url, "is-large"), who, profileMenu([
+   [form ? "Copiar link da anamnese" : "Criar link da anamnese", async () => { if (await copyFormLink(p.id, null)) reloadDetail(p.id); }],
+   ["Acessos e dados pessoais", () => { location.href = "/?nav=players"; }],
+  ]));
+  host.append(head);
   const layout = el("div", "tm-cf-layout");
 
   /* --- Perfil --- */
   const prof = el("aside", "tm-cf-profile"); prof.setAttribute("aria-label", "Perfil");
-  const top = el("div", "tm-cf-ptop");
-  top.append(avatar(p.name, p.photo_url, "is-large"));
-  const who = el("div", "tm-cf-pwho");
-  who.append(el("h2", "", p.name));
-  const age = ageOf(p.birth_date);
-  if (age) who.append(el("p", "tm-cq-muted", age));
-  top.append(who, profileMenu([
-   [form ? "Copiar link da anamnese" : "Criar link da anamnese", async () => { if (await copyFormLink(p.id, null)) reloadDetail(p.id); }],
-   ["Acessos e dados pessoais", () => { location.href = "/?nav=players"; }],
-  ]));
-  prof.append(top);
-  // Modalidade e nível com destaque (pedido da Raquel, 27/12/2026).
-  const t = g && g.training;
-  if (t && (t.sports.length || t.level || t.competes)) {
-   const sport = el("div", "tm-cf-sport");
-   for (const sp of t.sports) sport.append(el("span", "tm-cf-sport-pill", sp));
-   if (t.level) sport.append(el("span", "tm-cf-level-pill", t.level));
-   if (t.competes) sport.append(el("span", "tm-cf-level-pill is-soft", "Compete"));
-   prof.append(sport);
-  }
   const links = el("div", "tm-cf-plinks");
   const filled = !!(form && form.has_answers);
   const an = el("button", "tm-cf-plink" + (filled ? "" : " is-pending"), filled ? "Anamnese ›" : "Anamnese por preencher"); an.type = "button";
@@ -396,15 +432,21 @@
    nx.append(info, action);
   } else nx.append(el("span", "tm-cq-muted", "Sem consulta marcada"));
   main.append(nx);
-  const body = bodyCard(view.assessments || []); body.className = "tm-cf-msec tm-cf-body";
-  main.append(body);
-  if (t && t.days) { const week = trainingCard(t); week.className = "tm-cf-msec tm-cf-training"; main.append(week); }
   const path = el("div", "tm-cf-msec tm-cf-history");
-  const ph = el("div", "tm-cf-card-head"); ph.append(el("h3", "", "Consultas"), el("span", "tm-cq-muted", view.closed + (view.closed === 1 ? " fechada" : " fechadas")));
+  const notes = p.history_notes || [];
+  const ph = el("div", "tm-cf-card-head");
+  const count = [view.closed + (view.closed === 1 ? " fechada" : " fechadas"), notes.length ? notes.length + (notes.length === 1 ? " anterior" : " anteriores") : ""].filter(Boolean).join(" · ");
+  const addPast = el("button", "tm-cf-plink tm-cf-add-past", "+ Consulta anterior"); addPast.type = "button";
+  const hr = el("span", "tm-cf-head-right"); hr.append(el("span", "tm-cq-muted", count), addPast);
+  ph.append(el("h3", "", "Consultas"), hr);
   path.append(ph);
+  // Registos de consultas anteriores ao backoffice (só data e notas): vêm do perfil em Clientes e vivem aqui,
+  // na mesma lista, por ordem de data.
+  const newPast = pastNoteForm(p.id, null); newPast.hidden = true; path.append(newPast);
+  addPast.addEventListener("click", () => { newPast.hidden = !newPast.hidden; if (!newPast.hidden) newPast.querySelector("input")?.focus(); });
   const row = (it, kind) => {
    const b = el("button", "tm-cf-visit" + (kind === "next" ? " is-next" : "")); b.type = "button";
-   b.append(el("span", "tm-cf-visit-date", dayLabel(it.date)));
+   b.append(el("span", "tm-cf-visit-date", pastDay(it.date)));
    const c = el("span", "tm-cf-visit-copy");
    const title = el("strong", "", (it.first_visit ? "Primeira consulta" : "Seguimento") + " · " + (it.mode === "online" ? "online" : "presencial"));
    if (it.edited_at) title.append(el("small", "tm-cf-edited", "editada"));
@@ -417,11 +459,33 @@
    b.addEventListener("click", () => kind !== "past" ? startConsultation(it.kind, it.booking_id) : viewConsultation(it.kind, it.booking_id));
    return b;
   };
+  const noteRow = n => {
+   const b = el("button", "tm-cf-visit tm-cf-past"); b.type = "button"; b.setAttribute("aria-expanded", "false");
+   b.append(el("span", "tm-cf-visit-date", pastDay(n.day)));
+   const c = el("span", "tm-cf-visit-copy");
+   const title = el("strong", "", "Consulta"); title.append(el("small", "tm-cf-edited", "anterior ao backoffice"));
+   c.append(title, el("span", "tm-cf-visit-note", n.note.split("\n")[0]));
+   b.append(c, el("span", "tm-cf-visit-go", "›"));
+   const box = el("div", "tm-cf-past-open"); box.hidden = true;
+   const text = el("p", "tm-cf-past-text", n.note);
+   const edit = el("button", "tm-cf-plink tm-cf-past-edit", "Editar"); edit.type = "button";
+   const f = pastNoteForm(p.id, n); f.hidden = true;
+   edit.addEventListener("click", () => { f.hidden = false; text.hidden = true; edit.hidden = true; f.querySelector("textarea")?.focus(); });
+   box.append(text, edit, f);
+   b.addEventListener("click", () => { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); b.classList.toggle("is-open", !box.hidden); });
+   return [b, box];
+  };
   for (const it of view.pending || []) path.append(row(it, "pending"));
   for (const it of (view.upcoming || []).slice(0, 2)) path.append(row(it, "next"));
-  for (const h of view.history) path.append(row(h, "past"));
-  if (!view.history.length && !(view.upcoming || []).length && !(view.pending || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
+  const past = view.history.map(h => ({day: h.date, h})).concat(notes.map(n => ({day: n.day, n})))
+   .sort((x, y) => y.day.localeCompare(x.day));
+  for (const {h, n} of past) { if (h) path.append(row(h, "past")); else path.append(...noteRow(n)); }
+  if (!past.length && !(view.upcoming || []).length && !(view.pending || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
   main.append(path);
+  // A composição corporal vem depois das consultas (para se ler a sequência seguida).
+  const body = bodyCard(view.assessments || []); body.className = "tm-cf-msec tm-cf-body";
+  main.append(body);
+  if (t && t.days) { const week = trainingCard(t); week.className = "tm-cf-msec tm-cf-training"; main.append(week); }
   layout.append(prof, main);
   host.append(layout);
  }
