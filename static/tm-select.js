@@ -102,6 +102,8 @@ function setup(select){
  // Valores definidos por código (ex.: abrir um popup já preenchido) também atualizam o botão.
  for(const prop of ['value','selectedIndex']){const d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,prop);if(d&&d.set)Object.defineProperty(select,prop,{configurable:true,get(){return d.get.call(this)},set(v){d.set.call(this,v);render()}})}
  select.addEventListener('tm-refresh-select',render);
+ // Limpar o formulário (form.reset) também atualiza o botão.
+ if(select.form)select.form.addEventListener('reset',()=>setTimeout(render));
  const observer=new MutationObserver(()=>{if(!select.isConnected){observer.disconnect();instances.delete(select);return}render()});
  state.observer=observer;
  observer.observe(select,{childList:true,subtree:true,attributes:true,attributeFilter:['disabled','selected','label','value']});
@@ -110,8 +112,19 @@ function setup(select){
 window.tmRefreshAdminSelect=select=>{if(!instances.has(select)&&IDS.includes(select.id))setup(select);instances.get(select)?.render();};
 // Ficha do cliente e do chef (19/12/2026): todas as listas passam às nossas (as do sistema não seguem o estilo).
 const AUTO='#tm-players-profile select,#tm-clients-chef-profile select';
-function init(){instances.forEach((state,select)=>{if(state.notification&&!select.isConnected){state.observer?.disconnect();instances.delete(select)}});IDS.forEach(id=>{const s=document.getElementById(id);if(s&&s.tagName==='SELECT')setup(s)});document.querySelectorAll(AUTO).forEach(s=>{if(!s.multiple&&!s.size)setup(s)})}
+// 27/12/2026 (pedido da Raquel): todas as outras listas do backoffice passam também ao nosso seletor — no iPhone
+// deixam de abrir a roda nativa. Ficam de fora as listas escondidas que já têm outro controlo à frente
+// (hidden, aria-hidden, tabindex -1 ou escondidas por CSS), as de cores do Planeamento, as do editor de Planos (tem testes próprios) e as marcadas com data-tm-native.
+const SKIP_CLASSES=['microcycle-color-select','day-color-select','tm-planning-native-select','tm-clinical-native-select','peri-timing-native','tm-select-native'];
+function eligible(s){
+ if(s.multiple||s.size>1||s.hidden||s.getAttribute('aria-hidden')==='true'||s.tabIndex===-1)return false;
+ if(SKIP_CLASSES.some(c=>s.classList.contains(c))||s.closest('[data-tm-native],.tm-select-shell,#tm-plan-page'))return false;
+ const cs=getComputedStyle(s);if(cs.display==='none'||cs.visibility==='hidden')return false;
+ return true;
+}
+function init(){instances.forEach((state,select)=>{if(state.notification&&!select.isConnected){state.observer?.disconnect();instances.delete(select)}});IDS.forEach(id=>{const s=document.getElementById(id);if(s&&s.tagName==='SELECT')setup(s)});document.querySelectorAll(AUTO).forEach(s=>{if(!s.multiple&&!s.size)setup(s)});document.querySelectorAll('select').forEach(s=>{if(!instances.has(s)&&eligible(s))setup(s)})}
 document.addEventListener('pointerdown',e=>{instances.forEach(v=>{if(!v.shell.contains(e.target)){v.panel.hidden=true;v.trigger.setAttribute('aria-expanded','false');v.shell.classList.remove('tm-select-open')}})});
+document.addEventListener('toggle',e=>{if(e.target&&e.target.tagName==='DIALOG')init()},true);
 document.addEventListener('DOMContentLoaded',()=>{init();const root=document.getElementById('admin-workspace')||document.body;let scheduled=false;new MutationObserver(()=>{if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;init()})}).observe(root,{childList:true,subtree:true})});
 if(document.readyState!=='loading')init();
 })();
