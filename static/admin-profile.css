@@ -436,3 +436,29 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-consult-summary .tm-pf-b
  html[data-admin-theme] #tm-players-profile.tm-pf .tm-profile-data-section .tm-pf-group,html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side .tm-pf-card{padding:18px 0}
 }
 @media (max-width:760px){html[data-admin-theme] #tm-players-profile.tm-pf:not(.is-editing) .tm-profile-data-section .tm-pf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-admin-theme] #tm-players-profile.tm-pf:not(.is-editing) .tm-pf-notes .tm-pf-grid{grid-template-columns:1fr}}
+
+/* Definições › Equipa em linhas (27/12/2026, canvas aprovado): sem caixas cinzentas, linhas finas entre contas,
+   etiquetas à direita e as ações no ⋯ (abre os acessos, o link de ativação e desativar, como antes). */
+#tm-settings-team .tm-team-block{gap:0}
+#tm-settings-team .tm-team-block h4{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--tm-ui-muted,#6e6e73)}
+#tm-settings-team .tm-team-head{margin-bottom:2px}
+#tm-settings-team .tm-team-head h4{margin:0}
+#tm-settings-team .tm-team-row{padding:12px 0;border-radius:0;background:none;flex-wrap:nowrap}
+#tm-settings-team .tm-team-block>.tm-team-row+.tm-team-row,
+#tm-settings-team .tm-team-block>:is(.tm-team-access,.tm-team-link)+.tm-team-row{border-top:1px solid var(--tm-ui-divider,rgba(127,127,127,.18))}
+#tm-settings-team .tm-team-who{flex:1}
+#tm-settings-team .tm-team-avatar{width:36px;height:36px;background:var(--tm-ui-subcard,rgba(127,127,127,.1))}
+#tm-settings-team .tm-team-copy{gap:2px}
+#tm-settings-team .tm-team-account .tm-team-tags{flex:none;justify-content:flex-end}
+#tm-settings-team .tm-team-more{flex:none;width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--tm-ui-muted,#6e6e73);font-size:18px;line-height:1;cursor:pointer}
+#tm-settings-team .tm-team-more:hover,#tm-settings-team .tm-team-more[aria-expanded="true"]{background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text)}
+#tm-settings-team .tm-team-more:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+#tm-settings-team .tm-team-more-gap{flex:none;width:34px}
+#tm-settings-team .tm-team-access{padding:0 0 14px 48px;background:none;border-radius:0}
+#tm-settings-team .tm-team-link{margin:0 0 12px 48px}
+#tm-settings-team .tm-team-field>span{white-space:nowrap}
+@media (max-width:620px){
+ #tm-settings-team .tm-team-row{flex-wrap:wrap}
+ #tm-settings-team .tm-team-account .tm-team-tags{order:3;width:100%;justify-content:flex-start;padding-left:48px}
+ #tm-settings-team .tm-team-access,#tm-settings-team .tm-team-link{padding-left:0;margin-left:0}
+}

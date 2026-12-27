@@ -554,15 +554,20 @@
       if (!acc.active) tags.append(pill("Desativada", "is-none"));
       else if (!acc.activated) tags.append(pill("Por ativar", "is-wait"));
       if (acc.professional_id && pros.get(acc.professional_id)) tags.append(pill("Agenda: " + pros.get(acc.professional_id), "is-none"));
-      copy.append(el("strong", "", acc.name), el("span", "tm-team-email", acc.email), tags);
+      // Verificação em dois passos (27/12/2026): só aparece quando o servidor a tem configurada.
+      if (acc.active && acc.activated && typeof acc.two_factor === "boolean") tags.append(pill(acc.two_factor ? "2 passos ativos" : "2 passos por ativar", acc.two_factor ? "is-linked" : "is-wait"));
+      // Linha (27/12/2026, canvas aprovado): nome e email à esquerda, etiquetas à direita; as ações ficam no ⋯.
+      copy.append(el("strong", "", acc.name), el("span", "tm-team-email", acc.email));
       who.append(copy);
-      row.append(who);
+      row.append(who, tags);
       if (acc.role !== "admin") {
-        const open = el("button", "tm-team-btn", state.open === acc.id ? "Fechar" : "Acessos"); open.type = "button";
+        const open = el("button", "tm-team-more", "⋯"); open.type = "button";
+        open.setAttribute("aria-label", (state.open === acc.id ? "Fechar acessos de " : "Acessos e ações de ") + acc.name);
+        open.title = state.open === acc.id ? "Fechar" : "Acessos";
         open.setAttribute("aria-expanded", String(state.open === acc.id));
         open.addEventListener("click", () => { state.open = state.open === acc.id ? null : acc.id; paint(); });
         row.append(open);
-      }
+      } else row.append(el("span", "tm-team-more-gap"));
       block.append(row);
       if (state.link?.id === acc.id) block.append(linkBox(state.link.url));
       if (state.open === acc.id) block.append(accessEditor(acc));
@@ -580,10 +585,10 @@
       const who = el("div", "tm-team-who");
       who.append(el("span", "tm-team-avatar", initials(p.name)));
       const copy = el("div", "tm-team-copy");
-      copy.append(el("strong", "", p.name), pill(p.user_id ? "Com conta" : "Sem conta", p.user_id ? "is-linked" : "is-none"));
+      copy.append(el("strong", "", p.name), el("span", "tm-team-email", p.user_id ? "Com conta ligada" : "Sem conta ligada"));
       who.append(copy);
       const label = el("label", "tm-team-field");
-      label.append(el("span", "", "Conta do backoffice"));
+      label.append(el("span", "", "Conta"));
       const select = el("select", "tm-team-select");
       select.append(new Option("Sem conta", ""));
       for (const a of data.accounts || []) select.append(new Option(a.name || a.email || "Conta", a.id));
