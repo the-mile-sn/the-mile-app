@@ -167,10 +167,21 @@ def team_view(c, actor):
     rows = c.execute("""SELECT id,name,email,role,active,(password IS NOT NULL) AS activated FROM users
         WHERE role IN ('admin',?) ORDER BY role,name,id""", (ROLE,)).fetchall()
     out = []
+    # Estado da verificação em dois passos (27/12/2026): só se mostra quando o servidor a tem configurada.
+    try:
+        import staff_2fa_v2 as twofa
+        has_2fa = twofa.available()
+    except Exception:
+        twofa, has_2fa = None, False
     for r in rows:
         item = {"id": r["id"], "name": r["name"], "email": r["email"], "role": r["role"],
                 "active": bool(r["active"]), "activated": bool(r["activated"]),
                 "professional_id": links.get(r["id"])}
+        if has_2fa:
+            try:
+                item["two_factor"] = bool(twofa.enabled(c, r["id"]))
+            except Exception:
+                pass
         if r["role"] == ROLE:
             item["access"] = access_of(c, r["id"])
         out.append(item)
