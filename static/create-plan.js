@@ -568,9 +568,36 @@ function draw(){
    const meal=plan.meals[Number(i)];if(!meal)return;
    const host=$("plan-editor");host.querySelector(".plan-popup-layer")?.remove();
    const layer=document.createElement("div");layer.className="plan-popup-layer";
-   layer.innerHTML='<div class="plan-popup" role="dialog" aria-modal="true" aria-label="Editar refeição"><strong class="plan-edit-title">Editar refeição</strong><div class="plan-popup-names"></div><div class="plan-popup-actions single"><button type="button" class="plan-popup-cancel">Cancelar</button></div></div>';
+   // 27/12/2026 (canvas aprovado): com duas ou mais opções, a janela tem também a ordem das opções
+   // (arrastar pela pega ⠿ ou Alt + ↑/↓, como os alimentos). Nome e ordem aplicam-se ao carregar em «Guardar».
+   const sortable=meal.options.length>1;
+   layer.innerHTML='<div class="plan-popup" role="dialog" aria-modal="true" aria-label="Editar refeição"><strong class="plan-edit-title">Editar refeição</strong>'+(sortable?'<span class="plan-popup-label">Nome</span>':'')+'<div class="plan-popup-names"></div>'+
+    (sortable?'<div class="plan-popup-orderhead"><span class="plan-popup-label">Ordem das opções</span><small>arrasta ou Alt + ↑/↓</small></div><div class="plan-option-order" role="list"></div><p class="plan-option-order-warn" hidden></p>':'')+
+    '<div class="plan-popup-actions'+(sortable?'':' single')+'"><button type="button" class="plan-popup-cancel">Cancelar</button>'+(sortable?'<button type="button" class="plan-popup-save">Guardar</button>':'')+'</div></div>';
    const list=layer.querySelector(".plan-popup-names");
-   queryAll('[data-meal-rename-menu="'+i+'"] [data-select-meal-name]').forEach(src=>{const btn=document.createElement("button");btn.type="button";btn.textContent=src.textContent;if(src.dataset.mealName===meal.name)btn.classList.add("is-current");btn.onclick=()=>{meal.name=src.dataset.mealName;delete meal.applies_to;layer.remove();draw()};list.append(btn)});
+   let pickedName=meal.name;
+   queryAll('[data-meal-rename-menu="'+i+'"] [data-select-meal-name]').forEach(src=>{const btn=document.createElement("button");btn.type="button";btn.textContent=src.textContent;if(src.dataset.mealName===meal.name)btn.classList.add("is-current");
+    btn.onclick=()=>{if(!sortable){meal.name=src.dataset.mealName;delete meal.applies_to;layer.remove();draw();return}pickedName=src.dataset.mealName;list.querySelectorAll("button").forEach(x=>x.classList.toggle("is-current",x===btn))};list.append(btn)});
+   let order=meal.options.map((_,k)=>k);
+   const orderList=layer.querySelector(".plan-option-order"),warn=layer.querySelector(".plan-option-order-warn");
+   const paintOrder=()=>{
+    if(!orderList)return;
+    orderList.replaceChildren();
+    order.forEach((k,pos)=>{const o=meal.options[k];const r=document.createElement("div");r.className="plan-option-order-row";r.setAttribute("role","listitem");r.dataset.pos=String(pos);
+     r.innerHTML='<button type="button" class="drag-handle" aria-label="Arrastar a opção '+(pos+1)+' para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button><span class="plan-option-order-n">Opção '+(pos+1)+'</span><span class="plan-option-order-title">'+esc(o.title||"Sem nome da opção")+'</span><span class="plan-option-order-kcal">'+fmtKcal(sum(o.foods)[0])+' kcal</span>';
+     orderList.append(r)});
+    enablePointerSort(orderList,".plan-option-order-row",(row,target)=>{const from=Number(row.dataset.pos),to=Number(target.dataset.pos);const [m]=order.splice(from,1);order.splice(to,0,m);paintOrder()});
+    orderList.querySelectorAll(".drag-handle").forEach(h=>h.onkeydown=e=>{if(!e.altKey||(e.key!=="ArrowUp"&&e.key!=="ArrowDown"))return;e.preventDefault();const from=Number(h.closest(".plan-option-order-row").dataset.pos),to=from+(e.key==="ArrowUp"?-1:1);if(to<0||to>=order.length)return;const [m]=order.splice(from,1);order.splice(to,0,m);paintOrder();orderList.querySelectorAll(".drag-handle")[to]?.focus()});
+    // Aviso (pedido da Raquel): num plano já publicado, a escolha de opções na app guarda a opção e a sua ordem.
+    const moved=order.some((k,pos)=>k!==pos),published=!!plan.id&&(publicationState?.state||"draft")!=="draft";
+    if(warn){warn.hidden=!(moved&&published);warn.textContent="Este plano já está publicado. Se o jogador escolhe as opções na app, as escolhas já feitas nesta refeição para os próximos dias podem ter de ser feitas outra vez depois de publicares.";}
+   };
+   paintOrder();
+   const save=layer.querySelector(".plan-popup-save");
+   if(save)save.onclick=()=>{
+    if(pickedName!==meal.name){meal.name=pickedName;delete meal.applies_to}
+    if(order.some((k,pos)=>k!==pos)){const current=meal.options[option];meal.options=order.map(k=>meal.options[k]);if(Number(i)===active){option=Math.max(0,meal.options.indexOf(current));editingFood=-1;planReorder=false}status("Ordem das opções atualizada.")}
+    layer.remove();draw()};
    host.append(layer);layer.onclick=ev=>{if(ev.target===layer)layer.remove()};layer.querySelector(".plan-popup-cancel").onclick=()=>layer.remove();
   });
   if(query("[data-edit-option-title]"))query("[data-edit-option-title]").onclick=()=>{queryAll(".plan-more-menu").forEach(x=>x.hidden=true);const input=query("[data-option-title]");if(input){input.focus();input.select()}};
