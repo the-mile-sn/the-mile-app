@@ -2029,9 +2029,19 @@ function ensurePlanningOnlyView(){
   // 19/12/2026: no computador, a grelha mostra só as horas que interessam (1 h antes da
   // primeira marcação até 1 h depois da última); sem nada marcado fica baixa, só com a
   // linha da hora atual e uma frase. As horas e os dados das marcações não mudam.
-  const emptyGrid=!timed.length,emptyDay=emptyGrid&&!allDay.length;
-  const fitFrom=timed.length?Math.max(first,Math.floor(Math.min(...timed.map(x=>x.start))/60)*60-60):null;
-  const fitTo=timed.length?Math.min(last,Math.ceil(Math.max(...timed.map(x=>x.end))/60)*60+60):null;
+  // 27/12/2026 (Raquel): o calendário fica sempre igual, mesmo num dia sem nada — mostra as horas do dia
+  // à volta da hora atual; o «sem marcações» diz-se no resumo.
+  const emptyGrid=false,emptyDay=false;
+  let fitFrom,fitTo;
+  if(timed.length){
+   fitFrom=Math.max(first,Math.floor(Math.min(...timed.map(x=>x.start))/60)*60-60);
+   fitTo=Math.min(last,Math.ceil(Math.max(...timed.map(x=>x.end))/60)*60+60);
+  }else{
+   // Mesma altura de um dia normal: 4 horas (a partir de 1 h antes da hora atual; noutro dia, das 9:00 às 13:00).
+   // As outras horas continuam a um deslize de distância.
+   fitFrom=day===today()?Math.min(last-4*60,Math.max(first,Math.floor(lisbonMinutes()/60)*60-60)):9*60;
+   fitTo=fitFrom+4*60;
+  }
   const emptyHeight=170;
   const initialMinute=emptyGrid?(day===today()?Math.max(0,lisbonMinutes()-emptyHeight/2/ppm()):9*60):
    fitFrom;
@@ -2068,14 +2078,7 @@ function ensurePlanningOnlyView(){
   minus.setAttribute("aria-label","Condensar horas");minus.title="Condensar horas";
   plus.setAttribute("aria-label","Expandir horas");plus.title="Expandir horas";
   controls.append(minus,plus);legend.append(controls);
-  // Dia sem nada (27/12/2026, Raquel): sem grelha vazia, só uma frase; o cartão fica baixo e Tarefas e
-  // Formulários voltam à sua altura natural.
-  document.getElementById("tm-dashboard")?.classList.toggle("tm-db-day-empty",emptyDay);
-  if(emptyDay){
-   controls.hidden=true;holder.classList.add("is-day-empty");
-   holder.append(el("p","tm-db-tl-dayempty",day===today()?"Hoje não há marcações nem acontecimentos.":"Sem marcações nem acontecimentos neste dia."));
-   return;
-  }
+
   const paintTone=(card,item)=>{card.classList.add("tm-db-tone","is-c-"+toneOf(item));return card;};
   if(allDay.length){
    const strip=el("div","tm-db-tl-allday");
@@ -2234,7 +2237,7 @@ function ensurePlanningOnlyView(){
   const parts=[[n(["appointment","assessment"]),"consulta","consultas"],[n(["game"]),"jogo","jogos"],[n(["birthday"]),"aniversário","aniversários"],
    [n(["meeting","training","internal-other"]),"reunião","reuniões"]].filter(([k])=>k>0);
   line.replaceChildren();
-  if(!parts.length){line.textContent="Hoje: sem marcações nem acontecimentos";return;}
+  if(!parts.length){line.textContent="Hoje: sem marcações";return;}
   line.append("Hoje: ");
   parts.forEach(([k,one,many],i)=>{if(i)line.append(" · ");line.append(el("b","",k+" "+(k===1?one:many)));});
  }
