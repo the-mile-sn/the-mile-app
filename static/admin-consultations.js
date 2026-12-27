@@ -274,100 +274,133 @@
   if (t.devices) card.append(el("p", "tm-cf-foot", "Monitoriza com relógio/sensor"));
   return card;
  }
- function routineCard(r) {
-  const card = el("section", "tm-cq-card tm-cf-routine-card");
-  card.append(el("p", "tm-cf-label", "Rotina alimentar"));
-  const list = el("dl", "tm-cf-kv");
-  const add = (k, v) => { if (!v) return; list.append(el("dt", "", k), el("dd", "", v)); };
-  add("Padrão", r.diet);
-  add("Refeições", r.meals ? r.meals + " por dia" : "");
-  add("Água", r.water ? r.water + " por dia" : "");
-  add("Café", r.coffee ? r.coffee + " por dia" : "");
-  add("Álcool", r.alcohol !== "" && r.alcohol != null ? r.alcohol + " por semana" : "");
-  add("Suplementos", r.supplements.join(", "));
-  add("Não gosta de", r.disliked);
-  if (!list.childElementCount) card.append(el("p", "tm-cq-muted", "Sem respostas sobre alimentação."));
-  else card.append(list);
-  return card;
+ // Ficha da cliente (27/12/2026, canvas aprovado): dois cartões de largura fixa — à esquerda o perfil
+ // (quem é, modalidade, a ter em conta, objetivos, rotina, contacto), à direita o acompanhamento
+ // (próxima consulta, composição corporal, semana de treino, consultas). Sem cartões dentro de cartões.
+ function profileMenu(items) {
+  const wrap = el("div", "tm-cf-menu");
+  const btn = el("button", "tm-cf-more", "⋯"); btn.type = "button"; btn.setAttribute("aria-label", "Mais opções"); btn.setAttribute("aria-haspopup", "menu"); btn.setAttribute("aria-expanded", "false");
+  const menu = el("div", "tm-cf-menu-list"); menu.setAttribute("role", "menu"); menu.hidden = true;
+  const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
+  const outside = e => { if (!wrap.contains(e.target)) close(); };
+  for (const [label, run] of items) {
+   const it = el("button", "tm-cf-menu-item", label); it.type = "button"; it.setAttribute("role", "menuitem");
+   it.addEventListener("click", async () => { close(); await run(it); });
+   menu.append(it);
+  }
+  btn.addEventListener("click", () => {
+   const open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", String(open));
+   if (open) document.addEventListener("click", outside, true); else close();
+  });
+  wrap.addEventListener("keydown", e => { if (e.key === "Escape") { close(); btn.focus(); } });
+  wrap.append(btn, menu);
+  return wrap;
+ }
+ function profileSection(title) {
+  const s = el("section", "tm-cf-psec");
+  s.append(el("h3", "tm-cf-psec-title", title));
+  return s;
+ }
+ function kvList(pairs) {
+  const list = el("dl", "tm-cf-pkv");
+  for (const [k, v] of pairs) if (v) list.append(el("dt", "", k), el("dd", "", v));
+  return list.childElementCount ? list : null;
  }
  function renderDetail(view) {
   const host = $("tm-cq-detail"); host.replaceChildren();
   const p = view.profile, form = view.form, g = form && form.glance;
-  // Cabeçalho: quem é, próxima consulta e a ação principal.
   const back = el("button", "tm-cd-back", "‹ Clientes"); back.type = "button";
   back.addEventListener("click", () => showDirectory(true));
   host.append(back);
-  const head = el("header", "tm-cq-person tm-cf-head");
-  head.append(avatar(p.name, p.photo_url, "is-large"));
-  const who = el("div", "tm-cq-person-copy");
-  who.append(el("h2", "", p.name));
-  const meta = [ageOf(p.birth_date), p.phone, p.email].filter(Boolean).join(" · ");
-  who.append(el("p", "tm-cq-muted", meta || "Sem dados de contacto"));
-  // Anamnese em pills no cabeçalho (pedido da Raquel, 10/12/2026): estado + ver/preencher + link.
-  const an = el("div", "tm-cf-anamnesis-pills");
-  const filled = !!(form && form.has_answers);
-  const see = el("button", "tm-cf-pill-btn" + (filled ? "" : " is-pending"), filled ? "Anamnese" : "Anamnese por preencher"); see.type = "button";
-  if (filled) see.append(el("small", "", form.status === "submitted" ? " · pela cliente " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)) : " · pela equipa"));
-  see.title = filled ? "Ver anamnese completa" : "Preencher a anamnese aqui";
-  see.addEventListener("click", () => openAnamnesis(p.id, p.name, !filled));
-  const copy = el("button", "tm-cf-pill-btn is-quiet", form ? "Copiar link" : "Criar link"); copy.type = "button";
-  copy.title = "Link do formulário para enviar à cliente";
-  copy.addEventListener("click", async () => { if (await copyFormLink(p.id, copy)) reloadDetail(p.id); });
-  an.append(see, copy);
-  who.append(an);
-  head.append(who);
-  const next = view.next;
-  const side = el("div", "tm-cf-next");
-  if (next) {
-   const when = next.date === (data && data.date) ? "Hoje às " + next.start : longDay(next.date) + " · " + next.start;
-   const info = el("div", "tm-cf-next-copy"); info.append(el("small", "tm-cq-muted", next.first_visit ? "Primeira consulta" : "Próxima consulta"), el("strong", "", when));
-   const action = el("button", "tm-cq-primary", next.session_status === "open" ? "Continuar consulta" : "Começar consulta"); action.type = "button";
-   action.addEventListener("click", () => startConsultation(next.kind, next.booking_id));
-   side.append(info, action);
-  } else side.append(el("span", "tm-cq-muted", "Sem consulta marcada"));
-  const access = el("a", "tm-cq-ghost", "Acessos"); access.href = "/?nav=players"; access.title = "Dados pessoais e acessos (Clientes → Consultas)";
-  side.append(access);
-  head.append(side);
-  host.append(head);
+  const layout = el("div", "tm-cf-layout");
 
-  // Alertas clínicos (sempre à vista).
+  /* --- Perfil --- */
+  const prof = el("aside", "tm-cf-profile"); prof.setAttribute("aria-label", "Perfil");
+  const top = el("div", "tm-cf-ptop");
+  top.append(avatar(p.name, p.photo_url, "is-large"));
+  const who = el("div", "tm-cf-pwho");
+  who.append(el("h2", "", p.name));
+  const age = ageOf(p.birth_date);
+  if (age) who.append(el("p", "tm-cq-muted", age));
+  top.append(who, profileMenu([
+   [form ? "Copiar link da anamnese" : "Criar link da anamnese", async () => { if (await copyFormLink(p.id, null)) reloadDetail(p.id); }],
+   ["Acessos e dados pessoais", () => { location.href = "/?nav=players"; }],
+  ]));
+  prof.append(top);
+  // Modalidade e nível com destaque (pedido da Raquel, 27/12/2026).
+  const t = g && g.training;
+  if (t && (t.sports.length || t.level || t.competes)) {
+   const sport = el("div", "tm-cf-sport");
+   for (const sp of t.sports) sport.append(el("span", "tm-cf-sport-pill", sp));
+   if (t.level) sport.append(el("span", "tm-cf-level-pill", t.level));
+   if (t.competes) sport.append(el("span", "tm-cf-level-pill is-soft", "Compete"));
+   prof.append(sport);
+  }
+  const links = el("div", "tm-cf-plinks");
+  const filled = !!(form && form.has_answers);
+  const an = el("button", "tm-cf-plink" + (filled ? "" : " is-pending"), filled ? "Anamnese ›" : "Anamnese por preencher"); an.type = "button";
+  an.title = filled ? "Ver anamnese completa" : "Preencher a anamnese aqui";
+  an.addEventListener("click", () => openAnamnesis(p.id, p.name, !filled));
+  links.append(an);
+  if ((view.assessments || []).length) {
+   const ev = el("button", "tm-cf-plink", "Avaliações ›"); ev.type = "button";
+   ev.addEventListener("click", () => openEvolution(p.id, p.name));
+   links.append(ev);
+  }
+  prof.append(links);
+  // A ter em conta: medicação, alergias, intolerâncias, patologias e avisos (sono, fuma…).
+  const care = profileSection("A ter em conta");
   if (g && g.alerts.length) {
-   const alerts = el("div", "tm-cf-alerts"); alerts.setAttribute("aria-label", "A ter em conta");
+   const alerts = el("div", "tm-cf-alerts");
    for (const a of g.alerts) {
     const c = chip("", "is-" + (a.level === "high" ? "alert" : "watch"), a.detail ? a.label + ": " + a.detail : a.label);
-    c.append(el("b", "", a.label), document.createTextNode(a.detail ? " · " + (a.detail.length > 48 ? a.detail.slice(0, 46) + "…" : a.detail) : ""));
+    c.append(el("b", "", a.label), document.createTextNode(a.detail ? " · " + (a.detail.length > 60 ? a.detail.slice(0, 58) + "…" : a.detail) : ""));
     alerts.append(c);
    }
-   host.append(alerts);
-  }
-
-  // Objetivos + composição corporal (uma tabela compacta em vez de cartões grandes).
-  const top = el("div", "tm-cf-row");
-  const goals = el("section", "tm-cq-card tm-cf-goals");
-  goals.append(el("p", "tm-cf-label", "Objetivos"));
+   care.append(alerts);
+  } else care.append(el("p", "tm-cq-muted tm-cf-pnote", g ? "Nada a assinalar." : "Fica preenchido com a anamnese."));
+  prof.append(care);
+  const goals = profileSection("Objetivos");
+  const gl = (g && g.goals) || [];
+  goals.append(el("p", "tm-cf-ptext", gl.length ? gl.join(" · ") : "Por definir na anamnese"));
+  if (g && g.motivation != null) { const m = el("p", "tm-cq-muted tm-cf-pnote"); m.append("Motivação para mudar ", el("strong", "", g.motivation + "/10")); goals.append(m); }
   const last = view.history[0];
-  const goalChips = el("div", "tm-cf-chips");
-  for (const t of (g && g.goals) || []) goalChips.append(chip(t));
-  if (!goalChips.childElementCount) goalChips.append(el("span", "tm-cq-muted", "Por definir na anamnese"));
-  goals.append(goalChips);
-  if (g && g.motivation != null) { const m = el("p", "tm-cf-line"); m.append(el("span", "tm-cq-muted", "Motivação "), el("strong", "", g.motivation + "/10")); goals.append(m); }
   if (last && last.objectives && last.objectives.length) {
-   goals.append(el("p", "tm-cf-label is-sub", "Combinado na última consulta · " + dayLabel(last.date)));
+   goals.append(el("p", "tm-cq-muted tm-cf-pnote", "Combinado na última consulta · " + dayLabel(last.date)));
    const ul = el("ul", "tm-cf-list"); for (const o of last.objectives) ul.append(el("li", "", o)); goals.append(ul);
   }
-  top.append(goals, bodyCard(view.assessments || []));
-  host.append(top);
-
-  // Treino (semana em grelha desporto × dia) + rotina alimentar (lista curta).
+  prof.append(goals);
   if (g) {
-   const pair = el("div", "tm-cf-row is-pair");
-   pair.append(trainingCard(g.training), routineCard(g.routine));
-   host.append(pair);
+   const r = g.routine;
+   const activity = t && t.activity ? t.activity.replace(/\s*\(.*\)$/, "") + ((t.activity.match(/\(([^)]*)\)/) || [])[1] ? " (" + t.activity.match(/\(([^)]*)\)/)[1] + ")" : "") : "";
+   const list = kvList([["Treino", [activity, t && t.devices ? "monitoriza com relógio" : ""].filter(Boolean).join(" · ")],
+    ["Padrão", r.diet], ["Refeições", r.meals ? r.meals + " por dia" : ""], ["Água", r.water ? r.water + " por dia" : ""],
+    ["Café", r.coffee ? r.coffee + " por dia" : ""], ["Álcool", r.alcohol !== "" && r.alcohol != null ? r.alcohol + " por semana" : ""],
+    ["Suplementos", r.supplements.join(", ")], ["Não gosta de", r.disliked]]);
+   if (list) { const rs = profileSection("Rotina"); rs.append(list); prof.append(rs); }
   }
+  const contact = kvList([["Telemóvel", p.phone], ["Email", p.email]]);
+  if (contact) { const cs = profileSection("Contacto"); cs.append(contact); prof.append(cs); }
 
-  // Consultas: próximas e histórico (cada uma abre o registo).
-  const path = el("section", "tm-cq-card tm-cf-history");
-  const ph = el("div", "tm-cq-section-head"); ph.append(el("h3", "", "Consultas"), el("span", "tm-cq-muted", view.closed + (view.closed === 1 ? " fechada" : " fechadas")));
+  /* --- Acompanhamento --- */
+  const main = el("section", "tm-cf-main"); main.setAttribute("aria-label", "Acompanhamento");
+  const next = view.next;
+  const nx = el("div", "tm-cf-msec tm-cf-next");
+  if (next) {
+   const when = next.date === (data && data.date) ? "Hoje às " + next.start : longDay(next.date) + " · " + next.start;
+   const info = el("div", "tm-cf-next-copy");
+   info.append(el("small", "tm-cq-muted", next.first_visit ? "Primeira consulta" : "Próxima consulta"), el("strong", "", when),
+    el("small", "tm-cq-muted", [next.mode === "online" ? "Online" : "Presencial", next.professional_name].filter(Boolean).join(" · ")));
+   const action = el("button", "tm-cq-primary", next.session_status === "open" ? "Continuar consulta" : "Começar consulta"); action.type = "button";
+   action.addEventListener("click", () => startConsultation(next.kind, next.booking_id));
+   nx.append(info, action);
+  } else nx.append(el("span", "tm-cq-muted", "Sem consulta marcada"));
+  main.append(nx);
+  const body = bodyCard(view.assessments || []); body.className = "tm-cf-msec tm-cf-body";
+  main.append(body);
+  if (t && t.days) { const week = trainingCard(t); week.className = "tm-cf-msec tm-cf-training"; main.append(week); }
+  const path = el("div", "tm-cf-msec tm-cf-history");
+  const ph = el("div", "tm-cf-card-head"); ph.append(el("h3", "", "Consultas"), el("span", "tm-cq-muted", view.closed + (view.closed === 1 ? " fechada" : " fechadas")));
   path.append(ph);
   const row = (it, kind) => {
    const b = el("button", "tm-cf-visit" + (kind === "next" ? " is-next" : "")); b.type = "button";
@@ -388,7 +421,9 @@
   for (const it of (view.upcoming || []).slice(0, 2)) path.append(row(it, "next"));
   for (const h of view.history) path.append(row(h, "past"));
   if (!view.history.length && !(view.upcoming || []).length && !(view.pending || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
-  host.append(path);
+  main.append(path);
+  layout.append(prof, main);
+  host.append(layout);
  }
 
  /* ---------- modo consulta ---------- */
@@ -615,6 +650,17 @@
  }
  function anEmpty(v) { return v == null || v === "" || (Array.isArray(v) && !v.length) || (typeof v === "object" && !Array.isArray(v) && !Object.keys(v).length); }
  function shortOpt(label) { const m = /\(([^)]+)\)\s*$/.exec(label); return m && /dia|sem/.test(m[1]) ? m[1] : label; }
+ // Perguntas que contam para o progresso (as mesmas que o editor marca como «por responder»).
+ const anCounted = f => !f.other_of && !["check", "details"].includes(f.type);
+ function anProgress(stepsList, answers) {
+  let total = 0, done = 0;
+  for (const st of stepsList) { if (!anVisible(st, answers)) continue; for (const f of st.fields) if (anCounted(f) && anVisible(f, answers)) { total++; if (!anEmpty(answers[f.id])) done++; } }
+  return {total, done, pct: total ? Math.round(done * 100 / total) : 0};
+ }
+ function progressBar(pct, done) {
+  const bar = el("span", "tm-an-bar" + (done ? " is-done" : "")); bar.setAttribute("aria-hidden", "true");
+  const fill = el("span"); fill.style.width = pct + "%"; bar.append(fill); return bar;
+ }
  function anamnesisStatus(form) {
   if (!form || !form.has_answers) return el("span", "tm-cq-pill is-pending", "Por preencher");
   if (form.status === "submitted") return el("span", "tm-cq-pill is-positive", "Preenchida pelo cliente · " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)));
@@ -625,7 +671,7 @@
  function anamnesisEditor(host, clientId, steps, initial, onSaved, opts = {}) {
   let a = JSON.parse(JSON.stringify(initial || {}));
   const rows = new Map();
-  const counted = f => !f.other_of && !["check", "details"].includes(f.type);
+  const counted = anCounted;
   let timer = null;
   const saved = el("span", "tm-cq-muted tm-cq-an-saved", "");
   const save = () => {
@@ -652,18 +698,21 @@
    }
    return out;
   }
-  const missingIn = g => g.steps.reduce((t, st) => t + st.fields.filter(f => counted(f) && anVisible(f, a) && anEmpty(a[f.id])).length, 0);
+  // 27/12/2026: cada secção mostra respondidas/total e uma barrinha (verde quando completa); no topo, o total em %.
   function refreshNav() {
    if (!opts.nav) return;
    const gs = groups();
    for (const b of opts.nav.querySelectorAll("[data-group]")) {
-    const g = gs.find(x => x.title === b.dataset.group); const n = g ? missingIn(g) : 0;
-    const badge = b.querySelector(".tm-cq-an-count"); badge.textContent = n ? String(n) : "✓"; badge.classList.toggle("is-done", !n);
+    const g = gs.find(x => x.title === b.dataset.group); const pr = anProgress(g ? g.steps : [], a);
+    b.querySelector(".tm-cq-an-count").textContent = pr.done + "/" + pr.total;
+    b.querySelector(".tm-an-bar").replaceWith(progressBar(pr.pct, pr.total && pr.done === pr.total));
    }
+   const all = anProgress(steps, a), sum = opts.nav.querySelector(".tm-an-total");
+   if (sum) { sum.querySelector("b").textContent = all.pct + "%"; sum.querySelector("small").textContent = all.done + " de " + all.total + " perguntas"; sum.querySelector(".tm-an-bar").replaceWith(progressBar(all.pct, false)); }
   }
   const wrap = el("div", "tm-cq-an");
   const top = el("div", "tm-cq-an-top"); top.append(saved);
-  const body = el("div", "tm-cq-an-body");
+  const body = el("div", "tm-cq-an-body tm-an-sheet");
   wrap.append(top, body);
   function pills(options, value, multi, onPick) {
    const g = el("div", "tm-cq-an-pills");
@@ -739,21 +788,24 @@
    if (opts.nav) {
     const gs = groups();
     opts.nav.replaceChildren();
+    const total = el("div", "tm-an-total"); const tl = el("span", "tm-an-total-line"); tl.append(el("span", "", "Anamnese"), el("b", "", ""));
+    total.append(tl, progressBar(0, false), el("small", "tm-cq-muted", "")); opts.nav.append(total);
     gs.forEach((g, gi) => {
-     const card = el("section", "tm-cq-card tm-cq-an-section"); card.id = "tm-an-" + gi;
+     const card = el("section", "tm-cq-an-section"); card.id = "tm-an-" + gi;
      card.append(el("h3", "", g.title));
      for (const st of g.steps) for (const f of st.fields) if (!SKIP_IN_EDITOR.has(f.type) && anVisible(f, a)) card.append(field(f));
      body.append(card);
      const b = el("button", "tm-cq-an-navbtn"); b.type = "button"; b.dataset.group = g.title;
-     b.append(el("span", "", g.title), el("span", "tm-cq-an-count"));
+     const line = el("span", "tm-an-navline"); line.append(el("span", "", g.title), el("span", "tm-cq-an-count"));
+     b.append(line, progressBar(0, false));
      b.addEventListener("click", () => card.scrollIntoView({behavior: "smooth", block: "start"}));
      opts.nav.append(b);
     });
     refreshNav();
    } else steps.forEach((st, i) => {
     if (!anVisible(st, a)) return;
-    const card = el("section", "tm-cq-card tm-cq-an-section");
-    const h = el("h3"); h.append(el("span", "tm-cq-muted", String(i + 1) + " "), st.title); card.append(h);
+    const card = el("section", "tm-cq-an-section");
+    card.append(el("h3", "", st.title));
     for (const f of st.fields) if (!SKIP_IN_EDITOR.has(f.type) && anVisible(f, a)) card.append(field(f));
     body.append(card);
    });
@@ -770,7 +822,8 @@
   const drawer = el("aside", "tm-cq-drawer is-wide"); drawer.setAttribute("role", "dialog"); drawer.setAttribute("aria-label", "Anamnese");
   const scrim = el("div", "tm-cq-scrim"); scrim.addEventListener("click", () => done());
   const head = el("div", "tm-cq-drawer-head");
-  const t = el("div"); t.append(el("h2", "", "Anamnese"), el("p", "tm-cq-muted", name || ""));
+  const t = el("div"); t.append(el("h2", "", "Anamnese" + (name ? " · " + name : "")));
+  const sub = el("p", "tm-cq-muted tm-an-sub"); t.append(sub);
   const tools = el("div", "tm-cq-form-actions");
   const edit = el("button", "tm-cq-ghost", startEditing ? "Ver resumo" : "Editar"); edit.type = "button";
   const close = el("button", "tm-cq-ghost", "Fechar"); close.type = "button";
@@ -783,7 +836,13 @@
   let editing = !!startEditing, form = data.form;
   const paint = () => {
    body.replaceChildren();
-   const status = el("div", "tm-cq-an-status"); status.append(anamnesisStatus(form)); body.append(status);
+   // Quem preencheu e quanto falta, uma só vez no topo.
+   const pr = anProgress(data.steps, (form && form.answers) || {});
+   const who = !form || !form.has_answers ? "Por preencher" : form.status === "submitted"
+    ? "Preenchida pela cliente a " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)) + (form.team_updated_at ? " · completada pela equipa" : "")
+    : "Preenchida pela equipa";
+   sub.textContent = [who, form && form.has_answers && pr.total > pr.done ? (pr.total - pr.done) + (pr.total - pr.done === 1 ? " pergunta" : " perguntas") + " sem resposta" : ""].filter(Boolean).join(" · ");
+   drawer.classList.toggle("is-reading", !editing);
    if (editing) anamnesisEditor(body, clientId, data.steps, form ? form.answers : {}, f => { form = f; if (focus && focus.booking.client_id === clientId) focus.form = f; });
    else if (form && form.has_answers) formAnswers(body, form);
    else body.append(el("p", "tm-cq-muted", "Ainda sem respostas. Envia o link do formulário ao cliente ou carrega em «Editar» para preencher aqui."));
@@ -873,39 +932,55 @@
   } else card.append(el("p", "tm-cq-muted", "Envia o link do formulário ao cliente ou preenche a anamnese aqui."));
   return card;
  }
+ // Resumo da anamnese (27/12/2026, canvas aprovado): folha única — «a ter em conta» em pílulas, índice das
+ // secções à esquerda e, em cada secção, pergunta a cinzento e resposta a preto. Sem etiqueta «equipa» por
+ // resposta (quem preencheu diz-se uma vez no topo) e sem perguntas por responder.
  function formAnswers(host, form) {
-  if (form.care && form.care.length) {
-   const care = el("section", "tm-cq-card tm-cq-form-care");
-   care.append(el("h3", "", "A ter em conta"));
-   for (const item of form.care) { const r = el("p", "tm-cq-care"); r.append(el("span", "tm-cq-muted", item.label), el("strong", "", item.value)); care.append(r); }
+  const alerts = (form.glance && form.glance.alerts) || [];
+  if (alerts.length) {
+   const care = el("div", "tm-cf-alerts tm-an-care"); care.setAttribute("aria-label", "A ter em conta");
+   for (const al of alerts) {
+    const c = chip("", "is-" + (al.level === "high" ? "alert" : "watch"), al.detail ? al.label + ": " + al.detail : al.label);
+    c.append(el("b", "", al.label), document.createTextNode(al.detail ? " · " + al.detail : ""));
+    care.append(c);
+   }
    host.append(care);
   }
-  const grid = el("div", "tm-cq-form-grid");
+  const layout = el("div", "tm-an-read");
+  const nav = el("nav", "tm-an-read-nav"); nav.setAttribute("aria-label", "Secções");
+  const list = el("div", "tm-an-read-body");
   (form.sections || []).forEach((sec, i) => {
-   const card = el("section", "tm-cq-card");
-   const h = el("h3"); h.append(el("span", "tm-cq-muted", String(i + 1) + " "), sec.title); card.append(h);
-   const before = card.childElementCount;
+   const box = el("section", "tm-an-read-sec"); box.id = "tm-an-read-" + i;
+   box.append(el("h3", "", sec.title));
+   const grid = el("div", "tm-an-read-grid");
    for (const row of sec.rows) {
     if (row.type === "text") {
-     const r = el("div", "tm-cq-kv"); const val = el("span", "", row.value);
-     if (row.team) { val.append(" ", el("small", "tm-cq-team", "equipa")); }
-     r.append(el("span", "tm-cq-muted", row.label), val); card.append(r);
-    } else if (row.type === "meals") {
-     if (!row.items.length) continue;
-     const tl = el("div", "tm-cq-meals");
+     const r = el("div", "tm-an-read-row"); r.append(el("span", "tm-an-read-q", row.label), el("span", "tm-an-read-a", row.value)); grid.append(r);
+    } else if (row.type === "meals" && row.items.length) {
+     const tl = el("div", "tm-an-read-meals");
      for (const m of row.items) {
-      const r = el("div", "tm-cq-meal"); r.append(el("span", "tm-cq-muted", m.time || "—"));
-      const c = el("div"); c.append(el("strong", "", m.label), el("p", "", m.text || ""));
-      if (m.qty) c.append(el("p", "tm-cq-muted", m.qty));
+      const r = el("div", "tm-an-read-meal");
+      r.append(el("span", "tm-an-read-q", [m.label, m.time].filter(Boolean).join(" · ")));
+      const c = el("span", "tm-an-read-a", [m.text, m.qty].filter(Boolean).join(" — ") || "—");
       r.append(c); tl.append(r);
      }
-     card.append(tl);
+     grid.append(tl);
     }
    }
-   if (card.childElementCount === before) { card.classList.add("is-empty"); card.append(el("p", "tm-cq-muted", "Sem respostas.")); }
-   grid.append(card);
+   if (!grid.childElementCount) return;
+   box.append(grid); list.append(box);
+   const b = el("button", "tm-an-read-link", sec.title); b.type = "button";
+   b.addEventListener("click", () => box.scrollIntoView({behavior: "smooth", block: "start"}));
+   nav.append(b);
   });
-  host.append(grid);
+  if (nav.firstChild) nav.firstChild.classList.add("is-on");
+  // Marca no índice a secção que está à vista.
+  const io = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
+   for (const e of entries) if (e.isIntersecting) { const k = [...list.children].indexOf(e.target); [...nav.children].forEach((x, j) => x.classList.toggle("is-on", j === k)); }
+  }, {root: host.closest(".tm-cq-drawer-body"), rootMargin: "0px 0px -70% 0px"}) : null;
+  if (io) for (const sec of list.children) io.observe(sec);
+  layout.append(nav, list);
+  host.append(layout);
  }
 
 
