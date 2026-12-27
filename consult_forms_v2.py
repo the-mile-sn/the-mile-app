@@ -716,7 +716,7 @@ def readable(answers):
                     if m.get("time") or m.get("text") or m.get("qty") or m.get("on"):
                         items.append({"key": k, "label": lab, "time": m.get("time", ""), "text": m.get("text", ""),
                                       "qty": m.get("qty", "")})
-                rows.append({"type": "meals", "label": f["label"], "items": items})
+                rows.append({"type": "meals", "key": f["id"], "label": f["label"], "items": items})
                 continue
             if f["type"] == "details":
                 info = value if isinstance(value, dict) else {}

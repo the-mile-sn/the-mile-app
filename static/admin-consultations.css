@@ -997,13 +997,14 @@ html[data-admin-theme="dark"] .tm-cf-plink.is-pending{color:#e7b56a}
 .tm-an-read-link:focus-visible{outline:2px solid #8aabc9}
 .tm-an-read-sec{padding:20px 0 22px;scroll-margin-top:6px}
 .tm-an-read-sec+.tm-an-read-sec{border-top:1px solid var(--tm-ui-divider)}
-.tm-an-read-sec h3{margin:0 0 14px;font-size:17px;font-weight:600}
-.tm-an-read-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:40px;row-gap:12px}
-.tm-an-read-row,.tm-an-read-meal{display:grid;grid-template-columns:minmax(110px,42%) minmax(0,1fr);gap:12px;font-size:15px;line-height:1.45}
+.tm-an-read-sec h3{margin:0 0 6px;font-size:17px;font-weight:600}
+.tm-an-read-grid{display:flex;flex-direction:column}
+.tm-an-read-row,.tm-an-read-meal{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;padding:10px 0;font-size:15px;line-height:1.45}
+.tm-an-read-row+.tm-an-read-row,.tm-an-read-meals+.tm-an-read-row,.tm-an-read-row+.tm-an-read-meals{border-top:1px solid color-mix(in srgb,var(--tm-ui-divider) 60%,transparent)}
+.tm-an-read-li{display:block}
 .tm-an-read-q{color:var(--tm-ui-muted)}
 .tm-an-read-a{color:var(--tm-ui-text);overflow-wrap:anywhere;white-space:pre-line}
-.tm-an-read-meals{grid-column:1 / -1;display:flex;flex-direction:column;gap:10px}
-.tm-an-read-meal{grid-template-columns:minmax(110px,21%) minmax(0,1fr)}
+.tm-an-read-meals{display:flex;flex-direction:column}
 @media (max-width:900px){
  .tm-an-read{grid-template-columns:minmax(0,1fr);padding:0 18px}
  .tm-an-read-nav{display:none}
@@ -1114,3 +1115,10 @@ html[data-admin-theme] body :is(#tm-cq-root,.tm-cq-fullfig,.tm-cq-drawer) .tm-se
 html[data-admin-theme] body :is(#tm-cq-root,.tm-cq-fullfig,.tm-cq-drawer) .tm-select-shell{width:auto;display:inline-block;min-width:150px;vertical-align:middle}
 html[data-admin-theme] body :is(#tm-cq-root,.tm-cq-fullfig,.tm-cq-drawer) .tm-select-shell > .tm-select-panel{min-width:100%!important;width:max-content!important;max-width:min(440px,calc(100vw - 24px))!important;box-sizing:border-box}
 html[data-admin-theme] body :is(#tm-cq-root,.tm-cq-fullfig,.tm-cq-drawer) .tm-select-shell .tm-select-option{white-space:normal!important;height:auto!important;min-height:38px;line-height:1.35!important;text-overflow:clip!important}
+/* Resumo da anamnese · leitura (27/12/2026, 2.º canvas): índice com barras e total; ✕ para fechar. */
+.tm-an-read-nav{gap:4px}
+.tm-an-read-total{padding:2px 12px 12px}
+.tm-an-read-link{display:flex;flex-direction:column;gap:7px;padding:10px 12px 11px}
+.tm-an-read-link .tm-cq-an-count{all:unset;font-size:12px;color:var(--tm-ui-muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:400}
+.tm-cq-drawer.is-wide .tm-cq-drawer-head .tm-an-x{width:40px;height:40px;flex:0 0 40px;border-radius:50%;font-size:16px;color:var(--tm-ui-text);background:var(--tm-ui-subcard)}
+@media (max-width:900px){.tm-an-read-row,.tm-an-read-meal{grid-template-columns:minmax(0,1fr);gap:2px}}
