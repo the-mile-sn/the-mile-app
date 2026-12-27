@@ -15367,3 +15367,11 @@ html[data-admin-theme] #tm-dashboard .tm-db-bell-hint{margin:4px 12px 4px;font-s
  html[data-admin-theme] #tm-dashboard .tm-db-today-side{position:relative;min-height:380px}
  html[data-admin-theme] #tm-dashboard .tm-db-today-side>.tm-db-side-cards{position:absolute;inset:0;height:auto;overflow:auto;overscroll-behavior:contain}
 }
+/* Dia sem nada marcado (27/12/2026): só a frase, cartão baixo; a coluna da direita volta ao tamanho natural. */
+html[data-admin-theme] #tm-dashboard .tm-db-tl-dayempty{margin:6px 2px 4px;color:var(--tm-ui-muted);font:400 15px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+html[data-admin-theme] #tm-dashboard .tm-db-activity-list.tm-db-timeline-host.is-day-empty{min-height:0!important;height:auto!important}
+@media (min-width:1121px){
+ html[data-admin-theme] #tm-dashboard.tm-db-day-empty .tm-db-today-main{align-self:start}
+ html[data-admin-theme] #tm-dashboard.tm-db-day-empty .tm-db-today-side{position:static;min-height:0;align-self:start}
+ html[data-admin-theme] #tm-dashboard.tm-db-day-empty .tm-db-today-side>.tm-db-side-cards{position:static;overflow:visible}
+}
