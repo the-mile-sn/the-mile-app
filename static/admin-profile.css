@@ -471,3 +471,20 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card[hidden
 @media (max-width:760px){html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower{padding:2px 18px}}
 /* 27/12/2026 (Raquel): sem divisória a meio — Equipa em cima e Gestão do perfil (arquivar, juntar) por baixo.
    */
+
+/* Equipa e arquivo mais compactos (27/12/2026, Raquel): só os dois seletores lado a lado (nutricionista
+   responsável e adicionar profissionais) e, por baixo, o botão de arquivar — sem os títulos «Equipa» e
+   «Gestão do perfil». */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card>.tm-pf-card-head{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card+.tm-pf-card{border-top:0!important;padding-top:0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-player-care-team .tm-player-permissions-heading,
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-care-empty{display:none!important}
+@media (min-width:900px){
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-player-language-default-body{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"main cap" "main add" "main list" "act act";column-gap:20px;row-gap:6px;align-items:start}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-care-field{grid-area:main;margin:0}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-care-caption:not(.tm-care-locked){grid-area:cap;margin:0}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-player-language-default-body>.tm-care-select,
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-player-language-default-body>.tm-select-shell{grid-area:add}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-care-members{grid-area:list}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-player-language-default-actions{grid-area:act}
+}
