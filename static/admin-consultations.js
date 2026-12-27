@@ -1701,6 +1701,11 @@
   if (id) selectClient(id, false); else showDirectory(false);
  });
  $("tm-cq-search").addEventListener("input", e => { query = e.target.value; renderList(); });
+ // Pesquisa com sugestões (27/12/2026): ao escrever, aparece a lista de clientes por baixo; escolher abre a ficha.
+ if (window.tmSuggest) window.tmSuggest($("tm-cq-search"), {label: "Clientes", items: () => directoryRows().map(r => ({
+  label: r.c.name, key: r.c.id,
+  meta: r.today.length ? "Consulta hoje · " + r.today[0].start : r.c.next_booking ? "Próxima " + bookingWhen(r.c.next_booking) : r.c.last_booking ? "Última " + dayLabel(r.c.last_booking.day || "") : "Sem consultas"})),
+  pick: it => selectClient(it.key)});
  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
  (async () => {
   try {
