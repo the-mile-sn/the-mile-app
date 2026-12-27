@@ -2010,8 +2010,11 @@ function ensurePlanningOnlyView(){
  }
  function timeline(holder){
   const hidden=hiddenPros();
-  const pros=[...new Set(rows.filter(x=>(x.type==="appointment"||x.type==="assessment")&&x.professional).map(x=>x.professional))].sort((a,b)=>a.localeCompare(b,"pt"));
-  const shown=rows.filter(x=>!((x.type==="appointment"||x.type==="assessment")&&x.professional&&hidden.has(x.professional)));
+  // 27/12/2026 (Raquel): todas as agendas aparecem sempre na legenda (como no Google Calendar), mesmo sem nada
+  // marcado nesse dia; tocar mostra ou esconde. «Jogadores» também se pode esconder.
+  const pros=[...new Set([...agendaNames,...rows.filter(x=>(x.type==="appointment"||x.type==="assessment")&&x.professional).map(x=>x.professional)])].sort((a,b)=>a.localeCompare(b,"pt"));
+  const PLAYERS="__jogadores";
+  const shown=rows.filter(x=>!((x.type==="appointment"||x.type==="assessment")&&x.professional&&hidden.has(x.professional))&&!(x.lane!=="agenda"&&hidden.has(PLAYERS)));
   const timed=[],allDay=[];
   for(const item of shown){
    const start=minutesOf(item.time);
@@ -2049,7 +2052,14 @@ function ensurePlanningOnlyView(){
    chip.addEventListener("click",()=>{const set=hiddenPros();if(set.has(name))set.delete(name);else set.add(name);setHiddenPros(set);rememberTimeline();paint();});
    legend.append(chip);
   }
-  if(rows.some(x=>x.lane!=="agenda")){const k=el("span","tm-db-tl-key is-players");k.append(el("span","tm-db-tl-dot"),document.createTextNode("Jogadores"));legend.append(k);}
+  {
+   const on=!hidden.has(PLAYERS);
+   const k=el("button","tm-db-tl-key is-players");k.type="button";
+   k.setAttribute("aria-pressed",String(on));k.title=on?"Esconder os jogadores":"Mostrar os jogadores";
+   k.append(el("span","tm-db-tl-dot"),document.createTextNode("Jogadores"));
+   k.addEventListener("click",()=>{const set=hiddenPros();if(set.has(PLAYERS))set.delete(PLAYERS);else set.add(PLAYERS);setHiddenPros(set);rememberTimeline();paint();});
+   legend.append(k);
+  }
   holder.append(legend);
   const controls=el("div","tm-db-tl-scale");
   controls.setAttribute("role","group");controls.setAttribute("aria-label","Escala horária");
@@ -2221,11 +2231,11 @@ function ensurePlanningOnlyView(){
   parts.forEach(([k,one,many],i)=>{if(i)line.append(" · ");line.append(el("b","",k+" "+(k===1?one:many)));});
  }
  // Cores das profissionais (as de Agendamentos): carregam uma vez; sem acesso à agenda ficam as de sempre.
- let proColorsAsked=false;
+ var proColorsAsked=false,agendaNames=[];
  function loadProColors(){
   if(proColorsAsked||!window.TMProColors)return;proColorsAsked=true;
   fetch("/api/v2/admin/appointments/catalog",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}})
-   .then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.professionals))window.TMProColors.set(d.professionals);}).catch(()=>{});
+   .then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.professionals)){agendaNames=d.professionals.filter(p=>p.active!==false).map(p=>p.name).filter(Boolean);window.TMProColors.set(d.professionals);}}).catch(()=>{});
  }
  document.addEventListener("tm:pro-colors",()=>{if(!loading){rememberTimeline();paint();}});
  async function load(){

@@ -469,7 +469,5 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card{backgr
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card+.tm-pf-card{border-top:1px solid var(--tm-ui-divider)}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card[hidden]+.tm-pf-card{border-top:0}
 @media (max-width:760px){html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower{padding:2px 18px}}
-@media (min-width:1100px){
- html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px}
- html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card+.tm-pf-card{border-top:0;border-left:1px solid var(--tm-ui-divider);padding-left:28px}
-}
+/* 27/12/2026 (Raquel): sem divisória a meio — Equipa em cima e Gestão do perfil (arquivar, juntar) por baixo.
+   */
