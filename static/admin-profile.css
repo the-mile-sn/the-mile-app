@@ -409,3 +409,30 @@ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-player-pho
 /* Listas da ficha (19/12/2026): as nossas, com o mesmo aspeto dos campos ao lado. */
 html[data-admin-theme] body #tm-players-profile .tm-select-shell{display:block;width:100%}
 html[data-admin-theme] body #tm-players-profile .profile-summary .tm-select-trigger,html[data-admin-theme] body #tm-players-profile .tm-profile-data-section .tm-select-trigger{min-height:36px!important;height:auto!important;padding:0 10px!important;border:0!important;box-shadow:none!important;border-radius:8px!important;background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;font:400 16px/1.2 "Inter Tight",-apple-system,sans-serif!important}
+
+/* Ficha do jogador sem cartões dentro de cartões (27/12/2026, canvas aprovado).
+   Esquerda: um só cartão com as secções separadas por linhas finas; os valores deixam de estar em caixas
+   cinzentas (as caixas voltam ao carregar em «Editar»). Direita: App, Equipa e Gestão num só cartão. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-profile-data-section{background:var(--tm-ui-card)!important;border-radius:22px!important;padding:4px 26px!important}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-fields{gap:0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-profile-data-section .tm-pf-group{background:none;border-radius:0;padding:20px 0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-profile-data-section .tm-pf-group+.tm-pf-group,
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-fields>*+*{border-top:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] #tm-players-profile.tm-pf:not(.is-editing) .tm-pf-grid{gap:14px 20px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf:not(.is-editing) .tm-pf-field{padding:0!important;background:none!important;border-radius:0!important}
+html[data-admin-theme] #tm-players-profile.tm-pf:not(.is-editing) .tm-pf-field strong{font-size:15px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side{gap:0;background:var(--tm-ui-card);border-radius:22px;padding:4px 24px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side .tm-pf-card{background:none;border-radius:0;padding:20px 0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side .tm-pf-card+.tm-pf-card{border-top:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side>#tm-players-settings-slot:empty{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-consult-summary .tm-pf-group-head{margin-bottom:6px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-link{font-size:14px;color:var(--tm-ui-text);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-consult-line{margin:0;font-size:14px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-bookings-toggle{margin-top:12px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-consult-summary .tm-pf-booking-list:not([hidden]){margin-top:12px}
+@media (max-width:760px){
+ html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-profile-data-section{padding:2px 18px!important}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side{padding:2px 18px}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-profile-data-section .tm-pf-group,html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-side .tm-pf-card{padding:18px 0}
+}
+@media (max-width:760px){html[data-admin-theme] #tm-players-profile.tm-pf:not(.is-editing) .tm-profile-data-section .tm-pf-grid{grid-template-columns:repeat(2,minmax(0,1fr))}html[data-admin-theme] #tm-players-profile.tm-pf:not(.is-editing) .tm-pf-notes .tm-pf-grid{grid-template-columns:1fr}}
