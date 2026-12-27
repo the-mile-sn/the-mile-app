@@ -1122,3 +1122,45 @@ html[data-admin-theme] body :is(#tm-cq-root,.tm-cq-fullfig,.tm-cq-drawer) .tm-se
 .tm-an-read-link .tm-cq-an-count{all:unset;font-size:12px;color:var(--tm-ui-muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:400}
 .tm-cq-drawer.is-wide .tm-cq-drawer-head .tm-an-x{width:40px;height:40px;flex:0 0 40px;border-radius:50%;font-size:16px;color:var(--tm-ui-text);background:var(--tm-ui-subcard)}
 @media (max-width:900px){.tm-an-read-row,.tm-an-read-meal{grid-template-columns:minmax(0,1fr);gap:2px}}
+/* Ficha de Consultas · cabeçalho fora dos cartões e registos anteriores (27/12/2026, canvas aprovado). */
+.tm-cf-top{display:flex;align-items:center;gap:16px;margin:0 0 20px}
+.tm-cf-back{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:var(--tm-ui-card);color:var(--tm-ui-text);font-size:20px;line-height:1;cursor:pointer}
+.tm-cf-back:hover{background:var(--tm-ui-hover)}
+.tm-cf-back:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+.tm-cf-top .tm-cq-avatar.is-large{width:64px;height:64px;flex:0 0 64px;font-size:19px}
+.tm-cf-top-who{flex:1;min-width:0}
+.tm-cf-top-who h1{margin:0;font-size:26px;font-weight:600;letter-spacing:-.3px;line-height:1.2;color:var(--tm-ui-text)}
+.tm-cf-top-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.tm-cf-top-tags .tm-cf-age{font-size:14px;margin-right:4px}
+.tm-cf-top-tags .tm-cf-sport-pill,.tm-cf-top-tags .tm-cf-level-pill{min-height:32px;font-size:14px}
+.tm-cf-top .tm-cf-more{background:var(--tm-ui-card)}
+.tm-cf-profile .tm-cf-plinks{margin-top:0}
+.tm-cf-head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tm-cf-head-right .tm-cq-muted{font-size:13px}
+.tm-cf-add-past{min-height:32px}
+.tm-cf-visit.is-open{background:var(--tm-ui-hover,rgba(127,127,127,.08))}
+.tm-cf-past-open{padding:4px 0 14px 78px}
+.tm-cf-past-text{margin:0 0 10px;font-size:14px;line-height:1.5;white-space:pre-line;color:var(--tm-ui-text)}
+.tm-cf-past-form{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.tm-cf-past-open .tm-cf-past-form{margin:0}
+.tm-cf-past-day{align-self:flex-start;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:inherit;font-size:14px}
+.tm-cf-past-note{min-height:96px;padding:12px 16px;border:0;border-radius:16px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:inherit;font-size:14px;line-height:1.5;resize:vertical}
+.tm-cf-past-day:focus,.tm-cf-past-note:focus{outline:none;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,#3c4f6e 35%,transparent)}
+.tm-cf-past-actions{display:flex;gap:8px;justify-content:flex-end}
+.tm-cf-past-save,.tm-cf-past-del{min-height:34px;padding:0 16px;border:0;border-radius:999px;font:500 13px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
+.tm-cf-past-save{background:color-mix(in srgb,#2f8f5b 16%,transparent);color:#1f6a45}
+.tm-cf-past-del{margin-right:auto;background:color-mix(in srgb,#c0392b 12%,transparent);color:#9a3324}
+html[data-admin-theme="dark"] .tm-cf-past-save{color:#8fd3ad}
+html[data-admin-theme="dark"] .tm-cf-past-del{color:#f0a196}
+.tm-cf-past-msg{margin:0;font-size:13px;color:#9a3324}
+.tm-cf-past-msg:empty{display:none}
+@media (max-width:620px){
+ .tm-cf-top{gap:10px;align-items:flex-start}
+ .tm-cf-top .tm-cq-avatar.is-large{width:48px;height:48px;flex-basis:48px;font-size:16px}
+ .tm-cf-top-who h1{font-size:21px}
+ .tm-cf-top-tags{gap:6px;margin-top:6px}
+ .tm-cf-top-tags .tm-cf-sport-pill,.tm-cf-top-tags .tm-cf-level-pill{min-height:28px;padding:0 12px;font-size:13px}
+ .tm-cf-past-open{padding-left:0}
+}
+.tm-cf-past-open[hidden]+.tm-cf-visit{box-shadow:inset 0 .5px 0 var(--tm-ui-hairline,rgba(127,127,127,.22))}
+.tm-cf-visit:hover+.tm-cf-past-open[hidden]+.tm-cf-visit{box-shadow:none}
