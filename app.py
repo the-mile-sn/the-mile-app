@@ -4438,6 +4438,10 @@ def application(env, start_response):
                     if parse_qs(env.get('QUERY_STRING','')).get('include_team_only') != ['1']:
                         excluded=team_reports_v2.exclusive_team_ids(c)
                         roster=[a for a in roster if a['id'] not in excluded]
+                    # Planeamento mostra só clientes de acompanhamento (27/12/2026).
+                    followup=dashboard_v2.followup_ids(c)
+                    for a in roster:
+                        a['followup']=a['id'] in followup
                     linked_photos = {
                         row['athlete_id']: row for row in c.execute(
                             """SELECT l.athlete_id,l.user_id,(u.photo IS NOT NULL) AS has_photo

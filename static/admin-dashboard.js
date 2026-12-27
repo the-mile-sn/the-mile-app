@@ -287,6 +287,8 @@ function ensurePlanningOnlyView(){
   if(window.tmAdminRosterReady)await window.tmAdminRosterReady;
   if(aid&&$("athlete")){
    const choice=$("athlete");
+   // Planeamento lista só acompanhamentos; um cliente aberto de outro sítio entra na lista na mesma.
+   if(![...choice.options].some(o=>o.value===aid)&&typeof loadAthletes==="function")await loadAthletes(aid,false);
    if([...choice.options].some(o=>o.value===aid))choice.value=aid;
   }
   if(typeof window.tmEnsureAdminPlanning==="function")await window.tmEnsureAdminPlanning();

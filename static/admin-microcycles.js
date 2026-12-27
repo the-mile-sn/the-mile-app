@@ -327,8 +327,9 @@ async function loadAthletes(prefer,loadDetails=true){
  const list=$("athlete"),previous=list.value;
  list.replaceChildren();
  const empty=document.createElement("option");empty.value="";empty.textContent="Selecionar jogador";list.appendChild(empty);
- for(const a of athletes){const o=document.createElement("option");o.value=a.id;o.textContent=a.name;o.dataset.userId=a.user_id||"";o.dataset.hasPhoto=String(!!a.has_photo);list.appendChild(o);}
  const chosen=prefer||previous||"";
+ // Planeamento: só clientes de acompanhamento; quem já estiver aberto continua visível.
+ for(const a of athletes){if(a.followup===false&&a.id!==chosen)continue;const o=document.createElement("option");o.value=a.id;o.textContent=a.name;o.dataset.userId=a.user_id||"";o.dataset.hasPhoto=String(!!a.has_photo);list.appendChild(o);}
  list.value=athletes.some(a=>a.id===chosen)?chosen:"";
  updatePlanningPlayerControls();
  if(!athletes.length){model=null;$("matrix").hidden=true;$("calendar-section").hidden=true;status("Cria o primeiro jogador de teste.");return;}

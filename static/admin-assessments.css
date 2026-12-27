@@ -201,7 +201,7 @@ html[data-admin-theme="light"] .tm-as .tm-as-metric.is-solid{background:var(--tm
 /* Tabela completa: Data e Nome ficam fixos ao deslizar */
 .tm-as-table th:nth-child(n+5){text-align:right}
 .tm-as-table th:nth-child(1),.tm-as-table td:nth-child(1){position:sticky;left:0;z-index:1;background:var(--tm-ui-card)}
-.tm-as-table th:nth-child(2),.tm-as-table td:nth-child(2){position:sticky;left:96px;z-index:1;background:var(--tm-ui-card);box-shadow:6px 0 6px -6px rgba(0,0,0,.35)}
+.tm-as-table th:nth-child(2),.tm-as-table td:nth-child(2){position:sticky;left:var(--tm-as-col2-left,96px);z-index:1;background:var(--tm-ui-card);box-shadow:6px 0 6px -6px rgba(0,0,0,.35)}
 .tm-as-table td:nth-child(1){min-width:80px}
 @media (max-width:900px){.tm-as-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.tm-as-figures{grid-template-columns:1fr}}
 @media (max-width:640px){.tm-as-table th:nth-child(2),.tm-as-table td:nth-child(2){position:static;box-shadow:none}}
