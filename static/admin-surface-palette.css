@@ -15078,6 +15078,14 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-notes .tm-cq-textarea:focus{outline:none!important;box-shadow:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add{background:transparent!important;color:var(--tm-ui-muted)!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add:hover{background:var(--tm-ui-hover)!important}
+/* Plano e fecho (27/12/2026): mesma estética do Ponto de situação — campos de escrita sem caixa cinzenta dentro do cartão branco. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-textarea{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;min-height:96px;line-height:1.6;resize:vertical}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-textarea:focus{outline:none!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill{background:transparent!important;padding:0 14px!important;margin-left:-14px;width:calc(100% + 14px)!important;color:var(--tm-ui-text)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill::placeholder{color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill:hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill:focus{background:var(--tm-ui-subcard)!important;outline:none!important;box-shadow:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-pills+.tm-cq-input-pill{margin-top:6px}
 /* Início › Hoje (19/12/2026): só as horas que interessam; dia vazio baixo, com uma só frase. */
 @media(min-width:651px){
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard .tm-db-timeline-host.is-fitted .tm-db-tl-viewport{flex:none!important;min-height:0!important;height:min(var(--tl-fit-h,540px),540px)!important;max-height:min(var(--tl-fit-h,540px),540px)!important}
@@ -15214,7 +15222,10 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-as.is-inline.tm-cq-slot-growth{padding:20px 22px!important;margin:0 0 16px!important}
 /* Consulta › Avaliação (20/12/2026): o registo ocupa o ecrã, com mais ar; equação em pílula;
    gráfico expandido com fundo (as regras do registo tiravam-lho). */
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register{min-height:calc(100dvh - 150px)!important;padding:30px 0!important;margin-bottom:28px!important;align-content:start!important}
+/* 27/12/2026: o cartão acaba onde acaba o registo (deixou de esticar até ao fundo do ecrã). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register{min-height:0!important;padding:30px 0!important;margin-bottom:0!important;align-content:start!important}
+/* Espaço no fim da página para o botão flutuante («Plano e fecho ›») nunca tapar a última linha. */
+@media(min-width:621px){html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-focus-content{padding-bottom:88px!important}}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register>.tm-cq-stack{padding:0 34px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-card>h3,
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-cq-focus .tm-cq-assess3.is-register .tm-cq-card>.tm-cq-section-head{height:34px!important;margin:0 0 14px!important;font-size:17px!important}
