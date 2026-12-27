@@ -21,6 +21,7 @@ import microcycles_v2
 import consult_app_link_v2
 import chef_accounts_v2
 import staff_accounts_v2
+import staff_2fa_v2
 import chef_collaboration_v2
 import chat_admin_api_v2
 import athlete_care_team_v2
@@ -313,6 +314,7 @@ def initialize():
         # Contas de nutricionista (18/12/2026): papel próprio, recusado por todas as rotas de administrador.
         staff_accounts_v2.enable_role(c)
         staff_accounts_v2.initialize(c)
+        staff_2fa_v2.initialize(c)
         consumption_records_v2.initialize(c)
         microcycles_v2.initialize(c)
         if SITE_ROLE != 'player':
@@ -821,7 +823,7 @@ def application(env, start_response):
             '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/admin-apple-touch-icon.png': 'admin-apple-touch-icon.png', '/admin-icon-192.png': 'admin-icon-192.png', '/admin-icon-512.png': 'admin-icon-512.png', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
             '/pdf-open.css': 'pdf-open.css', '/pdf-open.js': 'pdf-open.js',
-            '/admin-consumption.js': 'admin-consumption.js', '/admin-consumption.css': 'admin-consumption.css', '/admin-microcycles': 'admin-microcycles.html', '/admin-microcycles.js': 'admin-microcycles.js', '/admin-microcycles.css': 'admin-microcycles.css', '/admin-surface-palette.css': 'admin-surface-palette.css', '/admin-plans-native.css': 'admin-plans-native.css',
+            '/admin-consumption.js': 'admin-consumption.js', '/admin-consumption.css': 'admin-consumption.css', '/admin-microcycles': 'admin-microcycles.html', '/admin-microcycles.js': 'admin-microcycles.js', '/tm-staff-2fa.js': 'tm-staff-2fa.js', '/admin-microcycles.css': 'admin-microcycles.css', '/admin-surface-palette.css': 'admin-surface-palette.css', '/admin-plans-native.css': 'admin-plans-native.css',
             '/admin-appointments': 'admin-appointments.html', '/admin-appointments.js': 'admin-appointments.js', '/admin-appointments-schedule.js': 'admin-appointments-schedule.js', '/admin-appointments-bookings.js': 'admin-appointments-bookings.js', '/admin-appointments-google.js': 'admin-appointments-google.js', '/admin-appointments.css': 'admin-appointments.css', '/admin-work.js': 'admin-work.js', '/admin-work.css': 'admin-work.css',
             '/admin-chat-v2.js': 'admin-chat-v2.js', '/admin-notifications-preview.js': 'admin-notifications-preview.js', '/notification-local-translation-v2.js': 'notification-local-translation-v2.js', '/admin-notifications-preview.css': 'admin-notifications-preview.css', '/admin-chat-v2.css': 'admin-chat-v2.css', '/admin-translations-shortcuts.js': 'admin-translations-shortcuts.js', '/admin-translations-shortcuts.css': 'admin-translations-shortcuts.css', '/admin-dashboard.js': 'admin-dashboard.js', '/admin-nav-shell.js': 'admin-nav-shell.js', '/admin-mobile-nav.js': 'admin-mobile-nav.js', '/admin-light-theme.css': 'admin-light-theme.css', '/admin-recipes.js': 'admin-recipes.js', '/admin-recipes.css': 'admin-recipes.css', '/admin-chefs.js': 'admin-chefs.js', '/admin-chefs.css': 'admin-chefs.css', '/admin-clients.js': 'admin-clients.js', '/admin-clients.css': 'admin-clients.css', '/admin-consult-clients.js': 'admin-consult-clients.js', '/admin-consult-clients.css': 'admin-consult-clients.css', '/admin-consultas': 'admin-consultations.html', '/admin-avaliacoes': 'admin-assessments.html', '/admin-consultations.js': 'admin-consultations.js', '/admin-consultations.css': 'admin-consultations.css', '/admin-plan-consult-notes.js': 'admin-plan-consult-notes.js', '/admin-plan-consult-notes.css': 'admin-plan-consult-notes.css', '/admin-profile.js': 'admin-profile.js', '/admin-profile.css': 'admin-profile.css', '/tm-design-system.css': 'tm-design-system.css', '/tm-nested-corners.js': 'tm-nested-corners.js', '/tm-search.js': 'tm-search.js', '/tm-buttons.js': 'tm-buttons.js', '/tm-icon-buttons.js': 'tm-icon-buttons.js', '/tm-nav.js': 'tm-nav.js', '/tm-symbols.js': 'tm-symbols.js', '/tm-chevron-left.svg': 'tm-chevron-left.svg', '/tm-x.svg': 'tm-x.svg', '/tm-chevron-down.svg': 'tm-chevron-down.svg', '/tm-img/1f20334ed3.svg': 'tm-img/1f20334ed3.svg', '/tm-img/38e95c02fb.svg': 'tm-img/38e95c02fb.svg', '/tm-img/3dad6b6f40.svg': 'tm-img/3dad6b6f40.svg', '/tm-img/9119e0d124.svg': 'tm-img/9119e0d124.svg', '/tm-img/99601fcec1.svg': 'tm-img/99601fcec1.svg', '/tm-img/c195fff247.svg': 'tm-img/c195fff247.svg', '/tm-img/c758406cb5.svg': 'tm-img/c758406cb5.svg', '/tm-img/d71bfc69c4.svg': 'tm-img/d71bfc69c4.svg', '/tm-img/e5ba46fe68.svg': 'tm-img/e5ba46fe68.svg', '/tm-img/f7d2e5e0da.svg': 'tm-img/f7d2e5e0da.svg', '/tm-row-menu.js': 'tm-row-menu.js', '/tm-row-menu.css': 'tm-row-menu.css', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2', '/tm-nav.css': 'tm-nav.css', '/tm-buttons.css': 'tm-buttons.css', '/admin-assessments.js': 'admin-assessments.js', '/admin-body-figures.js': 'admin-body-figures.js', '/admin-assessments.css': 'admin-assessments.css', '/admin-body-figures.css': 'admin-body-figures.css', '/tm-search.css': 'tm-search.css', '/create-plan-editor.css': 'create-plan-editor.css',
             # Cores das profissionais (09/12/2026).
@@ -4933,14 +4935,60 @@ def application(env, start_response):
                     c.execute('DELETE FROM activations WHERE user_id=?', (a['id'],))
                     c.execute('DELETE FROM sessions WHERE user_id=?', (a['id'],))
                     u = a
-                session_token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
-                c.execute('DELETE FROM sessions WHERE expires<=?', (now,))
-                c.execute('INSERT INTO sessions VALUES(?,?,?,?)', (digest(session_token), u['id'], csrf, now + 43200))
+                if SITE_ROLE in ('admin', 'both') and staff_2fa_v2.is_staff(u):
+                    if path == '/api/activate' and (staff_2fa_v2.required() or (staff_2fa_v2.available() and staff_2fa_v2.enabled(c, u['id']))):
+                        # Palavra-passe definida; o código pede-se no login normal a seguir.
+                        c.commit()
+                        return respond(200, {'ok': True, 'two_factor': 'login'})
+                    trusted = cookies[staff_2fa_v2.TRUSTED_COOKIE].value if staff_2fa_v2.TRUSTED_COOKIE in cookies else ''
+                    gate = staff_2fa_v2.login_gate(c, u, now, trusted)
+                    if gate:
+                        c.commit()
+                        return respond(200, gate)
+                issue_session(c, u, now, headers)
                 c.execute('DELETE FROM attempts WHERE key=?', (limit_key,))
                 if account_key: c.execute('DELETE FROM attempts WHERE key=?', (account_key,))
                 c.commit()
-                headers.append(('Set-Cookie', f'mile_session={session_token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200' + ('; Secure' if SECURE else '')))
                 return respond(200, {'ok': True})
+
+            if path in ('/api/login/2fa', '/api/login/2fa/setup', '/api/login/2fa/enable') and method == 'POST':
+                if SITE_ROLE not in ('admin', 'both') or not staff_2fa_v2.available():
+                    raise Problem(404, 'not_found')
+                body = read_json(env)
+                limit_key = digest(client_ip(env) + ':' + path)
+                rate_limit(c, limit_key, now)
+                ticket = str(body.get('ticket', ''))
+                try:
+                    if path == '/api/login/2fa/setup':
+                        uid = staff_2fa_v2.setup_ticket_user(c, ticket, now)
+                        target = c.execute("SELECT * FROM users WHERE id=? AND active=1", (uid,)).fetchone()
+                        if not target:
+                            raise PermissionError('two_factor_ticket')
+                        result = staff_2fa_v2.start_setup(c, uid, target['email'], now)
+                        c.commit()
+                        return respond(200, result)
+                    codes = None
+                    if path == '/api/login/2fa':
+                        uid = staff_2fa_v2.verify_login(c, ticket, body.get('code', ''), now)
+                    else:
+                        uid, codes = staff_2fa_v2.finish_setup_with_ticket(c, ticket, body.get('code', ''), now)
+                except PermissionError:
+                    c.commit()
+                    raise Problem(401, 'two_factor_ticket')
+                if not uid:
+                    c.commit()
+                    raise Problem(401, 'two_factor_code')
+                target = c.execute("SELECT * FROM users WHERE id=? AND active=1", (uid,)).fetchone()
+                if not target:
+                    c.commit()
+                    raise Problem(401, 'two_factor_ticket')
+                issue_session(c, target, now, headers)
+                if body.get('remember') is True:
+                    remembered = staff_2fa_v2.remember_device(c, target['id'], now)
+                    headers.append(('Set-Cookie', f'{staff_2fa_v2.TRUSTED_COOKIE}={remembered}; HttpOnly; SameSite=Lax; Path=/; Max-Age={staff_2fa_v2.TRUSTED_SECONDS}' + ('; Secure' if SECURE else '')))
+                c.execute('DELETE FROM attempts WHERE key=?', (limit_key,))
+                c.commit()
+                return respond(200, {'ok': True, 'recovery_codes': codes} if codes else {'ok': True})
 
             if path == '/api/change-password' and method == 'POST':
                 body = read_json(env)
@@ -4962,6 +5010,7 @@ def application(env, start_response):
                     raise Problem(400, 'password_change')
                 c.execute('UPDATE users SET password=? WHERE id=?', (password_hash(new), target['id']))
                 c.execute('DELETE FROM sessions WHERE user_id=?', (target['id'],))
+                staff_2fa_v2.forget_devices(c, target['id'])
                 c.execute('DELETE FROM attempts WHERE key=?', (limit_key,))
                 if account_key: c.execute('DELETE FROM attempts WHERE key=?', (account_key,))
                 c.commit()
@@ -5001,8 +5050,57 @@ def application(env, start_response):
                     raise Problem(400, 'password_change')
                 c.execute('UPDATE users SET password=? WHERE id=?', (password_hash(new), user['id']))
                 c.execute('DELETE FROM sessions WHERE user_id=? AND token<>?', (user['id'], digest(token)))
+                staff_2fa_v2.forget_devices(c, user['id'])
                 c.commit()
                 return respond(200, {'ok': True})
+
+            if path.startswith('/api/me/2fa') or path.startswith('/api/admin/staff-2fa'):
+                if SITE_ROLE not in ('admin', 'both'):
+                    raise Problem(404, 'not_found')
+                real = c.execute("SELECT * FROM users WHERE id=? AND active=1", (user['id'],)).fetchone()
+                if not real or real['role'] != 'admin':
+                    raise Problem(403, 'forbidden')
+                if path == '/api/me/2fa' and method == 'GET':
+                    return respond(200, staff_2fa_v2.status(c, real))
+                if not staff_2fa_v2.available():
+                    raise Problem(409, 'two_factor_unavailable')
+                if path == '/api/me/2fa/setup' and method == 'POST':
+                    try:
+                        result = staff_2fa_v2.start_setup(c, real['id'], real['email'], now)
+                    except ValueError:
+                        raise Problem(409, 'two_factor_enabled')
+                    c.commit()
+                    return respond(200, result)
+                if path == '/api/me/2fa/enable' and method == 'POST':
+                    try:
+                        codes = staff_2fa_v2.finish_setup(c, real['id'], read_json(env).get('code', ''), now)
+                    except ValueError:
+                        raise Problem(409, 'two_factor_setup')
+                    if not codes:
+                        raise Problem(400, 'two_factor_code')
+                    c.commit()
+                    return respond(200, {'ok': True, 'recovery_codes': codes})
+                if path == '/api/me/2fa/disable' and method == 'POST':
+                    if staff_2fa_v2.required():
+                        raise Problem(409, 'two_factor_required')
+                    if not staff_2fa_v2.check_code(c, real['id'], read_json(env).get('code', ''), now):
+                        c.commit()
+                        raise Problem(400, 'two_factor_code')
+                    staff_2fa_v2.reset(c, real['id'])
+                    c.commit()
+                    return respond(200, {'ok': True})
+                if path == '/api/admin/staff-2fa' and method == 'GET':
+                    return respond(200, {'team': staff_2fa_v2.team_status(c), 'required': staff_2fa_v2.required()})
+                m = re.fullmatch(r'/api/admin/staff-2fa/([A-Za-z0-9_-]{1,64})/reset', path)
+                if m and method == 'POST':
+                    if m.group(1) == real['id']:
+                        raise Problem(400, 'two_factor_self')
+                    if not c.execute("SELECT 1 FROM users WHERE id=? AND role IN ('admin','nutritionist')", (m.group(1),)).fetchone():
+                        raise Problem(404, 'not_found')
+                    staff_2fa_v2.reset(c, m.group(1))
+                    c.commit()
+                    return respond(200, {'ok': True})
+                raise Problem(404, 'not_found')
 
             if path == '/api/players':
                 admin(user)
@@ -5448,6 +5546,13 @@ def admin(user):
 def authorize_owner(user, uid):
     if user['role'] != 'admin' and user['id'] != uid:
         raise Problem(403, 'forbidden')
+
+
+def issue_session(c, u, now, headers):
+    session_token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(24)
+    c.execute('DELETE FROM sessions WHERE expires<=?', (now,))
+    c.execute('INSERT INTO sessions VALUES(?,?,?,?)', (digest(session_token), u['id'], csrf, now + 43200))
+    headers.append(('Set-Cookie', f'mile_session={session_token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200' + ('; Secure' if SECURE else '')))
 
 
 def client_ip(env):
