@@ -1,0 +1,50 @@
+/* Seletores próprios (hora, data, peso) — painel que sobe de baixo, no telemóvel. */
+html.tm-pk-open{overflow:hidden}
+.tm-pk-scrim{position:fixed;inset:0;z-index:2147483100;background:rgba(15,18,24,.38);opacity:0;transition:opacity .18s}
+.tm-pk-scrim.is-in{opacity:1}
+.tm-pk-sheet{position:fixed;left:0;right:0;bottom:0;z-index:2147483101;box-sizing:border-box;max-height:92vh;overflow:auto;padding:10px 20px calc(18px + env(safe-area-inset-bottom,0px));border-radius:28px 28px 0 0;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1c1c1e);font-family:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.tm-pk-sheet.is-in{transform:none}
+@media (min-width:700px){.tm-pk-sheet{left:50%;right:auto;width:420px;bottom:24px;border-radius:28px;transform:translate(-50%,24px);opacity:0;transition:transform .2s,opacity .2s}.tm-pk-sheet.is-in{transform:translate(-50%,0);opacity:1}}
+@media (prefers-reduced-motion:reduce){.tm-pk-sheet,.tm-pk-scrim{transition:none}}
+.tm-pk-grip{display:block;width:40px;height:5px;border-radius:3px;background:var(--tm-ui-divider,#d1d1d6);margin:0 auto 16px}
+.tm-pk-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}
+.tm-pk-head h2{margin:0;font-size:19px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm-pk-value{font-size:26px;font-weight:600;color:var(--tm-action-main-bg,#3f526f);white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-admin-theme="dark"] .tm-pk-value{color:#a9c2dc}
+.tm-pk-foot{display:flex;gap:10px;margin-top:18px}
+.tm-pk-btn{flex:1;height:52px;border:0;border-radius:999px;background:var(--tm-ui-subcard,#ececee);color:var(--tm-ui-text,#1c1c1e);font:500 16px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+.tm-pk-btn.is-ok{background:color-mix(in srgb,#2f8f5b 16%,var(--tm-ui-card,#fff));color:#1f6a45}
+html[data-admin-theme="dark"] .tm-pk-btn.is-ok{background:color-mix(in srgb,#2f8f5b 28%,var(--tm-ui-card,#1e1e20));color:#a8e0c0}
+.tm-pk-btn.is-clear{flex:0 0 auto;padding:0 18px;background:transparent;color:var(--tm-ui-muted,#6b6b70)}
+.tm-pk-btn:disabled{opacity:.45;cursor:default}
+.tm-pk-btn:focus-visible,.tm-pk-day:focus-visible,.tm-pk-round:focus-visible,.tm-pk-chip:focus-visible,.tm-pk-cal-title:focus-visible,.tm-pk-wheel:focus-visible,.tm-pk-year:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+/* Rodas (iguais às da app: 44 px por linha, faixa da seleção atrás das duas colunas). */
+.tm-pk-wheels{position:relative;display:grid;grid-template-columns:1fr 1fr}
+.tm-pk-band{position:absolute;left:0;right:0;top:calc(21px + 88px);height:44px;border-radius:12px;background:var(--tm-ui-subcard,#f0f0f2);pointer-events:none}
+.tm-pk-col{position:relative;text-align:center;min-width:0}
+.tm-pk-col-label{height:21px;font-size:13px;color:var(--tm-ui-muted,#8e8e93)}
+.tm-pk-wheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;outline:none}
+.tm-pk-wheel::-webkit-scrollbar{display:none}
+.tm-pk-pad{height:88px}
+.tm-pk-opt{height:44px;display:flex;align-items:center;justify-content:center;scroll-snap-align:center;font-size:18px;color:var(--tm-ui-muted,#c7c7cc);opacity:.55;user-select:none;-webkit-user-select:none;font-variant-numeric:tabular-nums;cursor:pointer}
+.tm-pk-opt.is-near{font-size:21px;opacity:.85}
+.tm-pk-opt.is-on{font-size:24px;font-weight:500;color:var(--tm-ui-text,#1c1c1e);opacity:1}
+/* Calendário. */
+.tm-pk-cal-nav{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
+.tm-pk-round{width:40px;height:40px;border:0;border-radius:50%;background:var(--tm-ui-subcard,#f0f0f2);color:var(--tm-ui-text,#1c1c1e);font-size:20px;cursor:pointer}
+.tm-pk-round:disabled{opacity:.35}
+.tm-pk-cal-title{border:0;background:none;color:var(--tm-ui-text,#1c1c1e);font:600 17px/1 Inter Tight,-apple-system,sans-serif;padding:10px 12px;border-radius:999px;cursor:pointer}
+.tm-pk-cal-title::after{content:" ▾";font-size:12px;color:var(--tm-ui-muted,#8e8e93)}
+.tm-pk-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));row-gap:4px;text-align:center}
+.tm-pk-cal[hidden],.tm-pk-years[hidden]{display:none}
+.tm-pk-wd{font-size:12px;color:var(--tm-ui-muted,#8e8e93);padding:4px 0 6px}
+.tm-pk-day{justify-self:center;width:42px;height:42px;border:0;border-radius:50%;background:none;color:var(--tm-ui-text,#1c1c1e);font:400 16px/1 Inter Tight,-apple-system,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}
+.tm-pk-day.is-today{background:var(--tm-ui-subcard,#eef0f4);font-weight:600}
+.tm-pk-day.is-on{background:var(--tm-action-main-bg,#3f526f);color:var(--tm-action-main-fg,#fff);font-weight:600}
+.tm-pk-day:disabled{opacity:.3;cursor:default}
+.tm-pk-years{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;max-height:300px;overflow:auto;padding:2px}
+.tm-pk-year{height:42px;border:0;border-radius:999px;background:var(--tm-ui-subcard,#f0f0f2);color:var(--tm-ui-text,#1c1c1e);font:400 15px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
+.tm-pk-year.is-on{background:var(--tm-action-main-bg,#3f526f);color:var(--tm-action-main-fg,#fff)}
+.tm-pk-chips{display:flex;gap:6px;margin-top:12px}
+.tm-pk-chips:empty{display:none}
+.tm-pk-chip{height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-subcard,#f0f0f2);color:var(--tm-ui-text,#1c1c1e);font:400 14px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer}
