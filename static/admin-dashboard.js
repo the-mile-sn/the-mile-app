@@ -2068,6 +2068,14 @@ function ensurePlanningOnlyView(){
   minus.setAttribute("aria-label","Condensar horas");minus.title="Condensar horas";
   plus.setAttribute("aria-label","Expandir horas");plus.title="Expandir horas";
   controls.append(minus,plus);legend.append(controls);
+  // Dia sem nada (27/12/2026, Raquel): sem grelha vazia, só uma frase; o cartão fica baixo e Tarefas e
+  // Formulários voltam à sua altura natural.
+  document.getElementById("tm-dashboard")?.classList.toggle("tm-db-day-empty",emptyDay);
+  if(emptyDay){
+   controls.hidden=true;holder.classList.add("is-day-empty");
+   holder.append(el("p","tm-db-tl-dayempty",day===today()?"Hoje não há marcações nem acontecimentos.":"Sem marcações nem acontecimentos neste dia."));
+   return;
+  }
   const paintTone=(card,item)=>{card.classList.add("tm-db-tone","is-c-"+toneOf(item));return card;};
   if(allDay.length){
    const strip=el("div","tm-db-tl-allday");
