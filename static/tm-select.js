@@ -114,11 +114,11 @@ window.tmRefreshAdminSelect=select=>{if(!instances.has(select)&&IDS.includes(sel
 const AUTO='#tm-players-profile select,#tm-clients-chef-profile select';
 // 27/12/2026 (pedido da Raquel): todas as outras listas do backoffice passam também ao nosso seletor — no iPhone
 // deixam de abrir a roda nativa. Ficam de fora as listas escondidas que já têm outro controlo à frente
-// (hidden, aria-hidden, tabindex -1 ou escondidas por CSS), as de cores do Planeamento e as marcadas com data-tm-native.
+// (hidden, aria-hidden, tabindex -1 ou escondidas por CSS), as de cores do Planeamento, as do editor de Planos (tem testes próprios) e as marcadas com data-tm-native.
 const SKIP_CLASSES=['microcycle-color-select','day-color-select','tm-planning-native-select','tm-clinical-native-select','peri-timing-native','tm-select-native'];
 function eligible(s){
  if(s.multiple||s.size>1||s.hidden||s.getAttribute('aria-hidden')==='true'||s.tabIndex===-1)return false;
- if(SKIP_CLASSES.some(c=>s.classList.contains(c))||s.closest('[data-tm-native],.tm-select-shell'))return false;
+ if(SKIP_CLASSES.some(c=>s.classList.contains(c))||s.closest('[data-tm-native],.tm-select-shell,#tm-plan-page'))return false;
  const cs=getComputedStyle(s);if(cs.display==='none'||cs.visibility==='hidden')return false;
  return true;
 }
