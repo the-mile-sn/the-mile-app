@@ -51,8 +51,11 @@
     const permHost = el("div", "tm-pf-perm-host");
     app.append(sections, accessRows, photo, permHost, $("tm-players-access-feedback"));
 
-    const team = card("tm-pf-team", "Equipa");
-    const manage = card("tm-pf-manage", "Gestão do perfil");
+    // 27/12/2026 (Raquel): Equipa e Gestão do perfil passam para a coluna da esquerda, num cartão por baixo
+    // dos dados, para as duas colunas ficarem equilibradas (à direita fica só a App).
+    const lower = el("div", "tm-pf-lower"); main.append(lower);
+    const team = card("tm-pf-team", "Equipa"); lower.append(team);
+    const manage = card("tm-pf-manage", "Gestão do perfil"); lower.append(manage);
     const manageActions = el("div", "tm-pf-manage-actions");
     manageActions.append($("tm-players-archive"));
     manage.append(manageActions);
