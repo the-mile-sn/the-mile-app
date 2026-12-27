@@ -15361,3 +15361,9 @@ html[data-admin-theme] #tm-dashboard .tm-db-bell-hint{margin:4px 12px 4px;font-s
  html[data-admin-theme] #tm-dashboard .tm-db-side-cards>section:not([hidden]){flex:none;margin:0!important;padding:18px 0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
  html[data-admin-theme] #tm-dashboard .tm-db-side-cards>section:not([hidden])~section:not([hidden]){border-top:1px solid var(--tm-ui-divider)}
 }
+/* 27/12/2026 (Raquel): é o calendário que define a altura da linha; Tarefas e Formulários acompanham-na e,
+   se tiverem mais conteúdo, deslizam por dentro (o calendário deixa de ficar com espaço vazio por baixo). */
+@media (min-width:1121px){
+ html[data-admin-theme] #tm-dashboard .tm-db-today-side{position:relative;min-height:380px}
+ html[data-admin-theme] #tm-dashboard .tm-db-today-side>.tm-db-side-cards{position:absolute;inset:0;height:auto;overflow:auto;overscroll-behavior:contain}
+}
