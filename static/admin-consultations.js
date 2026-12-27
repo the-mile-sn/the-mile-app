@@ -1176,7 +1176,10 @@
  function renderClose(host, closed) {
   const s = focus.session;
   const grid = el("div", "tm-cq-note-grid is-close");
-  const main = el("div", "tm-cq-stack"), side = el("div", "tm-cq-stack");
+  // 27/12/2026: como no Ponto de situação — um cartão branco por coluna, secções separadas por linhas finas
+  // (sem cartões dentro de cartões). «Fechar consulta» fica fora do cartão.
+  const main = el("div", "tm-cq-stack tm-cq-merged"), sideCard = el("div", "tm-cq-stack tm-cq-merged"), side = el("div", "tm-cq-stack");
+  side.append(sideCard);
   main.append(planCard(closed));
   const strat = el("section", "tm-cq-card");
   const sh = el("div", "tm-cq-section-head"); sh.append(el("h3", "", "Estratégia discutida / a implementar"));
@@ -1185,11 +1188,11 @@
   if (done) sh.append(el("span", "tm-cq-tag is-green", done + "/" + lines.length + " aplicadas em Planos"));
   strat.append(sh);
   const pa = el("textarea", "tm-cq-textarea"); pa.rows = 4; pa.value = s.plan_changes || ""; pa.disabled = closed;
-  pa.setAttribute("aria-label", "Estratégia discutida");
+  pa.setAttribute("aria-label", "Estratégia discutida"); pa.placeholder = "O que ficou combinado…";
   pa.addEventListener("input", () => queueSave({plan_changes: pa.value}));
   strat.append(pa); main.append(strat, objectivesCard(closed));
 
-  side.append(materialsCard(closed));
+  sideCard.append(materialsCard(closed));
   const next = el("section", "tm-cq-card");
   next.append(el("h3", "", "Próxima consulta"));
   const seg = el("div", "tm-cq-segment is-inline");
@@ -1208,7 +1211,7 @@
   }
   const planner = el("div", "tm-cq-planner");
   next.append(seg, how, planner);
-  side.append(next);
+  sideCard.append(next);
   // «Marcar já»: vagas reais da nutricionista na semana sugerida; escolhe-se dia e hora aqui.
   let weekOffset = 0;
   async function drawPlanner() {
@@ -1256,7 +1259,7 @@
   }
   drawPlanner();
 
-  side.append(notesCard("Notas da consulta", closed, 4));
+  sideCard.append(notesCard("Notas da consulta", closed, 4));
   if (closed) side.append(el("p", "tm-cq-closed-label", "Consulta fechada"));
   else {
    const b = el("button", "tm-cq-close-btn", "Fechar consulta"); b.type = "button";

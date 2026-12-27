@@ -111,6 +111,11 @@
    tb.append(tr);
   }
   table.append(tb); scroll.append(table); card.append(scroll);
+  // A 2.ª coluna fixa começa exatamente onde acaba a 1.ª (a largura da data varia),
+  // para não ficar uma fresta por onde se vê o conteúdo ao deslizar.
+  const pinSecond = () => { const first = hr.firstElementChild; if (first) table.style.setProperty("--tm-as-col2-left", first.getBoundingClientRect().width + "px"); };
+  requestAnimationFrame(pinSecond);
+  if (window.ResizeObserver) new ResizeObserver(pinSecond).observe(hr.firstElementChild);
   if (!data.items.length) card.append(el("p", "tm-as-muted tm-as-empty-filter", "Sem avaliações com estes filtros."));
   card.append(el("p", "tm-as-muted tm-as-footnote", "Altura: * da ficha (altura inicial) · † da última avaliação com altura medida."));
   if (data.pages > 1) {
