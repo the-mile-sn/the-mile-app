@@ -826,7 +826,7 @@
   const sub = el("p", "tm-cq-muted tm-an-sub"); t.append(sub);
   const tools = el("div", "tm-cq-form-actions");
   const edit = el("button", "tm-cq-ghost", startEditing ? "Ver resumo" : "Editar"); edit.type = "button";
-  const close = el("button", "tm-cq-ghost", "Fechar"); close.type = "button";
+  const close = el("button", "tm-cq-icon-btn tm-an-x", "✕"); close.type = "button"; close.setAttribute("aria-label", "Fechar");
   tools.append(edit, close);
   const done = () => { drawer.remove(); scrim.remove(); document.removeEventListener("keydown", onKey); if (!focus) reloadDetail(clientId); };
   const onKey = e => { if (e.key === "Escape") done(); };
@@ -844,7 +844,7 @@
    sub.textContent = [who, form && form.has_answers && pr.total > pr.done ? (pr.total - pr.done) + (pr.total - pr.done === 1 ? " pergunta" : " perguntas") + " sem resposta" : ""].filter(Boolean).join(" · ");
    drawer.classList.toggle("is-reading", !editing);
    if (editing) anamnesisEditor(body, clientId, data.steps, form ? form.answers : {}, f => { form = f; if (focus && focus.booking.client_id === clientId) focus.form = f; });
-   else if (form && form.has_answers) formAnswers(body, form);
+   else if (form && form.has_answers) formAnswers(body, form, data.steps);
    else body.append(el("p", "tm-cq-muted", "Ainda sem respostas. Envia o link do formulário ao cliente ou carrega em «Editar» para preencher aqui."));
    edit.textContent = editing ? "Ver resumo" : "Editar";
   };
@@ -935,7 +935,10 @@
  // Resumo da anamnese (27/12/2026, canvas aprovado): folha única — «a ter em conta» em pílulas, índice das
  // secções à esquerda e, em cada secção, pergunta a cinzento e resposta a preto. Sem etiqueta «equipa» por
  // resposta (quem preencheu diz-se uma vez no topo) e sem perguntas por responder.
- function formAnswers(host, form) {
+ // Afinado a 27/12/2026 (2.º canvas): uma só coluna (pergunta à esquerda, resposta à direita), listas uma por
+ // linha, e o índice usa as mesmas secções do editor, com respondidas/total, barra e o total em %.
+ // A secção marcada é a que está à vista, calculada pelo scroll (o IntersectionObserver marcava a anterior).
+ function formAnswers(host, form, steps) {
   const alerts = (form.glance && form.glance.alerts) || [];
   if (alerts.length) {
    const care = el("div", "tm-cf-alerts tm-an-care"); care.setAttribute("aria-label", "A ter em conta");
@@ -946,39 +949,88 @@
    }
    host.append(care);
   }
+  const answers = form.answers || {};
+  steps = steps || [];
+  // Pergunta → secção do editor (e tipo, para partir as escolhas múltiplas em linhas).
+  const groupOf = new Map(), typeOf = new Map(), order = [];
+  for (const st of steps) {
+   if (!anVisible(st, answers)) continue;
+   if (!order.includes(st.title)) order.push(st.title);
+   for (const f of st.fields) { groupOf.set(f.id, st.title); typeOf.set(f.id, f.type); }
+  }
+  const buckets = new Map();
+  for (const sec of form.sections || []) {
+   let last = null;
+   for (const row of sec.rows) {
+    const base = String(row.key || "").split(".")[0];
+    const g = groupOf.get(base) || last || sec.title;
+    last = g;
+    if (!buckets.has(g)) buckets.set(g, []);
+    buckets.get(g).push(row);
+   }
+  }
+  const titles = [...order.filter(t => buckets.has(t)), ...[...buckets.keys()].filter(t => !order.includes(t))];
   const layout = el("div", "tm-an-read");
   const nav = el("nav", "tm-an-read-nav"); nav.setAttribute("aria-label", "Secções");
   const list = el("div", "tm-an-read-body");
-  (form.sections || []).forEach((sec, i) => {
-   const box = el("section", "tm-an-read-sec"); box.id = "tm-an-read-" + i;
-   box.append(el("h3", "", sec.title));
+  if (steps.length) {
+   const all = anProgress(steps, answers);
+   const tot = el("div", "tm-an-total tm-an-read-total");
+   const line = el("div", "tm-an-total-line"); line.append(el("span", "", "Respondidas"), el("b", "", all.pct + "%"));
+   tot.append(line, progressBar(all.pct, all.total && all.done === all.total));
+   nav.append(tot);
+  }
+  const links = [];
+  for (const title of titles) {
+   const rows = buckets.get(title);
+   const box = el("section", "tm-an-read-sec");
+   box.append(el("h3", "", title));
    const grid = el("div", "tm-an-read-grid");
-   for (const row of sec.rows) {
+   for (const row of rows) {
     if (row.type === "text") {
-     const r = el("div", "tm-an-read-row"); r.append(el("span", "tm-an-read-q", row.label), el("span", "tm-an-read-a", row.value)); grid.append(r);
+     const r = el("div", "tm-an-read-row");
+     const ans = el("span", "tm-an-read-a");
+     const base = String(row.key || "").split(".")[0];
+     if (typeOf.get(base) === "multi" && String(row.value).includes(" · ")) {
+      for (const part of String(row.value).split(" · ")) ans.append(el("span", "tm-an-read-li", part));
+     } else ans.textContent = row.value;
+     r.append(el("span", "tm-an-read-q", row.label), ans); grid.append(r);
     } else if (row.type === "meals" && row.items.length) {
      const tl = el("div", "tm-an-read-meals");
      for (const m of row.items) {
       const r = el("div", "tm-an-read-meal");
       r.append(el("span", "tm-an-read-q", [m.label, m.time].filter(Boolean).join(" · ")));
-      const c = el("span", "tm-an-read-a", [m.text, m.qty].filter(Boolean).join(" — ") || "—");
-      r.append(c); tl.append(r);
+      r.append(el("span", "tm-an-read-a", [m.text, m.qty].filter(Boolean).join(" — ") || "—"));
+      tl.append(r);
      }
      grid.append(tl);
     }
    }
-   if (!grid.childElementCount) return;
+   if (!grid.childElementCount) continue;
    box.append(grid); list.append(box);
-   const b = el("button", "tm-an-read-link", sec.title); b.type = "button";
+   const b = el("button", "tm-an-read-link"); b.type = "button";
+   const ln = el("span", "tm-an-navline"); ln.append(el("span", "", title));
+   const gSteps = steps.filter(st => st.title === title);
+   if (gSteps.length) {
+    const pr = anProgress(gSteps, answers);
+    ln.append(el("span", "tm-cq-an-count", pr.done + "/" + pr.total));
+    b.append(ln, progressBar(pr.pct, pr.total && pr.done === pr.total));
+   } else b.append(ln);
    b.addEventListener("click", () => box.scrollIntoView({behavior: "smooth", block: "start"}));
-   nav.append(b);
-  });
-  if (nav.firstChild) nav.firstChild.classList.add("is-on");
-  // Marca no índice a secção que está à vista.
-  const io = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-   for (const e of entries) if (e.isIntersecting) { const k = [...list.children].indexOf(e.target); [...nav.children].forEach((x, j) => x.classList.toggle("is-on", j === k)); }
-  }, {root: host.closest(".tm-cq-drawer-body"), rootMargin: "0px 0px -70% 0px"}) : null;
-  if (io) for (const sec of list.children) io.observe(sec);
+   nav.append(b); links.push([b, box]);
+  }
+  const mark = k => links.forEach(([b], j) => { b.classList.toggle("is-on", j === k); if (j === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  if (links.length) mark(0);
+  // Secção à vista = a última cujo título já passou o topo do painel (com folga); no fim do scroll, a última.
+  const scroller = host.closest(".tm-cq-drawer-body") || host;
+  const onScroll = () => {
+   const top = scroller.getBoundingClientRect().top + 90;
+   let k = 0;
+   links.forEach(([, box], j) => { if (box.getBoundingClientRect().top <= top) k = j; });
+   if (scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4) k = links.length - 1;
+   mark(k);
+  };
+  scroller.addEventListener("scroll", onScroll, {passive: true});
   layout.append(nav, list);
   host.append(layout);
  }
