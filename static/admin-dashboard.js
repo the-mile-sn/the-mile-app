@@ -1995,17 +1995,32 @@ function ensurePlanningOnlyView(){
    if(pinch||Date.now()<blockClickUntil){event.preventDefault();event.stopPropagation();}
   },true);
  }
+ // Início › Hoje (27/12/2026, canvas aprovado): um só calendário do dia, como o Google Calendar. As marcações,
+ // reuniões e coisas dos jogadores ficam na mesma coluna; cada nutricionista na sua cor (a de Agendamentos),
+ // os jogadores a verde, os aniversários em cima («todo o dia»). Na legenda, tocar numa nutricionista mostra ou
+ // esconde a sua agenda (fica guardado neste navegador).
+ const hiddenProsKey="tm-db-hidden-pros";
+ function hiddenPros(){try{return new Set(JSON.parse(localStorage.getItem(hiddenProsKey)||"[]"));}catch(_e){return new Set();}}
+ function setHiddenPros(set){try{localStorage.setItem(hiddenProsKey,JSON.stringify([...set]));}catch(_e){}}
+ function toneOf(item){
+  if(item.lane!=="agenda")return "players";
+  if(item.type==="birthday")return "birthday";
+  if((item.type==="appointment"||item.type==="assessment")&&item.professional)return window.TMProColors?.key(item.professional)||"none";
+  return "none";
+ }
  function timeline(holder){
+  const hidden=hiddenPros();
+  const pros=[...new Set(rows.filter(x=>(x.type==="appointment"||x.type==="assessment")&&x.professional).map(x=>x.professional))].sort((a,b)=>a.localeCompare(b,"pt"));
+  const shown=rows.filter(x=>!((x.type==="appointment"||x.type==="assessment")&&x.professional&&hidden.has(x.professional)));
   const timed=[],allDay=[];
-  for(const item of rows){
+  for(const item of shown){
    const start=minutesOf(item.time);
    if(start===null){allDay.push(item);continue;}
    let end=minutesOf(item.end);
    if(end===null||end<=start)end=start+60;
    timed.push({item,start,end});
   }
-  const lanes={agenda:timed.filter(x=>x.item.lane==="agenda"),players:timed.filter(x=>x.item.lane!=="agenda")};
-  const counts={agenda:rows.filter(x=>x.lane==="agenda").length,players:rows.filter(x=>x.lane!=="agenda").length};
+  const lanes={all:timed};
   // The entire civil day remains available, even without events.
   const first=0,last=24*60;
   // 19/12/2026: no computador, a grelha mostra só as horas que interessam (1 h antes da
@@ -2019,41 +2034,37 @@ function ensurePlanningOnlyView(){
    fitFrom;
   holder.classList.toggle("is-empty-grid",emptyGrid);
   holder.classList.toggle("is-fitted",!emptyGrid);
-  holder.classList.add("tm-db-timeline-host");
-  holder.dataset.activeLane=activeLane;
+  holder.classList.add("tm-db-timeline-host","is-one-lane");
   holder.style.setProperty("--tl-first",String(first));
   holder.style.setProperty("--tl-span",String(last-first));
   const tabs=document.querySelector("#tm-db-miniagenda .tm-db-lane-tabs");
-  if(tabs){
-   tabs.hidden=false;
-   for(const tab of tabs.querySelectorAll("[data-lane]")){
-    tab.setAttribute("aria-selected",String(tab.dataset.lane===activeLane));
-    tab.querySelector("span").textContent=String(counts[tab.dataset.lane]);
-   }
+  if(tabs)tabs.hidden=true;
+  // Legenda: uma pílula por nutricionista com marcações neste dia (toca para mostrar/esconder) e os jogadores.
+  const legend=el("div","tm-db-tl-legend");legend.setAttribute("role","group");legend.setAttribute("aria-label","Agendas visíveis");
+  for(const name of pros){
+   const on=!hidden.has(name);
+   const chip=el("button","tm-db-tl-key is-c-"+(window.TMProColors?.key(name)||"none"));chip.type="button";
+   chip.setAttribute("aria-pressed",String(on));chip.title=on?"Esconder a agenda de "+name:"Mostrar a agenda de "+name;
+   chip.append(el("span","tm-db-tl-dot"),document.createTextNode(name));
+   chip.addEventListener("click",()=>{const set=hiddenPros();if(set.has(name))set.delete(name);else set.add(name);setHiddenPros(set);rememberTimeline();paint();});
+   legend.append(chip);
   }
-  const head=el("div","tm-db-tl-head");
-  head.append(el("span","tm-db-tl-gutter"));
-  for(const [key,label,hint] of [["agenda","Agenda","marcações e reuniões"],["players","Jogadores","jogos, aniversários, viagens"]]){
-   const h=el("div","tm-db-tl-lane-head");h.dataset.lane=key;
-   h.append(el("strong","",label),el("span","tm-db-tl-count",counts[key]),el("small","",hint));
-   head.append(h);
-  }
-  holder.append(head);
+  if(rows.some(x=>x.lane!=="agenda")){const k=el("span","tm-db-tl-key is-players");k.append(el("span","tm-db-tl-dot"),document.createTextNode("Jogadores"));legend.append(k);}
+  holder.append(legend);
   const controls=el("div","tm-db-tl-scale");
   controls.setAttribute("role","group");controls.setAttribute("aria-label","Escala horária");
   const minus=el("button","","−"),plus=el("button","","+");
   minus.type=plus.type="button";
   minus.setAttribute("aria-label","Condensar horas");minus.title="Condensar horas";
   plus.setAttribute("aria-label","Expandir horas");plus.title="Expandir horas";
-  controls.append(minus,plus);holder.append(controls);
+  controls.append(minus,plus);legend.append(controls);
+  const paintTone=(card,item)=>{card.classList.add("tm-db-tone","is-c-"+toneOf(item));return card;};
   if(allDay.length){
    const strip=el("div","tm-db-tl-allday");
-   strip.append(el("span","tm-db-tl-gutter","Dia todo"));
-   for(const key of ["agenda","players"]){
-    const cell=el("div","tm-db-tl-allday-lane");cell.dataset.lane=key;
-    for(const item of allDay.filter(x=>(x.lane==="agenda")===(key==="agenda")))cell.append(row(item));
-    strip.append(cell);
-   }
+   strip.append(el("span","tm-db-tl-gutter","todo o dia"));
+   const cell=el("div","tm-db-tl-allday-lane");cell.dataset.lane="all";
+   for(const item of allDay)cell.append(paintTone(row(item),item));
+   strip.append(cell);
    holder.append(strip);
   }
   const grid=el("div","tm-db-tl-grid");
@@ -2064,9 +2075,9 @@ function ensurePlanningOnlyView(){
    gutter.append(label);
   }
   grid.append(gutter);
-  for(const key of ["agenda","players"]){
-   const lane=el("div","tm-db-tl-lane");lane.dataset.lane=key;
-   const items=lanes[key].sort((a,b)=>a.start-b.start||a.end-b.end);
+  {
+   const lane=el("div","tm-db-tl-lane");lane.dataset.lane="all";
+   const items=lanes.all.sort((a,b)=>a.start-b.start||a.end-b.end);
    placeColumns(items,ppm());
    for(const x of items){
     const slot=el("div","tm-db-tl-item");
@@ -2076,12 +2087,9 @@ function ensurePlanningOnlyView(){
     slot.style.setProperty("--tl-cols",String(x.cols));
     if(x.end-x.start<60)slot.classList.add("is-short");
     if(x.cols>1)slot.classList.add("is-narrow");
-    const card=row(x.item);
+    const card=paintTone(row(x.item),x.item);
     if(x.item.blocking)card.classList.add("is-blocking");
     x.slot=slot;slot.append(card);lane.append(slot);
-   }
-   if(!emptyGrid&&!items.length&&!allDay.some(x=>x.lane===key)){
-    lane.append(el("p","tm-db-tl-empty",key==="agenda"?"Sem marcações neste dia.":"Sem jogos ou acontecimentos neste dia."));
    }
    grid.append(lane);
   }
@@ -2108,21 +2116,21 @@ function ensurePlanningOnlyView(){
    }
   }
   // Telemóvel (09/12/2026): lista compacta por ordem de hora (o CSS escolhe lista ou grelha).
+  // 27/12/2026: uma só lista, com as mesmas cores do calendário.
   const list=el("div","tm-db-tl-list");
-  for(const key of ["agenda","players"]){
-   const lane=el("div","tm-db-tl-list-lane");lane.dataset.lane=key;
-   const own=x=>(x.lane==="agenda")===(key==="agenda");
-   for(const item of allDay.filter(own))lane.append(row(item));
-   const items=timed.filter(x=>own(x.item)).sort((a,b)=>a.start-b.start||a.end-b.end);
+  {
+   const lane=el("div","tm-db-tl-list-lane");lane.dataset.lane="all";
+   for(const item of allDay)lane.append(paintTone(row(item),item));
+   const items=[...timed].sort((a,b)=>a.start-b.start||a.end-b.end);
    const nowAt=day===today()?lisbonMinutes():null;
    let nowPlaced=nowAt===null;
    for(const x of items){
     if(!nowPlaced&&x.start>nowAt){lane.append(el("div","tm-db-tl-list-now"));nowPlaced=true;}
-    const card=row(x.item);if(x.item.blocking)card.classList.add("is-blocking");
+    const card=paintTone(row(x.item),x.item);if(x.item.blocking)card.classList.add("is-blocking");
     lane.append(card);
    }
    if(!nowPlaced&&items.length)lane.append(el("div","tm-db-tl-list-now"));
-   if(!items.length&&!allDay.some(own))lane.append(el("p","tm-db-tl-empty",key==="agenda"?"Dia livre — sem marcações.":"Sem jogos ou acontecimentos."));
+   if(!items.length&&!allDay.length)lane.append(el("p","tm-db-tl-empty","Dia livre — sem marcações nem acontecimentos."));
    list.append(lane);
   }
   holder.append(list);
@@ -2199,8 +2207,30 @@ function ensurePlanningOnlyView(){
   }
   scheduleActivityMeasure();
  }
+ // Resumo do dia debaixo do nome (27/12/2026): «Hoje: 2 consultas · 1 jogo · 1 aniversário».
+ function paintDaySummary(list){
+  const title=$("tm-db-greeting-title");if(!title)return;
+  let line=$("tm-db-greeting-summary");
+  if(!line){line=el("p","tm-db-greeting-summary");line.id="tm-db-greeting-summary";title.after(line);}
+  const n=t=>list.filter(x=>t.includes(x.type)).length;
+  const parts=[[n(["appointment","assessment"]),"consulta","consultas"],[n(["game"]),"jogo","jogos"],[n(["birthday"]),"aniversário","aniversários"],
+   [n(["meeting","training","internal-other"]),"reunião","reuniões"]].filter(([k])=>k>0);
+  line.replaceChildren();
+  if(!parts.length){line.textContent="Hoje: sem marcações nem acontecimentos";return;}
+  line.append("Hoje: ");
+  parts.forEach(([k,one,many],i)=>{if(i)line.append(" · ");line.append(el("b","",k+" "+(k===1?one:many)));});
+ }
+ // Cores das profissionais (as de Agendamentos): carregam uma vez; sem acesso à agenda ficam as de sempre.
+ let proColorsAsked=false;
+ function loadProColors(){
+  if(proColorsAsked||!window.TMProColors)return;proColorsAsked=true;
+  fetch("/api/v2/admin/appointments/catalog",{credentials:"same-origin",cache:"no-store",headers:{Accept:"application/json"}})
+   .then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.professionals))window.TMProColors.set(d.professionals);}).catch(()=>{});
+ }
+ document.addEventListener("tm:pro-colors",()=>{if(!loading){rememberTimeline();paint();}});
  async function load(){
   rememberTimeline();
+  loadProColors();
   const current=day,id=++sequence;loading=true;rows=[];failures=[];paint();
   const appointmentsQuery=new URLSearchParams({from:current,to:current,status:"scheduled"});
   const responses=await Promise.allSettled([
@@ -2231,6 +2261,7 @@ function ensurePlanningOnlyView(){
   const clientBirthdays=responses[3].status==="fulfilled"&&Array.isArray(responses[3].value?.birthdays)?
    responses[3].value.birthdays:[];
   rows=merge(bookings,activity,internalEvents,clientBirthdays);loading=false;paint();
+  if(current===today())paintDaySummary(rows);
   window.tmDashboardWorkRefresh?.();
  }
  // Month picker is local navigation, not a booking action.
@@ -2381,4 +2412,61 @@ function ensurePlanningOnlyView(){
   .then(data=>{const full=String(data?.user?.name||"").trim();paint(full.split(/\s+/)[0]||"");})
   .catch(()=>{});
  setInterval(()=>paint((title.textContent.split(", ")[1])||""),5*60*1000);
+})();
+
+/* Início › Novidades (27/12/2026, canvas aprovado): um só sino à direita do Todos/Meus, com o total.
+   Ao abrir mostra «Mensagens» e «Alterações dos chefs» (só as que existem para esta conta), cada uma com o
+   seu número; cada linha abre o painel lateral de sempre (os botões antigos ficam no DOM, escondidos, e
+   continuam a ser eles a abrir os painéis e a receber os números). */
+(()=>{
+ const tools=document.querySelector("#tm-dashboard .tm-db-home-tools");
+ if(!tools)return;
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
+ const wrap=el("div","tm-db-bell");
+ const bell=el("button","tm-db-home-icon tm-db-bell-btn");bell.type="button";bell.id="tm-db-bell";
+ bell.setAttribute("aria-haspopup","menu");bell.setAttribute("aria-expanded","false");bell.setAttribute("aria-label","Novidades");bell.title="Novidades";
+ bell.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>';
+ const badge=el("span","tm-db-home-unread tm-db-bell-badge");badge.hidden=true;bell.append(badge);
+ const menu=el("div","tm-db-bell-menu");menu.setAttribute("role","menu");menu.hidden=true;
+ wrap.append(bell,menu);tools.append(wrap);
+ const sources=[["tm-db-chat-open","tm-db-chat-unread","Mensagens","nova","novas"],["tm-db-chef-open","tm-db-chef-badge","Alterações dos chefs","por rever","por rever"]];
+ const num=node=>{if(!node||node.hidden)return 0;const t=(node.textContent||"").trim();return t==="9+"?10:(parseInt(t,10)||0);};
+ // Um botão de origem existe quando foi criado e não está escondido pela sua própria lógica (ex.: chat desligado).
+ const available=id=>{const b=document.getElementById(id);return b&&!b.hidden&&b.style.display!=="none"?b:null;};
+ function sync(){
+  for(const [id] of sources){const b=document.getElementById(id);if(b&&!b.classList.contains("tm-db-bell-source"))b.classList.add("tm-db-bell-source");}
+  const any=sources.some(([id])=>available(id));
+  if(wrap.hidden!==!any)wrap.hidden=!any;
+  const total=sources.reduce((t,[id,badgeId])=>t+(available(id)?num(document.getElementById(badgeId)):0),0);
+  const text=total>9?"9+":String(total);
+  if(badge.hidden!==!total)badge.hidden=!total;
+  if(badge.textContent!==text)badge.textContent=text;
+  bell.setAttribute("aria-label","Novidades"+(total?" · "+(total>9?"mais de 9":total)+" por ver":""));
+  if(!menu.hidden)paintMenu();
+ }
+ function paintMenu(){
+  menu.replaceChildren();
+  for(const [id,badgeId,label,one,many] of sources){
+   const src=available(id);if(!src)continue;
+   const n=num(document.getElementById(badgeId));
+   const item=el("button","tm-db-bell-item");item.type="button";item.setAttribute("role","menuitem");
+   item.append(el("span","tm-db-bell-label",label));
+   if(n)item.append(el("span","tm-db-bell-count"+(id==="tm-db-chef-open"?" is-review":""),(n>9?"9+":n)+" "+(n===1?one:many)));
+   item.addEventListener("click",()=>{close();src.click();});
+   menu.append(item);
+  }
+  menu.append(el("p","tm-db-bell-hint","Cada linha abre o painel lateral respetivo."));
+ }
+ const outside=e=>{if(!wrap.contains(e.target))close();};
+ function close(){menu.hidden=true;bell.setAttribute("aria-expanded","false");document.removeEventListener("click",outside,true);}
+ bell.addEventListener("click",()=>{
+  if(!menu.hidden){close();return;}
+  paintMenu();menu.hidden=false;bell.setAttribute("aria-expanded","true");
+  document.addEventListener("click",outside,true);
+  menu.querySelector("button")?.focus();
+ });
+ wrap.addEventListener("keydown",e=>{if(e.key==="Escape"&&!menu.hidden){close();bell.focus();}});
+ // Os números chegam aos botões antigos; as mudanças dentro do próprio sino não contam (evita voltas).
+ new MutationObserver(list=>{if(list.some(m=>!wrap.contains(m.target)))sync();}).observe(tools,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","style"]});
+ sync();
 })();

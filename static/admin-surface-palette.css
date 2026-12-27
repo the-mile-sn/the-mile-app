@@ -15297,3 +15297,67 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy #consumption-results>.tm-consumption-empty,
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy>#matrix{background:transparent!important;box-shadow:none!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #admin-workspace #tm-admin-legacy #supplements-panel>.supp-associated-card>div:has(>.supp-associated-row){padding-left:0!important;padding-right:0!important}
+
+/* Início (27/12/2026, canvas aprovado): calendário do dia numa só coluna, cores por profissional,
+   resumo do dia debaixo do nome, sino das novidades à direita do Todos/Meus e Tarefas+Formulários num
+   só cartão com a altura do calendário. */
+html[data-admin-theme] #tm-dashboard .tm-db-greeting>.tm-db-greeting-summary{grid-column:1;grid-row:3;margin:6px 0 0;font:400 15px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-dashboard .tm-db-greeting-summary b{font-weight:600;color:var(--tm-ui-text)}
+html[data-admin-theme] #tm-dashboard .tm-db-timeline-host.is-one-lane :is(.tm-db-tl-allday,.tm-db-tl-grid){grid-template-columns:48px minmax(0,1fr)}
+html[data-admin-theme] #tm-dashboard .tm-db-greeting>.tm-db-home-tools{grid-row:1 / 4}
+@media(max-width:650px){html[data-admin-theme] #tm-dashboard .tm-db-greeting>.tm-db-home-tools{grid-row:4}}
+@media(max-width:830px){html.tm-tabbar-on[data-admin-theme] #tm-dashboard .tm-db-greeting>.tm-db-home-tools{grid-row:1}html.tm-tabbar-on[data-admin-theme] #tm-dashboard .tm-db-greeting>.tm-db-greeting-summary{grid-column:1 / -1}}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-legend>.tm-db-tl-scale{margin:0 0 0 auto}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-key{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
+html[data-admin-theme] #tm-dashboard button.tm-db-tl-key{cursor:pointer}
+html[data-admin-theme] #tm-dashboard button.tm-db-tl-key[aria-pressed="false"]{background:transparent;color:var(--tm-ui-muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,currentColor 50%,transparent)}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-key:focus-visible{outline:2px solid #8aabc9;outline-offset:2px}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-dot{width:8px;height:8px;border-radius:50%;background:var(--tone,#9AA0AA)}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-key[aria-pressed="false"] .tm-db-tl-dot{opacity:.45}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-allday>.tm-db-tl-gutter{padding-top:10px;font-size:11px}
+/* Tons (mesma paleta de Agendamentos). */
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-violet{--tone:#B784F7;--tone-bg:#f3ebfe;--tone-fg:#5a2d97}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-green{--tone:#46B37B;--tone-bg:#e6f5ec;--tone-fg:#1f6b43}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-blue{--tone:#5B8DEF;--tone-bg:#eaf1fd;--tone-fg:#2b4f8f}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-orange{--tone:#F2994A;--tone-bg:#fdf0e4;--tone-fg:#8a4a10}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-pink{--tone:#E86BA8;--tone-bg:#fcebf3;--tone-fg:#8f2a5c}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-teal{--tone:#2BB3B1;--tone-bg:#e2f5f5;--tone-fg:#16615f}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-amber{--tone:#D9A520;--tone-bg:#faf2dc;--tone-fg:#6f5208}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-red{--tone:#E0605A;--tone-bg:#fceae9;--tone-fg:#8c2a25}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-none{--tone:#9AA0AA;--tone-bg:var(--tm-ui-subcard);--tone-fg:var(--tm-ui-text)}
+html[data-admin-theme] #tm-dashboard :is(.tm-db-tone.is-c-players,.tm-db-tl-key.is-players){--tone:#2f8a5b;--tone-bg:#e4f2ea;--tone-fg:#1f6a45}
+html[data-admin-theme] #tm-dashboard .tm-db-tone.is-c-birthday{--tone:#c58b2a;--tone-bg:#f7efdf;--tone-fg:#7a5410}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-violet{--tone-bg:rgba(183,132,247,.18);--tone-fg:#d9c2fb}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-green{--tone-bg:rgba(70,179,123,.18);--tone-fg:#a6e0c0}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-blue{--tone-bg:rgba(91,141,239,.18);--tone-fg:#b8cdf8}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-orange{--tone-bg:rgba(242,153,74,.18);--tone-fg:#f7c79c}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-pink{--tone-bg:rgba(232,107,168,.18);--tone-fg:#f4b5d4}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-teal{--tone-bg:rgba(43,179,177,.18);--tone-fg:#9fdedd}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-amber{--tone-bg:rgba(217,165,32,.18);--tone-fg:#ecd28c}
+html[data-admin-theme="dark"] #tm-dashboard :is(.tm-db-tone,.tm-db-tl-key).is-c-red{--tone-bg:rgba(224,96,90,.18);--tone-fg:#f2b1ad}
+html[data-admin-theme="dark"] #tm-dashboard .tm-db-tone.is-c-players{--tone-bg:rgba(70,179,123,.16);--tone-fg:#a6e0c0}
+html[data-admin-theme="dark"] #tm-dashboard .tm-db-tone.is-c-birthday{--tone-bg:rgba(217,165,32,.16);--tone-fg:#ecd28c}
+html[data-admin-theme] #tm-dashboard .tm-db-tl-key:not(button){background:var(--tm-ui-subcard)}
+html[data-admin-theme] #tm-dashboard .tm-db-activity-row.tm-db-tone{background:var(--tone-bg)!important;box-shadow:inset 3px 0 0 var(--tone)!important;color:var(--tone-fg)}
+html[data-admin-theme] #tm-dashboard .tm-db-activity-row.tm-db-tone :is(.tm-db-activity-name,.tm-db-activity-icon){color:var(--tone-fg)}
+/* Sino das novidades. */
+html[data-admin-theme] #tm-dashboard .tm-db-bell-source{display:none!important}
+html[data-admin-theme] #tm-dashboard .tm-db-bell{position:relative;display:inline-flex}
+html[data-admin-theme] #tm-dashboard .tm-db-bell[hidden]{display:none}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-btn{position:relative}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:300px;padding:8px;border-radius:18px;background:var(--tm-ui-card);box-shadow:0 18px 44px rgba(15,20,30,.18)}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-menu[hidden]{display:none}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--tm-ui-text);font:400 14px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;text-align:left;cursor:pointer}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-item:is(:hover,:focus-visible){background:var(--tm-ui-subcard);outline:none}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-count{flex:none;padding:3px 9px;border-radius:999px;background:var(--tm-action-main-bg,#3c4f6e);color:var(--tm-action-main-fg,#fff);font-size:12px}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-count.is-review{background:color-mix(in srgb,#c48a2c 16%,transparent);color:#7a5410}
+html[data-admin-theme="dark"] #tm-dashboard .tm-db-bell-count.is-review{color:#e7b56a}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-hint{margin:4px 12px 4px;font-size:12px;color:var(--tm-ui-muted)}
+/* Tarefas e Formulários num só cartão, com a altura do calendário (computador). */
+@media (min-width:1121px){
+ html[data-admin-theme] #tm-dashboard .tm-db-today-side{align-self:stretch}
+ html[data-admin-theme] #tm-dashboard .tm-db-side-cards{gap:0;height:100%;box-sizing:border-box;padding:4px 22px;border-radius:22px;background:var(--tm-ui-card)}
+ html[data-admin-theme] #tm-dashboard .tm-db-side-cards>section:not([hidden]){flex:none;margin:0!important;padding:18px 0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+ html[data-admin-theme] #tm-dashboard .tm-db-side-cards>section:not([hidden])~section:not([hidden]){border-top:1px solid var(--tm-ui-divider)}
+}
