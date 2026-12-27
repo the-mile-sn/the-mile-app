@@ -479,7 +479,24 @@
   for (const it of (view.upcoming || []).slice(0, 2)) path.append(row(it, "next"));
   const past = view.history.map(h => ({day: h.date, h})).concat(notes.map(n => ({day: n.day, n})))
    .sort((x, y) => y.day.localeCompare(x.day));
-  for (const {h, n} of past) { if (h) path.append(row(h, "past")); else path.append(...noteRow(n)); }
+  // Lista fechada (27/12/2026): por defeito só as 3 consultas anteriores mais recentes; o resto abre em «Ver todas».
+  const SHOWN = 3, extra = [];
+  past.forEach(({h, n}, k) => {
+   const nodes = h ? [row(h, "past")] : noteRow(n);
+   if (k >= SHOWN) { nodes[0].hidden = true; nodes[0].classList.add("is-extra"); extra.push(nodes[0]); }
+   path.append(...nodes);
+  });
+  if (extra.length) {
+   const more = el("button", "tm-cf-more-visits", "Ver todas as consultas (" + past.length + ")"); more.type = "button";
+   more.setAttribute("aria-expanded", "false");
+   more.addEventListener("click", () => {
+    const open = more.getAttribute("aria-expanded") !== "true";
+    for (const node of extra) { node.hidden = !open; const box = node.nextElementSibling; if (!open && box && box.classList.contains("tm-cf-past-open")) { box.hidden = true; node.setAttribute("aria-expanded", "false"); node.classList.remove("is-open"); } }
+    more.setAttribute("aria-expanded", String(open));
+    more.textContent = open ? "Mostrar menos" : "Ver todas as consultas (" + past.length + ")";
+   });
+   path.append(more);
+  }
   if (!past.length && !(view.upcoming || []).length && !(view.pending || []).length) path.append(el("p", "tm-cq-muted", "As consultas aparecem aqui à medida que são marcadas e fechadas."));
   main.append(path);
   // A composição corporal vem depois das consultas (para se ler a sequência seguida).

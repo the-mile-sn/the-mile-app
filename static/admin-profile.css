@@ -462,3 +462,14 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-consult-summary .tm-pf-b
  #tm-settings-team .tm-team-account .tm-team-tags{order:3;width:100%;justify-content:flex-start;padding-left:48px}
  #tm-settings-team .tm-team-access,#tm-settings-team .tm-team-link{padding-left:0;margin-left:0}
 }
+
+/* Equipa e Gestão do perfil na coluna da esquerda (27/12/2026), num só cartão por baixo dos dados. */
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower{display:flex;flex-direction:column;background:var(--tm-ui-card);border-radius:22px;padding:4px 26px}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card{background:none;border-radius:0;padding:20px 0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card+.tm-pf-card{border-top:1px solid var(--tm-ui-divider)}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card[hidden]+.tm-pf-card{border-top:0}
+@media (max-width:760px){html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower{padding:2px 18px}}
+@media (min-width:1100px){
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower>.tm-pf-card+.tm-pf-card{border-top:0;border-left:1px solid var(--tm-ui-divider);padding-left:28px}
+}
