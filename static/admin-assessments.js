@@ -203,6 +203,9 @@
  }
  document.addEventListener("keydown", e => { if (e.key === "Escape" && pop) closeFilter(); });
 
+ // Pesquisa com sugestões (27/12/2026): escrever parte do nome mostra as pessoas por baixo; escolher abre a ficha.
+ if (window.tmSuggest) window.tmSuggest(search, {label: "Pessoas", remote: true, items: q => api("/people?q=" + encodeURIComponent(q)).then(r => (r.people || []).map(p => ({label: p.name, key: p.key, meta: kindLabel(p)}))),
+  pick: it => openPerson(it.key).catch(e => say(message(e), true))});
  search.addEventListener("input", () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => { query = search.value.trim(); showList(1).catch(e => say(message(e), true)); }, 250);

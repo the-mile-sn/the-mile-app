@@ -1636,6 +1636,12 @@
   });
  }
  $("tm-appt-bookings-search")?.addEventListener("input",renderList);
+ // Pesquisa com sugestões (27/12/2026): clientes das marcações em lista por baixo; escolher mostra só as dela.
+ if(window.tmSuggest&&$("tm-appt-bookings-search"))window.tmSuggest($("tm-appt-bookings-search"),{label:"Clientes",items:()=>{
+  const seen=new Map();
+  for(const x of listState.items){const name=(x.display_name||x.customer_name||"").trim();if(!name||seen.has(name))continue;seen.set(name,{label:name,key:name,meta:[x.customer_phone,x.customer_email].filter(Boolean)[0]||""});}
+  return [...seen.values()];
+ },pick:it=>{const i=$("tm-appt-bookings-search");i.value=it.label;renderList();}});
  $("tm-appt-bookings-from").value=shift(isoToday(),-7);
  $("tm-appt-bookings-to").value=shift(isoToday(),60);
  if(window.tmAppointmentsCatalog)catalogChanged(window.tmAppointmentsCatalog);
