@@ -21,13 +21,16 @@
     if(!r.ok)throw Error(d.error||"generic");
     return d;
   }
+  const SVGNS="http://www.w3.org/2000/svg";
+  function chevron(){const s=document.createElementNS(SVGNS,"svg");s.setAttribute("viewBox","0 0 24 24");s.setAttribute("fill","none");s.setAttribute("stroke","currentColor");s.setAttribute("stroke-width","2");s.setAttribute("stroke-linecap","round");s.setAttribute("stroke-linejoin","round");s.setAttribute("aria-hidden","true");const p=document.createElementNS(SVGNS,"path");p.setAttribute("d","M15 6l-6 6 6 6");s.append(p);return s;}
   const btn=(text,cls,onclick,type)=>{const b=el("button",{type:type||"button",cls:"tm2fa-btn "+(cls||""),text});if(onclick)b.onclick=onclick;return b;};
+  const primary=(text,type,onclick)=>{const b=el("button",{type:type||"button",cls:"tm-admin-login-submit",text});if(onclick)b.onclick=onclick;return b;};
   const link=(text,onclick)=>{const b=el("button",{type:"button",cls:"tm2fa-link",text});b.onclick=onclick;return b;};
-  const steps=n=>el("div",{cls:"tm2fa-steps","aria-hidden":"true"},[1,2,3].map(i=>el("span",{cls:i<=n?"on":""})));
-  const stepCap=n=>el("p",{cls:"tm2fa-stepcap",text:"Passo "+n+" de 3"});
+  const backLink=(text,onclick)=>{const b=el("button",{type:"button",cls:"tm2fa-link"},[chevron(),document.createTextNode(text)]);b.onclick=onclick;return b;};
+  const steps=n=>el("div",{cls:"tm2fa-steps","aria-label":"Passo "+n+" de 3",role:"img"},[1,2,3].map(i=>el("span",{cls:i<=n?"on":""})));
   function qr(svg){const box=el("div",{cls:"tm2fa-qr",role:"img","aria-label":"Código QR para a app de códigos"});box.innerHTML=svg;const s=box.querySelector("svg");if(s&&!s.getAttribute("viewBox")){const w=s.getAttribute("width"),h=s.getAttribute("height");if(w&&h){s.setAttribute("viewBox","0 0 "+parseFloat(w)+" "+parseFloat(h));s.removeAttribute("width");s.removeAttribute("height");}}return box;}
   function keyPill(secret){
-    const copy=btn("Copiar","small",async()=>{try{await navigator.clipboard.writeText(secret.replace(/\s/g,""));copy.textContent="Copiada";}catch(e){copy.textContent="Seleciona e copia";}});
+    const copy=btn("Copiar","",async()=>{try{await navigator.clipboard.writeText(secret.replace(/\s/g,""));copy.textContent="Copiada";}catch(e){copy.textContent="Seleciona e copia";}});
     return el("div",{cls:"tm2fa-key"},[el("span",{text:secret}),copy]);
   }
   function codeInput(id,login,recovery){
@@ -40,36 +43,37 @@
   /* Os 3 passos da ativação, iguais no login e em Minha conta. */
   function setupFlow(box,{login,load,confirm,done,cancel,feedback}){
     const show=(...kids)=>{box.replaceChildren(...kids.filter(Boolean));};
+    const go=(text,type,onclick)=>login?primary(text,type,onclick):btn(text,"",onclick,type);
     let data=null;
     async function step1(){
-      show(steps(1),stepCap(1),el("p",{cls:"tm2fa-text",text:"A preparar…"}));
-      try{data=data||await load();}catch(x){feedback(say(x));show(cancel?el("div",{cls:"tm2fa-links"},[link("Voltar",cancel)]):null);return;}
-      show(steps(1),stepCap(1),el("p",{cls:"tm2fa-title",text:"Ler o código QR"}),
-        el("p",{cls:"tm2fa-text",text:"No iPhone, abre a app Palavras-passe, escolhe (ou cria) a entrada da The Mile, toca em «Configurar código de verificação» e lê este código."}),
+      show(steps(1),el("p",{cls:"tm2fa-text",text:"A preparar…"}));
+      try{data=data||await load();}catch(x){feedback(say(x));show(cancel?el("div",{cls:"tm2fa-links start"},[backLink("Voltar",cancel)]):null);return;}
+      show(steps(1),el("p",{cls:"tm2fa-title",text:"Ler o código QR"}),
+        el("p",{cls:"tm2fa-text",text:"No iPhone, abre a app Palavras-passe, escolhe a entrada da The Mile e toca em «Configurar código de verificação»."}),
         qr(data.qr_svg),
-        el("p",{cls:"tm2fa-text",text:"Não dá para ler? Escreve esta chave na app:"}),keyPill(data.secret),
-        el("div",{cls:"tm2fa-actions"+(login?"":" end")},[btn("Continuar",login?"full":"",step2)]),
-        cancel?el("div",{cls:"tm2fa-links"},[link(login?"Voltar":"Cancelar",cancel)]):null);
+        el("p",{cls:"tm2fa-small",text:"Não dá para ler? Escreve esta chave na app:"}),keyPill(data.secret),
+        el("div",{cls:"tm2fa-actions"+(login?"":" row")},[go("Continuar","button",step2)]),
+        cancel?el("div",{cls:"tm2fa-links start"},[login?backLink("Voltar",cancel):link("Cancelar",cancel)]):null);
     }
     function step2(){
       const[field,input]=codeInput("tm-2fa-new-code",login,false);
-      const form=el("form",{},[field,el("div",{cls:"tm2fa-actions"+(login?"":" end")},[btn("Ativar","go"+(login?" full":""),null,"submit")])]);
+      const form=el("form",{},[field,el("div",{cls:"tm2fa-actions"+(login?"":" row")},[btn("Ativar","go",null,"submit")])]);
       form.onsubmit=async e=>{e.preventDefault();feedback("");const sb=form.querySelector("button[type=submit]");sb.disabled=true;
         try{const r=await confirm(input.value.trim());step3(r.recovery_codes||[]);}
         catch(x){feedback(say(x));if(x.message==="two_factor_ticket"&&cancel)cancel();input.select();}
         finally{sb.disabled=false;}};
-      show(steps(2),stepCap(2),el("p",{cls:"tm2fa-title",text:"Confirmar o código"}),
+      show(steps(2),el("p",{cls:"tm2fa-title",text:"Confirmar o código"}),
         el("p",{cls:"tm2fa-text",text:"Escreve os 6 números que a app mostra agora para a The Mile."}),form,
-        el("div",{cls:"tm2fa-links"},[link("Voltar ao código QR",step1)]));
+        el("div",{cls:"tm2fa-links start"},[backLink("Voltar ao código QR",step1)]));
       input.focus();
     }
     function step3(codes){
       feedback("");
       const copy=btn("Copiar todos","",async()=>{try{await navigator.clipboard.writeText(codes.join("\n"));copy.textContent="Copiados";}catch(e){copy.textContent="Seleciona e copia à mão";}});
-      show(steps(3),stepCap(3),el("p",{cls:"tm2fa-title",text:"Guarda estes 8 códigos"}),
-        el("p",{cls:"tm2fa-text",text:"Servem para entrar se perderes o telemóvel. Cada um funciona uma vez e não voltam a aparecer. Cola-os, por exemplo, nas notas da entrada The Mile da app Palavras-passe."}),
+      show(steps(3),el("p",{cls:"tm2fa-title",text:"Guarda estes 8 códigos"}),
+        el("p",{cls:"tm2fa-text",text:"Servem para entrar se perderes o telemóvel. Cada um funciona uma vez e não voltam a aparecer."}),
         el("ul",{cls:"tm2fa-codes"},codes.map(c=>el("li",{text:c}))),
-        el("div",{cls:"tm2fa-actions"+(login?"":" end")},[copy,btn("Já os guardei","go",done)]));
+        el("div",{cls:"tm2fa-actions"+(login?"":" row")},[copy,btn("Já os guardei","go",done)]));
     }
     step1();
   }
@@ -93,15 +97,17 @@
     let recovery=false;
     const render=()=>{
       const[field,input]=codeInput("tm-2fa-code",true,recovery);
-      const remember=el("input",{type:"checkbox",id:"tm-2fa-remember"});remember.checked=true;
-      const form=el("form",{},[field,el("label",{cls:"tm2fa-remember",for:"tm-2fa-remember"},[remember,el("span",{text:"Lembrar este computador 30 dias"})]),el("button",{type:"submit",cls:"tm-admin-login-submit",text:"Entrar"})]);
+      const sw=el("button",{type:"button",cls:"tm-switch",role:"switch","aria-checked":"true","aria-labelledby":"tm-2fa-remember-label"},[el("i",{"aria-hidden":"true"})]);
+      sw.onclick=()=>sw.setAttribute("aria-checked",sw.getAttribute("aria-checked")==="true"?"false":"true");
+      const remember=el("div",{cls:"tm2fa-remember"},[el("span",{id:"tm-2fa-remember-label",text:"Lembrar este dispositivo 30 dias"}),sw]);
+      const form=el("form",{},[field,remember,primary("Entrar","submit")]);
       form.onsubmit=async e=>{e.preventDefault();feedback("");const sb=form.querySelector("button[type=submit]");sb.disabled=true;
-        try{await post("/api/login/2fa",{ticket,code:input.value.trim(),remember:remember.checked});finish();}
+        try{await post("/api/login/2fa",{ticket,code:input.value.trim(),remember:sw.getAttribute("aria-checked")==="true"});finish();}
         catch(x){feedback(say(x));if(x.message==="two_factor_ticket")back();input.select();}
         finally{sb.disabled=false;}};
       box.replaceChildren(el("p",{cls:"tm2fa-title",text:recovery?"Código de recuperação":"Código de verificação"}),
-        el("p",{cls:"tm2fa-text",text:recovery?"Escreve um dos teus códigos de recuperação (XXXX-XXXX). Cada um só serve uma vez.":"Abre a app Palavras-passe (ou de códigos) e escreve os 6 números da The Mile."}),
-        form,el("div",{cls:"tm2fa-links"},[link(recovery?"Usar o código da app":"Usar um código de recuperação",()=>{recovery=!recovery;render();}),link("Voltar",back)]));
+        el("p",{cls:"tm2fa-text",text:recovery?"Escreve um dos teus códigos de recuperação (XXXX-XXXX). Cada um só serve uma vez.":"Abre a app Palavras-passe e escreve os 6 números da The Mile."}),
+        form,el("div",{cls:"tm2fa-links"},[link(recovery?"Usar o código da app":"Usar um código de recuperação",()=>{recovery=!recovery;render();}),backLink("Voltar",back)]));
       input.focus();
     };
     render();
@@ -122,11 +128,11 @@
     const pill=on=>el("span",{cls:"tm2fa-pill "+(on?"ok":"off"),text:on?"Ativa":"Por ativar"});
     function paint(){
       const head=el("div",{cls:"tm2fa-head"},[el("h3",{cls:"tm2fa-title",text:"Verificação em dois passos"}),el("span",{cls:"tm2fa-pill "+(st.enabled?"ok":"off"),text:st.enabled?"Ativa":(st.required?"Obrigatória":"Desligada")})]);
-      const text=el("p",{cls:"tm2fa-text",text:st.enabled?"Num computador novo, o Back Office pede o código da app. Num computador lembrado, só de 30 em 30 dias.":(st.required?"Vai ser pedida no próximo início de sessão.":"Recomendado ativar: protege os dados dos clientes se a palavra-passe for descoberta.")});
-      const actions=el("div",{cls:"tm2fa-actions"});
+      const text=el("p",{cls:"tm2fa-text",text:st.enabled?"Num dispositivo novo, o Back Office pede o código da app. Num dispositivo lembrado, só de 30 em 30 dias.":(st.required?"Vai ser pedida no próximo início de sessão.":"Recomendado ativar: protege os dados dos clientes se a palavra-passe for descoberta.")});
+      const actions=el("div",{cls:"tm2fa-actions row"});
       if(!st.enabled)actions.append(btn("Ativar","go",startSetup));
       else if(!st.required)actions.append(btn("Desligar","",askDisable));
-      section.replaceChildren(head,text,actions,feedback);
+      section.replaceChildren(...[head,text,actions.childNodes.length?actions:null,feedback].filter(Boolean));
       team();
     }
     function startSetup(){
@@ -141,19 +147,19 @@
       const[field,input]=codeInput("tm-2fa-off-code",false,false);
       input.removeAttribute("maxlength");input.setAttribute("inputmode","text");
       const form=el("form",{},[el("p",{cls:"tm2fa-text",text:"Para desligar, escreve um código da app (ou um código de recuperação)."}),field,
-        el("div",{cls:"tm2fa-actions end"},[btn("Cancelar","",paint),btn("Desligar","",null,"submit")])]);
+        el("div",{cls:"tm2fa-actions row"},[btn("Cancelar","",paint),btn("Desligar","",null,"submit")])]);
       form.onsubmit=async e=>{e.preventDefault();try{await post("/api/me/2fa/disable",{code:input.value.trim()},csrf);st.enabled=false;paint();say2("Verificação desligada.");}catch(x){say2(say(x));}};
       section.replaceChildren(el("h3",{cls:"tm2fa-title",text:"Desligar a verificação"}),form,feedback);input.focus();
     }
     async function team(){
       let d;try{const r=await fetch("/api/admin/staff-2fa",{credentials:"same-origin",cache:"no-store"});if(!r.ok)return;d=await r.json();}catch(e){return;}
       const members=d.team||[];if(members.length<2)return;
-      section.append(el("div",{cls:"tm2fa-divider"}),el("p",{cls:"tm2fa-stepcap",text:"Equipa"}));
+      const list=el("div",{cls:"tm2fa-team"});
       for(const m of members){
         const self=m.id===me.user.id;
         const right=el("div",{cls:"tm2fa-right"},[pill(m.enabled)]);
         if(m.enabled&&!self){
-          const more=btn("⋯","small",null);more.setAttribute("aria-label","Opções de "+m.name);more.setAttribute("aria-expanded","false");
+          const more=btn("⋯","small tm2fa-more",null);more.setAttribute("aria-label","Opções de "+m.name);more.setAttribute("aria-expanded","false");
           more.onclick=()=>{
             const open=right.querySelector(".tm2fa-reset");if(open){open.remove();more.setAttribute("aria-expanded","false");return;}
             const reset=btn("Repor verificação","small tm2fa-reset",async()=>{
@@ -162,8 +168,11 @@
             right.insertBefore(reset,right.firstChild);more.setAttribute("aria-expanded","true");};
           right.append(more);
         }
-        section.append(el("div",{cls:"tm2fa-row"},[el("span",{text:m.name+(self?" (tu)":"")}),right]));
+        list.append(el("div",{cls:"tm2fa-row"},[el("span",{text:m.name+(self?" (tu)":"")}),right]));
       }
+      section.insertBefore(el("p",{cls:"tm2fa-cap",text:"Equipa"}),feedback);
+      section.insertBefore(el("div",{cls:"tm2fa-divider"}),section.querySelector(".tm2fa-cap"));
+      section.insertBefore(list,feedback);
     }
     paint();
   }
