@@ -2476,7 +2476,6 @@ function ensurePlanningOnlyView(){
    item.addEventListener("click",()=>{close();src.click();});
    menu.append(item);
   }
-  menu.append(el("p","tm-db-bell-hint","Cada linha abre o painel lateral respetivo."));
  }
  const outside=e=>{if(!wrap.contains(e.target))close();};
  function close(){menu.hidden=true;bell.setAttribute("aria-expanded","false");document.removeEventListener("click",outside,true);}

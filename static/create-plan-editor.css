@@ -566,7 +566,6 @@ html[data-admin-theme="light"] #plan-editor .plan-option-order-warn{color:#7a541
   background:rgba(60,79,110,.62)!important;color:#fff!important;-webkit-backdrop-filter:blur(16px) saturate(160%);backdrop-filter:blur(16px) saturate(160%);
   box-shadow:0 10px 30px rgba(15,20,30,.18),inset 0 1px 0 rgba(255,255,255,.22)!important}
  #plan-editor#plan-editor .actions>#plan-finish:hover{background:rgba(60,79,110,.82)!important}
- #plan-editor#plan-editor .actions>#plan-finish::after{content:" ›"}
  html[data-admin-theme="dark"] #plan-editor#plan-editor .actions>#plan-finish{background:rgba(138,171,201,.38)!important}
  html[data-admin-theme="light"] #plan-editor#plan-editor .actions>#plan-finish{background:rgba(60,79,110,.62)!important}
  #plan-editor{padding-bottom:96px}
@@ -600,3 +599,10 @@ html[data-admin-theme="light"] #plan-editor .plan-recipe-result.is-on{box-shadow
 html[data-admin-theme="light"] #plan-editor .plan-finish-sheet .tm-select-trigger{background:#eef0f4;color:#1d2330}
 html[data-admin-theme] body #admin-workspace #tm-plan-page #plan-editor .plan-finish-sheet .tm-select-shell .tm-select-trigger,html[data-admin-theme] body #tm-plan-page #plan-editor .plan-finish-sheet .tm-select-shell .tm-select-trigger{border:0!important;box-shadow:none!important;border-radius:999px!important;min-height:46px!important}
 html[data-admin-theme="dark"] :is(#tm-plan-page,body) #plan-editor #meals .food-result.is-active{background:rgba(255,255,255,.08)!important}
+
+/* 27/12/2026 (Raquel): no computador as janelas do editor aparecem ao centro e os botões são pílulas. */
+@media (min-width:831px){
+ #plan-editor .plan-popup-layer,#plan-entry .plan-popup-layer{align-items:center}
+}
+#plan-editor .plan-popup-actions button,#plan-entry .plan-popup-actions button{border-radius:999px}
+html[data-admin-theme] body #tm-plan-page #plan-editor .plan-popup-actions button,html[data-admin-theme] body #tm-plan-page #plan-entry .plan-popup-actions button{border-radius:999px!important}
