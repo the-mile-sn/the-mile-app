@@ -57,6 +57,7 @@ import assessments_v2
 import team_reports_v2
 import team_hydration_v2
 import team_meals_v2
+import team_orders_v2
 import monitoring_v2
 import prescription_effective_v2
 import effective_nutrition_v2
@@ -426,6 +427,7 @@ def initialize():
             team_reports_v2.initialize(c)
             team_hydration_v2.initialize(c)
             team_meals_v2.initialize(c)
+            team_orders_v2.initialize(c)
             # Fichas juntadas antes de 18/12/2026: registos, avaliações e formulário passam para a ficha que ficou.
             try:
                 repaired = consult_clients_v2.repair_merged(c)
@@ -818,7 +820,7 @@ def application(env, start_response):
             '/admin-translations-embedded.css': ('admin-translations-embedded.css','text/css; charset=utf-8'),
         }
         static_files = {
-            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-reports.css': 'admin-team-reports.css',
+            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-orders.js': 'admin-team-orders.js', '/admin-team-reports.css': 'admin-team-reports.css',
             '/': 'admin-microcycles.html' if SITE_ROLE == 'admin' and not env.get('QUERY_STRING','').startswith('activate=') else 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/logo.png': 'logo.png',
             '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/admin-apple-touch-icon.png': 'admin-apple-touch-icon.png', '/admin-icon-192.png': 'admin-icon-192.png', '/admin-icon-512.png': 'admin-icon-512.png', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
@@ -980,6 +982,51 @@ def application(env, start_response):
                         return respond(200, consult_forms_v2.submit(form_c, token, read_json(env)))
             except LookupError:
                 raise Problem(404, 'form_not_found')
+            except ValueError as exc:
+                raise Problem(400, str(exc)[:200])
+            raise Problem(404, 'not_found')
+
+        if path.startswith('/api/v2/shopify/app-proxy/pedido'):
+            # Equipas · Pedidos (28/12/2026): formulário de escolha de refeições, por link de acesso
+            # livre em themile.pt (app proxy Shopify, assinado). Não devolve a lista de nomes.
+            if SITE_ROLE == 'player':
+                raise Problem(404, 'not_found')
+            sub = path[len('/api/v2/shopify/app-proxy/pedido'):]
+            assets = {'.js': ('team-order.js', 'text/javascript; charset=utf-8'),
+                      '.css': ('team-order.css', 'text/css; charset=utf-8'),
+                      '.woff2': ('fonts/inter-tight-latin.woff2', 'font/woff2')}
+            if method == 'GET' and sub in assets:
+                name, mime = assets[sub]
+                return respond(200, (ROOT / 'static' / name).read_bytes(), mime)
+            try:
+                appointments_shopify_bridge_v2.verify_proxy_signature(env.get('QUERY_STRING', ''))
+            except (appointments_shopify_bridge_v2.ShopifyBridgeError, ValueError):
+                raise Problem(403, 'invalid_shopify_proxy')
+            headers.append(('X-Robots-Tag', 'noindex, nofollow'))
+            if method == 'GET' and sub == '':
+                return respond(200, (ROOT / 'static' / 'team-order.html').read_bytes(), 'text/html; charset=utf-8')
+            q = parse_qs(env.get('QUERY_STRING', ''))
+            token = (q.get('t') or [''])[0]
+            try:
+                with connect() as order_c:
+                    if method == 'GET' and sub == '/dados':
+                        return respond(200, team_orders_v2.public_view(order_c, token))
+                    if method == 'GET' and sub == '/nomes':
+                        return respond(200, team_orders_v2.public_names(order_c, token, (q.get('q') or [''])[0]))
+                    if method == 'GET' and sub == '/foto':
+                        dish_id, raw = team_orders_v2.public_photo(order_c, token, (q.get('id') or [''])[0])
+                        if dish_id:
+                            dish = order_c.execute('SELECT image_filename FROM v2_dish_library WHERE id=?', (dish_id,)).fetchone()
+                            raw = read_dish_image(order_c, dish['image_filename']) if dish else None
+                        if not raw:
+                            raise LookupError('not_found')
+                        headers[:] = [(k, v) for k, v in headers if k.lower() != 'cache-control']
+                        headers.append(('Cache-Control', 'private, max-age=86400'))
+                        return respond(200, admin_library_thumbnail(raw, 720), 'image/webp')
+                    if method == 'POST' and sub == '/enviar':
+                        return respond(200, team_orders_v2.public_submit(order_c, token, read_json(env)))
+            except LookupError as exc:
+                raise Problem(404, str(exc))
             except ValueError as exc:
                 raise Problem(400, str(exc)[:200])
             raise Problem(404, 'not_found')
@@ -4409,6 +4456,62 @@ def application(env, start_response):
                         if sub == 'images' and key and len(parts) == 7 and method == 'GET':
                             raw, mime = team_meals_v2.image(c, tid, key)
                             return respond(200, raw, mime)
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
+                    raise Problem(404, 'not_found')
+                if len(parts) >= 5 and parts[4] == 'orders':
+                    # Equipas · Pedidos (28/12/2026): formulários de refeições, divisões, respostas e extras.
+                    tid = parts[3]
+                    sub = parts[5:]
+                    O = team_orders_v2
+                    done = {'ok': True}
+                    try:
+                        if not sub and method == 'GET':
+                            result = O.list_forms(c, tid)
+                            c.commit()
+                            return respond(200, result)
+                        if not sub and method == 'POST':
+                            new = O.create_form(c, tid, read_json(env))
+                            c.commit()
+                            return respond(201, {'id': new})
+                        if sub[:1] == ['divisions']:
+                            new = None
+                            if len(sub) == 1 and method == 'POST': new = O.create_division(c, tid, read_json(env).get('name'))
+                            elif len(sub) == 1 and method == 'PUT': O.order_divisions(c, tid, read_json(env).get('ids'))
+                            elif len(sub) == 2 and method == 'PUT': O.rename_division(c, tid, sub[1], read_json(env).get('name'))
+                            elif len(sub) == 2 and method == 'DELETE': O.delete_division(c, tid, sub[1])
+                            elif len(sub) == 3 and sub[2] == 'people' and method == 'POST': new = O.add_person(c, tid, sub[1], read_json(env).get('name'))
+                            else: raise Problem(404, 'not_found')
+                            c.commit()
+                            return respond(200, {'id': new, 'divisions': O.divisions(c, tid)})
+                        if len(sub) == 2 and sub[0] == 'people' and method in ('PUT', 'DELETE'):
+                            if method == 'PUT': O.update_person(c, tid, sub[1], read_json(env))
+                            else: O.delete_person(c, tid, sub[1])
+                            c.commit()
+                            return respond(200, {'divisions': O.divisions(c, tid)})
+                        if sub == ['images'] and method == 'POST':
+                            new = O.save_image(c, tid, read_json(env).get('image'))
+                            c.commit()
+                            return respond(201, {'id': new})
+                        if len(sub) == 2 and sub[0] == 'images' and method == 'GET':
+                            return respond(200, O.image(c, tid, sub[1]), 'image/jpeg')
+                        if sub and re.fullmatch(r'[0-9a-f]{32}', sub[0]):
+                            fid, rest = sub[0], sub[1:]
+                            if not rest and method == 'DELETE':
+                                O.delete_form(c, tid, fid)
+                                c.commit()
+                                return respond(200, done)
+                            if not rest and method == 'PUT': O.update_form(c, tid, fid, read_json(env))
+                            elif rest == ['close'] and method == 'POST': O.close_form(c, tid, fid)
+                            elif rest == ['answers'] and method == 'PUT': O.admin_answer(c, tid, fid, read_json(env))
+                            elif rest == ['answers'] and method == 'DELETE': O.delete_answer(c, tid, fid, read_json(env).get('key'))
+                            elif rest == ['extras'] and method == 'POST': O.add_extras(c, tid, fid, read_json(env))
+                            elif rest or method != 'GET': raise Problem(404, 'not_found')
+                            result = O.view(c, tid, fid)
+                            c.commit()
+                            return respond(200, result)
                     except LookupError as exc:
                         raise Problem(404, str(exc))
                     except ValueError as exc:
