@@ -66,9 +66,8 @@
    }, 220);
   });
   paint(); root.append(intro, field, list, add, other);
-  const first = data.meals[0].options.find(o => o.photo), parts = [];
-  if (first) { const hero = photo(first); hero.classList.add("hero"); parts.push(hero); }
-  app.replaceChildren(...parts, root);
+  if (data.emblem) { const box = el("div", "emblem"), i = el("img"); i.alt = data.club; i.src = url("emblema", {}); i.addEventListener("error", () => box.remove()); box.append(i); root.prepend(box); }
+  app.replaceChildren(root);
  }
  const enter = who => { turn++; go({who, step: 1, picks: {}, note: "", review: false, adding: false}); };
 

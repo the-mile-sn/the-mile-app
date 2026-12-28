@@ -240,9 +240,11 @@ def _meals(c, team_id, raw):
                 dish = None
             if image and not c.execute("SELECT 1 FROM v2_team_order_images WHERE id=? AND team_id=?", (str(image), team_id)).fetchone():
                 raise ValueError("invalid_order_image")
-            options.append({"id": ident(o.get("id")), "name": _text(o.get("name"), 120, "invalid_order_option", required=True),
-                            "sides": _text(o.get("sides"), 160, "invalid_order_option"),
-                            "allergens": _text(o.get("allergens"), 160, "invalid_order_option"),
+            name = _text(o.get("name"), 100_000, "invalid_order_option", required=True)
+            # A biblioteca de ementas aceita nomes até 200 caracteres: o limite daqui fica acima disso.
+            options.append({"id": ident(o.get("id")), "name": _text(name, 300, "order_text_too_long"),
+                            "sides": _text(o.get("sides"), 300, "order_text_too_long"),
+                            "allergens": _text(o.get("allergens"), 300, "order_text_too_long"),
                             "dish_id": dish, "image_id": image})
         out.append({"id": ident(meal.get("id")), "name": _text(meal.get("name"), 40, "invalid_order_meals", required=True),
                     "options": options})
@@ -517,7 +519,8 @@ def public_view(c, token, now=None):
         {"id": o["id"], "name": o["name"], "sides": o["sides"], "photo": bool(o["dish_id"] or o["image_id"]),
          "allergens": o["allergens"] if data["allergens"] else ""} for o in m["options"]]} for m in data["meals"] if m["options"]]
     state = "closed" if is_closed(form, now) else "open" if meals else "not_ready"
-    return {"state": state, "club": team["club"], "title": form["title"], "deliver_on": form["deliver_on"],
+    emblem = c.execute("SELECT 1 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
+    return {"state": state, "club": team["club"], "emblem": bool(emblem), "title": form["title"], "deliver_on": form["deliver_on"],
             "closes_on": form["closes_on"], "closes_time": form["closes_time"], "notes": data["notes"],
             "allergens": data["allergens"], "meals": meals if state == "open" else [],
             "divisions": [{"id": d["id"], "name": d["name"]} for d in _division_rows(c, form["team_id"]) if d["id"] not in data["off"]] if state == "open" else []}
@@ -559,6 +562,14 @@ def public_submit(c, token, payload, now=None):
             person = {"key": key, "name": name, "division_id": division["id"], "division": division["name"]}
     _write(c, form["id"], person["key"], "form", person["name"], person["division_id"], person["division"], choices, note)
     return {"ok": True}
+
+
+def public_emblem(c, token):
+    form = _public_form(c, token)
+    row = c.execute("SELECT image_base64 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
+    if not row:
+        raise LookupError("not_found")
+    return base64.b64decode(row["image_base64"])
 
 
 def public_photo(c, token, option_id):

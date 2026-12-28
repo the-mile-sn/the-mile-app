@@ -971,7 +971,11 @@ html[data-admin-theme="light"] #team-report-panel .tr-ag-row.is-birthday .tr-ag-
 #team-report-panel .tor-check{display:flex;align-items:center;gap:12px;min-height:44px;border-top:1px solid var(--tm-ui-divider);cursor:pointer}
 #team-report-panel .tor-check span:nth-child(2){flex:1}
 #team-report-panel .tor-check input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--tr-brand)}
-#team-report-panel .tor-save{margin:0;min-height:20px;font-size:13px}
+#team-report-panel .tor-savebox{display:flex;align-items:center;gap:12px;margin-left:auto}
+#team-report-panel .tor-bar .tor-linkbtn:has(+.tor-savebox){margin-left:0}
+#team-report-panel .tor-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+#team-report-panel .tor-save{font-size:13px;white-space:nowrap}
+#team-report-panel .tor-save.is-bad{color:var(--tm-state-error-fg);font-weight:600}
 #team-report-panel .tor-prev{width:180px}
 #team-report-panel .tor-lib{display:flex;flex-direction:column;height:min(420px,48vh);overflow:auto}
 #team-report-panel .tor-lib-row{display:flex;align-items:center;gap:12px;padding:8px;border:0;border-radius:12px;background:none;text-align:left}
@@ -1022,7 +1026,7 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 .tor-page .c{text-align:center;font-variant-numeric:tabular-nums}
 .tor-matrix h4{margin-bottom:8px}
 .tor-matrix thead th{vertical-align:top;font-size:12px;font-weight:600;line-height:1.2}
-.tor-matrix thead th span{display:block}
+.tor-matrix thead th span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
 .tor-matrix .tor-c0{width:19%}.tor-matrix .tor-ct{width:9%;vertical-align:bottom}
 .tor-pphoto{display:block;width:100%;height:58px;margin-bottom:5px;object-fit:cover;border-radius:8px;background:#ededef}
 .tor-matrix .tot{font-weight:700}
@@ -1043,6 +1047,7 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 .tor-lname{font-size:21px;font-weight:700;letter-spacing:-.3px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:3px}
 .tor-lname.is-long{font-size:16px}
 .tor-ldish{margin-top:auto;font-size:14px;font-weight:600;line-height:1.2}
+.tor-ldish.is-long{font-size:11px;line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;flex:none}
 .tor-lfoot{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:12px}
 .tor-lfoot span{white-space:nowrap}
 .tor-lfoot strong{font-weight:700;text-align:right}

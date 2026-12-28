@@ -1013,6 +1013,11 @@ def application(env, start_response):
                         return respond(200, team_orders_v2.public_view(order_c, token))
                     if method == 'GET' and sub == '/nomes':
                         return respond(200, team_orders_v2.public_names(order_c, token, (q.get('q') or [''])[0]))
+                    if method == 'GET' and sub == '/emblema':
+                        raw = team_orders_v2.public_emblem(order_c, token)
+                        headers[:] = [(k, v) for k, v in headers if k.lower() != 'cache-control']
+                        headers.append(('Cache-Control', 'private, max-age=3600'))
+                        return respond(200, raw, 'image/png')
                     if method == 'GET' and sub == '/foto':
                         dish_id, raw = team_orders_v2.public_photo(order_c, token, (q.get('id') or [''])[0])
                         if dish_id:
