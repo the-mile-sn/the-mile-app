@@ -238,11 +238,11 @@ test("Adicionar evento moved below calendar days, still opens its adjacent form"
  assert.match(js,/\$\("calendar-mobile-event-toggle"\)\.addEventListener\("click"/);
 });
 
-test("pending-save explanation is removed but error and success feedback remain",()=>{
+test("pending-save explanation is removed but error feedback and the success toast remain",()=>{
  assert.doesNotMatch(js,/supp-feedback"\)\.textContent="Alterações por guardar/);
  assert.doesNotMatch(js,/supp-feedback"\)\.textContent="Exceções por guardar/);
  assert.match(js,/supp-feedback"\)\.textContent="Não foi possível guardar: "/);
- assert.match(js,/Suplementação guardada e publicada para o jogador/);
+ assert.match(js,/toast\.dataset\.source="supplements"[^\n]*Suplementação guardada/);
  assert.match(css,/\.supp-associated-card>\.supp-associated-footer\{\s*margin:0!important;padding:0 20px 6px!important/);
 });
 
