@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageOps
 
+import team_meals_v2 as meals_v2
 import team_reports_v2 as teams
 
 LISBON = ZoneInfo("Europe/Lisbon")
@@ -240,9 +241,11 @@ def _meals(c, team_id, raw):
                 dish = None
             if image and not c.execute("SELECT 1 FROM v2_team_order_images WHERE id=? AND team_id=?", (str(image), team_id)).fetchone():
                 raise ValueError("invalid_order_image")
-            options.append({"id": ident(o.get("id")), "name": _text(o.get("name"), 120, "invalid_order_option", required=True),
-                            "sides": _text(o.get("sides"), 160, "invalid_order_option"),
-                            "allergens": _text(o.get("allergens"), 160, "invalid_order_option"),
+            name = _text(o.get("name"), 100_000, "invalid_order_option", required=True)
+            # A biblioteca de ementas aceita nomes até 200 caracteres: o limite daqui fica acima disso.
+            options.append({"id": ident(o.get("id")), "name": _text(name, 300, "order_text_too_long"),
+                            "sides": _text(o.get("sides"), 300, "order_text_too_long"),
+                            "allergens": _text(o.get("allergens"), 300, "order_text_too_long"),
                             "dish_id": dish, "image_id": image})
         out.append({"id": ident(meal.get("id")), "name": _text(meal.get("name"), 40, "invalid_order_meals", required=True),
                     "options": options})
@@ -258,6 +261,35 @@ def _fields(payload):
         raise ValueError("order_closes_after_delivery")
     return (_text(payload.get("title"), 120, "invalid_order_title", required=True), deliver_on, deliver_time,
             _text(payload.get("place"), 160, "invalid_order_place"), closes_on, closes_time)
+
+
+def _game(value):
+    """Jogo do pedido: {opponent, date, time}; ``None`` = sem jogo. A hora pode faltar no calendário."""
+    if not value:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("invalid_order_game")
+    when = _text(value.get("time"), 8, "invalid_order_game")[:5]
+    return {"opponent": _text(value.get("opponent"), 120, "invalid_order_game"), "date": teams.valid_date(value.get("date")),
+            "time": _hour(when) if when else ""}
+
+
+def game_of(c, form):
+    """Jogo a mostrar na capa. A hora segue o calendário da equipa, se o jogo lá continuar nesse dia."""
+    data = form["data"]
+    if "game" in data:
+        game = data["game"]
+    else:
+        # Formulários anteriores a 28/12/2026: o jogo só estava no título («Jogo · Casa Pia»).
+        old = re.fullmatch(r"Jogo(?: · (.+))?", form["title"])
+        game = {"opponent": old.group(1) or "", "date": form["deliver_on"], "time": ""} if old else None
+    if not game:
+        return None
+    for g in meals_v2.games(c, form["team_id"], game["date"]):
+        if g["match_date"] == game["date"] and (not game["opponent"] or fold(g["opponent"]) == fold(game["opponent"])):
+            when = (g["match_time"] or "")[:5]
+            return {"opponent": game["opponent"] or g["opponent"], "date": game["date"], "time": when if _TIME.match(when) else game["time"]}
+    return dict(game)
 
 
 def _get(c, team_id, form_id):
@@ -286,6 +318,7 @@ def create_form(c, team_id, payload, now=None):
             "off": [], "allergens": True, "notes": True, "random": True}
     if payload.get("copy_from"):
         data = _get(c, team_id, payload["copy_from"])["data"]
+    data["game"] = _game(payload.get("game"))
     title, *rest = _fields(payload)
     if c.execute("SELECT COUNT(*) AS n FROM v2_team_order_forms WHERE team_id=?", (team_id,)).fetchone()["n"] >= 1000:
         raise ValueError("too_many_order_forms")
@@ -312,6 +345,7 @@ def update_form(c, team_id, form_id, payload, now=None):
     if len(off) >= len(known):
         raise ValueError("order_no_divisions")
     data = {"meals": meals, "off": off, **{k: bool(payload.get(k, True)) for k in ("allergens", "notes", "random")}}
+    data["game"] = _game(payload["game"]) if "game" in payload else game_of(c, form)
     c.execute("""UPDATE v2_team_order_forms SET title=?,deliver_on=?,deliver_time=?,place=?,closes_on=?,closes_time=?,
         data_json=?,updated_at=? WHERE id=?""", (title, *rest, json.dumps(data, ensure_ascii=False), _now(), form_id))
     if form["roster"] is not None and not is_closed(_get(c, team_id, form_id), now):
@@ -428,7 +462,7 @@ def view(c, team_id, form_id, now=None):
                      "choices": a["choices"], "note": a["note"], "recorded_at": a["recorded_at"]})
     return {"form": {"id": form["id"], "title": form["title"], "deliver_on": form["deliver_on"], "deliver_time": form["deliver_time"],
                      "place": form["place"], "closes_on": form["closes_on"], "closes_time": form["closes_time"],
-                     "closed": is_closed(form, now), "url": public_base() + "?t=" + form["token"], **form["data"]},
+                     "closed": is_closed(form, now), "url": public_base() + "?t=" + form["token"], **form["data"], "game": game_of(c, form)},
             "roster": [{"key": p["key"], "name": p["name"], "division_id": p["division_id"],
                         "division": names.get(p["division_id"], p["division"]), "answered": p["key"] in have} for p in people],
             "rows": rows}
@@ -517,8 +551,9 @@ def public_view(c, token, now=None):
         {"id": o["id"], "name": o["name"], "sides": o["sides"], "photo": bool(o["dish_id"] or o["image_id"]),
          "allergens": o["allergens"] if data["allergens"] else ""} for o in m["options"]]} for m in data["meals"] if m["options"]]
     state = "closed" if is_closed(form, now) else "open" if meals else "not_ready"
-    return {"state": state, "club": team["club"], "title": form["title"], "deliver_on": form["deliver_on"],
-            "closes_on": form["closes_on"], "closes_time": form["closes_time"], "notes": data["notes"],
+    emblem = c.execute("SELECT 1 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
+    return {"state": state, "club": team["club"], "emblem": bool(emblem), "title": form["title"], "game": game_of(c, form),
+            "deliver_on": form["deliver_on"], "deliver_time": form["deliver_time"], "closes_on": form["closes_on"], "closes_time": form["closes_time"], "notes": data["notes"],
             "allergens": data["allergens"], "meals": meals if state == "open" else [],
             "divisions": [{"id": d["id"], "name": d["name"]} for d in _division_rows(c, form["team_id"]) if d["id"] not in data["off"]] if state == "open" else []}
 
@@ -559,6 +594,14 @@ def public_submit(c, token, payload, now=None):
             person = {"key": key, "name": name, "division_id": division["id"], "division": division["name"]}
     _write(c, form["id"], person["key"], "form", person["name"], person["division_id"], person["division"], choices, note)
     return {"ok": True}
+
+
+def public_emblem(c, token):
+    form = _public_form(c, token)
+    row = c.execute("SELECT image_base64 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
+    if not row:
+        raise LookupError("not_found")
+    return base64.b64decode(row["image_base64"])
 
 
 def public_photo(c, token, option_id):

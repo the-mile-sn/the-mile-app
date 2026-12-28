@@ -4,6 +4,7 @@
  "use strict";
  const token = new URLSearchParams(location.search).get("t") || "";
  const app = document.getElementById("app");
+ const MONTH = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
  const WEEK = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
  const ERR = {order_closed: "O prazo para responder já terminou.", order_form_not_found: "Este link não está disponível.",
   order_person_not_found: "Não encontrámos o teu nome. Volta atrás e escolhe-o de novo.", invalid_order_choice: "O menu mudou entretanto. Recarrega a página e escolhe de novo.",
@@ -26,7 +27,11 @@
   return j;
  }
  const day = iso => { const [y, m, d] = iso.split("-").map(Number); return WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + ", " + String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0"); };
- const deadline = () => day(data.closes_on) + ", às " + data.closes_time;
+ // «terça, 29 dezembro 2026» (com ano) ou «terça, 29 dezembro».
+ const longDay = (iso, year) => { const [y, m, d] = iso.split("-").map(Number); return day(iso).split(",")[0] + ", " + d + " " + MONTH[m - 1] + (year ? " " + y : ""); };
+ const upper = t => t.charAt(0).toLocaleUpperCase("pt-PT") + t.slice(1);
+ const deadline = () => longDay(data.closes_on) + ", " + data.closes_time;
+ const heading = () => data.game && data.game.opponent ? data.club + " x " + data.game.opponent : data.title;
  const chosen = m => m.options.find(o => o.id === s.picks[m.id]);
  const photo = (o, lazy) => { if (!o || !o.photo) return el("span", "blank"); const i = el("img"); i.alt = ""; if (lazy) i.loading = "lazy"; i.src = url("foto", {id: o.id}); i.addEventListener("error", () => i.replaceWith(el("span", "blank"))); return i; };
  const go = change => { Object.assign(s, {error: ""}, change); render(); };
@@ -37,10 +42,13 @@
  let timer = null, turn = 0;
  function start() {
   const root = el("div", "start"), intro = el("div");
-  const p = el("p", "muted"); p.append(data.club + " · " + data.title + ", " + day(data.deliver_on) + ".", el("br"), "Responde até " + deadline() + ".");
-  intro.append(el("h1", "", "Escolhe as tuas refeições"), p);
-  const field = el("label", "field", "O teu nome"), input = el("input");
-  input.autocomplete = "off"; input.placeholder = "Escreve as primeiras letras"; input.maxLength = 80; input.value = s.query; field.append(input);
+  // Hierarquia: jogo → dia e hora → prazo. O convite a escolher fica junto ao campo do nome.
+  const g = data.game, h = el("h1");
+  if (g && g.opponent) h.append(data.club + " ", el("span", "versus", "x"), "\u00a0" + g.opponent); else h.textContent = data.title;
+  intro.className = "cover";
+  intro.append(h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time), el("p", "until", "Responde até " + deadline()));
+  const field = el("div", "field"), input = el("input");
+  input.autocomplete = "off"; input.placeholder = "O meu nome"; input.setAttribute("aria-label", "O meu nome"); input.maxLength = 80; input.value = s.query; field.append(input);
   const list = el("div", "names"), add = el("div", "start-add"), other = btn("link", "O meu nome não aparece", () => { s.adding = !s.adding; paint(); });
   const paint = () => {
    list.replaceChildren(...s.names.map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
@@ -65,10 +73,9 @@
     try { const r = q.length > 1 ? await api("nomes", {q}) : {names: []}; if (mine === turn && s.step === 0) { s.names = r.names; paint(); } } catch (e) { /* tenta na próxima letra */ }
    }, 220);
   });
-  paint(); root.append(intro, field, list, add, other);
-  const first = data.meals[0].options.find(o => o.photo), parts = [];
-  if (first) { const hero = photo(first); hero.classList.add("hero"); parts.push(hero); }
-  app.replaceChildren(...parts, root);
+  paint(); root.append(intro, el("h2", "", "Escolhe as tuas refeições"), field, list, add, other);
+  if (data.emblem) { const box = el("div", "emblem"), i = el("img"); i.alt = data.club; i.src = url("emblema", {}); i.addEventListener("error", () => box.remove()); box.append(i); root.prepend(box); }
+  app.replaceChildren(root);
  }
  const enter = who => { turn++; go({who, step: 1, picks: {}, note: "", review: false, adding: false}); };
 
@@ -130,8 +137,8 @@
  }
 
  api("dados", {}).then(d => {
-  data = d; document.title = d.title + " · " + d.club;
-  if (d.state === "closed") return message("O prazo já terminou", "Este pedido fechou " + day(d.closes_on) + ", às " + d.closes_time + ". Se precisares de alterar alguma coisa, fala com o nutricionista da equipa.");
+  data = d; document.title = heading() + " · Refeições";
+  if (d.state === "closed") return message("O prazo já terminou", "Este pedido fechou " + deadline() + ". Se precisares de alterar alguma coisa, fala com o nutricionista da equipa.");
   if (d.state === "not_ready") return message("Ainda não há opções", "O nutricionista está a preparar este pedido. Volta a abrir o link mais tarde.");
   render();
  }).catch(e => message("Não foi possível abrir", e.message));
