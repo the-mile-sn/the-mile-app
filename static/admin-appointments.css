@@ -17,7 +17,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appointments-info svg{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;margin-top:1px}
 .tm-appointments-tabs{display:flex;gap:7px;align-items:center;overflow-x:auto;margin:24px 0 20px;padding:0 0 9px;border-bottom:1px solid var(--tm-ui-divider)}
 .tm-appointments-tabs button{appearance:none;background:transparent;border:0;border-radius:10px;padding:11px 17px;color:var(--tm-ui-muted);font-size:13px;font-weight:500;white-space:nowrap;cursor:pointer;transition:background .17s,color .17s}
-.tm-appointments-tabs button:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
+.tm-appointments-tabs button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-appointments-tabs button.is-active{background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-weight:600}
 .tm-appointments-panel{min-width:0}
 .tm-appointments-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:17px}
@@ -32,7 +32,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appointments-calendar-toolbar h3{font-weight:600;font-size:15px;line-height:1.4;margin:0}
 .tm-appointments-calendar-actions{display:flex;align-items:center;gap:6px}
 .tm-appointments-calendar-actions button{border:1px solid var(--tm-ui-divider);background:var(--tm-ui-subcard);color:var(--tm-ui-text);border-radius:9px;min-height:36px;min-width:36px;padding:7px 11px;font-size:12px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
-.tm-appointments-calendar-actions button:hover{background:var(--tm-ui-hover)}
+.tm-appointments-calendar-actions button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appointments-calendar-actions svg{width:16px;height:16px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
 .tm-appointments-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
 .tm-appointments-week.is-day{grid-template-columns:minmax(0,1fr);max-width:260px}
@@ -99,7 +99,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-catalog-header h3{margin:0 0 5px;font-size:17px;font-weight:600;letter-spacing:-.02em}
 .tm-appt-catalog-header p{margin:0;font-size:12px;line-height:1.5;color:var(--tm-ui-muted)}
 .tm-appt-create{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;flex:none;padding:10px 15px;min-height:38px;border-radius:999px;border:1px solid var(--tm-control-new-border,#757f8d);background:var(--tm-control-new-bg,#373c46);color:var(--tm-control-new-ink,#f5f7fa);font-weight:600;font-size:12px;cursor:pointer}
-.tm-appt-create:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
+.tm-appt-create:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-appt-create span{font-size:18px;font-weight:400;line-height:1}
 .tm-appt-catalog-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tm-appt-record{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;min-width:0;padding:17px;background:var(--tm-ui-subcard);border:1px solid var(--tm-ui-divider);border-radius:13px}
@@ -114,7 +114,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-mode-badge{font-size:11px;color:var(--tm-ui-text);padding:6px 9px;background:var(--tm-ui-card);border:1px solid var(--tm-ui-divider);border-radius:8px;white-space:nowrap}
 .tm-appt-muted{color:var(--tm-ui-muted);font-size:12px}
 .tm-appt-edit{flex:none;padding:7px 11px;background:transparent;color:var(--tm-ui-text);border:1px solid var(--tm-ui-divider);border-radius:8px;font-size:11px;font-weight:550;cursor:pointer;min-height:33px}
-.tm-appt-edit:hover{background:var(--tm-ui-hover)}
+.tm-appt-edit:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-placeholder{grid-column:1/-1;text-align:center;color:var(--tm-ui-muted);padding:28px 12px;font-size:12px!important}
 .tm-appt-catalog-feedback{margin:0;color:var(--tm-ui-text);font-size:12px;min-height:0}
 .tm-appt-catalog-feedback:empty{display:none}
@@ -153,7 +153,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-dialog-actions button{min-height:40px;border-radius:10px;padding:9px 15px;cursor:pointer;font-size:12px;font-weight:600}
 .tm-appt-cancel{background:transparent;border:1px solid var(--tm-ui-divider);color:var(--tm-ui-muted)}
 .tm-appt-save{background:var(--tm-control-new-bg,#373c46);border:1px solid var(--tm-control-new-border,#757f8d);color:var(--tm-control-new-ink,#f5f7fa)}
-.tm-appt-save:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
+.tm-appt-save:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-appt-save:disabled{opacity:.5;cursor:progress}
 @media(max-width:1150px){.tm-appt-catalog-list{grid-template-columns:1fr}}
 @media(max-width:600px){
@@ -180,7 +180,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-profile-photo-editor{display:flex;align-items:center;gap:16px;padding:8px 0 1px}
 .tm-appt-profile-photo-editor>div{min-width:0}
 .tm-appt-photo-upload{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;position:relative;padding:9px 12px;border-radius:9px;border:1px solid var(--tm-ui-divider);color:var(--tm-ui-text);font-size:12px;font-weight:600;min-height:36px}
-.tm-appt-photo-upload:hover{background:var(--tm-ui-hover)}
+.tm-appt-photo-upload:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-photo-upload input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%)}
 .tm-appt-photo-upload:focus-within{outline:2px solid #8baac5;outline-offset:3px}
 .tm-appt-photo-remove{margin-left:9px;border:0;background:transparent;color:var(--tm-ui-muted);font-size:12px;cursor:pointer;padding:6px 0}
@@ -193,7 +193,7 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-avail-period h3{font-size:14px;font-weight:600;margin:0;text-align:right;line-height:1.4}
 .tm-appt-avail-actionbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
 .tm-appt-outline-action{min-height:38px;display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border:1px solid var(--tm-ui-divider);border-radius:9px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-size:12px;font-weight:550;cursor:pointer}
-.tm-appt-outline-action:hover{background:var(--tm-ui-hover)}
+.tm-appt-outline-action:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-outline-action:disabled,.tm-appt-create:disabled{opacity:.45;cursor:not-allowed}
 .tm-appt-avail-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .tm-appt-avail-week>.tm-appt-placeholder{grid-column:1/-1}
@@ -209,10 +209,10 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-period-type{font-size:10px;color:var(--tm-ui-muted)}
 .tm-appt-period-description small{font-size:10px;color:var(--tm-ui-muted);line-height:1.35}
 .tm-appt-period-delete{font-size:17px;flex:none;line-height:1;width:20px;height:22px;border:none;background:none;color:var(--tm-ui-muted);cursor:pointer;border-radius:5px;padding:0}
-.tm-appt-period-delete:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
+.tm-appt-period-delete:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-appt-day-actions{display:flex;gap:4px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
 .tm-appt-day-actions button{flex:1;min-height:30px;padding:5px 4px;border:1px solid var(--tm-ui-divider);border-radius:7px;background:transparent;color:var(--tm-ui-muted);font-size:10px;cursor:pointer}
-.tm-appt-day-actions button:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
+.tm-appt-day-actions button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-appt-preview-panel .tm-appt-catalog-header{margin-bottom:20px}
 .tm-appt-preview-filters{display:grid;grid-template-columns:minmax(160px,2fr) minmax(110px,1fr) minmax(140px,1fr) auto;gap:10px;align-items:end}
 .tm-appt-preview-filters button{white-space:nowrap}
@@ -265,12 +265,12 @@ body.tm-appointments-body{margin:0;background:var(--tm-ui-bg,#141416);color:var(
 .tm-appt-booking-status.is-confirmed,#tm-appt-agenda-list .tm-appt-booking-status.is-confirmed{color:var(--tm-state-success-fg,#8ed0ab)}
 .tm-appt-booking-status.is-pending,#tm-appt-agenda-list .tm-appt-booking-status.is-pending{color:var(--tm-state-pending-fg,#e2c17e)}
 .tm-appt-booking-confirm{margin-top:6px;min-height:32px;padding:0 12px;border:0;border-radius:10px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer}
-.tm-appt-booking-confirm:hover{background:var(--tm-ui-hover)}
+.tm-appt-booking-confirm:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-booking-confirm:disabled{opacity:.6;cursor:default}
 .tm-appt-booking-payment{color:var(--tm-ui-muted);font-size:10px}
 .tm-appt-booking-actions{display:flex;gap:7px;justify-content:flex-end;margin-top:5px;flex-wrap:wrap}
 .tm-appt-booking-actions button{min-height:30px;background:var(--tm-ui-card);border:1px solid var(--tm-ui-divider);border-radius:8px;padding:6px 9px;color:var(--tm-ui-text);cursor:pointer;font-size:11px}
-.tm-appt-booking-actions button:hover{background:var(--tm-ui-hover)}
+.tm-appt-booking-actions button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-booking-actions button.tm-appt-booking-cancel{color:var(--tm-ui-muted)}
 .tm-appt-booking-actions button:disabled{opacity:.45;cursor:progress}
 .tm-appt-booking-empty{padding:28px 16px;text-align:center;color:var(--tm-ui-muted);font-size:12px;line-height:1.55;margin:0}
@@ -324,7 +324,7 @@ html[data-admin-theme="light"] .tm-appt-booking-date-section{
 .tm-appt-cal-toolbar h4{margin:0;font-size:15px;font-weight:600;letter-spacing:-.018em;color:var(--tm-ui-text);text-transform:capitalize}
 .tm-appt-cal-controls{display:flex;gap:6px;align-items:center}
 .tm-appt-cal-controls button{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid var(--tm-ui-divider);border-radius:9px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);cursor:pointer}
-.tm-appt-cal-controls button:hover:not(:disabled){background:var(--tm-ui-hover)}
+.tm-appt-cal-controls button:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-cal-controls button:disabled{opacity:.35;cursor:default}
 .tm-appt-cal-controls svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tm-appt-cal-weekdays,.tm-appt-cal-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));column-gap:6px;row-gap:7px}
@@ -344,7 +344,7 @@ html[data-admin-theme="light"] .tm-appt-booking-date-section{
 .tm-appt-times-header p{margin:0 0 13px;font-size:11px;line-height:1.45;color:var(--tm-ui-muted)}
 .tm-appt-time-options{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;max-width:100%}
 .tm-appt-time-button{width:100%;min-height:40px;padding:9px 7px;border:1px solid var(--tm-ui-divider);border-radius:10px;background:var(--tm-ui-card);color:var(--tm-ui-text);font:600 12px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;transition:background .15s ease,transform .15s ease}
-.tm-appt-time-button:hover:not(.is-selected){background:var(--tm-ui-hover);transform:translateY(-1px)}
+.tm-appt-time-button:hover:not(.is-selected){background-image:linear-gradient(var(--tm-hover),var(--tm-hover));transform:translateY(-1px)}
 .tm-appt-time-button.is-selected{background:var(--tm-appt-picked-bg);border-color:var(--tm-appt-picked-bg);color:var(--tm-appt-picked-ink)}
 .tm-appt-booking-date-section :is(.tm-appt-cal-day,.tm-appt-time-button,.tm-appt-cal-controls button):focus-visible{outline:2px solid #8baac5;outline-offset:2px}
 @media(max-width:600px){
@@ -394,7 +394,7 @@ html[data-admin-theme="light"] .tm-appt-booking-date-section{
 
 /* Shopify checkout: preparatory status only. No public checkout is enabled. */
 .tm-appt-checkout-refresh{margin-top:12px;padding:6px 10px;border:1px solid var(--tm-ui-divider);border-radius:9px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-size:11px;cursor:pointer;min-height:32px;display:block}
-.tm-appt-checkout-refresh:hover{background:var(--tm-ui-hover)}
+.tm-appt-checkout-refresh:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 
 /* Microcycle-style monthly agenda and selectable dates */
 .tm-appointments-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;margin:6px 0 12px;text-align:center;color:var(--tm-ui-muted);font-size:12px}
@@ -402,7 +402,7 @@ html[data-admin-theme="light"] .tm-appt-booking-date-section{
 .tm-appointments-week.is-month{grid-template-columns:repeat(7,minmax(0,1fr))}
 .tm-appointments-week.is-day{max-width:none}
 .tm-appointments-day{appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:6px;min-width:0;min-height:98px;padding:12px;border:1px solid transparent;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-family:inherit;transition:background .15s,border-color .15s}
-.tm-appointments-day:hover{background:var(--tm-ui-hover)}
+.tm-appointments-day:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appointments-day.is-today{border-color:color-mix(in srgb,var(--tm-ui-text) 25%,transparent)}
 .tm-appointments-day.is-selected{outline:2px solid var(--tm-ui-text);outline-offset:-2px}
 .tm-appointments-day strong{order:-1;align-self:flex-end;font-size:16px}
@@ -610,7 +610,7 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-sele
 .tm-appt-team-head{font-size:12px;color:var(--tm-ui-muted);padding:2px 2px 6px}
 .tm-appt-team-head.is-today{color:var(--tm-ui-text);font-weight:600}
 .tm-appt-team-person{appearance:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border:0;border-radius:12px;background:var(--tm-ui-card);color:var(--tm-ui-text);text-align:left;cursor:pointer;box-shadow:var(--tm-appt-shadow);font:inherit}
-.tm-appt-team-person:hover{background:var(--tm-ui-hover)}
+.tm-appt-team-person:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-team-person strong{display:block;font-size:13px;font-weight:600}
 .tm-appt-team-person small{display:block;font-size:11px;color:var(--tm-ui-muted)}
 .tm-appt-team-cell{display:flex;flex-direction:column;gap:4px;min-height:54px;padding:8px;border-radius:12px;background:var(--tm-ui-subcard)}
@@ -634,7 +634,7 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-sele
 .tm-appt-agenda-feed>h4{margin:0 0 10px;font:600 15px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif}
 .tm-appt-day-count{margin:0 0 8px;font-size:12px;color:var(--tm-ui-muted)}
 .tm-appt-day-item{appearance:none;display:flex;flex-direction:column;gap:5px;width:100%;margin:0 0 8px;padding:11px 13px;border:0;border-radius:13px;background:var(--tm-ui-card);color:var(--tm-ui-text);text-align:left;cursor:pointer;box-shadow:var(--tm-appt-shadow);font:inherit}
-.tm-appt-day-item:hover{background:var(--tm-ui-hover)}
+.tm-appt-day-item:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-day-item.is-cancelled{opacity:.6}
 .tm-appt-day-item-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
 .tm-appt-day-item-top strong{font-size:13px;font-weight:600}
@@ -731,7 +731,7 @@ html[data-admin-theme="dark"] .tm-appt-status.tm-appt-internal{background:#25303
 .tm-appointments-body .tm-appt-period-description small{display:block;font-size:11px;color:var(--tm-ui-muted)}
 .tm-appointments-body .tm-appt-day-actions{margin-top:auto;display:flex;gap:6px}
 .tm-appointments-body .tm-appt-day-actions button{flex:1;min-height:30px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font-size:11px;box-shadow:none;cursor:pointer}
-.tm-appointments-body .tm-appt-day-actions button:hover{background:var(--tm-ui-card);color:var(--tm-ui-text)}
+.tm-appointments-body .tm-appt-day-actions button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 /* Todos os botões em pill; setas em círculo (04/12/2026). */
 .tm-appointments-body :is(.tm-appointments-tabs button,.tm-appointments-view-switch,.tm-appointments-view-switch button,.tm-appointments-calendar-actions button,.tm-appt-rules-actions button,.tm-appointments-auth a,.tm-appt-edit,.tm-appt-dialog-actions button,.tm-appt-photo-upload,.tm-appt-outline-action,.tm-appt-booking-confirm,.tm-appt-booking-actions button,.tm-appt-slot-chip,.tm-appt-time-button,.tm-appt-create,.tm-appt-save,.tm-appt-cancel,.tm-appt-checkout-refresh,.tm-appt-google-buttons button,.tm-appt-mode-badge,.tm-work-subtle-button){border-radius:999px!important}
 .tm-appointments-body :is(#tm-appointments-previous,#tm-appointments-next,#tm-appt-avail-prev,#tm-appt-avail-next,#tm-appt-cal-prev,#tm-appt-cal-next,.tm-appt-dialog-close){width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border-radius:50%!important;display:inline-grid;place-items:center}
@@ -739,12 +739,12 @@ html[data-admin-theme="dark"] .tm-appt-status.tm-appt-internal{background:#25303
    campos com fundo suave; o painel do dia sem o cinzento por trás. */
 .tm-appointments-body,html[data-admin-theme="dark"] .tm-appointments-body{--tm-appt-shadow:none;--tm-appt-shadow-card:none;--tm-appt-fill:var(--tm-ui-subcard);--tm-appt-fill-strong:color-mix(in srgb,var(--tm-ui-text) 9%,var(--tm-ui-card))}
 .tm-appointments-body :is(.tm-appt-people-chip:not(.is-active),.tm-appt-quick button[aria-pressed="false"],.tm-appt-search,.tm-appt-inline-field select,.tm-appt-inline-field input,.tm-appt-avail-back,.tm-appt-outside-toggle:not(.is-on),.tm-appt-detail-secondary,.tm-appt-team-person,.tm-work-subtle-button){background:var(--tm-appt-fill)!important;box-shadow:none!important}
-.tm-appointments-body :is(.tm-appt-people-chip:not(.is-active),.tm-appt-quick button[aria-pressed="false"],.tm-appt-avail-back,.tm-appt-outside-toggle:not(.is-on),.tm-appt-detail-secondary,.tm-appt-team-person):hover{background:var(--tm-appt-fill-strong)!important}
+.tm-appointments-body :is(.tm-appt-people-chip:not(.is-active),.tm-appt-quick button[aria-pressed="false"],.tm-appt-avail-back,.tm-appt-outside-toggle:not(.is-on),.tm-appt-detail-secondary,.tm-appt-team-person):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 .tm-appointments-body .tm-appt-confirm-button{box-shadow:none}
 .tm-appointments-body .tm-appt-cal-day.is-available{background:var(--tm-appt-fill);box-shadow:none}
 .tm-appointments-body .tm-appt-agenda-feed{background:transparent;padding:4px 0 0 4px}
 .tm-appointments-body .tm-appt-day-item{background:var(--tm-appt-fill);box-shadow:none}
-.tm-appointments-body .tm-appt-day-item:hover{background:var(--tm-appt-fill-strong)}
+.tm-appointments-body .tm-appt-day-item:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appointments-body .tm-appointments-day.is-selected{background:var(--tm-appt-fill-strong);box-shadow:none}
 html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-day.is-selected{box-shadow:none}
 .tm-appointments-body .tm-appt-day-card.is-selected{background:var(--tm-appt-fill-strong);box-shadow:none}
@@ -1165,8 +1165,8 @@ html[data-admin-theme="dark"] .tm-appt-wk-pop{--tm-appt-soft-pop:#26262b}
 .tm-appointments-body .tm-appointments-calendar-actions{display:inline-flex!important;align-items:center;gap:0!important;height:44px;padding:0 4px;border-radius:999px;background:var(--tm-appt-fill-strong,#ececf0)!important}
 html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-actions{background:#2a2a2f!important}
 .tm-appointments-body .tm-appointments-calendar-actions>button{display:inline-grid!important;place-items:center;height:36px!important;min-height:36px!important;min-width:36px!important;width:auto!important;padding:0 10px!important;border:0!important;border-radius:999px!important;background:transparent!important;box-shadow:none!important;color:var(--tm-ui-text)!important;font-size:14px!important}
-.tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background:rgba(0,0,0,.05)!important}
-html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background:rgba(255,255,255,.07)!important}
+.tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-actions>button:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 .tm-appointments-body .tm-appointments-calendar-actions>button svg{width:18px!important;height:18px!important;stroke-width:2}
 .tm-appointments-body .tm-appointments-calendar-actions>button:disabled{opacity:.35}
 
@@ -1287,8 +1287,8 @@ html[data-admin-theme="dark"] .tm-appt-wk-pop{background:rgba(38,38,43,.78)!impo
 .tm-appt-pop-title{margin:4px 0 0;font-size:17px;font-weight:600;line-height:1.25;letter-spacing:-.01em;overflow-wrap:anywhere}
 .tm-appt-pop-tools{display:flex;gap:2px;flex:none}
 .tm-appt-pop-icon{display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--tm-ui-text);cursor:pointer}
-.tm-appt-pop-icon:hover{background:rgba(0,0,0,.06)}
-html[data-admin-theme="dark"] .tm-appt-pop-icon:hover{background:rgba(255,255,255,.08)}
+.tm-appt-pop-icon:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
+html[data-admin-theme="dark"] .tm-appt-pop-icon:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-appt-pop-line{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;line-height:1.35;color:var(--tm-ui-text)}
 .tm-appt-pop-line.is-sub{color:var(--tm-ui-muted);margin-top:-2px}
 .tm-appt-pop-line.is-muted{font-size:12px;color:var(--tm-ui-muted);overflow-wrap:anywhere}
@@ -1305,7 +1305,7 @@ html[data-admin-theme="dark"] .tm-appt-pop-icon:hover{background:rgba(255,255,25
 html[data-admin-theme="dark"] .tm-appt-pop-confirmed:not(.is-muted){color:#8fd8b0}
 .tm-appt-pop-danger{display:inline-flex;gap:2px;margin-left:auto}
 .tm-appt-pop-text{height:30px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font:inherit;font-size:12.5px;cursor:pointer}
-.tm-appt-pop-text:hover{background:rgba(0,0,0,.05);color:var(--tm-ui-text)}
+.tm-appt-pop-text:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-appt-pop-text.is-danger{color:#b4443c}
 .tm-appt-pop-text.is-danger:hover{background:rgba(180,68,60,.08);color:#9a332c}
 html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
@@ -1340,7 +1340,7 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 }
 .tm-appointments-body .tm-select-option[aria-selected="true"]{background:var(--tm-ui-card)}
 .tm-appointments-body .tm-select-option:disabled{opacity:.45;cursor:default}
-@media(hover:hover) and (pointer:fine){.tm-appointments-body .tm-select-option:hover:not(:disabled){background:color-mix(in srgb,var(--tm-ui-card) 65%,transparent)}}
+@media(hover:hover) and (pointer:fine){.tm-appointments-body .tm-select-option:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}}
 .tm-appointments-body .tm-select-panel > input.tm-select-search{display:block;box-sizing:border-box;width:100%!important;height:36px!important;min-height:36px!important;margin:0 0 6px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-card)!important;font:inherit!important;font-size:13px!important;line-height:36px!important}
 .tm-appointments-body .tm-select-empty{display:block;padding:8px 12px;color:var(--tm-ui-muted);font-size:13px}
 /* Filtros das Marcações: a pílula já existe (título + valor); o botão fica transparente dentro dela. */
@@ -1366,7 +1366,7 @@ html[data-admin-theme="dark"] .tm-appt-pop-text.is-danger{color:#f0a19b}
 }
 /* Ligação à ficha da cliente (Consultas). */
 .tm-appt-ficha-link{display:inline-flex;align-items:center;margin:10px 0 4px;padding:7px 14px;border-radius:999px;background:var(--tm-ui-subcard,rgba(127,127,127,.1));color:var(--tm-ui-text);font-size:13px;text-decoration:none}
-.tm-appt-ficha-link:hover{background:var(--tm-ui-hover,rgba(127,127,127,.16))}
+.tm-appt-ficha-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 /* Nome na agenda (12/12/2026). */
 .tm-appt-name-input{width:100%;box-sizing:border-box;min-height:44px;resize:none}
 .tm-appt-detail-name{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}

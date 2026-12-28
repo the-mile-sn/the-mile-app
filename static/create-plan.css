@@ -49,7 +49,7 @@
 .food-results{position:absolute;top:calc(100% + 5px);left:0;right:0;max-height:290px;overflow-y:auto;background:var(--lib-panel-2);border-radius:10px;z-index:15;box-shadow:0 12px 26px #0005;padding:5px}
 .food-results[hidden]{display:none!important}
 .meal .food-result{display:block;width:100%;min-height:36px;padding:9px 11px;text-align:left;background:transparent;border-radius:7px;white-space:normal}
-.meal .food-result:hover,.meal .food-result:focus{background:#85858b2b}
+.meal .food-result:hover,.meal .food-result:focus{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .food-no-results{padding:12px;font-size:12px;color:var(--lib-muted)}
 @media(max-width:700px){.macro b{font-size:15px}.macro small{font-size:10px}}
 
@@ -305,7 +305,7 @@
 .plan-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:24px 0}
 .entry-choice{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-height:135px;padding:24px;border:0;border-radius:16px;background:var(--lib-panel);color:var(--lib-fg);cursor:pointer;text-align:left}
 .entry-choice strong{font-size:18px}.entry-choice span{font-size:13px;color:var(--lib-muted)}
-.entry-choice:hover{background:var(--lib-panel-2)}
+.entry-choice:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #plan-new-selection,#plan-search-selection{max-width:750px;margin:24px 0}
 #plan-new-selection .planhead{margin:0 0 15px}
 .entry-continue{border:0;border-radius:10px;padding:13px 22px;background:#538b69;color:white;cursor:pointer}
@@ -314,7 +314,7 @@
 #plan-search-selection input,#plan-search-selection select{width:100%;min-height:46px;border:0;border-radius:10px;background:var(--lib-panel-2);color:var(--lib-fg);padding:12px}
 .search-player-results{display:grid;max-height:280px;overflow:auto}
 .search-player-results button{border:0;background:var(--lib-panel);color:var(--lib-fg);text-align:left;padding:12px;cursor:pointer}
-.search-player-results button:hover{background:var(--lib-panel-2)}
+.search-player-results button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 @media(max-width:680px){.plan-entry{grid-template-columns:1fr}}
 
 /* Unified compact entry and editable editor selectors. */
@@ -505,7 +505,7 @@ label.tm-select-label-container>.tm-two-line-select .tm-select-value{font-size:1
 .plan-library-table th:last-child{width:180px}
 .plan-library-row-actions{display:flex;gap:8px;justify-content:flex-end}
 .plan-library-row-actions button,.plan-preview-edit{background:#30343c;border:1px solid #4b505b;border-radius:12px;padding:9px 12px;color:#f3f4f6;font:inherit;font-size:13px;cursor:pointer}
-.plan-library-row-actions button:hover,.plan-preview-edit:hover{background:#414753}
+.plan-library-row-actions button:hover,.plan-preview-edit:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .plan-preview-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
 #plan-preview-content{max-width:800px;margin:0 auto;color:#f2f3f5}
 .plan-preview-heading{background:#24272e;border-radius:24px;padding:24px;margin-bottom:18px}
@@ -695,12 +695,12 @@ label.tm-select-label-container>.tm-two-line-select .tm-select-value{font-size:1
 }
 .meal-name>.meal-rename-wrap{position:relative!important;display:inline-flex!important;flex:0 0 36px!important;width:36px!important;height:36px!important;align-items:center!important;justify-content:center!important;z-index:10}
 .meal-rename-button{appearance:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;border:0!important;background:transparent!important;color:var(--lib-muted,#afb0b8)!important;padding:6px!important;cursor:pointer!important;border-radius:8px!important}
-.meal-rename-button:hover,.meal-rename-button:focus-visible{background:rgba(255,255,255,.09)!important;color:var(--lib-fg,#fff)!important;outline-offset:2px!important}
+.meal-rename-button:hover,.meal-rename-button:focus-visible{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--lib-fg,#fff)!important;outline-offset:2px!important}
 .meal-rename-button svg{width:19px!important;height:19px!important;pointer-events:none!important}
 .meal-rename-menu{position:absolute!important;left:0!important;top:calc(100% + 6px)!important;z-index:200!important;background:var(--lib-panel,#24262d)!important;border:1px solid rgba(170,175,190,.32)!important;box-shadow:0 18px 40px rgba(0,0,0,.3)!important;border-radius:12px!important;min-width:210px!important;max-height:320px!important;overflow-y:auto!important;padding:5px!important}
 .meal-rename-menu[hidden]{display:none!important}
 .meal-rename-menu button{display:block!important;text-align:left!important;border:0!important;border-radius:7px!important;background:transparent!important;color:var(--lib-fg,#fff)!important;width:100%!important;min-height:37px!important;padding:8px 12px!important;font-size:13px!important;cursor:pointer!important}
-.meal-rename-menu button:hover{background:rgba(130,140,160,.23)!important}
+.meal-rename-menu button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 .meal,.meal-header{overflow:visible!important}
 /* Alternatives are children of the preceding parent food, not peers. */
 .option-content .nutrition-list .nutrition-row.food-row.alt-row{background:rgba(130,140,160,.055)!important;border-top:0!important;margin-top:-1px!important}
@@ -891,7 +891,7 @@ html[data-admin-theme="light"] #plan-entry .plan-type-tag[data-palette="vp"]{col
 .peri-timing-block-head strong{font-size:13px;font-weight:650}
 .peri-timing-actions{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
 .peri-timing-actions button{border:0;background:transparent;box-shadow:none;color:inherit;opacity:.68;cursor:pointer;width:28px;height:28px;min-width:28px;padding:0;border-radius:7px;font-size:16px}
-.peri-timing-actions button:hover{background:var(--surface-secondary,rgba(127,127,127,.09));opacity:1}
+.peri-timing-actions button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));opacity:1}
 .peri-timing-actions button:last-child{margin-left:5px}
 .peri-timing-food{display:grid;grid-template-columns:minmax(180px,1fr) minmax(0,auto);gap:12px;align-items:center;padding:8px 0;min-height:46px;font-size:13px}
 .peri-timing-description{min-width:0;overflow-wrap:anywhere}
@@ -900,7 +900,7 @@ html[data-admin-theme="light"] #plan-entry .plan-type-tag[data-palette="vp"]{col
 .peri-timing-percent{width:72px;min-width:72px;padding:7px 8px;border-radius:9px}
 .peri-add-split{font-size:12px;padding:7px 10px;border:0;box-shadow:none;background:var(--surface-secondary,rgba(127,127,127,.08));border-radius:8px;white-space:nowrap}
 .peri-timing-delete{order:10;margin-left:4px;width:28px;height:30px;min-width:28px;border:0;box-shadow:none;background:transparent;color:inherit;border-radius:7px;font-size:17px;cursor:pointer;opacity:.7}
-.peri-timing-delete:hover{background:var(--surface-secondary,rgba(127,127,127,.1));opacity:1}
+.peri-timing-delete:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));opacity:1}
 .peri-timing-unassigned{opacity:.9}
 .peri-timing-empty{padding:2px 0 5px}
 .peri-timing-add{display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-top:1px solid var(--border,rgba(127,127,127,.16));padding:14px 0 0;margin-top:3px}
@@ -949,13 +949,13 @@ html[data-admin-theme="light"] #plan-entry .plan-type-tag[data-palette="vp"]{col
 .meal .peri-timing-panel .peri-timing-picker-choices{position:absolute;z-index:30;top:100%;right:0;min-width:165px;padding:5px;background:var(--lib-panel,#fff);color:var(--lib-text,inherit);box-shadow:0 7px 26px rgba(0,0,0,.14);border:1px solid var(--border,rgba(127,127,127,.16));border-radius:9px;display:grid;gap:1px}
 .meal .peri-timing-panel .peri-timing-picker-choices[hidden]{display:none!important}
 .meal .peri-timing-panel .peri-timing-picker-choices button{border:0!important;box-shadow:none!important;background:transparent!important;text-align:left;white-space:nowrap;font-size:12px;padding:8px 9px;border-radius:6px;cursor:pointer;color:inherit}
-.meal .peri-timing-panel .peri-timing-picker-choices button:hover{background:var(--surface-secondary,rgba(127,127,127,.1))!important}
+.meal .peri-timing-panel .peri-timing-picker-choices button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 .meal .peri-timing-panel .peri-timing-controls .peri-add-split{border-left:0!important;border-right:0!important;box-shadow:none!important}
 
 /* Outside the meal card: always above scrollable/clipped editing panels. */
 .peri-timing-portal{position:fixed!important;z-index:2147483000!important;top:0;left:0;display:grid;gap:2px;min-width:175px;max-width:calc(100vw - 16px);padding:6px;background:var(--lib-panel,#fff);color:var(--lib-text,inherit);border:1px solid var(--border,rgba(127,127,127,.18));border-radius:10px;box-shadow:0 12px 35px rgba(0,0,0,.17)}
 .peri-timing-portal button{display:block;width:100%;text-align:left;cursor:pointer;font:inherit;font-size:13px;color:inherit;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:7px;padding:9px 11px;white-space:nowrap}
-.peri-timing-portal button:hover,.peri-timing-portal button:focus-visible{background:var(--surface-secondary,rgba(127,127,127,.12))!important;outline-offset:1px}
+.peri-timing-portal button:hover,.peri-timing-portal button:focus-visible{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;outline-offset:1px}
 
 /* Native timing selector: no popup script, clipping, or residual divider. */
 .meal .peri-timing-panel select.peri-timing-native{

@@ -1003,6 +1003,60 @@ function render(){
    swatch.title=(names[meal]||meal)+": "+modelColorLabel(value);
   }
  }
+ // 28/12/2026: menu próprio (igual ao resto do backoffice) em vez do menu do sistema.
+ const MODEL_DOT={orange:"var(--tm-plan-orange,#FF8A1F)",yellow:"var(--tm-plan-yellow,#FFC800)",blue:"var(--tm-plan-blue,#0A84FF)",green:"var(--tm-plan-green,#80CB83)",vp:"var(--tm-plan-vp,#00D438)",general:"#BFC0C5",free:"#E4E5E8"};
+ let modelMenu=null;
+ function closeModelMenu(focus){
+  if(!modelMenu)return;
+  const {box,select,onDoc,onWin}=modelMenu;modelMenu=null;
+  box.remove();document.removeEventListener("pointerdown",onDoc,true);window.removeEventListener("resize",onWin);window.removeEventListener("scroll",onWin,true);
+  select.closest(".model-select-shell")?.classList.remove("is-open");
+  if(focus)select.focus({preventScroll:true});
+ }
+ function openModelMenu(select){
+  if(modelMenu&&modelMenu.select===select){closeModelMenu(true);return;}
+  closeModelMenu(false);
+  const shell=select.closest(".model-select-shell")||select;
+  const box=document.createElement("div");box.className="tm-model-menu";box.setAttribute("role","listbox");box.setAttribute("aria-label",select.getAttribute("aria-label")||"Plano");
+  box.dataset.adminTheme=document.documentElement.dataset.adminTheme||"";
+  const items=[];
+  for(const option of select.options){
+   const item=document.createElement("button");item.type="button";item.className="tm-model-menu-option";item.setAttribute("role","option");
+   const selected=option.value===select.value;item.setAttribute("aria-selected",String(selected));item.tabIndex=-1;
+   const dot=document.createElement("span");dot.className="tm-model-menu-dot";dot.setAttribute("aria-hidden","true");
+   if(option.value){dot.style.background=MODEL_DOT[option.value]||"var(--tm-ui-muted)";}else{item.classList.add("is-empty");}
+   const label=document.createElement("span");label.className="tm-model-menu-label";label.textContent=option.textContent;
+   const check=document.createElement("span");check.className="tm-model-menu-check";check.setAttribute("aria-hidden","true");
+   check.innerHTML=selected?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>':"";
+   item.append(dot,label,check);
+   item.addEventListener("click",()=>{
+    closeModelMenu(true);
+    if(select.value!==option.value){select.value=option.value;select.dispatchEvent(new Event("change",{bubbles:true}));}
+   });
+   items.push(item);box.append(item);
+  }
+  box.addEventListener("keydown",event=>{
+   const index=items.indexOf(document.activeElement);
+   if(event.key==="Escape"||event.key==="Tab"){event.preventDefault();closeModelMenu(true);return;}
+   if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();const next=items[(index+(event.key==="ArrowDown"?1:-1)+items.length)%items.length];next?.focus();return;}
+   if(event.key==="Home"||event.key==="End"){event.preventDefault();items[event.key==="Home"?0:items.length-1]?.focus();}
+  });
+  document.body.append(box);
+  const place=()=>{
+   const r=shell.getBoundingClientRect(),h=box.offsetHeight,w=Math.max(r.width,220);
+   const below=window.innerHeight-r.bottom-8;
+   box.style.width=w+"px";
+   box.style.left=Math.max(8,Math.min(r.left,window.innerWidth-w-8))+"px";
+   box.style.top=(below>=h||below>=r.top-8?r.bottom+6:Math.max(8,r.top-6-h))+"px";
+  };
+  place();
+  const onDoc=event=>{if(!box.contains(event.target)&&!shell.contains(event.target))closeModelMenu(false);};
+  const onWin=event=>{if(event?.type==="scroll"&&box.contains(event.target))return;closeModelMenu(false);};
+  document.addEventListener("pointerdown",onDoc,true);window.addEventListener("resize",onWin);window.addEventListener("scroll",onWin,true);
+  modelMenu={box,select,onDoc,onWin};
+  shell.classList.add("is-open");
+  (items.find(i=>i.getAttribute("aria-selected")==="true")||items[0])?.focus({preventScroll:true});
+ }
  function makeColorSelect(row,meal){
   const select=document.createElement("select");
   select.className="microcycle-color-select model-color-select";
@@ -1020,6 +1074,8 @@ function render(){
   caret.setAttribute("aria-hidden","true");
   caret.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   shell.append(select,caret);
+  select.addEventListener("mousedown",event=>{if(event.button!==0||select.disabled)return;event.preventDefault();openModelMenu(select);});
+  select.addEventListener("keydown",event=>{if(select.disabled)return;if(event.key===" "||event.key==="Enter"||((event.altKey||event.metaKey)&&(event.key==="ArrowDown"||event.key==="ArrowUp"))){event.preventDefault();openModelMenu(select);}});
   registerControl(row,meal,select);
   select.addEventListener("change",async()=>{
    const previous=row.meals?.[meal]||null,next=select.value||null;

@@ -103,7 +103,7 @@
 .plan-active-row{background:rgba(85,148,119,.10);border:1px solid rgba(110,196,151,.5);border-radius:10px;padding:12px!important;margin:3px 0}.plan-detail-header{margin:20px 0 12px}.plan-detail-header h3{font-size:17px}.plan-group-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:20px 0 12px}.plan-group-title h3{margin:0}.plan-meal-mapping{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.plan-meal-mapping label{font-size:12px;display:flex;align-items:center;gap:4px;padding:6px 8px;border:1px solid #414148;border-radius:8px}
 
 /* Calm neutral selected plan state. */
-.plan-active-row{background:rgba(255,255,255,.065)!important;border:1px solid rgba(255,255,255,.32)!important;box-shadow:0 0 0 1px rgba(255,255,255,.035)!important}.plan-selectable{cursor:pointer}.plan-selectable:hover{background:rgba(255,255,255,.035)}.plan-row-chevron{font-size:23px;color:#b6b6bd;margin-left:auto}.plan-detail-header{display:flex;align-items:center;justify-content:space-between}.plan-option-nutrition{color:#babfc6}
+.plan-active-row{background:rgba(255,255,255,.065)!important;border:1px solid rgba(255,255,255,.32)!important;box-shadow:0 0 0 1px rgba(255,255,255,.035)!important}.plan-selectable{cursor:pointer}.plan-selectable:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}.plan-row-chevron{font-size:23px;color:#b6b6bd;margin-left:auto}.plan-detail-header{display:flex;align-items:center;justify-content:space-between}.plan-option-nutrition{color:#babfc6}
 
 /* Readable multi-meal assignment chips */
 .plan-group-title{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -379,7 +379,7 @@
 .option-editor .meal-nutrient-row .nutrient-fat_g{color:#efd477}
 .option-editor .meal-note-description textarea{display:block;width:100%;min-height:112px;margin-top:6px;resize:vertical;background:#242428;color:#fff;border:1px solid #39393d;border-radius:10px;padding:11px;font:inherit}
 .option-editor .option-remove-line{display:flex;align-items:center;justify-content:center;width:30px;height:30px;margin:4px 0 0 auto;padding:5px;background:transparent;color:#9b9ba4;border:0;border-radius:7px}
-.option-editor .option-remove-line:hover{background:rgba(255,255,255,.07);color:#e6a4a4}
+.option-editor .option-remove-line:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#e6a4a4}
 @media(max-width:520px){.option-editor .meal-line-editor{padding:12px 9px}.option-editor .meal-food-row{grid-template-columns:minmax(80px,1fr) minmax(0,1.6fr)}.option-editor .meal-nutrient-row{gap:4px}}
 
 
@@ -580,7 +580,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
 .tm-admin-nav-heading{font-size:10px;font-weight:600;letter-spacing:.1em;color:#80808a;padding:14px 13px 7px}
 .tm-admin-side-nav{display:flex;flex-direction:column;gap:3px}
 #admin-workspace .tm-admin-nav-link{border:0;border-radius:10px;background:transparent;padding:12px;display:flex;gap:11px;align-items:center;text-align:left;color:#d6d6dc;font-size:13px;width:100%;min-height:44px}
-#admin-workspace .tm-admin-nav-link:hover:not(:disabled){background:#25252a}
+#admin-workspace .tm-admin-nav-link:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #admin-workspace .tm-admin-nav-link.is-active{background:#292b31;color:#fff;font-weight:600}
 .tm-admin-nav-icon{width:21px;font-size:19px;display:inline-flex;justify-content:center;color:#bbbcc4}
 #admin-workspace .tm-admin-nav-link:disabled{opacity:.43;cursor:default}
@@ -615,7 +615,7 @@ body:has(#admin-workspace:not([hidden])){padding:0}
 .tm-db-event-group{background:#27272a;border-radius:12px;padding:16px 14px;min-width:0}
 .tm-db-event-group h3{font-size:12px;font-weight:650;color:#dfe0e5;margin:0 0 12px}
 #tm-dashboard button.tm-db-event{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:3px;width:100%;margin:3px 0;border:none;background:transparent;color:#e9e9ef;border-radius:8px;padding:8px;font-size:13px}
-#tm-dashboard button.tm-db-event:hover{background:#3a3a3d}
+#tm-dashboard button.tm-db-event:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-db-event small{color:var(--tm-muted);font-size:11px}
 .tm-db-none,.tm-db-foot{font-size:12px;color:var(--tm-muted)}
 .tm-db-week-heading{flex-wrap:wrap}
@@ -877,7 +877,7 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 @media(hover:hover) and (pointer:fine){
  #tm-dashboard .tm-db-miniagenda-controls button:hover,
  #tm-dashboard .tm-db-miniagenda-action-secondary:hover,
- #tm-dashboard .tm-db-activity-row:not(.is-game):hover{background:var(--tm-ui-hover)}
+ #tm-dashboard .tm-db-activity-row:not(.is-game):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
  /* Darken match-card hover as with the approved weekly MD cells, without filtering the text/icon. */
  #tm-dashboard .tm-db-activity-row.is-game:hover{
   background:#11281e;border-color:color-mix(in srgb,#63c287 30%,transparent)
@@ -885,8 +885,8 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
  html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-game:hover{
   background:#dcebe1;border-color:color-mix(in srgb,#5eb27e 30%,transparent)
  }
- #tm-dashboard .tm-db-miniagenda-action:hover{background:var(--tm-ui-hover)}
- #tm-dashboard .tm-db-scroll-hint:hover{color:var(--tm-ui-text);background:var(--tm-ui-hover)}
+ #tm-dashboard .tm-db-miniagenda-action:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
+ #tm-dashboard .tm-db-scroll-hint:hover{color:var(--tm-ui-text);background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 }
 @media(max-width:1120px){
  #tm-dashboard .tm-db-today-columns{grid-template-columns:minmax(0,1fr)}
@@ -1196,7 +1196,7 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
  background:transparent;color:#aeb7c4;font-size:13px;font-weight:600;
 }
 #tm-players-page .tm-subpage-back svg{width:19px;height:19px;flex:none}
-#tm-players-page .tm-subpage-back:hover{background:#23262e;color:#f1f3f6}
+#tm-players-page .tm-subpage-back:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#f1f3f6}
 #tm-players-page .tm-subpage-back:focus-visible{outline:2px solid #90b8d8;outline-offset:2px}
 
 /* Branding: the original The Mile proportions, traced from supplied transparent PNG. */
@@ -1208,7 +1208,7 @@ html[data-admin-theme="light"] #tm-dashboard .tm-db-activity-row.is-birthday .tm
 #admin-workspace .tm-dashboard-return{margin-bottom:17px}
 #admin-workspace .tm-dashboard-return .tm-subpage-back{min-height:37px;border:0;background:transparent;color:#aeb7c4;display:inline-flex;gap:5px;align-items:center;padding:6px 10px 6px 2px;font-size:13px;font-weight:600;cursor:pointer;border-radius:9px}
 #admin-workspace .tm-dashboard-return .tm-subpage-back svg{width:19px;height:19px}
-#admin-workspace .tm-dashboard-return .tm-subpage-back:hover{background:#23262e;color:#f1f3f6}
+#admin-workspace .tm-dashboard-return .tm-subpage-back:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#f1f3f6}
 #admin-workspace .tm-dashboard-return .tm-subpage-back:focus-visible{outline:2px solid #90b8d8;outline-offset:2px}
 @media(max-width:830px){#admin-workspace .tm-admin-brand{padding:6px 11px 10px}}
 
@@ -1523,7 +1523,7 @@ html[data-admin-theme="light"] #import-review .option-editor .meal-line-order-co
 #admin-workspace .tm-admin-brand{padding:9px 12px 32px!important}
 #admin-workspace .tm-admin-side-nav{gap:3px!important}
 #admin-workspace .tm-admin-nav-link{box-sizing:border-box!important;border:0!important;border-radius:10px!important;background:transparent!important;padding:12px!important;display:flex!important;align-items:center!important;gap:11px!important;text-align:left!important;color:#d6d6dc!important;font-size:13px!important;font-weight:500!important;min-height:44px!important;line-height:1.35!important;text-decoration:none!important}
-#admin-workspace .tm-admin-nav-link:hover:not(:disabled){background:#25252a!important;color:#fff!important}
+#admin-workspace .tm-admin-nav-link:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:#fff!important}
 #admin-workspace .tm-admin-nav-link.is-active{background:transparent!important;color:#f5f5f7!important;font-weight:600!important}
 #admin-workspace .tm-admin-nav-icon{width:21px!important;min-width:21px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important}
 #admin-workspace .tm-admin-side-icon,#tm-admin-nav-players .tm-admin-side-icon{width:20px!important;height:20px!important}
@@ -1545,7 +1545,7 @@ html[data-admin-theme="light"] #import-review .option-editor .meal-line-order-co
 html[data-admin-theme="light"] #admin-workspace .tm-admin-recipes-subnav{border-color:#d0d7df}
 html[data-admin-theme="light"] #admin-workspace .tm-admin-subnav-link{color:#4b5968}
 html[data-admin-theme="light"] #admin-workspace .tm-admin-subnav-link.is-active{color:#172c40;background:#e6edf4}
-html[data-admin-theme="light"] #admin-workspace .tm-admin-subnav-link:not(:disabled):hover{background:#eff2f6}
+html[data-admin-theme="light"] #admin-workspace .tm-admin-subnav-link:not(:disabled):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 @media(max-width:830px){#admin-workspace .tm-admin-recipes-subnav{margin:0 3px;padding-left:9px;border-left:1px solid #383a41;flex:0 1 auto}}
 
 /* Compact, browse-first dish catalog with an editable details row. */
@@ -1554,7 +1554,7 @@ html[data-admin-theme="light"] #admin-workspace .tm-admin-subnav-link:not(:disab
 #tm-menu-recipes-page .dish-catalog-toolbar h3{margin:0 0 3px}
 #tm-menu-recipes-page .dish-catalog-toolbar .hint{margin:0;font-size:12px}
 #tm-menu-recipes-page .dish-catalog-export{font-size:12px;color:inherit;text-decoration:none;border:1px solid #444651;border-radius:999px;padding:10px 15px;white-space:nowrap}
-#tm-menu-recipes-page .dish-catalog-export:hover{background:rgba(120,130,150,.12)}
+#tm-menu-recipes-page .dish-catalog-export:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #tm-menu-recipes-page .dish-catalog-filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:12px;margin:0 0 16px}
 #tm-menu-recipes-page .dish-catalog-filters label{display:flex;flex-direction:column;gap:7px;font-size:12px;min-width:0}
 #tm-menu-recipes-page .dish-catalog-filters input,#tm-menu-recipes-page .dish-catalog-filters select{width:100%;min-width:0;min-height:43px;box-sizing:border-box}
@@ -3235,7 +3235,7 @@ html[data-admin-theme="light"] #supplements-panel #supp-save{background:#dfe4ec!
 #supplements-panel .supp-search-empty{padding:12px;color:#aaa}
 html[data-admin-theme="light"] #supplements-panel .supp-search-dropdown{background:#fff;box-shadow:0 12px 28px #0002}
 html[data-admin-theme="light"] #supplements-panel .supp-search-result{color:#20242b}
-html[data-admin-theme="light"] #supplements-panel .supp-search-result:hover,html[data-admin-theme="light"] #supplements-panel .supp-search-result:focus{background:#e9edf2}
+html[data-admin-theme="light"] #supplements-panel .supp-search-result:hover,html[data-admin-theme="light"] #supplements-panel .supp-search-result:focus{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 
 /* Planning menus: borderless filled widgets, preserving classification and meal color logic. */
 #menus-panel{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
@@ -3933,7 +3933,7 @@ html[data-admin-theme="light"] #menus-panel .menu-meal-card .menu-free-text{back
 html[data-admin-theme="light"] #menus-panel #profile-recipe-access{background:#edf0f4!important;color:#222831!important;}
 html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-search-label{color:#687585!important;}
 html[data-admin-theme="light"] #menus-panel #profile-recipe-category-search,html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-search-results{background:#fff!important;color:#252e3a!important;}
-html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-option:hover,html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-option:focus-visible{background:#f0f2f5!important;}
+html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-option:hover,html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-option:focus-visible{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;}
 html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-option-subtitle,html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-empty{color:#728094;}
 html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-chip{background:#fff;color:#222831;}
 html[data-admin-theme="light"] #menus-panel #profile-recipe-access .tm-recipe-category-state{background:#e5f1e9;color:#377556;}
@@ -4649,3 +4649,16 @@ html[data-admin-theme="light"] #calendar-section .calendar-wide-options[data-pal
 #calendar-section .day-preview .day-meal-header.meal-free{box-shadow:none!important}
 #calendar-section .calendar-wide-options[data-palette="free"]{--food-opt-bg:#f7f7f8;--food-opt-fg:#25262b;--food-opt-inner:#e6e6e9}
 #calendar-section .calendar-wide-options[data-palette="free"] .calendar-free-reference{display:grid;gap:4px;padding:10px 0}
+
+/* 28/12/2026: menu do Modelo igual ao resto do backoffice (canvas «Planeamento · Modelo · proposta»). */
+.tm-model-menu{position:fixed;z-index:1000;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;max-height:min(420px,calc(100vh - 16px));overflow:auto;padding:6px;border-radius:18px;background:var(--tm-ui-card,#fff);color:var(--tm-ui-text,#1e1e20);box-shadow:0 16px 40px rgba(20,24,32,.16),0 2px 6px rgba(20,24,32,.06);font:400 14px/1.2 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+html[data-admin-theme="dark"] .tm-model-menu{background:#26262a;box-shadow:0 16px 40px rgba(0,0,0,.45)}
+.tm-model-menu-option{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tm-model-menu-option:hover,.tm-model-menu-option:focus-visible{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));outline:0}
+.tm-model-menu-option[aria-selected="true"]{background:#eef1f6;color:#2f4260;font-weight:500}
+html[data-admin-theme="dark"] .tm-model-menu-option[aria-selected="true"]{background:rgba(150,175,215,.18);color:#e3eaf5}
+.tm-model-menu-option.is-empty{color:var(--tm-ui-muted,#636366)}
+.tm-model-menu-dot{flex:none;width:10px;height:10px;border-radius:50%}
+.tm-model-menu-option.is-empty .tm-model-menu-dot{background:none}
+.tm-model-menu-label{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-model-menu-check{flex:none;display:grid;place-items:center;width:16px;height:16px}

@@ -6,7 +6,7 @@
 .tm-library-layout .tm-admin-brand-wordmark{display:block;width:min(168px,100%);height:auto;aspect-ratio:1605/244}
 .tm-library-layout .tm-admin-side-nav{display:flex;flex-direction:column;gap:3px}
 .tm-library-layout .tm-admin-nav-link{box-sizing:border-box;border:0;border-radius:10px;background:transparent;padding:12px;display:flex;gap:11px;align-items:center;text-align:left;color:#d6d6dc;font-size:13px;font-weight:500;width:100%;min-height:44px;text-decoration:none;line-height:1.35}
-.tm-library-layout .tm-admin-nav-link:hover{background:#25252a;color:#fff}
+.tm-library-layout .tm-admin-nav-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#fff}
 .tm-library-layout .tm-admin-nav-link.is-active{background:#292b31;color:#fff;font-weight:600}
 .tm-library-layout .tm-admin-nav-icon{width:21px;min-width:21px;display:inline-flex;align-items:center;justify-content:center;color:#bbbcc4}
 .tm-library-layout .tm-admin-side-icon{width:20px;height:20px;display:block;flex:none}
@@ -18,7 +18,7 @@
 /* Same navigation hierarchy as the main Backoffice, including recipes. */
 .tm-library-layout .tm-admin-recipes-subnav{display:flex;flex-direction:column;gap:3px;padding:2px 0 6px 43px}
 .tm-library-layout .tm-admin-subnav-link{display:flex;align-items:center;min-height:34px;padding:8px 10px;border-radius:9px;color:#b9b9c1;text-decoration:none;font-size:12px}
-.tm-library-layout .tm-admin-subnav-link:hover{background:#25252a;color:#fff}
+.tm-library-layout .tm-admin-subnav-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#fff}
 .tm-library-layout .tm-admin-nav-chevron{width:16px;height:16px;margin-left:auto}
 @media(max-width:830px){.tm-library-layout .tm-admin-recipes-subnav{width:100%;padding-left:10px}}
 
@@ -374,9 +374,9 @@
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-sidebar{background:#fff;border-right-color:#e3e6eb}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-brand-home{color:#1e1e20}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link{color:#33465a}
-html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link:hover{background:#e9edf2;color:#182838}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#182838}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link.is-active{background:#e6edf4;color:#172c40}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-icon{color:#526b82}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link{color:#33465a}
-html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link:hover{background:#e9edf2;color:#182838}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#182838}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-sidebar-footer{border-top-color:#e3e6eb;color:#6b7280}

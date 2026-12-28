@@ -46,7 +46,7 @@
 #tm-dashboard #tm-notify-recent .tm-db-form-sub{overflow-wrap:anywhere}
 #tm-dashboard #tm-notify-recent .tm-db-none{margin:0 5px 2px}
 #tm-dashboard #tm-notify-recent-more{margin:0 auto 10px}
-@media(hover:hover){#tm-dashboard #tm-notify-recent .tm-notify-recent-row:hover{background:var(--tm-ui-hover)}}
+@media(hover:hover){#tm-dashboard #tm-notify-recent .tm-notify-recent-row:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}}
 @media(max-width:800px){#tm-dashboard #tm-notify-recent{margin:0 14px 12px}}
 
 /* Template editor shares the existing dialog fields and surface tokens. */
@@ -114,5 +114,5 @@ html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog .tm-work-
 #tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-template-form .tm-chat-empty:empty{display:none}
 #tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-template-form textarea{resize:none}
 #tm-notify-preview-dialog .tm-chat-empty{margin:0}
-@media(hover:hover) and (pointer:fine){#tm-notify-preview-dialog #tm-notify-preview-list label.tm-chat-inbox-row:hover{background:var(--tm-ui-hover)}#tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-menu-group label.tm-chat-inbox-row:hover{background:transparent}#tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-menu-group label.tm-chat-inbox-row:hover .tm-chat-inbox-details{color:var(--tm-ui-text)}}
+@media(hover:hover) and (pointer:fine){#tm-notify-preview-dialog #tm-notify-preview-list label.tm-chat-inbox-row:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}#tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-menu-group label.tm-chat-inbox-row:hover{background:transparent}#tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-menu-group label.tm-chat-inbox-row:hover .tm-chat-inbox-details{color:var(--tm-ui-text)}}
 @media(max-width:550px){#tm-notify-preview-dialog{width:calc(100vw - 22px);padding:18px}#tm-notify-preview-dialog .tm-work-task-segments{gap:3px}#tm-notify-preview-dialog .tm-work-task-segments button{padding-inline:8px}html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog .tm-work-field .tm-select-shell>.tm-select-trigger{font-size:16px!important}}

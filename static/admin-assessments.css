@@ -10,7 +10,7 @@
 .tm-as .tm-as-primary,.tm-as-dialog .tm-as-primary{min-height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--tm-action-main-bg);color:var(--tm-action-main-fg);font:600 14px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
 .tm-as .tm-as-primary:hover,.tm-as-dialog .tm-as-primary:hover{background:var(--tm-action-main-hover)}
 .tm-as .tm-as-ghost,.tm-as-dialog .tm-as-ghost{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:0;border-radius:12px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:500 13px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;cursor:pointer;white-space:nowrap}
-.tm-as .tm-as-ghost:hover,.tm-as-dialog .tm-as-ghost:hover{background:var(--tm-ui-hover)}
+.tm-as .tm-as-ghost:hover,.tm-as-dialog .tm-as-ghost:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-as .tm-as-ghost.is-danger{color:var(--tm-state-error-fg)}
 .tm-as button:disabled,.tm-as-dialog button:disabled{opacity:.5;cursor:default}
 .tm-as-feedback{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:1500;margin:0;padding:0 14px;border-radius:12px;background:var(--tm-ui-card);color:var(--tm-ui-text);font-size:13px;line-height:40px;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
@@ -30,7 +30,7 @@
 .tm-as-table th{padding:8px;text-align:left;color:var(--tm-ui-muted);font-size:12px;font-weight:400;white-space:nowrap}
 .tm-as .tm-as-table td{padding:10px 8px;border-top:1px solid var(--tm-ui-divider);white-space:nowrap;text-align:left;vertical-align:middle}
 .tm-as-row{cursor:pointer}
-.tm-as-row:hover td,.tm-as-row:focus-visible td{background:var(--tm-ui-subcard)}
+.tm-as-row:hover td,.tm-as-row:focus-visible td{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-as-row:focus-visible{outline:none}
 .tm-as-name strong{font-weight:600}
 .tm-as .tm-as-table td.tm-as-num{text-align:right;font-variant-numeric:tabular-nums}
@@ -96,7 +96,7 @@
 .tm-as .tm-as-evo-mean{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;color:var(--tm-ui-muted)}
 .tm-as .tm-as-evo-mean[aria-pressed="true"]{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
 .tm-as .tm-as-evo-expand{display:inline-grid;place-items:center;width:32px;height:32px;min-width:32px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--tm-ui-text);box-shadow:none;cursor:pointer}
-.tm-as .tm-as-evo-expand:hover{background:var(--tm-ui-hover)}
+.tm-as .tm-as-evo-expand:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-as .tm-as-evo-select select:focus-visible,.tm-as .tm-as-evo-mean:focus-visible,.tm-as .tm-as-evo-expand:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .tm-as-evo-series{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .tm-as .tm-as-evo-series button{height:26px;min-height:26px;padding:0 9px;border:1px solid color-mix(in srgb,currentColor 12%,transparent);border-radius:999px;background:transparent;color:var(--tm-ui-muted);font:400 11px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-shadow:none;cursor:pointer}
@@ -133,7 +133,7 @@ html[data-admin-theme="light"] .tm-as-dialog::backdrop{background:rgba(20,28,40,
 .tm-as-pick .tm-as-search{max-width:none;background:var(--tm-ui-card)}
 .tm-as-pick-list{display:flex;flex-direction:column;gap:2px;max-height:50vh;overflow:auto}
 .tm-as-dialog .tm-as-pick-item{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px 10px;border:0;border-radius:12px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
-.tm-as-dialog .tm-as-pick-item:hover{background:var(--tm-ui-card)}
+.tm-as-dialog .tm-as-pick-item:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-as-review-block{margin-top:14px;padding:16px;border-radius:16px;background:var(--tm-ui-card)}
 .tm-as-review-block h4{margin:0 0 8px;font-size:14px}
 .tm-as-review-block p{margin:4px 0;font-size:13px}
@@ -296,7 +296,7 @@ html[data-admin-theme="light"] .tm-as-growth-pline,html[data-admin-theme="light"
 .tm-as-person-top>span:empty{flex:1}
 /* Filtros nos topos da tabela (19/12/2026): como num Excel — painel em vidro, pills, sem contornos. */
 .tm-as-table th .tm-as-th-filter{display:inline-flex;align-items:center;gap:4px;margin:-4px -8px;padding:4px 8px;border:0;border-radius:999px;background:transparent;color:inherit;font:inherit;cursor:pointer}
-.tm-as-table th .tm-as-th-filter:hover{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
+.tm-as-table th .tm-as-th-filter:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-as-table th .tm-as-th-filter svg{width:13px;height:13px;opacity:.55}
 .tm-as-table th .tm-as-th-filter.is-on{background:var(--tm-ui-subcard);color:var(--tm-ui-text);font-weight:600}
 .tm-as-table th .tm-as-th-filter.is-on svg{opacity:1}
@@ -320,7 +320,7 @@ html[data-admin-theme="dark"] .tm-as-filter-seg button[aria-pressed="true"]{back
 .tm-as-filter-search:focus,.tm-as-filter-date input:focus{outline:0}
 .tm-as-filter-list{display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0;flex:1;margin:0 -4px;padding:0 4px}
 .tm-as-filter-check{display:flex;align-items:center;gap:10px;width:100%;min-height:38px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
-.tm-as-filter-check:hover{background:rgba(120,125,135,.1)}
+.tm-as-filter-check:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-as-filter-check i{flex:none;width:18px;height:18px;border-radius:6px;background:rgba(120,125,135,.2)}
 .tm-as-filter-check[aria-pressed="true"] i{background:#3d4b63 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/12px no-repeat}
 html[data-admin-theme="dark"] .tm-as-filter-check[aria-pressed="true"] i{background-color:#8fa3c4}
@@ -334,7 +334,7 @@ html[data-admin-theme="dark"] .tm-as-filter-check[aria-pressed="true"] i{backgro
 /* O estilo geral dos botões do backoffice não entra no painel dos filtros. */
 html[data-admin-theme] body .tm-as-filter-pop button{box-shadow:none!important;border:0!important;margin:0!important}
 html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-check,html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-reset,html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-seg button{background:transparent!important;color:inherit!important}
-html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-check:hover{background:rgba(120,125,135,.1)!important}
+html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-check:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme="light"] body .tm-as-filter-pop .tm-as-filter-seg button[aria-pressed="true"]{background:#fff!important;color:#1f242c!important}
 html[data-admin-theme="dark"] body .tm-as-filter-pop .tm-as-filter-seg button[aria-pressed="true"]{background:rgba(255,255,255,.16)!important;color:#fff!important}
 html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-apply{background:#3d4b63!important;color:#fff!important}

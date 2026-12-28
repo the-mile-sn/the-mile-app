@@ -11,6 +11,7 @@
  --tm-ui-subcard:#27272a;
  --tm-ui-search:#333333;
  --tm-ui-hover:#3a3a3d;
+ --tm-hover:rgba(255,255,255,.06);
  --tm-ui-text:#f5f5f7;
  --tm-ui-muted:#939397;
  --tm-ui-divider:rgba(191,191,191,.085);
@@ -36,6 +37,7 @@ html[data-admin-theme="light"]{
  --tm-ui-subcard:#ededef;
  --tm-ui-search:#e2e2e5;
  --tm-ui-hover:#d9d9dc;
+ --tm-hover:rgba(28,28,34,.05);
  --tm-ui-text:#1e1e20;
  --tm-ui-muted:#636366;
  --tm-ui-divider:rgba(51,51,51,.08);
@@ -117,13 +119,13 @@ html[data-admin-theme] :is(.tm-player-search-list,.tm-db-player-results,.tm-clin
  background:var(--tm-ui-subcard)!important;
 }
 #tm-dashboard .tm-db-table tbody td .tm-db-player-name:not(.tm-db-player-selected):hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 #tm-dashboard :is(.tm-db-controls button,.tm-db-search-wrap){
  border:0!important;box-shadow:none!important;
 }
 #tm-dashboard .tm-db-controls button{background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important}
-#tm-dashboard .tm-db-controls button:hover{background:var(--tm-ui-hover)!important}
+#tm-dashboard .tm-db-controls button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 #tm-dashboard .tm-db-player-results{background:var(--tm-ui-search)!important;color:var(--tm-ui-text)!important}
 #tm-dashboard .tm-db-search-wrap{background:transparent!important}
 #tm-dashboard .tm-db-search{
@@ -197,7 +199,7 @@ html[data-admin-theme] :is(.tm-player-search-list,.tm-db-player-results,.tm-clin
  border:0!important;box-shadow:none!important;
  background:var(--tm-ui-search)!important;
 }
-#tm-players-page .tm-p-icon-action:hover:not(:disabled){background:var(--tm-ui-hover)!important}
+#tm-players-page .tm-p-icon-action:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 @media(max-width:830px){
  #tm-players-page .tm-players-table tbody tr{
   background:var(--tm-ui-card)!important;
@@ -242,7 +244,7 @@ html[data-admin-theme] :is(.tm-player-search-list,.tm-db-player-results,.tm-clin
  border:0!important;box-shadow:none!important;
 }
 .tm-clinical-results{background:var(--tm-ui-search)!important;color:var(--tm-ui-text)!important;border:0!important}
-.tm-clinical-option:hover{background:var(--tm-ui-hover)!important}
+.tm-clinical-option:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 :is(.tm-weight-records,.tm-postmatch-matrix) th{
  background:var(--tm-ui-subcard)!important;
 }
@@ -329,7 +331,7 @@ html[data-admin-theme] #admin-workspace #tm-admin-legacy .tm-planning-search-wra
  display:none!important;
 }
 html[data-admin-theme] #admin-workspace #tm-admin-legacy .tm-planning-search-wrap #tm-planning-clear:hover{
- background:var(--tm-ui-hover);
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover));
  color:var(--tm-ui-text);
 }
 html[data-admin-theme] #admin-workspace #tm-admin-legacy .tm-planning-search-wrap #tm-planning-clear:focus-visible{
@@ -408,7 +410,7 @@ html[data-admin-theme] #admin-workspace #tm-admin-legacy .tm-planning-unified-he
 }
 #menus-panel #profile-recipe-access .tm-recipe-category-option:hover,
 #menus-panel #profile-recipe-access .tm-recipe-category-option:focus-visible{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 #tm-menu-recipes-page .dish-library-table th,
 #tm-recipe-library-page .recipe-table th,
@@ -858,7 +860,7 @@ html[data-admin-theme] .tm-ui-action-ghost{
  border:0!important;border-radius:var(--tm-action-radius)!important;
  box-shadow:none!important;
 }
-html[data-admin-theme] .tm-ui-action-ghost:hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] .tm-ui-action-ghost:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 
 /* Mobile interactions: compact icon graphic may be 36px, touch target 44px.
    Do not change table columns or break the already approved mobile cards. */
@@ -1145,7 +1147,7 @@ html[data-admin-theme] #tm-players-page .tm-players-card-list .tm-player-card{
 }
 @media(hover:hover) and (pointer:fine){
  html[data-admin-theme] #tm-players-page .tm-players-card-list .tm-player-card:hover{
-  background:var(--tm-ui-subcard)!important;
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
  }
 }
 @media(prefers-reduced-motion:reduce){
@@ -1200,7 +1202,7 @@ html[data-admin-theme] #tm-players-page .tm-player-card-actions .tm-p-icon-actio
  border-radius:10px!important;box-shadow:none!important;
 }
 html[data-admin-theme] #tm-players-page .tm-player-card-actions .tm-p-icon-action:hover:not(:disabled){
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #tm-players-page .tm-players-card-list .tm-p-empty{
  padding:24px;border-radius:16px;text-align:center!important;
@@ -1403,7 +1405,7 @@ html[data-admin-theme] #tm-players-page .tm-players-filter-panel #tm-players-sea
  flex:none;transform:none!important;transition:none!important;
 }
 html[data-admin-theme] #tm-players-page .tm-players-filter-panel #tm-players-search-clear:hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 /* The earlier light-mode dropdown used display:flex!important, which beat
    the legacy [hidden] selector. Always respect the actual hidden property. */
@@ -1509,10 +1511,10 @@ html[data-admin-theme="light"] #admin-login-panel .tm-admin-login-submit{
  background:#dce5ef!important;color:#2e4157!important;
 }
 html[data-admin-theme="light"] #admin-login-panel .tm-admin-login-submit:hover:not(:disabled){
- background:#d2dde8!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme="dark"] #admin-login-panel .tm-admin-login-submit:hover:not(:disabled){
- background:#38414e!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #admin-login-panel .tm-admin-login-submit:focus-visible{
  outline:2px solid var(--tm-shell-focus,#749bc1)!important;outline-offset:3px;
@@ -1792,7 +1794,7 @@ html[data-admin-theme] #tm-players-page :is(#tm-players-profile-edit,#tm-player-
 }
 @media(hover:hover) and (pointer:fine){
  html[data-admin-theme] #tm-players-page :is(#tm-players-profile-edit,#tm-player-loading-photo-edit):hover{
-  background:var(--tm-ui-hover)!important;
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
  }
 }
 html[data-admin-theme] #tm-players-page :is(#tm-players-profile-edit,#tm-player-loading-photo-edit):focus-visible{
@@ -1953,7 +1955,7 @@ html[data-admin-theme] #tm-food-library-page .food-catalog-table .food-edit-icon
 }
 @media(hover:hover) and (pointer:fine){
  html[data-admin-theme] #tm-food-library-page .food-catalog-table .food-edit-icon:not(.food-delete-icon):hover{
-  background:var(--tm-ui-hover)!important;
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
  }
  html[data-admin-theme] #tm-food-library-page .food-catalog-table .food-delete-icon:hover{
   filter:brightness(.95);
@@ -2225,7 +2227,7 @@ html[data-admin-theme] #tm-plan-page[data-admin-theme] #plan-entry .plan-library
 }
 @media(hover:none){
  html[data-admin-theme] #tm-plan-page[data-admin-theme] #plan-entry .plan-library-table tbody tr:not(.plan-library-legacy-draft):hover > td{
-  background:var(--tm-ui-card)!important;
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
  }
 }
 /* Preserve the original warning palette for legacy-copy rows as an explicit
@@ -3128,7 +3130,7 @@ html[data-admin-theme] #tm-plan-page #plan-editor .option-content .nutrition-lis
  background:var(--tm-action-danger-hover)!important;
 }
 html[data-admin-theme] #tm-plan-page #plan-editor .option-content .nutrition-list .food-row .food-actions>button:not(.tm-plan-delete-action):hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #tm-plan-page #plan-editor .option-content .nutrition-list .food-row .food-actions>button:focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px!important;
@@ -3518,7 +3520,7 @@ html[data-admin-theme] #tm-plan-page #plan-editor .option-toolbar .option-tabs>b
  content:none!important;display:none!important;
 }
 html[data-admin-theme] #tm-plan-page #plan-editor .option-toolbar .option-tabs>button:hover:not(.current){
- background:var(--tm-ui-hover)!important;color:var(--tm-ui-text)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important;
  filter:none!important;box-shadow:none!important;border:0!important;
 }
 html[data-admin-theme] #tm-plan-page #plan-editor .option-toolbar .option-tabs>button.current:hover{
@@ -5014,7 +5016,7 @@ html[data-admin-theme] #admin-workspace #calendar-section .calendar-navigation>b
  width:auto!important;min-width:55px!important;padding:0 11px!important;font-size:12px!important;
 }
 html[data-admin-theme] #admin-workspace #calendar-section .calendar-navigation>button:hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #tm-dashboard .tm-db-controls{
  display:flex!important;align-items:center!important;gap:7px!important;margin-left:auto!important;
@@ -5205,7 +5207,7 @@ html[data-admin-theme] #calendar-section .calendar-event-edit{
  color:var(--tm-ui-text)!important;background:var(--tm-ui-field-on-subcard)!important;
 }
 html[data-admin-theme] #calendar-section .calendar-event-edit:hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #calendar-section .calendar-event-row-actions{
  display:inline-flex!important;align-items:center;justify-content:flex-end;gap:8px;
@@ -5396,7 +5398,7 @@ html[data-admin-theme] #calendar-section .day-preview .calendar-day-classificati
  color:var(--tm-ui-text)!important;
 }
 html[data-admin-theme] #calendar-section .day-preview .calendar-day-classification-option:is(:hover,.is-active){
- background:var(--tm-ui-hover)!important;color:var(--tm-ui-text)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important;
 }
 /* Peri protocols: a real, self-contained subcard below the five meals.
    Same content/semantics as before; no duplicate sixth meal tile. */
@@ -5668,7 +5670,7 @@ html[data-admin-theme] #calendar-section .calendar-day-totals .nutrition-metric-
 #supplements-panel #supp-add-toggle{
  background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;
 }
-#supplements-panel #supp-add-toggle:hover:not(:disabled){background:var(--tm-ui-hover)!important}
+#supplements-panel #supp-add-toggle:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 #supplements-panel .supp-associated-toolbar>button:disabled{opacity:.55;cursor:default!important}
 #supplements-panel .supp-associated-toolbar>button:focus-visible,
 #supplements-panel .supp-assignment-inline button:focus-visible{
@@ -5710,7 +5712,7 @@ html[data-admin-theme] #calendar-section .calendar-day-totals .nutrition-metric-
 }
 #supplements-panel .supp-assignment-inline .supp-search-result{color:var(--tm-ui-text)!important}
 #supplements-panel .supp-assignment-inline .supp-search-result:is(:hover,:focus-visible){
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 @media(max-width:680px){
  #supplements-panel .supp-associated-toolbar{width:100%!important;justify-content:flex-end!important}
@@ -5996,10 +5998,10 @@ html[data-admin-theme="light"] #admin-workspace #calendar-section #calendar-mont
  background:#1b1d23!important;color:#fff!important;
 }
 html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-event-subcard>#calendar-mobile-event-toggle:hover:not(:disabled){
- background:#f6f7f8!important;color:#161719!important;filter:brightness(.94)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:#161719!important;filter:brightness(.94)!important;
 }
 html[data-admin-theme="light"] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-event-subcard>#calendar-mobile-event-toggle:hover:not(:disabled){
- background:#1b1d23!important;color:#fff!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:#fff!important;
 }
 @media(max-width:680px){
  html[data-admin-theme] #supplements-panel #supp-base-list .supp-associated-row{
@@ -6485,7 +6487,7 @@ html[data-admin-theme] #supplements-panel .tm-supp-select-close{
  background:transparent!important;color:var(--tm-ui-muted)!important;
  font:400 27px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;cursor:pointer!important;
 }
-html[data-admin-theme] #supplements-panel .tm-supp-select-close:hover{background:var(--tm-ui-hover)!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] #supplements-panel .tm-supp-select-close:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important}
 html[data-admin-theme] #supplements-panel dialog.tm-supp-select-dialog>.supp-assignment-field{
  display:flex!important;flex-direction:column!important;flex:1 1 auto!important;
  min-width:0!important;max-width:none!important;
@@ -6517,7 +6519,7 @@ html[data-admin-theme] #supplements-panel dialog.tm-supp-select-dialog .supp-sea
 }
 html[data-admin-theme] #supplements-panel dialog.tm-supp-select-dialog .supp-search-result:hover,
 html[data-admin-theme] #supplements-panel dialog.tm-supp-select-dialog .supp-search-result:focus{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 @media(max-width:680px){
  html[data-admin-theme] #supplements-panel dialog.tm-supp-select-dialog[open]{
@@ -6577,7 +6579,7 @@ html[data-admin-theme] #calendar-section .tm-day-supplementation-edit{
  background:transparent;color:var(--tm-ui-text);cursor:pointer;
 }
 html[data-admin-theme] #calendar-section .tm-day-supplementation-edit svg{width:18px;height:18px}
-html[data-admin-theme] #calendar-section .tm-day-supplementation-edit:hover{background:var(--tm-ui-hover)}
+html[data-admin-theme] #calendar-section .tm-day-supplementation-edit:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 html[data-admin-theme] #calendar-section .tm-day-supplementation-reset{
  border:0;background:transparent;color:var(--tm-ui-muted);
  font:400 11px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;
@@ -6703,7 +6705,7 @@ html[data-admin-theme] #menus-panel .tm-menu-view-toggle>button[aria-pressed="tr
 }
 html[data-admin-theme] #menus-panel .tm-menu-week-nav>button:hover,
 html[data-admin-theme] #menus-panel .tm-menu-view-toggle>button:hover:not([aria-pressed="true"]){
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #menus-panel .tm-menu-week-nav>button:focus-visible,
 html[data-admin-theme] #menus-panel .tm-menu-view-toggle>button:focus-visible{
@@ -6816,7 +6818,7 @@ html[data-admin-theme] #menus-panel .tm-menu-week-cell{
  box-shadow:none!important;text-align:left!important;cursor:pointer;
 }
 html[data-admin-theme] #menus-panel .tm-menu-week-cell:hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #menus-panel .tm-menu-week-cell:focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px;
@@ -7131,7 +7133,7 @@ html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-combobox>.
  display:none!important;
 }
 html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-combobox>.tm-menu-dish-search-clear:hover{
- background:var(--tm-ui-hover)!important;color:var(--tm-ui-text)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important;
 }
 html[data-admin-theme] #admin-workspace #menus-panel #menu-grid .menu-combobox>.tm-menu-dish-search-clear:focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px;
@@ -7389,7 +7391,7 @@ html[data-admin-theme] #tm-recipe-library-page #recipe-add{
 html[data-admin-theme] #tm-supplement-library-page .tm-supp-library-toolbar #supp-library-new:hover,
 html[data-admin-theme] #tm-menu-recipes-page #dish-add-toggle:hover,
 html[data-admin-theme] #tm-recipe-library-page #recipe-add:hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #tm-supplement-library-page .tm-supp-library-table thead th,
 html[data-admin-theme] #tm-menu-recipes-page .dish-library-table thead th,
@@ -7417,7 +7419,7 @@ html[data-admin-theme] #tm-supplement-library-page #supp-library-pagination butt
  opacity:.4;cursor:default;
 }
 html[data-admin-theme] #tm-supplement-library-page #supp-library-pagination button:not(:disabled):hover{
- background:var(--tm-ui-hover);
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover));
 }
 
 /* 16 Nov library refinements - restrict to admin library surfaces. */
@@ -7502,7 +7504,7 @@ html[data-admin-theme] #tm-recipe-library-page .tm-recipe-filter-field :is(input
 }
 html[data-admin-theme] #tm-recipe-library-page .tm-recipe-clickable-row{cursor:pointer}
 html[data-admin-theme] #tm-recipe-library-page .tm-recipe-clickable-row:hover td{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #tm-recipe-library-page .tm-recipe-clickable-row:focus-visible{
  outline:2px solid var(--tm-ui-muted);outline-offset:-3px;
@@ -7538,7 +7540,7 @@ html[data-admin-theme] #tm-supplement-library-page .tm-supp-library-toolbar #sup
  font:500 13px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
  min-height:44px!important;padding:12px 18px!important;
 }
-html[data-admin-theme] #tm-supplement-library-page .tm-supp-library-toolbar #supp-library-new:hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] #tm-supplement-library-page .tm-supp-library-toolbar #supp-library-new:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme] #tm-supplement-library-page .tm-supp-library-search-panel{
  background:var(--tm-ui-card)!important;padding:16px!important;
  border-radius:16px!important;border:0!important;
@@ -7951,7 +7953,7 @@ html[data-admin-theme] body #admin-workspace #tm-visual-portions-page .tm-portio
 /* Row-hover is not an action: only the pencil and trash carry hover feedback. */
 html[data-admin-theme] body #tm-menu-recipes-page .dish-library-table tbody tr.dish-table-row:hover>td,
 html[data-admin-theme] body #tm-recipe-library-page .recipe-table tbody tr:hover>td{
- background:var(--tm-ui-card)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
  box-shadow:none!important;
 }
 html[data-admin-theme] body #tm-menu-recipes-page .dish-library-table tbody tr.dish-table-row,
@@ -8031,7 +8033,7 @@ html[data-admin-theme] body #admin-workspace :is(
  #tm-supplement-library-page #supp-library-pagination,
  #tm-menu-recipes-page .tm-library-pagination,
  #tm-recipe-library-page .tm-library-pagination
-) button:hover:not(:disabled){background:var(--tm-ui-hover)!important}
+) button:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme] body #admin-workspace :is(
  #tm-food-library-page .tm-food-pagination,
  #tm-supplement-library-page #supp-library-pagination,
@@ -10761,7 +10763,7 @@ html[data-admin-theme] body #admin-workspace .dish-edit-modal .dish-recipe-sugge
 }
 html[data-admin-theme] body #admin-workspace .dish-edit-modal .dish-recipe-suggestion:hover,
 html[data-admin-theme] body #admin-workspace .dish-edit-modal .dish-recipe-suggestion:focus-visible{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] body #admin-workspace .dish-edit-modal .dish-recipe-suggestion-empty{
  padding:12px!important;color:var(--tm-ui-muted)!important;font-size:14px!important;
@@ -10829,10 +10831,10 @@ html[data-admin-theme="dark"] body #admin-workspace .dish-edit-modal .dish-edit-
  background:#2d3440!important;color:#f5f5f7!important;
 }
 html[data-admin-theme] body #admin-workspace .dish-edit-modal .dish-edit-modal-footer .tm-action-primary:hover:not(:disabled){
- background:#d2dde8!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme="dark"] body #admin-workspace .dish-edit-modal .dish-edit-modal-footer .tm-action-primary:hover:not(:disabled){
- background:#38414e!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 @media(max-width:700px){
  html[data-admin-theme] body #admin-workspace .dish-edit-modal .dish-recipe-association{
@@ -10938,7 +10940,7 @@ html[data-admin-theme] body #admin-workspace dialog.dish-edit-modal .dish-recipe
  margin-top:2px!important;
 }
 html[data-admin-theme] body #admin-workspace dialog.dish-edit-modal .dish-recipe-suggestions>.dish-recipe-suggestion:is(:hover,:focus-visible){
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] body #admin-workspace dialog.dish-edit-modal .dish-recipe-association-actions{
  background:var(--tm-ui-search)!important;border:0!important;border-radius:11px!important;
@@ -11018,7 +11020,7 @@ html[data-admin-theme] body #admin-workspace dialog.dish-edit-modal .dish-recipe
 }
 @media (hover:hover) and (pointer:fine){
  html[data-admin-theme] body #admin-workspace dialog.dish-edit-modal .dish-recipe-association-actions:has(>.dish-recipe-open:hover){
-  background:var(--tm-ui-hover)!important;
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
   transition:background-color .16s ease!important;
  }
 }
@@ -11074,7 +11076,7 @@ html[data-admin-theme] #tm-recipe-library-page :is(.recipe-row-actions,.tm-recip
  background:var(--tm-action-danger-bg,rgba(206,93,103,.09))!important;
 }
 html[data-admin-theme] #tm-recipe-library-page :is(.recipe-row-actions,.tm-recipe-mobile-actions) .recipe-icon-button:is(:hover,:active){
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] #tm-recipe-library-page .recipe-row-actions .recipe-icon-button:focus-visible,
 html[data-admin-theme] #tm-recipe-library-page .tm-recipe-mobile-card:focus-visible,
@@ -11165,7 +11167,7 @@ html[data-admin-theme] #tm-recipe-library-page #recipe-editor-panel .recipe-edit
 }
 @media(hover:hover) and (pointer:fine){
  html[data-admin-theme] #tm-recipe-library-page .tm-recipe-mobile-card:hover{
-  background:var(--tm-ui-subcard)!important;
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
  }
 }
 @media(prefers-reduced-motion:reduce){
@@ -11439,7 +11441,7 @@ html[data-admin-theme] body #admin-workspace #tm-recipe-library-page .recipe-cat
  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
 }
 html[data-admin-theme] body #admin-workspace #tm-recipe-library-page .recipe-category-cover-action:hover{
- background:var(--tm-ui-hover)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;
 }
 html[data-admin-theme] body #admin-workspace #tm-recipe-library-page .tm-recipe-cover-heading{
  font:600 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
@@ -12609,7 +12611,7 @@ html[data-admin-theme] body #admin-workspace .tm-select-option:focus-visible {
 }
 @media(hover:hover) and (pointer:fine) {
  html[data-admin-theme] body #admin-workspace .tm-select-option:hover {
-  background:var(--tm-ui-subcard);
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover));
  }
 }
 @media(prefers-reduced-motion:reduce) {
@@ -12889,7 +12891,7 @@ html[data-admin-theme] #tm-dashboard button.tm-db-cell:not(.tm-db-match):not(.tm
 html[data-admin-theme] #tm-dashboard button.tm-db-cell.tm-db-general,
 html[data-admin-theme] #tm-dashboard .tm-db-table tbody td.tm-db-today button.tm-db-cell.tm-db-general{background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important}
 html[data-admin-theme] #tm-dashboard .tm-db-table tbody td.tm-db-today button.tm-db-cell:not(.tm-db-match):not(.tm-db-off){background:var(--tm-brand-soft)!important}
-html[data-admin-theme] #tm-dashboard button.tm-db-cell:not(.tm-db-match):not(.tm-db-off):hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] #tm-dashboard button.tm-db-cell:not(.tm-db-match):not(.tm-db-off):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme] #tm-dashboard button.tm-db-cell.tm-db-general-pending{border-color:color-mix(in srgb,var(--tm-state-pending-fg) 55%,transparent)!important}
 html[data-admin-theme] #tm-dashboard .tm-db-pending-hint{color:var(--tm-state-pending-fg)!important}
 html[data-admin-theme] #tm-dashboard .tm-db-none-dot{background:color-mix(in srgb,var(--tm-ui-muted) 45%,transparent)!important}
@@ -12964,7 +12966,7 @@ html[data-admin-theme] #tm-dashboard .tm-db-none-dot{background:color-mix(in srg
 #tm-dashboard .tm-db-today-columns{align-items:start}
 #tm-dashboard .tm-db-today-main{align-self:start;min-height:0!important}
 #tm-dashboard .tm-db-add-menu button[role="menuitem"]{display:block;text-align:left;width:100%;background:transparent;color:var(--tm-ui-text);font:500 13px/1.4 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;padding:10px 12px;border:0;border-radius:8px;cursor:pointer}
-#tm-dashboard .tm-db-add-menu button[role="menuitem"]:is(:hover,:focus-visible){background:var(--tm-ui-hover,var(--tm-ui-subcard))}
+#tm-dashboard .tm-db-add-menu button[role="menuitem"]:is(:hover,:focus-visible){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #tm-dashboard .tm-db-month-picker:not([open]){display:none!important}
 #tm-dashboard .tm-db-month-picker[open]{width:min(318px,calc(100vw - 32px));max-width:100%;padding:16px;border:0;border-radius:18px;background:var(--tm-ui-card);color:var(--tm-ui-text);box-sizing:border-box;overflow:auto}
 #tm-dashboard .tm-db-month-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
@@ -12976,7 +12978,7 @@ html[data-admin-theme] #tm-dashboard .tm-db-none-dot{background:color-mix(in srg
 #tm-dashboard .tm-db-month-grid button[aria-pressed="true"]{background:var(--tm-brand,#6e8db0);color:var(--tm-brand-ink,#fff)}
 #tm-dashboard .tm-db-month-grid button[aria-current="date"]:not([aria-pressed="true"]){box-shadow:inset 0 0 0 1px var(--tm-brand,#6e8db0)}
 #tm-dashboard .tm-db-month-today{display:block;width:100%;margin-top:8px;background:var(--tm-ui-subcard)}
-@media(hover:hover){#tm-dashboard .tm-db-month-picker button:hover:not([aria-pressed="true"]){background:var(--tm-ui-hover,var(--tm-ui-subcard))}}
+@media(hover:hover){#tm-dashboard .tm-db-month-picker button:hover:not([aria-pressed="true"]){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}}
 @media(max-width:650px){
  #tm-dashboard .tm-db-lane-tabs:not([hidden]){border-radius:999px;padding:3px;gap:2px;margin:0 0 10px}
  #tm-dashboard .tm-db-lane-tabs button{border-radius:999px;min-height:32px}
@@ -13112,7 +13114,7 @@ html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .
 }
 html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.tm-calendar-month-navigation>button:is(#calendar-prev,#calendar-next){width:34px!important;padding:0!important}
 html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>.planning-calendar-switch>button[aria-pressed="true"]{background:var(--tm-ui-card)!important;font-weight:500!important}
-html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button:hover:not([aria-pressed="true"]){background:var(--tm-ui-hover)!important}
+html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button:hover:not([aria-pressed="true"]){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme] #admin-workspace #calendar-section #calendar-month-card .tm-calendar-month-heading>:is(.planning-calendar-switch,.tm-calendar-month-navigation)>button:focus-visible{outline:2px solid var(--tm-shell-focus,#82a8c9)!important;outline-offset:2px}
 /* Consistent outlined vector status indicators, independent of nutritional colour. */
 html[data-admin-theme] #calendar-section .planning-state-icon{display:inline-block!important;width:16px!important;height:16px!important;flex:0 0 16px;vertical-align:middle}
@@ -13712,7 +13714,7 @@ html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill 
 }
 @media(hover:hover) and (pointer:fine){
  html[data-admin-theme] body #admin-workspace .tm-pill-host:not(#tm-p1) .tm-pill .tm-select-option:hover{
-  background:color-mix(in srgb,var(--tm-ui-card) 60%,transparent);
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover));
  }
 }
 /* Clientes: o campo «Estado» antigo (duas linhas) passa a pílula. */
@@ -13785,8 +13787,8 @@ html[data-admin-theme] #tm-dashboard:not(#z1):not(#z2) :is(.tm-db-miniagenda-con
  color:var(--tm-ui-text)!important;font:500 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important;
 }
 @media(hover:hover) and (pointer:fine){
- html[data-admin-theme] #tm-dashboard:not(#z1):not(#z2) :is(.tm-db-miniagenda-controls,.tm-db-nav-pill)>button:hover{background:rgba(0,0,0,.05)!important}
- html[data-admin-theme="dark"] #tm-dashboard:not(#z1):not(#z2) :is(.tm-db-miniagenda-controls,.tm-db-nav-pill)>button:hover{background:rgba(255,255,255,.07)!important}
+ html[data-admin-theme] #tm-dashboard:not(#z1):not(#z2) :is(.tm-db-miniagenda-controls,.tm-db-nav-pill)>button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
+ html[data-admin-theme="dark"] #tm-dashboard:not(#z1):not(#z2) :is(.tm-db-miniagenda-controls,.tm-db-nav-pill)>button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 }
 html[data-admin-theme] #tm-dashboard:not(#z1):not(#z2) :is(.tm-db-miniagenda-controls,.tm-db-nav-pill)>button svg{width:18px!important;height:18px!important;stroke-width:2}
 html[data-admin-theme] #tm-dashboard:not(#z1):not(#z2) .tm-db-controls>.tm-db-nav-pill{order:1}
@@ -13810,7 +13812,7 @@ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2) .tm-select-shell:
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2) .tm-select-shell:not(.tm-pill):not(.tm-select-plan-filter) .tm-select-option{min-height:38px;border-radius:12px}
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2) .tm-select-shell:not(.tm-pill):not(.tm-select-plan-filter) .tm-select-option[aria-selected="true"]{background:var(--tm-ui-card)!important}
 @media(hover:hover) and (pointer:fine){
- html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2) .tm-select-shell:not(.tm-pill):not(.tm-select-plan-filter) .tm-select-option:hover:not([aria-selected="true"]){background:color-mix(in srgb,var(--tm-ui-card) 60%,transparent)!important}
+ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2) .tm-select-shell:not(.tm-pill):not(.tm-select-plan-filter) .tm-select-option:hover:not([aria-selected="true"]){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 }
 html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2) #tm-plan-page .tm-select-shell > .tm-select-panel:not([hidden]){
  background:var(--tm-ui-card)!important;border:1px solid color-mix(in srgb,var(--tm-ui-text) 10%,transparent)!important;box-shadow:0 12px 32px rgba(0,0,0,.13)!important;padding:10px!important;border-radius:14px!important;
@@ -14193,7 +14195,7 @@ html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip{margin:0!important;padding:10px 10px 10px 16px!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip+.tm-recipe-category-chip{box-shadow:inset 0 1px 0 var(--tm-ui-border,rgba(127,127,127,.14))!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-remove{width:32px!important;height:32px!important;min-height:0!important;padding:0!important;display:inline-flex!important;align-items:center;justify-content:center;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--tm-ui-muted)!important}
-html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-remove:hover{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-remove:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important}
 /* Receitas › barra «Alterações por guardar». */
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions{display:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-save-actions:is(.has-changes,.is-saved){
@@ -14296,7 +14298,7 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-
 html[data-admin-theme] #calendar-event-form .tm-datepop-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;justify-items:center}
 html[data-admin-theme] #calendar-event-form .tm-datepop-wd{font:500 11px/28px Inter Tight,-apple-system,sans-serif;color:var(--tm-ui-muted)}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day{width:36px;height:36px;border-radius:50%}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day:hover{background:var(--tm-ui-subcard,rgba(127,127,127,.12))}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-today{color:#3c4f6e;font-weight:600}
 html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-today{color:#9db4d8}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #calendar-event-form .tm-datepop .tm-datepop-day.is-selected{background:#3c4f6e;color:#fff;font-weight:500}
@@ -14776,7 +14778,7 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-sectio
  background:transparent!important;color:var(--tm-ui-text)!important;text-align:left!important;
  font:400 14px/1.25 Inter Tight,-apple-system,sans-serif!important;box-shadow:none!important;cursor:pointer;
 }
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-option:is(:hover,.is-active){background:var(--tm-ui-hover,rgba(127,127,127,.1))!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-option:is(:hover,.is-active){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-option.is-current{font-weight:500!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-option.is-auto{margin-bottom:5px!important;position:relative}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-option.is-auto::after{content:"";position:absolute;left:12px;right:12px;bottom:-4px;height:.5px;background:var(--tm-ui-hairline,rgba(127,127,127,.25))}
@@ -14800,7 +14802,7 @@ html[data-admin-theme="dark"] #calendar-section .day-preview .calendar-day-class
   height:32px!important;min-height:32px!important;padding:0 30px 0 10px!important;margin:0!important;border:0!important;border-radius:999px!important;
   background:transparent!important;color:var(--tm-ui-text)!important;font:500 14px/1 Inter Tight,-apple-system,sans-serif!important;box-shadow:none!important;
  }
- html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-trigger:hover{background:var(--tm-ui-hover,rgba(127,127,127,.1))!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-trigger:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-trigger::after{right:12px!important;top:50%!important;margin-top:-6px!important;transition:transform .18s ease}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #calendar-section .day-preview .calendar-day-classification-trigger[aria-expanded="true"]::after{transform:rotate(225deg);margin-top:-1px!important}
 }
@@ -14829,7 +14831,7 @@ html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4)
  display:flex;align-items:center;justify-content:center;margin:12px auto 0;height:38px;padding:0 18px;border:0;border-radius:999px;
  background:var(--tm-ui-subcard,rgba(127,127,127,.12));color:var(--tm-ui-text);font:400 14px/1 Inter Tight,-apple-system,sans-serif;cursor:pointer;box-shadow:none;
 }
-html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-weight-show-more:hover{background:var(--tm-ui-hover,rgba(127,127,127,.16))}
+html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4) #profile-monitoring .tm-weight-show-more:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 html[data-admin-theme] #profile-monitoring :is(#monitoring-weight-status,#monitoring-game-status):empty{display:none}
 @media(min-width:681px){
  html[data-admin-theme] body #admin-workspace:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #profile-monitoring .tm-postmatch-card{padding:24px 28px 26px!important;border-radius:24px!important}
@@ -15068,7 +15070,7 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-off:not(.tm-db-match) .tm-db-md{color:var(--tm-calendar-off-fg)!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending{background:transparent!important;outline:1px dashed var(--tm-week-undefined-border)!important;outline-offset:-1px!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending .tm-db-pending-hint{color:var(--tm-week-undefined-ink)!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending:hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-dashboard button.tm-db-cell.tm-db-general-pending:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 /* Consulta › Ponto de situação (19/12/2026): um só cartão, partes separadas por linhas finas;
    notas escritas diretamente no cartão (sem caixa cinzenta). */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged{background:var(--tm-ui-card,#fff)!important;border-radius:22px!important;padding:26px 28px!important;gap:0!important;box-shadow:none!important}
@@ -15077,13 +15079,13 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-notes .tm-cq-textarea{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;min-height:110px;line-height:1.6}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-notes .tm-cq-textarea:focus{outline:none!important;box-shadow:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add{background:transparent!important;color:var(--tm-ui-muted)!important}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add:hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-other-add:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 /* Plano e fecho (27/12/2026): mesma estética do Ponto de situação — campos de escrita sem caixa cinzenta dentro do cartão branco. */
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-textarea{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;border-radius:0!important;min-height:96px;line-height:1.6;resize:vertical}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-textarea:focus{outline:none!important;box-shadow:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill{background:transparent!important;padding:0 14px!important;margin-left:-14px;width:calc(100% + 14px)!important;color:var(--tm-ui-text)}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill::placeholder{color:var(--tm-ui-muted)}
-html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill:hover{background:var(--tm-ui-hover)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged>.tm-cq-card>.tm-cq-input-pill:focus{background:var(--tm-ui-subcard)!important;outline:none!important;box-shadow:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) .tm-cq-stack.tm-cq-merged .tm-cq-pills+.tm-cq-input-pill{margin-top:6px}
 /* Início › Hoje (19/12/2026): só as horas que interessam; dia vazio baixo, com uma só frase. */
@@ -15349,7 +15351,7 @@ html[data-admin-theme] #tm-dashboard .tm-db-bell-btn{position:relative}
 html[data-admin-theme] #tm-dashboard .tm-db-bell-menu{position:absolute;right:0;top:calc(100% + 8px);z-index:40;width:300px;padding:8px;border-radius:18px;background:var(--tm-ui-card);box-shadow:0 18px 44px rgba(15,20,30,.18)}
 html[data-admin-theme] #tm-dashboard .tm-db-bell-menu[hidden]{display:none}
 html[data-admin-theme] #tm-dashboard .tm-db-bell-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--tm-ui-text);font:400 14px/1.2 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;text-align:left;cursor:pointer}
-html[data-admin-theme] #tm-dashboard .tm-db-bell-item:is(:hover,:focus-visible){background:var(--tm-ui-subcard);outline:none}
+html[data-admin-theme] #tm-dashboard .tm-db-bell-item:is(:hover,:focus-visible){background-image:linear-gradient(var(--tm-hover),var(--tm-hover));outline:none}
 html[data-admin-theme] #tm-dashboard .tm-db-bell-count{flex:none;padding:3px 9px;border-radius:999px;background:var(--tm-action-main-bg,#3c4f6e);color:var(--tm-action-main-fg,#fff);font-size:12px}
 html[data-admin-theme] #tm-dashboard .tm-db-bell-count.is-review{background:color-mix(in srgb,#c48a2c 16%,transparent);color:#7a5410}
 html[data-admin-theme="dark"] #tm-dashboard .tm-db-bell-count.is-review{color:#e7b56a}
@@ -15367,3 +15369,9 @@ html[data-admin-theme] #tm-dashboard .tm-db-bell-hint{margin:4px 12px 4px;font-s
  html[data-admin-theme] #tm-dashboard .tm-db-today-side{position:relative;min-height:380px}
  html[data-admin-theme] #tm-dashboard .tm-db-today-side>.tm-db-side-cards{position:absolute;inset:0;height:auto;overflow:auto;overscroll-behavior:contain}
 }
+/* 28/12/2026 (canvas «Planeamento · Modelo · proposta»): sem cartões cinzentos dentro do cartão branco. */
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity:has(>.tm-chef-muted:only-child){background:none!important;border-radius:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity>.tm-chef-muted:only-child{padding:4px 0 0!important;margin:0!important;font-size:15px!important;color:var(--tm-ui-muted)!important;background:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-selected-cards{background:none!important;border-radius:0!important;margin-top:8px!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip{padding:12px 0!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip+.tm-recipe-category-chip{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tm-ui-text) 7%,transparent)!important}

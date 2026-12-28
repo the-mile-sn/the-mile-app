@@ -150,8 +150,7 @@ html[data-admin-theme="light"] #tm-chef-menu-review .tm-chef-activity-status[dat
 @media(hover:hover) and (pointer:fine){
  #tm-chef-menu-review .tm-chef-activity-filter:hover:not([aria-pressed="true"]),
  #tm-chef-menu-review .tm-chef-activity-card:hover:not(:has(.tm-chef-activity-detail:hover)){
-  background:var(--tm-ui-hover)
- }
+  background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 }
 @media(max-width:830px){
  #tm-chef-menu-review .tm-chef-activity-row{
@@ -179,7 +178,7 @@ html[data-admin-theme="dark"] #tm-dashboard .tm-db-chef-open .tm-db-chef-badge{b
 #tm-dashboard .tm-db-chef-close svg{display:block;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
 #tm-dashboard .tm-db-chef-close:focus:not(:focus-visible){outline:none}
 #tm-dashboard .tm-db-chef-close:focus-visible{outline:2px solid var(--tm-brand,#6e8db0);outline-offset:2px}
-@media(hover:hover){#tm-dashboard .tm-db-chef-close:hover{background:var(--tm-ui-search)}}
+@media(hover:hover){#tm-dashboard .tm-db-chef-close:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}}
 /* Computador: abre na coluna da direita, no lugar dos cartões, como as Mensagens. */
 @media(min-width:1121px){
  #tm-dashboard .tm-db-today-side>#tm-db-chef-drawer{grid-area:1 / 1}

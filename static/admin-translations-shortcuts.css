@@ -9,7 +9,7 @@
   text-decoration:none;white-space:nowrap;box-shadow:none;
 }
 @media(hover:hover) and (pointer:fine){
-  .tm-i18n-library-link.tm-action-secondary:hover{background:var(--tm-ui-hover)}
+  .tm-i18n-library-link.tm-action-secondary:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 }
 .tm-i18n-library-link.tm-action-secondary:focus-visible{
   outline:2px solid var(--tm-shell-focus,#7b9fbc);outline-offset:3px;

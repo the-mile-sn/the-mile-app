@@ -23,7 +23,7 @@ html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link,
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link{color:#526071}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link.is-active{background:#e7ebf1;color:#1c2633}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-link:hover,
-html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link:hover{background:#f0f2f6;color:#243344}
+html[data-admin-theme="light"] .tm-library-layout .tm-admin-subnav-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:#243344}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-icon{color:#586a7d}
 html[data-admin-theme="light"] .tm-library-layout .tm-admin-nav-chevron{color:#586a7d}
 html[data-admin-theme="light"] :is(.stat,.panel,.meal,.plan-library-table-wrap,.plan-preview-heading){
@@ -42,7 +42,7 @@ html[data-admin-theme="light"] .tm-two-line-select .tm-select-value{color:#1c263
 html[data-admin-theme="light"] button.primary{background:#243344;border-color:#243344;color:#fff}
 html[data-admin-theme="light"] .back{color:#344458}
 html[data-admin-theme="light"] .back:hover{color:#162c41}
-html[data-admin-theme="light"] .food-catalog-table tbody tr:hover{background:#f7f9fb}
+html[data-admin-theme="light"] .food-catalog-table tbody tr:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 html[data-admin-theme="light"] dialog{background:#fff;border-color:var(--lib-border)}
 html[data-admin-theme="light"] .tag{background:#e5f0e9;color:#476c54}
 html[data-admin-theme="dark"] .tm-two-line-select{background:var(--lib-panel-2)}
@@ -53,7 +53,7 @@ html[data-admin-theme="light"] #plan-entry .plan-library-table th{background:#f0
 html[data-admin-theme="light"] #plan-entry .plan-library-table td{color:#243344!important;border-color:#d7dfe8!important}
 html[data-admin-theme="light"] #plan-entry .plan-library-row-actions button,
 html[data-admin-theme="light"] #plan-preview .plan-preview-edit{background:#f3f5f8;color:#243344;border-color:#d3dce6}
-html[data-admin-theme="light"] #plan-entry .plan-library-row-actions button:hover{background:#e9eff5}
+html[data-admin-theme="light"] #plan-entry .plan-library-row-actions button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 html[data-admin-theme="light"] #plan-editor .meal{background:#fff!important;color:#1c2633!important;border:1px solid #d9dfe7!important}
 html[data-admin-theme="light"] #plan-editor .option-content{background:#f7f9fb!important;color:#1c2633!important;border:1px solid #e1e7ee}
 html[data-admin-theme="light"] #plan-editor .option-summary,
@@ -65,8 +65,8 @@ html[data-admin-theme="light"] #plan-editor .nutrition-row{border-color:#dce4ec!
 html[data-admin-theme="light"] #plan-editor .meal :is(.option-title,.note-row textarea){color:#1c2633!important}
 html[data-admin-theme="light"] #plan-editor :is(.food-results,.meal-rename-menu,.meal-rename-picker){background:#fff!important;border-color:#d6dfe8!important;color:#263648!important}
 html[data-admin-theme="light"] #plan-editor .meal-rename-menu button{color:#273849!important}
-html[data-admin-theme="light"] #plan-editor .meal-rename-menu button:hover{background:#e9eff5!important}
-html[data-admin-theme="light"] #plan-editor .food-result:hover{background:#eef2f6!important}
+html[data-admin-theme="light"] #plan-editor .meal-rename-menu button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
+html[data-admin-theme="light"] #plan-editor .food-result:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 html[data-admin-theme="light"] #plan-editor .plan-overview .stats.four{background:#fff!important;border:1px solid #d9dfe7!important}
 html[data-admin-theme="light"] #plan-editor .plan-overview .stats.four>.stat{background:transparent!important}
 html[data-admin-theme="light"] #plan-editor .plan-overview .stats.four :is(.stat-label,.stat-value small){color:#596675!important}
@@ -101,7 +101,7 @@ html[data-admin-theme="light"] #plan-editor .actions #assign-player:not(:disable
 .food-library-top #new{margin-left:auto;white-space:nowrap;min-height:44px;border-radius:12px}
 html[data-admin-theme="light"] .food-library-top .food-library-back{background:transparent!important;color:#263849;border:0!important;box-shadow:none!important}
 html[data-admin-theme="light"] .food-library-top #new{background:#fff;color:#243344;border-color:#d6dfe8}
-html[data-admin-theme="light"] .food-library-top #new:hover{background:#f0f2f6}
+html[data-admin-theme="light"] .food-library-top #new:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 
 /* Colour-coded plan in light mode, without changing dark-mode styling */
 html[data-admin-theme="light"] #plan-preview .plan-preview-group[data-palette="yellow"]{--preview-bg:#FFF4CC;--preview-fg:#735A00;--preview-option:#FFFAE8}
