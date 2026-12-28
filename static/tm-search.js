@@ -71,6 +71,14 @@
     return { left: r.left - o.left - op.clientLeft + op.scrollLeft, top: r.top - o.top - op.clientTop + op.scrollTop, width: r.width, height: r.height, opWidth: o.width - op.clientLeft * 2 };
   }
 
+  /* 28/12/2026: a lupa e o × voltam a ser colocados sempre que o campo muda de tamanho ou de sítio
+     (secções que abrem e fecham, cartões que mudam de largura), para nunca ficarem por cima do texto. */
+  var placeAll = function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); };
+  var resizeWatch = typeof ResizeObserver === 'function' ? new ResizeObserver(function (entries) {
+    entries.forEach(function (en) { var x = en.target; if (x.classList && x.classList.contains('tm-search-input')) { placeIcon(x); placeClear(x); } });
+  }) : null;
+  function watch(el) { if (resizeWatch && !el.__tmSearchWatched) { el.__tmSearchWatched = true; resizeWatch.observe(el); } }
+
   /* A lupa é um elemento verdadeiro (o Safari ignora imagens de fundo em campos de pesquisa). */
   function placeIcon(el) {
     var p = el.parentElement;
@@ -94,10 +102,11 @@
     var props = { position: 'absolute', 'pointer-events': 'none', display: 'flex', 'align-items': 'center', color: 'var(--tm-search-muted)', margin: '0', padding: '0', transform: 'translateY(-50%)', 'z-index': '1', width: '15px', height: '15px' };
     for (var k in props) set(icon, k, props[k]);
     var box = relBox(el, icon);
+    watch(el);
     if (box) {
       set(icon, 'left', (box.left + (el.classList.contains('tm-search-pill') ? 15 : 10)) + 'px');
       set(icon, 'top', (box.top + box.height / 2) + 'px');
-    } else { set(icon, 'left', '10px'); set(icon, 'top', '50%'); }
+    } else { set(icon, 'left', (el.classList.contains('tm-search-pill') ? 15 : 10) + 'px'); set(icon, 'top', '50%'); }
     set(icon, 'visibility', el.offsetHeight ? 'visible' : 'hidden');
   }
 
@@ -343,6 +352,7 @@
     new MutationObserver(schedule).observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
     window.addEventListener('resize', layoutClinical, { passive: true });
     window.addEventListener('resize', function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); }, { passive: true });
+    doc.addEventListener('toggle', function () { requestAnimationFrame(placeAll); }, true);
     doc.addEventListener('transitionend', function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); }, true);
     doc.addEventListener('click', function () { requestAnimationFrame(function () { doc.querySelectorAll('.tm-search-input').forEach(function (x) { placeIcon(x); placeClear(x); }); }); }, true);
     if (mobile.addEventListener) mobile.addEventListener('change', function () { doc.querySelectorAll('.tm-search-input').forEach(styleInput); });

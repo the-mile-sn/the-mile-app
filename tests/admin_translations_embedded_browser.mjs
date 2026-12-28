@@ -274,8 +274,9 @@ try{
     // relocated after that section by the existing mobile navigation.
     assert.equal(await nav.evaluate(el=>el.previousElementSibling?.id),
       "tm-admin-nav-appointments","Traduções must follow Agendamentos");
-    assert.ok(await page.locator("#tm-i18n-library-plan").count());
-    assert.ok(await page.locator("#tm-i18n-library-plan-mobile").count());
+    // 28/12/2026: sem atalhos para as Traduções fora da própria zona de Traduções.
+    assert.equal(await page.locator("#tm-i18n-library-plan").count(),0);
+    assert.equal(await page.locator("#tm-i18n-library-plan-mobile").count(),0);
     // Desktop (30/11): Traduções vive no «⋯ Mais», que abre por clique um painel ao lado.
     const moreDesk=page.locator("#tm-admin-nav-more-desk");
     if(await moreDesk.isVisible()){
@@ -481,6 +482,7 @@ try{
         "tm-i18n-library-plan-mobile":"tm-i18n-library-plan");
       const create=document.getElementById(mobile?
         "entry-create-mobile":"entry-create");
+      if(!icon)return {visible:false,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};
       const a=icon.getBoundingClientRect(),b=create.getBoundingClientRect();
       const navIcon=document.querySelector("#tm-admin-nav-translations .tm-admin-nav-icon svg");
       const quickIcon=icon.querySelector("svg");

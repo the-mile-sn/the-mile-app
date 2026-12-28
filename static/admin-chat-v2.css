@@ -10,7 +10,7 @@
  cursor:pointer;justify-content:flex-start;
 }
 @media(hover:hover){
- #tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:hover:not(:disabled){background:var(--tm-ui-hover,var(--tm-ui-subcard))!important}
+ #tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:hover:not(:disabled){background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 }
 #tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:focus-visible{outline:2px solid var(--tm-brand,#6e8db0);outline-offset:-2px}
 #tm-dashboard .tm-chat-inbox-rows button.tm-chat-inbox-row:disabled{opacity:.55;cursor:default}
@@ -130,7 +130,7 @@ html[data-admin-theme] body #admin-workspace dialog.tm-db-home-drawer[open]{
 }
 #tm-dashboard #tm-db-chat-close:focus:not(:focus-visible),.tm-chat-dialog .tm-chat-close:focus:not(:focus-visible){outline:none}
 #tm-dashboard #tm-db-chat-close:focus-visible,.tm-chat-dialog .tm-chat-close:focus-visible{outline:2px solid var(--tm-brand,#6e8db0);outline-offset:2px}
-@media(hover:hover){#tm-dashboard #tm-db-chat-close:hover,.tm-chat-dialog .tm-chat-close:hover{background:var(--tm-ui-search)}}
+@media(hover:hover){#tm-dashboard #tm-db-chat-close:hover,.tm-chat-dialog .tm-chat-close:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}}
 @media(min-width:1121px){
  #tm-dashboard .tm-db-today-side{display:grid;grid-template-columns:minmax(0,1fr);align-self:stretch;min-width:0;min-height:0}
  #tm-dashboard .tm-db-today-side>.tm-db-side-cards,#tm-dashboard .tm-db-today-side>#tm-db-chat-drawer{grid-area:1 / 1}

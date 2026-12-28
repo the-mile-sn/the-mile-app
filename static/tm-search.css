@@ -35,3 +35,5 @@ html body .tm-search-host.tm-search-host:focus-within,html body .tm-search-host.
 html body input.tm-search-input.tm-search-pill{--tm-search-pill-bg:var(--tm-ui-subcard,var(--tm-search-bg))}
 html body input.tm-search-input.tm-search-pill:focus{--tm-search-pill-bg:color-mix(in srgb,var(--tm-ui-text,#888) 9%,var(--tm-ui-subcard,#eee))}
 html body input.tm-search-input.tm-search-pill::placeholder{font-size:inherit}
+/* 28/12/2026: a lupa desenha-se sempre dentro do seu espaço; regras antigas de ícones dos campos («… svg{position:absolute;left:…}») deixam de a empurrar para cima do texto. */
+html body .tm-search-lupa.tm-search-lupa>svg{position:static!important;inset:auto!important;transform:none!important;margin:0!important;width:15px!important;height:15px!important;flex:none!important}
