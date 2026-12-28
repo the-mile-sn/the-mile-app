@@ -6,7 +6,7 @@
  const K = () => window.TmTeamKit;
  const el = (...a) => K().el(...a), btn = (...a) => K().btn(...a);
  const ERR = {order_option_in_use: "Já há quem tenha escolhido este prato. Altera primeiro essas respostas.", order_closes_after_delivery: "O fecho das respostas tem de ser antes da entrega.",
-  invalid_order_time: "Hora inválida (ex.: 12:00).", invalid_order_title: "Dá um título ao formulário.", invalid_order_option: "Dá um nome a cada prato.", invalid_order_meals: "Cada refeição precisa de um nome diferente.",
+  invalid_order_time: "Hora inválida (ex.: 12:00).", invalid_order_title: "Dá um título ao formulário.", invalid_order_option: "Dá um nome a cada prato.", order_text_too_long: "Texto demasiado comprido (máximo de 300 caracteres).", invalid_order_meals: "Cada refeição precisa de um nome diferente.",
   invalid_order_image: "Não foi possível ler a fotografia. Usa PNG, JPG ou WebP.", duplicate_order_division: "Já existe uma divisão com esse nome.", invalid_order_division: "Dá um nome à divisão.",
   order_division_not_empty: "Retira primeiro as pessoas desta divisão.", order_squad_division: "Os jogadores vêm do Plantel.", duplicate_order_person: "Essa pessoa já está nesta divisão.", invalid_order_person: "Escreve o nome da pessoa.",
   incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida."};
@@ -42,7 +42,7 @@
   let view = null; const key = id || (list.forms.some(f => f.id === O.id) && O.team === team ? O.id : (list.forms.at(0) || {}).id);
   if (key) view = await api("/" + key);
   if (K().S.team !== team) return;
-  Object.assign(O, {team, list, id: key || null, view, pick: null});
+  Object.assign(O, {team, list, id: key || null, view, pick: null, saved: SAVED}); dirty = false;
   if (view && !view.form.meals.some(m => m.id === O.meal)) O.meal = view.form.meals[0].id;
   if (!list.divisions.some(d => d.id === O.div)) O.div = list.divisions[0].id;
  }
@@ -55,16 +55,29 @@
   try { const v = await api("/" + id); if (O.id === id && O.sub === "dash" && JSON.stringify([v.rows, v.roster, v.form]) !== JSON.stringify([O.view.rows, O.view.roster, O.view.form])) setView(v); } catch (e) { /* tenta na próxima */ }
  }, 30000);
 
- let saveTimer = null, queue = Promise.resolve();
- function paintSave(t) { O.saved = t; document.querySelectorAll("#team-report-panel .tor-save").forEach(n => { n.textContent = t; }); }
- function save(wait = 700) {
-  const id = O.id, form = O.view.form; paintSave("A guardar…"); clearTimeout(saveTimer);
-  const run = () => { queue = queue.then(async () => {
-   try { const v = await api("/" + id, "PUT", form); if (O.id === id) { Object.assign(O.view, {rows: v.rows, roster: v.roster}); Object.assign(form, {closed: v.form.closed}); const f = O.list.forms.find(x => x.id === id); if (f) Object.assign(f, {title: form.title, deliver_on: form.deliver_on, closed: v.form.closed}); paintStatus(); } paintSave("Guardado"); }
-   catch (e) { paintSave(""); fail(e); if (e.message === "order_option_in_use" && O.id === id) await open(id); }
-  }); return queue; };
-  if (wait) saveTimer = setTimeout(run, wait); else return run();
+ /* Guardar: tudo se guarda sozinho e o botão «Guardar» confirma-o. O estado só diz «Tudo guardado»
+    depois de o servidor responder; se falhar, diz «Por guardar» e o ecrã nunca finge o contrário. */
+ let saveTimer = null, queue = Promise.resolve(), dirty = false;
+ const SAVED = "Tudo guardado";
+ function paintSave(t) { O.saved = t; dirty = t !== SAVED; document.querySelectorAll("#team-report-panel .tor-save").forEach(n => { n.textContent = t; n.classList.toggle("is-bad", t === "Por guardar"); }); }
+ function put() {
+  const id = O.id, form = O.view.form; clearTimeout(saveTimer); saveTimer = null; paintSave("A guardar…");
+  const job = queue.then(async () => {
+   try {
+    const v = await api("/" + id, "PUT", form);
+    if (O.id !== id) return;
+    Object.assign(O.view, {rows: v.rows, roster: v.roster}); form.closed = v.form.closed;
+    const f = O.list.forms.find(x => x.id === id); if (f) Object.assign(f, {title: form.title, deliver_on: form.deliver_on, closed: v.form.closed});
+    paintStatus(); if (!saveTimer) paintSave(SAVED);
+   } catch (e) { if (O.id === id) paintSave("Por guardar"); throw e; }
+  });
+  queue = job.catch(() => {}); return job;
  }
+ function save() { paintSave("A guardar…"); clearTimeout(saveTimer); saveTimer = setTimeout(() => put().catch(fail), 700); }
+ // Alteração à estrutura (pratos, refeições): se o servidor recusar, desfaz-se no ecrã.
+ async function change(apply, undo) { apply(); try { await put(); } catch (e) { undo(); if (saveTimer === null) put().catch(() => {}); throw e; } finally { rerender(); } }
+ const settled = () => (saveTimer ? put().catch(fail) : queue);
+ window.addEventListener("beforeunload", e => { if (dirty && O.view) e.preventDefault(); });
 
  /* ---------- cabeçalho ---------- */
  function headActions() {
@@ -80,6 +93,11 @@
  }
  const statusText = () => { const f = O.view.form; return f.closed ? "Fechado desde " + dayShort(f.closes_on).slice(0, -5) + ", " + f.closes_time : "Aberto até " + dayShort(f.closes_on).slice(0, -5) + ", " + f.closes_time; };
  function paintStatus() { document.querySelectorAll("#team-report-panel .tor-status").forEach(n => { n.textContent = statusText(); n.classList.toggle("is-ok", !O.view.form.closed); }); }
+ function saveBox(live) {
+  const box = el("div", "tor-savebox"), note = el("span", "tr-muted tor-save" + (O.saved === "Por guardar" ? " is-bad" : ""), O.saved); if (live) note.setAttribute("role", "status");
+  const b = btn("tr-primary", "Guardar", async () => { b.disabled = true; try { await put(); K().say("Formulário guardado."); } catch (e) { fail(e); } finally { b.disabled = false; } });
+  box.append(note, b); return box;
+ }
  function render(body) {
   if (O.team !== K().S.team || !O.list) {
    body.append(el("p", "tr-muted", "A carregar os pedidos…"));
@@ -87,13 +105,14 @@
    return;
   }
   const bar = el("div", "tr-toolbar tor-bar"), nav = el("div", "tr-segment th-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Pedidos");
-  for (const [v, l] of [["dash", "Dashboard"], ["form", "Formulário"], ["divs", "Divisões"]]) { const b = btn("tr-chip", l, () => { O.sub = v; if (v === "dash" && O.id) open(O.id); else rerender(); }); b.setAttribute("aria-pressed", String(O.sub === v)); nav.append(b); }
+  for (const [v, l] of [["dash", "Dashboard"], ["form", "Formulário"], ["divs", "Divisões"]]) { const b = btn("tr-chip", l, async () => { await settled(); O.sub = v; if (v === "dash" && O.id && !dirty) open(O.id); else rerender(); }); b.setAttribute("aria-pressed", String(O.sub === v)); nav.append(b); }
   bar.append(nav);
   if (O.view && O.sub !== "divs") {
-   const s = K().select(O.list.forms.map(f => [f.id, f.title + " · " + dayShort(f.deliver_on)]), O.id); s.classList.add("tor-pick"); s.setAttribute("aria-label", "Formulário"); s.addEventListener("change", () => open(s.value));
+   const s = K().select(O.list.forms.map(f => [f.id, f.title + " · " + dayShort(f.deliver_on)]), O.id); s.classList.add("tor-pick"); s.setAttribute("aria-label", "Formulário"); s.addEventListener("change", async () => { await settled(); open(s.value); });
    const st = K().pill(statusText(), O.view.form.closed ? "" : "ok"); st.classList.add("tor-status");
    const link = btn("tr-link tor-linkbtn", "Copiar link", () => copy(O.view.form.url, "Link copiado."));
    bar.append(s, st, link);
+   if (O.sub === "form") bar.append(saveBox(true));
   }
   body.append(bar);
   if (O.sub === "divs") return renderDivisions(body);
@@ -201,18 +220,20 @@
    const card = el("section", "tr-card tor-meal"), h = el("div", "tor-head"), name = K().input("text", m.name, {maxLength: 40}); name.classList.add("tor-meal-name"); name.setAttribute("aria-label", "Nome da refeição");
    name.addEventListener("change", () => { if (!name.value.trim()) { name.value = m.name; return; } m.name = name.value.trim(); save(); });
    const tools = el("div", "tor-tools"); tools.append(el("span", "tr-muted", plural(m.options.length, "opção", "opções")));
-   if (f.meals.length > 1) tools.append(K().moreMenu("Ações de " + m.name, [["Retirar refeição", async () => { if (m.options.length && !confirm("Retirar «" + m.name + "» e as suas opções?")) return; f.meals.splice(mi, 1); rerender(); await save(0); }, true]]));
+   if (f.meals.length > 1) tools.append(K().moreMenu("Ações de " + m.name, [["Retirar refeição", async () => { if (m.options.length && !confirm("Retirar «" + m.name + "» e as suas opções?")) return; try { await change(() => f.meals.splice(mi, 1), () => f.meals.splice(mi, 0, m)); } catch (e) { fail(e); } }, true]]));
    h.append(name, tools); card.append(h);
    const tiles = el("div", "tor-tiles");
    m.options.forEach((o, i) => {
     const t = el("div", "tor-tile"), face = btn("tor-face", "", () => optionDialog(m, o)); face.setAttribute("aria-label", "Abrir prato: " + o.name); face.append(photo(o, "tor-photo"));
-    const x = btn("tor-x", "", async () => { m.options.splice(i, 1); rerender(); await save(0); }); x.setAttribute("aria-label", "Retirar " + o.name); x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
+    const x = btn("tor-x", "", async () => { x.disabled = true; try { await change(() => m.options.splice(i, 1), () => m.options.splice(i, 0, o)); } catch (e) { fail(e); } }); x.setAttribute("aria-label", "Retirar " + o.name); x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
     t.append(face, x, el("strong", "", o.name)); if (o.sides) t.append(el("span", "tr-muted", o.sides)); t.append(el("span", "tr-muted", contains(o))); tiles.append(t);
    });
    card.append(tiles); if (m.options.length < 10) card.append(btn("tr-ghost tor-add", "+ Prato", () => dishDialog(m))); main.append(card);
   });
-  if (f.meals.length < 4) main.append(btn("tr-ghost tor-add", "+ Refeição", async () => { let n = "Nova refeição", i = 2; while (f.meals.some(m => m.name === n)) n = "Nova refeição " + i++; f.meals.push({id: uid(), name: n, options: []}); rerender(); await save(0); }));
+  const end = el("div", "tor-end"); main.append(end);
+  if (f.meals.length < 4) end.append(btn("tr-ghost tor-add", "+ Refeição", async () => { let n = "Nova refeição", i = 2; while (f.meals.some(m => m.name === n)) n = "Nova refeição " + i++; const x = {id: uid(), name: n, options: []}; try { await change(() => f.meals.push(x), () => f.meals.splice(f.meals.indexOf(x), 1)); } catch (e) { fail(e); } }));
 
+  end.append(saveBox());
   const link = el("section", "tr-card tor-link"); link.append(el("h3", "", "Link para enviar"), el("p", "tor-url", f.url), btn("tr-primary", "Copiar link", () => copy(f.url, "Link copiado.")));
   const see = el("a", "tr-ghost", "Ver como a equipa vê"); see.href = f.url; see.target = "_blank"; see.rel = "noopener"; link.append(see, el("p", "tr-muted", "Abre sem conta nem palavra-passe e deixa de aceitar respostas à hora de fecho."));
   const who = el("section", "tr-card tor-checks"); who.append(el("h3", "", "Quem recebe"));
@@ -220,9 +241,8 @@
   for (const d of O.list.divisions) check(who, d.name, !f.off.includes(d.id), on => { f.off = on ? f.off.filter(x => x !== d.id) : [...f.off, d.id]; }, d.people.length);
   const rules = el("section", "tr-card tor-checks"); rules.append(el("h3", "", "No formulário"));
   check(rules, "Mostrar alergénios", f.allergens, on => { f.allergens = on; }); check(rules, "Campo de notas para a cozinha", f.notes, on => { f.notes = on; }); check(rules, "Pedir um extra ao acaso por quem não responder", f.random, on => { f.random = on; });
-  const saveNote = el("p", "tr-muted tor-save", O.saved); saveNote.setAttribute("role", "status");
-  const del = btn("tr-ghost is-danger", "Apagar formulário", async () => { if (!confirm("Apagar «" + f.title + "» e as suas " + plural(O.view.rows.length, "resposta", "respostas") + "? Não dá para recuperar.")) return; try { clearTimeout(saveTimer); await api("/" + O.id, "DELETE"); O.id = null; await load(); rerender(); K().say("Formulário apagado."); } catch (e) { fail(e); } });
-  side.append(link, who, rules, saveNote, del); grid.append(main, side); body.append(grid);
+  const del = btn("tr-ghost is-danger", "Apagar formulário", async () => { if (!confirm("Apagar «" + f.title + "» e as suas " + plural(O.view.rows.length, "resposta", "respostas") + "? Não dá para recuperar.")) return; try { clearTimeout(saveTimer); saveTimer = null; await api("/" + O.id, "DELETE"); O.id = null; await load(); rerender(); K().say("Formulário apagado."); } catch (e) { fail(e); } });
+  side.append(link, who, rules, del); grid.append(main, side); body.append(grid);
  }
  const shrink = file => new Promise((resolve, reject) => {
   const url = URL.createObjectURL(file), img = new Image();
@@ -234,11 +254,14 @@
   const file = K().field(ui.fields, "Fotografia", K().input("file", null, {accept: "image/png,image/jpeg,image/webp"})); let url = null;
   file.addEventListener("change", () => { const x = file.files[0]; if (!x) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(x); const i = el("img", "tor-photo"); i.alt = ""; i.src = url; prev.replaceChildren(i); });
   ui.dlg.addEventListener("close", () => { if (url) URL.revokeObjectURL(url); });
-  const name = K().field(ui.fields, "Nome", K().input("text", o.name, {maxLength: 120, required: true})), sides = K().field(ui.fields, "Acompanhamentos", K().input("text", o.sides, {maxLength: 160, placeholder: "Ex.: Arroz e brócolos"})), al = K().field(ui.fields, "Alergénios", K().input("text", o.allergens, {maxLength: 160, placeholder: "Ex.: peixe, leite"}));
+  const name = K().field(ui.fields, "Nome", K().input("text", o.name, {maxLength: 300, required: true})), sides = K().field(ui.fields, "Acompanhamentos", K().input("text", o.sides, {maxLength: 300, placeholder: "Ex.: Arroz e brócolos"})), al = K().field(ui.fields, "Alergénios", K().input("text", o.allergens, {maxLength: 300, placeholder: "Ex.: peixe, leite"}));
   K().submitWith(ui, isNew ? "Adicionar" : "Guardar", run(async () => {
    if (!name.value.trim()) throw Error("Dá um nome ao prato.");
-   if (file.files[0]) o.image_id = (await api("/images", "POST", {image: await shrink(file.files[0])})).id;
-   Object.assign(o, {name: name.value.trim(), sides: sides.value.trim(), allergens: al.value.trim()}); if (isNew) m.options.push(o); rerender(); await save(0);
+   // Só fecha depois de o servidor guardar; se recusar, o motivo aparece aqui e nada se perde.
+   const old = {...o}, next = {name: name.value.trim(), sides: sides.value.trim(), allergens: al.value.trim()};
+   if (file.files[0]) next.image_id = (await api("/images", "POST", {image: await shrink(file.files[0])})).id;
+   await change(() => { Object.assign(o, next); if (isNew) m.options.push(o); }, () => { Object.assign(o, old); if (isNew) m.options.splice(m.options.indexOf(o), 1); });
+   K().say(isNew ? "Prato guardado no formulário." : "Prato guardado.");
   }));
  }
  async function dishDialog(m) {
@@ -347,7 +370,7 @@
   const pages = [];
   for (let i = 0; i < items.length; i += 24) {
    const p = el("div", "tml-page tor-page is-labels");
-   for (const {r, m, o} of items.slice(i, i + 24)) { const x = el("div", "tor-label"), ft = el("span", "tor-lfoot"); ft.append(el("span", "", m.name + " · " + dmy(f.deliver_on)), el("strong", "", r.note)); x.append(el("strong", "tor-lname" + (r.name.length > 19 ? " is-long" : ""), r.name), el("span", "", r.unnamed ? "Extra · " + contains(o).replace(/^./, c => c.toLowerCase()) : r.division), el("strong", "tor-ldish", o.name), ft); p.append(x); }
+   for (const {r, m, o} of items.slice(i, i + 24)) { const x = el("div", "tor-label"), ft = el("span", "tor-lfoot"); ft.append(el("span", "", m.name + " · " + dmy(f.deliver_on)), el("strong", "", r.note)); x.append(el("strong", "tor-lname" + (r.name.length > 19 ? " is-long" : ""), r.name), el("span", "", r.unnamed ? "Extra · " + contains(o).replace(/^./, c => c.toLowerCase()) : r.division), el("strong", "tor-ldish" + (o.name.length > 70 ? " is-long" : ""), o.name), ft); p.append(x); }
    pages.push(p);
   }
   return pages;

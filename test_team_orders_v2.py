@@ -178,6 +178,21 @@ class TeamOrdersTests(unittest.TestCase):
         self.assertEqual(self.ok(self.admin.request(self.base + "/" + copy))["form"]["meals"][0]["options"][0]["name"], "Caril")
         self.assertEqual(self.ok(self.admin.request(self.base))["used"][0]["name"], "Caril")
         self.assertEqual(fixtures.Client().request(self.base)["status"], 401)
+        # Nomes compridos da biblioteca de ementas (até 200) guardam-se; juntar pratos um a um também.
+        form = self.ok(self.admin.request(self.base + "/" + self.fid))["form"]
+        for i in range(1, 6):
+            form["meals"][0]["options"].append({"id": "prato00%d" % i, "name": ("Prato %d " % i) + "x" * 190})
+            form = self.ok(self.admin.request(self.base + "/" + self.fid, "PUT", form))["form"]
+        self.assertEqual(len(self.ok(self.public("/dados", t=self.token))["meals"][0]["options"]), 6)
+        form["meals"][0]["options"][1]["name"] = "x" * 301
+        self.assertEqual(self.admin.request(self.base + "/" + self.fid, "PUT", form)["body"]["error"], "order_text_too_long")
+        # A capa do link é o emblema da equipa.
+        self.assertFalse(self.ok(self.public("/dados", t=self.token))["emblem"])
+        self.assertEqual(self.public("/emblema", t=self.token)["status"], 404)
+        with app.connect() as c:
+            orders.teams.save_emblem(c, self.tid, base64.b64encode(buf.getvalue()).decode())
+        self.assertTrue(self.ok(self.public("/dados", t=self.token))["emblem"])
+        self.assertEqual(self.public("/emblema", t=self.token)["headers"]["Content-Type"], "image/png")
         page = self.public("", t=self.token)
         self.assertEqual(page["status"], 200)
 
