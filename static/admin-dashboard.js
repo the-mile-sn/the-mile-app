@@ -408,7 +408,7 @@ function ensurePlanningOnlyView(){
   translationsAssetLoad=(async()=>{
    const css=document.createElement("link");css.rel="stylesheet";
    css.href="/admin-translations-embedded.css?v=35";
-   const scripts=["/admin-translations.js?v=24","/admin-translations-plans.js?v=20"].map(src=>{
+   const scripts=["/admin-translations.js?v=25","/admin-translations-plans.js?v=20"].map(src=>{
     const script=document.createElement("script");script.src=src;script.async=false;return script;
    });
    await Promise.all([css,...scripts].map(load));
