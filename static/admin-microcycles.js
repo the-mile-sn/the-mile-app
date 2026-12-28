@@ -556,9 +556,7 @@ function renderRecipeCategoryPicker(){
   const option=document.createElement("button");option.type="button";option.className="tm-recipe-category-option";
   option.setAttribute("role","option");option.setAttribute("aria-selected","false");
   const title=document.createElement("strong");title.className="tm-recipe-option-title";title.textContent=category.name;
-  const subtitle=document.createElement("span");subtitle.className="tm-recipe-option-subtitle";
-  subtitle.textContent="Adicionar à seleção do jogador";
-  option.append(title,subtitle);
+  option.append(title);
   option.addEventListener("mousedown",event=>event.preventDefault());
   option.addEventListener("click",()=>addRecipeAccessCategory(category.id));
   results.append(option);

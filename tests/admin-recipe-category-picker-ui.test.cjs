@@ -22,9 +22,9 @@ test("selected categories use committed visibility and staged removal", () => {
   assert.match(js, /recipeCategoryAccessChanged\(\)/);
   assert.match(js, /savedRecipeCategories=new Set\(response\.category_ids\|\|category_ids\)/);
 });
-test("two-line dropdown remains below search and panel is borderless", () => {
+test("single-line dropdown remains below search and panel is borderless", () => {
   assert.match(js, /tm-recipe-option-title/);
-  assert.match(js, /tm-recipe-option-subtitle/);
+  assert.doesNotMatch(js, /Adicionar à seleção do jogador/);
   assert.match(css, /#menus-panel #profile-recipe-access\{/);
   assert.match(css, /border:0!important;box-shadow:none!important/);
   assert.match(css, /tm-recipe-search-results\{position:relative!important/);
