@@ -103,6 +103,12 @@ class TeamMealsTests(unittest.TestCase):
         self.assertEqual(camp["data"]["layout"], "compact")
         self.assertEqual(camp["data"]["meals"][0]["blocks"][0]["items"][0]["type"], "section")
         self.assertIn({"meal": "lunch", "day": 0, "time": "14:30"}, camp["suggested"])
+        payload["data"]["days"] = ["2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]
+        payload["data"]["meals"].append({"day": "2027-01-10", "type": "psnack", "time": "16:00", "blocks": []})
+        r2 = self.admin.request(self.base + "/camps/" + r["body"]["id"], "PUT", payload)
+        self.assertEqual(r2["status"], 200, r2)
+        self.assertEqual(r2["body"]["data"]["days"], ["2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"])
+        self.assertEqual(r2["body"]["data"]["meals"][-1]["type"], "psnack")
         bad = dict(payload, match_time="25:00")
         self.assertEqual(self.admin.request(self.base + "/camps", "POST", bad)["status"], 400)
         buf = io.BytesIO()
@@ -157,7 +163,7 @@ class TeamMealsTests(unittest.TestCase):
     def test_meal_models_seeded_and_owned(self):
         mm = self.base + "/meal-models"
         models = self.admin.request(mm)["body"]["models"]
-        self.assertEqual([m["name"] for m in models], ["Pequeno-almoço MD", "Coffee-break MD", "Almoço MD (pré-jogo)", "Jantar MD-1", "Ceia MD-1"])
+        self.assertEqual([m["name"] for m in models], ["Pequeno-almoço MD", "Snack da manhã MD", "Almoço MD (pré-jogo)", "Jantar MD-1", "Ceia MD-1"])
         dinner = [m for m in models if m["name"] == "Jantar MD-1"][0]
         self.assertEqual(dinner["meal_type"], "dinner")
         self.assertEqual([b["kind"] for b in dinner["data"]["blocks"]], ["table", "serve", "buffet", "buffet"])

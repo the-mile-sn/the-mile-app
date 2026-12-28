@@ -28,7 +28,9 @@ from PIL import Image, ImageOps
 import team_reports_v2 as teams
 from team_meals_seed_v2 import THE_MILE_MEALS
 
-MEALS = ("breakfast", "coffee", "lunch", "snack", "dinner", "supper")
+# 28/12/2026: 7 refeições por dia. «coffee» passou a chamar-se «Snack da manhã» (a chave fica, para não
+# mexer nos planos já feitos) e entra «psnack», o «Snack da tarde», entre o almoço e o lanche.
+MEALS = ("breakfast", "coffee", "lunch", "psnack", "snack", "dinner", "supper")
 LUNCH_PARTS = ("soup", "meat", "fish", "sides", "salads", "veg", "dessert")
 BLOCK_KINDS = ("table", "serve", "buffet", "other")
 LAYOUTS = ("classic", "compact", "visual")
@@ -685,7 +687,14 @@ def _camp_data(c, raw):
     parts = raw.get("parts") or [[p, True] for p in PARTS]
     if (not isinstance(parts, list) or sorted(p[0] for p in parts if isinstance(p, list) and len(p) == 2) != sorted(PARTS)):
         raise ValueError("invalid_camp")
-    return {"meals": out, "guideline_off": off, "layout": layout, "parts": [[p[0], bool(p[1])] for p in parts],
+    # Dias do estágio (28/12/2026): guardados à parte para poder haver dias ainda sem refeições
+    # (ex.: «+ Dia depois») e apagar um dia inteiro.
+    days = raw.get("days")
+    if days is not None:
+        if not isinstance(days, list) or len(days) > 14:
+            raise ValueError("invalid_camp")
+        days = sorted({teams.valid_date(d) for d in days} | {m["day"] for m in out})
+    return {"meals": out, "guideline_off": off, "layout": layout, "parts": [[p[0], bool(p[1])] for p in parts], "days": days,
             "opponent_logo": _text(raw.get("opponent_logo"), 64, "invalid_camp") or None,
             "cover_image": _text(raw.get("cover_image"), 64, "invalid_camp") or None}
 
