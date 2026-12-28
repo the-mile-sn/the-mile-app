@@ -69,6 +69,10 @@ def initialize(c):
         id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
         owner_id TEXT NOT NULL, name TEXT NOT NULL, meal_type TEXT NOT NULL,
         data_json TEXT NOT NULL, updated_at TEXT NOT NULL)""")
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_team_meal_library (
+        id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
+        owner_id TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
+        category TEXT NOT NULL DEFAULT '', updated_at TEXT NOT NULL)""")
     c.execute("""CREATE TABLE IF NOT EXISTS v2_team_meal_seeded (
         team_id TEXT NOT NULL, owner_id TEXT NOT NULL, seed TEXT NOT NULL,
         PRIMARY KEY(team_id,owner_id,seed))""")
@@ -538,6 +542,107 @@ def update_meal_model(c, team_id, owner_id, model_id, payload):
 def delete_meal_model(c, team_id, owner_id, model_id):
     _own_model(c, team_id, owner_id, model_id)
     c.execute("DELETE FROM v2_team_meal_models WHERE id=?", (model_id,))
+
+
+# ---------- Biblioteca de itens (28/12/2026) ----------
+# Alimentos, notas e instruções já escritos, por categoria, para pesquisar ao fazer planos em vez de
+# escrever de novo. Como os modelos: de cada nutricionista, em cada equipa. Começa com os itens do
+# plano J34, sem repetidos.
+LIB_KINDS = ("item", "note", "instruction")
+LIB_CATEGORIES = ("Pão e entradas", "Bebidas", "Sopas", "Vegetais frios e saladas", "Vegetais quentes", "Guarnições", "Molhos",
+                  "Peixe / Carne", "Ovos e fiambre", "Sobremesas e fruta", "Lácteos", "Cereais e panquecas", "Outros")
+_CAT_RULES = [
+    ("Sopas", ("creme de", "sopa")),
+    ("Ovos e fiambre", ("ovos", "fiambre")),
+    ("Bebidas", ("água", "agua", "limonada", "sumo", "compal", "chá", "chás", "café", "cafés", "descafeinado", "gelo")),
+    ("Lácteos", ("leite", "iogurte", "queijo de barrar", "queijo magro", "queijo fresco")),
+    ("Cereais e panquecas", ("cereais", "flocos", "nestum", "panquecas", "papas de aveia")),
+    ("Pão e entradas", ("pão", "broa", "bruschetta", "focaccia", "croutons", "baguete", "sanduíche", "seleção de pão")),
+    ("Sobremesas e fruta", ("fruta", "frutos", "salada de frutas", "mel", "canela", "compota", "pasta de amendoim")),
+]
+_SECTION_CAT = {"vegetais frios e saladas": "Vegetais frios e saladas", "vegetais quentes": "Vegetais quentes",
+                "guarnições": "Guarnições", "molho": "Molhos", "peixe / carne": "Peixe / Carne", "sobremesas": "Sobremesas e fruta"}
+
+
+def _category(text, section=""):
+    low = text.lower().replace('"', "").replace("«", "").replace("»", "")
+    sec = _SECTION_CAT.get(section.lower())
+    if sec and sec not in ("Sobremesas e fruta",):
+        return sec
+    # Primeiro pela palavra com que começa (ex.: «Broa … de água» é pão), só depois por palavras no meio.
+    for cat, words in _CAT_RULES:
+        if any(low.startswith(w) for w in words):
+            return cat
+    for cat, words in _CAT_RULES:
+        if any((" " + w) in low for w in words):
+            return cat
+    return sec or "Outros"
+
+
+def _lib_fields(payload):
+    kind = payload.get("kind") or "item"
+    if kind not in LIB_KINDS:
+        raise ValueError("invalid_library_item")
+    cat = _text(payload.get("category"), 60, "invalid_library_item") or "Outros"
+    return (kind, _text(payload.get("text"), 300 if kind == "item" else 600, "invalid_library_item", True),
+            _text(payload.get("note"), 300, "invalid_library_item") if kind == "item" else "", cat)
+
+
+def library(c, team_id, owner_id):
+    _team(c, team_id)
+    _seed_library(c, team_id, owner_id)
+    rows = c.execute("""SELECT id,kind,text,note,category FROM v2_team_meal_library WHERE team_id=? AND owner_id=?""",
+                     (team_id, owner_id)).fetchall()
+    order = {k: i for i, k in enumerate(LIB_CATEGORIES)}
+    out = [dict(r) for r in rows]
+    out.sort(key=lambda x: (order.get(x["category"], len(order)), x["category"], x["text"].lower()))
+    return {"items": out, "categories": list(LIB_CATEGORIES)}
+
+
+def add_library_item(c, team_id, owner_id, payload):
+    _team(c, team_id)
+    kind, text, note, cat = _lib_fields(payload)
+    dup = c.execute("SELECT id FROM v2_team_meal_library WHERE team_id=? AND owner_id=? AND kind=? AND lower(text)=lower(?)",
+                    (team_id, owner_id, kind, text)).fetchone()
+    if dup:
+        return dup["id"]
+    key = secrets.token_hex(12)
+    c.execute("INSERT INTO v2_team_meal_library VALUES(?,?,?,?,?,?,?,?)", (key, team_id, owner_id, kind, text, note, cat, _now()))
+    return key
+
+
+def update_library_item(c, team_id, owner_id, item_id, payload):
+    if not c.execute("SELECT 1 FROM v2_team_meal_library WHERE id=? AND team_id=? AND owner_id=?", (item_id, team_id, owner_id)).fetchone():
+        raise LookupError("library_item_not_found")
+    kind, text, note, cat = _lib_fields(payload)
+    c.execute("UPDATE v2_team_meal_library SET kind=?,text=?,note=?,category=?,updated_at=? WHERE id=?", (kind, text, note, cat, _now(), item_id))
+
+
+def delete_library_item(c, team_id, owner_id, item_id):
+    if not c.execute("SELECT 1 FROM v2_team_meal_library WHERE id=? AND team_id=? AND owner_id=?", (item_id, team_id, owner_id)).fetchone():
+        raise LookupError("library_item_not_found")
+    c.execute("DELETE FROM v2_team_meal_library WHERE id=?", (item_id,))
+
+
+def _seed_library(c, team_id, owner_id):
+    if c.execute("SELECT 1 FROM v2_team_meal_seeded WHERE team_id=? AND owner_id=? AND seed='the_mile_library'", (team_id, owner_id)).fetchone():
+        return
+    seen = set()
+    for _name, _kind, data in THE_MILE_MEALS:
+        for block in data["blocks"]:
+            section = ""
+            for it in block["items"]:
+                if it["type"] == "section":
+                    section = it["text"]
+                    continue
+                key = (it["type"], it["text"].lower())
+                if key in seen:
+                    continue
+                seen.add(key)
+                cat = _category(it["text"], section if block["kind"] == "buffet" else "")
+                c.execute("INSERT INTO v2_team_meal_library VALUES(?,?,?,?,?,?,?,?)",
+                          (secrets.token_hex(12), team_id, owner_id, it["type"], it["text"], it.get("note", ""), cat, _now()))
+    c.execute("INSERT INTO v2_team_meal_seeded VALUES(?,?,?)", (team_id, owner_id, "the_mile_library"))
 
 
 def _seed_meal_models(c, team_id, owner_id):

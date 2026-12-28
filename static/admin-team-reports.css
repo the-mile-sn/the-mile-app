@@ -1047,3 +1047,23 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 .tor-lfoot span{white-space:nowrap}
 .tor-lfoot strong{font-weight:700;text-align:right}
 @media print{#tml-print-sheet .tml-page.tor-page{height:296.5mm;min-height:0}}
+/* Modelos › Biblioteca de itens (28/12/2026) */
+#team-report-panel .tml-lib-title{margin:0;flex:1;font-size:20px;font-weight:600}
+#team-report-panel .tml-lib-hint{margin:0;font-size:13px;line-height:1.45;max-width:760px}
+#team-report-panel .tml-lib-bar{display:flex;gap:8px;flex-wrap:wrap}
+#team-report-panel .tml-lib-bar>.tr-input{flex:1;min-width:220px}
+#team-report-panel .tml-lib-bar select{flex:0 0 auto;width:auto;min-width:170px}
+#team-report-panel .tml-lib-list{display:flex;flex-direction:column;gap:12px}
+#team-report-panel .tml-lib-group{gap:4px}
+#team-report-panel .tml-lib-cat{margin:0 0 6px;font-size:15px;font-weight:600}
+#team-report-panel .tml-lib-catsel{flex:0 0 170px;width:170px;height:32px;font-size:13px;background:transparent;color:var(--tm-ui-muted)}
+#team-report-panel .tml-lib-catsel:hover,#team-report-panel .tml-lib-catsel:focus{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
+@media (max-width:720px){#team-report-panel .tml-lib-catsel,#team-report-panel .tml-note{flex-basis:100%;width:100%}#team-report-panel .tml-lib-group .tml-item{flex-wrap:wrap}}
+#team-report-panel .tml-lib-bar select{width:auto!important;flex:0 0 auto!important;max-width:240px}
+#team-report-panel .tml-lib-group .tml-item>select.tml-lib-catsel{flex:0 0 170px!important;width:170px!important;min-width:0}
+#team-report-panel .tml-lib-group .tml-item>.tml-item-input{flex:1 1 260px;min-width:200px}
+#team-report-panel .tml-lib-group .tml-item>.tml-note{flex:0 0 180px}
+#team-report-panel .tml-lib-bar{display:grid;grid-template-columns:minmax(0,1fr) 210px 170px;gap:8px}
+#team-report-panel .tml-lib-bar>*{width:100%!important;max-width:none;min-width:0}
+#team-report-panel .tml-lib-group .tml-item>:nth-last-child(2){flex:0 0 170px!important;width:170px!important;max-width:170px;min-width:0}
+@media (max-width:720px){#team-report-panel .tml-lib-bar{grid-template-columns:1fr}}

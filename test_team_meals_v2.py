@@ -179,5 +179,27 @@ class TeamMealsTests(unittest.TestCase):
         self.assertNotIn("Jantar MD-1", [m["name"] for m in self.admin.request(mm)["body"]["models"]])
 
 
+    def test_library_seeded_categorised_and_owned(self):
+        lib = self.base + "/library"
+        body = self.admin.request(lib)["body"]
+        items = body["items"]
+        self.assertEqual(len(items), 79)
+        by = {i["text"]: i for i in items}
+        self.assertEqual(by["Broa de milho e seleção de pão fresco: trigo, centeio, rústico, mistura e de água"]["category"], "Pão e entradas")
+        self.assertEqual(by["Arroz basmati"]["category"], "Guarnições")
+        self.assertEqual(by["Frutos silvestres (incluir morangos, mirtilos e framboesas)"]["note"], "mínimo de 3 kg no total")
+        self.assertIn("Outros", body["categories"])
+        r = self.admin.request(lib, "POST", {"kind": "note", "text": "Repor sempre que acabar", "category": "Outros"})
+        self.assertEqual(r["status"], 201, r)
+        again = self.admin.request(lib, "POST", {"kind": "note", "text": "repor sempre que acabar"})
+        self.assertEqual(again["body"]["id"], r["body"]["id"])
+        self.assertEqual(self.admin.request(lib + "/" + r["body"]["id"], "PUT", {"kind": "instruction", "text": "Repor sempre", "category": "Outros"})["status"], 200)
+        self.assertEqual(self.admin.request(lib, "POST", {"kind": "item", "text": ""})["status"], 400)
+        other = self.second_admin()
+        self.assertEqual(other.request(lib + "/" + r["body"]["id"], "DELETE")["status"], 404)
+        self.assertNotIn("Repor sempre", [i["text"] for i in other.request(lib)["body"]["items"]])
+        self.assertEqual(self.admin.request(lib + "/" + r["body"]["id"], "DELETE")["status"], 200)
+
+
 if __name__ == "__main__":
     unittest.main()

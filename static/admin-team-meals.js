@@ -1,7 +1,8 @@
 /* Equipas · Menus e refeições (21/12/2026): como aprovado no canvas «Equipas — Menus e refeições».
    Três partes: Semanal (centro de treinos; pequeno-almoço base + o do dia; almoço com 7 componentes),
    Estágios (jogo do calendário → refeições e horas → ementas por blocos → guidelines → gerar plano)
-   e Informações gerais (modelos de guidelines de cada nutricionista nesta equipa e regras de horários).
+   e Modelos (28/12/2026; antes «Informações gerais»): indicações gerais, refeições-tipo, Biblioteca de itens e regras de
+   horários, de cada nutricionista nesta equipa.
    Os pratos vêm da base de dados de ementas; o PDF é gerado no browser (A4), em português.
    Usa as ferramentas partilhadas das Equipas (window.TmTeamKit). Grava sozinho ao fim de cada alteração. */
 (() => {
@@ -21,7 +22,7 @@
   invalid_template: "Confirma o modelo: cada secção precisa de um título.", invalid_template_name: "Dá um nome ao modelo.", template_not_found: "Este modelo já não existe ou não é teu.",
   invalid_time_rules: "Confirma as regras: uma por refeição e dia, horas no formato 20:00.", invalid_camp: "Confirma os dados do estágio.",
   invalid_meal_time: "Hora inválida (ex.: 14:30).", invalid_date: "Data inválida.", camp_not_found: "Este estágio já não existe.",
-  invalid_meal_image: "Não foi possível ler a imagem. Usa PNG, JPG ou WebP.", invalid_meal_model_name: "Dá um nome ao modelo de refeição.", invalid_meal_model: "Confirma o modelo de refeição: cada bloco precisa de um título.", meal_model_not_found: "Este modelo de refeição já não existe ou não é teu.", meal_document_too_large: "O documento ficou demasiado grande.", week_menu_not_found: "A semana anterior não tem menu."};
+  invalid_meal_image: "Não foi possível ler a imagem. Usa PNG, JPG ou WebP.", invalid_meal_model_name: "Dá um nome à refeição-tipo.", invalid_meal_model: "Confirma a refeição-tipo: cada bloco precisa de um título.", meal_model_not_found: "Esta refeição-tipo já não existe ou não é tua.", invalid_library_item: "Escreve o texto do item.", library_item_not_found: "Este item já não existe.", meal_document_too_large: "O documento ficou demasiado grande.", week_menu_not_found: "A semana anterior não tem menu."};
  const msg = e => ERR[e.message] || K().message(e);
  const M = {team: null, sub: "week", week: null, wk: null, dishes: null, templates: null, rules: null, games: null, camps: null,
   camp: null, meal: null, tpl: null, info: "template", me: null, saving: null, saveState: ""};
@@ -83,7 +84,7 @@
  /* ---------- dados ---------- */
  async function ensure() {
   const team = K().S.team;
-  if (M.team !== team) Object.assign(M, {team, week: null, wk: null, templates: null, rules: null, models: null, mm: null, games: null, camps: null, camp: null, meal: null, tpl: null});
+  if (M.team !== team) Object.assign(M, {team, week: null, wk: null, templates: null, rules: null, models: null, mm: null, lib: null, games: null, camps: null, camp: null, meal: null, tpl: null});
   const jobs = [];
   if (!M.me) jobs.push(request("/api/me").then(r => { M.me = r.user; }).catch(() => { M.me = {}; }));
   if (!M.dishes) jobs.push(request("/api/v2/dishes").then(r => { M.dishes = (r.dishes || []).filter(d => d.active !== 0 && d.active !== false); }).catch(() => { M.dishes = []; }));
@@ -91,6 +92,7 @@
   if (!M.templates) jobs.push(api("/templates").then(r => { M.templates = r.templates; }));
   if (!M.rules) jobs.push(api("/rules").then(r => { M.rules = r; }));
   if (!M.models) jobs.push(api("/meal-models").then(r => { M.models = r.models; }));
+  if (!M.lib) jobs.push(api("/library").then(r => { M.lib = r.items; M.libCats = r.categories; }));
   if (!M.camps) jobs.push(api("/camps").then(r => { M.camps = r.camps; }));
   if (!M.games) jobs.push(api("/games").then(r => { M.games = r.games; }));
   await Promise.all(jobs);
@@ -98,7 +100,7 @@
  async function loadWeek(day) { const r = await api("/week" + (day ? "?date=" + day : "")); M.wk = r; M.week = r.week_start; }
  let loading = null;
  function ready(body) {
-  if (M.team === K().S.team && M.wk && M.templates && M.rules && M.models && M.camps && M.dishes && M.games) return true;
+  if (M.team === K().S.team && M.wk && M.templates && M.rules && M.models && M.lib && M.camps && M.dishes && M.games) return true;
   body.append(el("p", "tr-muted", "A carregar os menus e refeições…"));
   if (!loading) loading = ensure().then(() => { loading = null; if (K().S.tab === "meals") K().renderTeam(); }).catch(e => { loading = null; K().say(msg(e), true); });
   return false;
@@ -171,22 +173,41 @@
   const sug = el("div", "tml-sug"); sug.hidden = true;
   const push = it => { items.push(it); q.value = ""; sug.hidden = true; paint(); onChange(); q.focus(); };
   const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-PT");
+  // Pesquisa: primeiro a Biblioteca de itens (com a nota por defeito), depois os pratos da base de dados;
+  // o que não existir entra como texto livre e pode ficar guardado na biblioteca.
   q.addEventListener("input", () => {
    sug.replaceChildren();
-   const t = norm(q.value.trim());
-   if (mode !== "item" || t.length < 2) { sug.hidden = true; return; }
-   const hits = (M.dishes || []).filter(d => norm(d.name_pt).includes(t) || norm(d.category).includes(t)).slice(0, 8);
-   for (const d of hits) { const b = btn("tml-sug-item", "", () => push({type: "item", dish_id: d.id, text: d.name_pt, note: ""})); b.append(el("span", "", d.name_pt), el("span", "tr-muted", d.category)); sug.append(b); }
-   const free = btn("tml-sug-item is-free", "", () => push({type: "item", dish_id: null, text: q.value.trim(), note: ""})); free.append(el("span", "", "Texto livre: «" + q.value.trim() + "»"));
-   sug.append(free); sug.hidden = false;
+   const raw = q.value.trim(), t = norm(raw);
+   if (mode === "section" || t.length < 2) { sug.hidden = true; return; }
+   const libHits = (M.lib || []).filter(x => x.kind === mode && (norm(x.text).includes(t) || norm(x.category).includes(t))).slice(0, 8);
+   for (const x of libHits) {
+    const b = btn("tml-sug-item", "", () => push(mode === "item" ? {type: "item", dish_id: null, text: x.text, note: x.note || ""} : {type: mode, text: x.text}));
+    b.append(el("span", "", x.text + (x.note ? " · " + x.note : "")), el("span", "tr-muted", "Biblioteca · " + x.category)); sug.append(b);
+   }
+   if (mode === "item") {
+    const hits = (M.dishes || []).filter(d => norm(d.name_pt).includes(t) || norm(d.category).includes(t)).slice(0, 6);
+    for (const d of hits) { const b = btn("tml-sug-item", "", () => push({type: "item", dish_id: d.id, text: d.name_pt, note: ""})); b.append(el("span", "", d.name_pt), el("span", "tr-muted", "Base de dados · " + d.category)); sug.append(b); }
+   }
+   const asNew = () => mode === "item" ? {type: "item", dish_id: null, text: raw, note: ""} : {type: mode, text: raw};
+   const free = btn("tml-sug-item is-free", "", () => push(asNew())); free.append(el("span", "", "Texto livre: «" + raw + "»"));
+   sug.append(free);
+   if (!(M.lib || []).some(x => x.kind === mode && norm(x.text) === t)) {
+    const keep = btn("tml-sug-item is-free", "", async () => {
+     push(asNew());
+     try { await api("/library", "POST", {kind: mode, text: raw, note: "", category: "Outros"}); M.lib = (await api("/library")).items; K().say("Guardado na Biblioteca de itens (em «Outros»)."); } catch (e) { K().say(msg(e), true); }
+    });
+    keep.append(el("span", "", "Usar e guardar na biblioteca"), el("span", "tr-muted", "Fica em Modelos › Biblioteca de itens")); sug.append(keep);
+   }
+   sug.hidden = false;
   });
   q.addEventListener("keydown", e => {
    if (e.key === "Escape") { sug.hidden = true; return; }
    if (e.key !== "Enter") return;
    e.preventDefault();
    const v = q.value.trim(); if (!v) return;
-   if (mode === "item") { const first = sug.querySelector(".tml-sug-item"); if (first && !sug.hidden) first.click(); else push({type: "item", dish_id: null, text: v, note: ""}); }
-   else push({type: mode, text: v});
+   const first = sug.querySelector(".tml-sug-item");
+   if (first && !sug.hidden) first.click();
+   else push(mode === "item" ? {type: "item", dish_id: null, text: v, note: ""} : {type: mode, text: v});
   });
   add.append(kinds, q);
   box.append(list, add, sug);
@@ -199,14 +220,15 @@
   const {actBtn} = K();
   if (M.sub === "week") return [actBtn("secondary", "report", "Gerar PDF", () => weekPdf()), actBtn("secondary", "plus", "Copiar semana anterior", () => copyPrevWeek())];
   if (M.sub === "camps" && !M.camp) return [actBtn("primary", "plus", "Novo estágio", () => newCampDialog())];
-  if (M.sub === "info" && M.info === "template") return [actBtn("primary", "plus", "Novo modelo", () => newTemplate())];
-  if (M.sub === "info" && M.info === "meal") return [actBtn("primary", "plus", "Novo modelo de refeição", () => newMealModel())];
+  if (M.sub === "info" && M.info === "template") return [actBtn("primary", "plus", "Novas indicações gerais", () => newTemplate())];
+  if (M.sub === "info" && M.info === "meal") return [actBtn("primary", "plus", "Nova refeição-tipo", () => newMealModel())];
+  if (M.sub === "info" && M.info === "library") return [actBtn("primary", "plus", "Novo item", () => libraryDialog())];
   return [];
  }
  function render(body) {
   if (!ready(body)) return;
   const nav = el("div", "tr-segment th-sub tml-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Menus e refeições");
-  for (const [v, l] of [["week", "Semanal"], ["camps", "Estágios"], ["info", "Informações gerais"]]) {
+  for (const [v, l] of [["week", "Semanal"], ["camps", "Estágios"], ["info", "Modelos"]]) {
    const b = btn("tr-chip", l, () => { M.sub = v; if (v !== "camps") M.camp = null; rerender(); }); b.setAttribute("aria-pressed", String(M.sub === v)); nav.append(b);
   }
   body.append(nav);
@@ -448,7 +470,7 @@
   if (!meals.length) { s.append(el("p", "tr-muted", "Marca primeiro as refeições no passo 2.")); return s; }
   if (!meals.some(m => m.id === M.meal)) M.meal = meals[0].id;
   const m = meals.find(x => x.id === M.meal);
-  right.append(btn("tr-ghost tr-small", "Guardar como modelo", () => saveAsModelDialog(m)), btn("tr-ghost tr-small", "Copiar de outro estágio", () => copyMealDialog(m)),
+  right.append(btn("tr-ghost tr-small", "Guardar como refeição-tipo", () => saveAsModelDialog(m)), btn("tr-ghost tr-small", "Copiar de outro estágio", () => copyMealDialog(m)),
    btn("tr-primary tr-small", "Importar refeição", () => importMealDialog(m)));
   const tabs = el("div", "tml-mtabs");
   for (const x of meals) { const b = btn("tml-mtab", dayShort(x.day) + " · " + (x.time || "--:--") + " " + MEAL[x.type], () => { M.meal = x.id; rerender(); }); b.setAttribute("aria-pressed", String(x.id === M.meal)); tabs.append(b); }
@@ -465,14 +487,14 @@
   if (!m.blocks.length) {
    const hint = el("div", "tml-import-hint");
    const sug = M.models.filter(x => x.meal_type === m.type);
-   hint.append(el("span", "tr-muted", sug.length ? "Começa por um modelo: " : "Sem modelos de " + MEAL[m.type].toLocaleLowerCase("pt-PT") + ". "));
+   hint.append(el("span", "tr-muted", sug.length ? "Começa por uma refeição-tipo: " : "Sem refeições-tipo de " + MEAL[m.type].toLocaleLowerCase("pt-PT") + ". "));
    for (const x of sug.slice(0, 4)) hint.append(btn("tr-chip", x.name, () => { m.blocks = clone(x.data.blocks); if (x.data.place) m.place = x.data.place; saveCamp(); rerender(); K().say("«" + x.name + "» importado. Muda só o que for preciso."); }));
    s.append(hint);
   }
   blocksEditor(s, m, saveCamp);
   return s;
  }
- // Blocos de uma refeição (estágio ou modelo de refeição): arrastar, título, instrução e itens.
+ // Blocos de uma refeição (estágio ou refeição-tipo): arrastar, título, instrução e itens.
  function blocksEditor(host, m, save) {
   const blocksBox = el("div", "tml-blocks"); host.append(blocksBox);
   sortable(blocksBox, ".tml-block", (from, to) => { moveIn(m.blocks, from, to); save(); rerender(); });
@@ -492,11 +514,11 @@
   for (const [k, l, t] of BLOCKS) add.append(btn("tr-ghost tr-small", "+ " + l, () => { m.blocks.push({kind: k, title: t || l, instruction: "", items: []}); save(); rerender(); }));
   host.append(add);
  }
- // Importar um modelo de refeição: copia local, blocos, instruções, notas e alimentos; depois muda-se só o que for preciso.
+ // Importar uma refeição-tipo: copia local, blocos, instruções, notas e alimentos; depois muda-se só o que for preciso.
  function importMealDialog(target) {
   const ui = K().dialog("Importar refeição · " + MEAL[target.type]);
   const same = M.models.filter(x => x.meal_type === target.type), others = M.models.filter(x => x.meal_type !== target.type);
-  if (!M.models.length) { ui.fields.append(el("p", "tr-muted", "Ainda não tens modelos de refeições nesta equipa. Cria-os em Informações gerais › Modelos de refeições.")); K().submitWith(ui, "Fechar", async () => {}); return; }
+  if (!M.models.length) { ui.fields.append(el("p", "tr-muted", "Ainda não tens refeições-tipo nesta equipa. Cria-as em Modelos › Refeições-tipo.")); K().submitWith(ui, "Fechar", async () => {}); return; }
   const list = el("div", "tml-import");
   let chosen = (same[0] || others[0]).id;
   const paint = () => {
@@ -506,7 +528,7 @@
     const n = x.data.blocks.reduce((a, bl) => a + bl.items.filter(i => !i.type || i.type === "item").length, 0);
     b.append(el("strong", "", x.name), el("span", "tr-muted", MEAL[x.meal_type] + " · " + x.data.blocks.length + (x.data.blocks.length === 1 ? " bloco" : " blocos") + " · " + n + " alimentos"));
     list.append(b); } };
-   group("Modelos de " + MEAL[target.type].toLocaleLowerCase("pt-PT"), same); group("Outros modelos", others);
+   group("Refeições-tipo de " + MEAL[target.type].toLocaleLowerCase("pt-PT"), same); group("Outras refeições-tipo", others);
   };
   paint(); ui.fields.append(list);
   if (target.blocks.length) ui.fields.append(el("p", "tr-muted", "Os blocos atuais desta refeição são substituídos."));
@@ -516,7 +538,7 @@
   });
  }
  function saveAsModelDialog(m) {
-  const ui = K().dialog("Guardar como modelo de refeição");
+  const ui = K().dialog("Guardar como refeição-tipo");
   const name = K().field(ui.fields, "Nome do modelo", K().input("text", MEAL[m.type] + " ", {maxLength: 120, placeholder: "Ex.: Jantar MD-1"}));
   ui.fields.append(el("p", "tr-muted", "Guarda o local, os blocos, as instruções, as notas e os alimentos desta refeição."));
   K().submitWith(ui, "Guardar modelo", async () => {
@@ -573,7 +595,7 @@
  }
  function cardGuidelines(c) {
   const s = card(3, "Guidelines");
-  if (!M.templates.length) { s.append(el("p", "tr-muted", "Ainda não tens modelos de guidelines nesta equipa. Cria um em Informações gerais."), btn("tr-ghost tr-small", "Ir para Informações gerais", () => { M.sub = "info"; M.camp = null; rerender(); })); return s; }
+  if (!M.templates.length) { s.append(el("p", "tr-muted", "Ainda não tens indicações gerais nesta equipa. Cria-as em Modelos."), btn("tr-ghost tr-small", "Ir para Modelos", () => { M.sub = "info"; M.camp = null; rerender(); })); return s; }
   const seg = el("div", "tml-chips");
   for (const t of M.templates) { const b = btn("tr-chip", t.name, () => { c.template_id = t.id; saveCamp(); rerender(); }); b.setAttribute("aria-pressed", String(c.template_id === t.id)); seg.append(b); }
   s.append(seg, el("p", "tr-muted", "Os teus modelos nesta equipa. Desliga pontos só para este estágio."));
@@ -775,10 +797,10 @@
   printSheet([p], "Menu_semanal_" + slug(t.name) + "_" + M.week);
  }
 
- /* ---------- Informações gerais ---------- */
+ /* ---------- Modelos (indicações gerais, refeições-tipo, biblioteca, regras) ---------- */
  function renderInfo(body) {
   const wrap = el("div", "tml-info"), side = el("div", "tml-info-side"), main = el("div", "tml-info-main");
-  side.append(el("span", "tr-muted tml-side-k", "Os meus modelos · esta equipa"), el("span", "tr-muted tml-side-hint", "Só tu os vês; não passam para outras equipas."));
+  side.append(el("span", "tr-muted tml-side-hint", "Os teus modelos nesta equipa: só tu os vês e não passam para outras equipas."), el("span", "tr-muted tml-side-k", "Indicações gerais"));
   if (!M.tpl || !M.templates.some(t => t.id === M.tpl)) M.tpl = (M.templates[0] || {}).id || null;
   for (const t of M.templates) {
    const b = btn("tml-side-item", "", () => { M.info = "template"; M.tpl = t.id; rerender(); });
@@ -786,26 +808,30 @@
    b.append(el("strong", "", t.name), el("span", "tr-muted", (t.is_default ? "Predefinido · " : "") + "editado a " + K().dnum(t.updated_at.slice(0, 10))));
    side.append(b);
   }
-  side.append(btn("tr-ghost tr-small", "+ Novo modelo", () => newTemplate()));
-  side.append(el("span", "tr-muted tml-side-k tml-side-group", "Modelos de refeições"));
+  side.append(btn("tr-ghost tr-small", "+ Novas indicações gerais", () => newTemplate()));
+  side.append(el("span", "tr-muted tml-side-k tml-side-group", "Refeições-tipo"));
   for (const x of M.models) {
    const b = btn("tml-side-item", "", () => { M.info = "meal"; M.mm = x.id; rerender(); });
    b.setAttribute("aria-pressed", String(M.info === "meal" && M.mm === x.id));
    b.append(el("strong", "", x.name), el("span", "tr-muted", MEAL[x.meal_type])); side.append(b);
   }
-  side.append(btn("tr-ghost tr-small", "+ Novo modelo de refeição", () => newMealModel()));
+  side.append(btn("tr-ghost tr-small", "+ Nova refeição-tipo", () => newMealModel()));
+  const lb = btn("tml-side-item is-rules", "", () => { M.info = "library"; rerender(); }); lb.setAttribute("aria-pressed", String(M.info === "library"));
+  lb.append(el("strong", "", "Biblioteca de itens"), el("span", "tr-muted", M.lib.length + (M.lib.length === 1 ? " item" : " itens") + " · alimentos, notas e instruções"));
+  side.append(lb);
   const rb = btn("tml-side-item is-rules", "", () => { M.info = "rules"; rerender(); }); rb.setAttribute("aria-pressed", String(M.info === "rules"));
   rb.append(el("strong", "", "Regras de horários"), el("span", "tr-muted", "Sugestão de horas a partir do início do jogo"));
   side.append(rb);
   wrap.append(side, main); body.append(wrap);
   if (M.info === "rules") return renderRules(main);
+  if (M.info === "library") return renderLibrary(main);
   if (M.info === "meal") { const x = M.models.find(y => y.id === M.mm); if (x) return renderMealModel(main, x); M.info = "template"; }
   const t = M.templates.find(x => x.id === M.tpl);
-  if (!t) { const c = el("section", "tr-card tr-empty"); c.append(el("h3", "", "Ainda não tens modelos de guidelines"), el("p", "tr-muted", "Cria um modelo com as orientações para o catering. Podes ter vários (ex.: estágio padrão, jogo cedo)."), btn("tr-ghost tr-pill-btn", "+ Novo modelo", () => newTemplate())); main.append(c); return; }
+  if (!t) { const c = el("section", "tr-card tr-empty"); c.append(el("h3", "", "Ainda não tens indicações gerais"), el("p", "tr-muted", "Cria as orientações para o catering. Podes ter várias (ex.: estágio padrão, jogo cedo)."), btn("tr-ghost tr-pill-btn", "+ Novas indicações gerais", () => newTemplate())); main.append(c); return; }
   renderTemplate(main, t);
  }
  async function newTemplate() {
-  const name = prompt("Nome do modelo", M.templates.length ? "Novo modelo" : "Estágio padrão"); if (!name || !name.trim()) return;
+  const name = prompt("Nome das indicações gerais", M.templates.length ? "Novas indicações gerais" : "Estágio padrão"); if (!name || !name.trim()) return;
   const me = M.me || {};
   const data = {intro: "Este documento fornece as orientações necessárias para que as refeições em estágio da equipa decorram de acordo com o rigor, condições e contexto que pretendemos.",
    sections: [{title: "Orientação para preparação/confeção", items: []}, {title: "Sopas, legumes e saladas", items: []}, {title: "Carnes e peixes", items: []}, {title: "Disposição e apresentação do catering", items: []}],
@@ -894,7 +920,7 @@
   const w = el("span"); w.append(b, f); return w;
  }
  async function newMealModel() {
-  const ui = K().dialog("Novo modelo de refeição");
+  const ui = K().dialog("Nova refeição-tipo");
   const name = K().field(ui.fields, "Nome", K().input("text", "", {maxLength: 120, placeholder: "Ex.: Jantar MD"}));
   const type = K().field(ui.fields, "Refeição", K().select(MEALS, "dinner"));
   // Começar a partir de um modelo já criado e depois mudar o que for preciso.
@@ -909,7 +935,7 @@
  function importIntoModel(x) {
   const others = M.models.filter(y => y.id !== x.id);
   const ui = K().dialog("Importar para «" + x.name + "»");
-  if (!others.length) { ui.fields.append(el("p", "tr-muted", "Ainda não há outros modelos de refeições.")); K().submitWith(ui, "Fechar", async () => {}); return; }
+  if (!others.length) { ui.fields.append(el("p", "tr-muted", "Ainda não há outras refeições-tipo.")); K().submitWith(ui, "Fechar", async () => {}); return; }
   const sel = K().field(ui.fields, "Copiar de", K().select(others.map(y => [y.id, y.name + " · " + MEAL[y.meal_type]]), (others.find(y => y.meal_type === x.meal_type) || others[0]).id));
   if (x.data.blocks.length) ui.fields.append(el("p", "tr-muted", "Os blocos atuais deste modelo são substituídos."));
   K().submitWith(ui, "Importar", async () => {
@@ -920,7 +946,7 @@
  const saveModel = x => autosave(() => api("/meal-models/" + x.id, "PUT", {name: x.name, meal_type: x.meal_type, data: x.data}).then(() => { x.updated_at = new Date().toISOString(); }));
  function renderMealModel(main, x) {
   const head = el("div", "tml-tpl-head");
-  const name = K().input("text", x.name, {maxLength: 120, className: "tr-input tml-tpl-name"}); name.setAttribute("aria-label", "Nome do modelo de refeição");
+  const name = K().input("text", x.name, {maxLength: 120, className: "tr-input tml-tpl-name"}); name.setAttribute("aria-label", "Nome da refeição-tipo");
   name.addEventListener("input", () => { x.name = name.value; if (name.value.trim()) saveModel(x); });
   const imp = btn("tr-ghost tr-small", "Importar refeição", () => importIntoModel(x));
   head.append(name, el("span", "tml-save tr-muted", M.saveState), imp, K().moreMenu("Ações do modelo", [
@@ -931,9 +957,79 @@
   const meta = el("div", "tml-fields4");
   const type = K().field(meta, "Refeição", K().select(MEALS, x.meal_type)); type.addEventListener("change", () => { x.meal_type = type.value; saveModel(x); });
   const place = K().field(meta, "Local", K().input("text", x.data.place || "", {maxLength: 160, placeholder: "Ex.: Sala de refeições"})); place.addEventListener("input", () => { x.data.place = place.value; saveModel(x); });
-  c.append(meta, el("p", "tr-muted", "Ao criar um estágio, em Ementas › «Importar refeição», este modelo é copiado para a refeição; depois muda-se só o que for preciso."));
+  c.append(meta, el("p", "tr-muted", "Ao criar um estágio, em Ementas › «Importar refeição», esta refeição-tipo é copiada para a refeição; depois muda-se só o que for preciso."));
   blocksEditor(c, x.data, () => saveModel(x));
   main.append(c);
+ }
+ /* ---------- Biblioteca de itens ---------- */
+ const LIB_KIND = {item: "Alimento", note: "Nota", instruction: "Instrução"};
+ const libTimers = {};
+ // Cada item grava sozinho, com o seu próprio temporizador (vários itens editados seguidos gravam todos).
+ function saveLib(x) {
+  M.saveState = "A guardar…"; paintSave();
+  clearTimeout(libTimers[x.id]);
+  libTimers[x.id] = setTimeout(async () => {
+   if (!x.text.trim()) return;
+   try { await api("/library/" + x.id, "PUT", {kind: x.kind, text: x.text, note: x.note, category: x.category}); M.saveState = "Guardado"; } catch (e) { M.saveState = ""; K().say(msg(e), true); }
+   paintSave();
+  }, 600);
+ }
+ function libraryDialog() {
+  const ui = K().dialog("Novo item da biblioteca");
+  const kind = K().field(ui.fields, "Tipo", K().select(Object.entries(LIB_KIND), "item"));
+  const text = K().field(ui.fields, "Texto", K().input("text", "", {maxLength: 600, placeholder: "Ex.: Frutos silvestres (incluir morangos, mirtilos e framboesas)"}));
+  const note = K().field(ui.fields, "Nota por defeito (opcional)", K().input("text", "", {maxLength: 300, placeholder: "Ex.: mínimo de 3 kg no total"}));
+  const cat = K().field(ui.fields, "Categoria", K().select(M.libCats.map(c => [c, c]), M.libFilter && M.libFilter !== "all" ? M.libFilter : "Outros"));
+  kind.addEventListener("change", () => { note.closest("label").hidden = kind.value !== "item"; });
+  K().submitWith(ui, "Adicionar", async () => {
+   await api("/library", "POST", {kind: kind.value, text: text.value.trim(), note: note.value.trim(), category: cat.value});
+   M.lib = (await api("/library")).items; M.info = "library"; rerender();
+  });
+ }
+ function renderLibrary(main) {
+  const head = el("div", "tml-tpl-head");
+  head.append(el("h2", "tml-lib-title", "Biblioteca de itens"), el("span", "tml-save tr-muted", M.saveState));
+  main.append(head);
+  main.append(el("p", "tr-muted tml-lib-hint", "Alimentos, notas e instruções que já escreveste. Ao fazer um plano ou uma refeição-tipo, a pesquisa mostra primeiro estes itens (com a nota por defeito) e depois os pratos da base de dados. O que escreveres de novo pode ser guardado aqui com «Usar e guardar na biblioteca»."));
+  const bar = el("div", "tml-lib-bar");
+  const q = K().input("search", M.libQ || "", {placeholder: "Pesquisar na biblioteca", className: "tr-input"}); q.setAttribute("aria-label", "Pesquisar na biblioteca");
+  const cats = K().select([["all", "Todas as categorias"], ...M.libCats.map(c => [c, c])], M.libFilter || "all"); cats.setAttribute("aria-label", "Categoria");
+  const kinds = K().select([["all", "Todos os tipos"], ...Object.entries(LIB_KIND)], M.libKind || "all"); kinds.setAttribute("aria-label", "Tipo");
+  bar.append(q, cats, kinds); main.append(bar);
+  const listBox = el("div", "tml-lib-list"); main.append(listBox);
+  const norm = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-PT");
+  const paint = () => {
+   listBox.replaceChildren();
+   const t = norm(M.libQ), shown = M.lib.filter(x => (M.libFilter || "all") === "all" || x.category === M.libFilter)
+    .filter(x => (M.libKind || "all") === "all" || x.kind === M.libKind).filter(x => !t || norm(x.text + " " + x.note).includes(t));
+   if (!shown.length) { listBox.append(el("p", "tr-muted", M.lib.length ? "Nenhum item com estes filtros." : "A biblioteca está vazia. Usa «Novo item».")); return; }
+   const groups = new Map(); for (const x of shown) { if (!groups.has(x.category)) groups.set(x.category, []); groups.get(x.category).push(x); }
+   for (const [catName, arr] of groups) {
+    const card = el("section", "tr-card tml-card tml-lib-group");
+    card.append(el("h3", "tml-lib-cat", catName + " · " + arr.length));
+    for (const x of arr) {
+     const row = el("div", "tml-item is-" + x.kind);
+     const tag = el("span", "tml-tag is-" + x.kind, LIB_KIND[x.kind]);
+     const txt = el("textarea", "tml-item-input"); txt.rows = 1; txt.value = x.text; txt.maxLength = 600; txt.setAttribute("aria-label", LIB_KIND[x.kind] + ": " + x.text);
+     const fit = () => { txt.style.height = "auto"; txt.style.height = txt.scrollHeight + "px"; };
+     txt.addEventListener("input", () => { x.text = txt.value.replace(/\n/g, " "); fit(); saveLib(x); });
+     txt.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); txt.blur(); } });
+     requestAnimationFrame(fit);
+     row.append(tag, txt);
+     if (x.kind === "item") { const n = K().input("text", x.note || "", {placeholder: "+ nota por defeito", className: "tr-input tml-note" + (x.note ? " has-value" : "")}); n.setAttribute("aria-label", "Nota por defeito"); n.addEventListener("input", () => { x.note = n.value; n.classList.toggle("has-value", !!n.value); saveLib(x); }); row.append(n); }
+     const cs = K().select(M.libCats.map(c => [c, c]), x.category); cs.className = "tr-input tml-lib-catsel"; cs.setAttribute("aria-label", "Categoria");
+     cs.addEventListener("change", () => { x.category = cs.value; saveLib(x); setTimeout(() => { M.lib.sort((a, b) => M.libCats.indexOf(a.category) - M.libCats.indexOf(b.category) || a.text.localeCompare(b.text, "pt")); paint(); }, 650); });
+     const del = btn("tml-ico is-danger", "×", async () => { if (!confirm("Apagar «" + x.text + "» da biblioteca? Os planos já feitos não mudam.")) return; try { await api("/library/" + x.id, "DELETE"); M.lib = M.lib.filter(y => y.id !== x.id); paint(); } catch (e) { K().say(msg(e), true); } });
+     del.setAttribute("aria-label", "Apagar da biblioteca");
+     row.append(cs, del); card.append(row);
+    }
+    listBox.append(card);
+   }
+  };
+  q.addEventListener("input", () => { M.libQ = q.value; paint(); });
+  cats.addEventListener("change", () => { M.libFilter = cats.value; paint(); });
+  kinds.addEventListener("change", () => { M.libKind = kinds.value; paint(); });
+  paint();
  }
  function renderRules(main) {
   const card = el("section", "tr-card tml-card");
