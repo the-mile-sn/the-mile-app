@@ -174,8 +174,8 @@ class AdminTranslationsReleaseTests(unittest.TestCase):
             with patch.object(app,"SITE_ROLE","admin"):
                 page=self.admin.request("/")
             self.assertEqual(page["status"],200,page)
-            # 28/12/2026: sem atalhos para as Traduções nas bibliotecas; basta a zona de Traduções.
-            self.assertNotIn(b"admin-translations-shortcuts.js",page["body"])
+            # 28/12/2026: o script só ativa o menu de Traduções e o aviso; já não cria atalhos.
+            self.assertIn(b"admin-translations-shortcuts.js",page["body"])
             self.assertIn(b'id="tm-admin-translations-page"',page["body"])
             # CSV remains a server compatibility path, not a review UI control.
             self.assertNotIn(b'id="i18n-import-file"',page["body"])
@@ -188,7 +188,7 @@ class AdminTranslationsReleaseTests(unittest.TestCase):
             self.assertNotIn(r'class=\"tm-admin-subnav-link\" id=\"tm-admin-nav-translations\"',shell_text)
             self.assertNotIn(b'/admin-translations.js?v=3"',page["body"])
             self.assertIn(b'/admin-dashboard.js',page["body"])
-            self.assertNotIn(b"admin-translations-shortcuts.css",page["body"])
+            self.assertIn(b"admin-translations-shortcuts.css",page["body"])
             self.assertEqual(self.admin.request(
                 "/admin-translations-shortcuts.js")["status"],200)
             self.assertEqual(self.admin.request(
