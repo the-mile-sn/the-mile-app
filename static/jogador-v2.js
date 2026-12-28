@@ -3420,7 +3420,7 @@ async function overview(){
  renderWeightCard(root,d,r).catch(()=>{});
  if(requestId!==overviewRequestId||epoch!==playerSessionEpoch)return;
  const planHeading=document.createElement("div");planHeading.className="day-section-heading day-plan-heading";
- const planTitle=document.createElement("h3");planTitle.textContent=playerText("Plano do dia","Day plan");planHeading.append(planTitle);
+ const planTitle=document.createElement("h3");planTitle.textContent=playerText("Plano do dia","Plan for the day");planHeading.append(planTitle);
  if(consumptionEnabled&&d<=iso(new Date())){
   const progress=document.createElement("span");progress.className="day-plan-progress";planHeading.append(progress);
   const planned=plannedRecordItemsForDay(r,d,freeMeals);
