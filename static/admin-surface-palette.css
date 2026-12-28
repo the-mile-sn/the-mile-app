@@ -15427,3 +15427,8 @@ html[data-admin-theme] body #tm-plan-page #plan-preview #preview-edit.plan-previ
  html.tm-tabbar-on[data-admin-theme] body #tm-plan-page #plan-preview .plan-preview-toolbar:not(#z1){display:flex!important;align-items:center!important;justify-content:space-between!important;min-height:44px!important;margin:0 0 14px!important}
  html.tm-tabbar-on[data-admin-theme] body #tm-plan-page #plan-preview .plan-preview-heading:not(#z1){padding-top:0!important;margin-top:0!important}
 }
+/* 28/12/2026: confirmações de quando o botão desaparece (evento adicionado, perfil guardado) no aviso verde
+   flutuante também no computador; a linha dos formulários fica só para erros. */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1) #planning-color-toast:is([data-source="event"],[data-source="profile"]):not(:empty){display:flex!important}
+}

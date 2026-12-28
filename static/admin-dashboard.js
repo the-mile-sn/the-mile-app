@@ -1181,12 +1181,20 @@ function ensurePlanningOnlyView(){
    if(selectedToken!==profileLoadToken||playerProfile?.id!==selectedId)return;
    playerProfile=result.athlete;playerDetails={...playerDetails,birth_date:result.athlete.birth_date,ethnicity:result.athlete.ethnicity,followup_plan:result.athlete.followup_plan,followup_renewal_date:result.athlete.followup_renewal_date,meal_option_selection_enabled:result.athlete.meal_option_selection_enabled,visual_portions_enabled:result.athlete.visual_portions_enabled,has_photo:result.athlete.has_photo,user_id:result.athlete.user_id};
    playerProfileEditing=false;playerPhotoData=null;$("tm-players-profile-photo-upload").value="";displayPlayerProfile();
-   $("tm-players-profile-feedback").textContent="Perfil guardado.";
+   // 28/12/2026: o botão «Guardar» desaparece ao guardar; a confirmação vem no aviso verde flutuante
+   // (o mesmo do Planeamento), em vez de uma linha solta no fundo do cartão.
+   $("tm-players-profile-feedback").textContent="";savedToast("Perfil guardado","profile");
    if(typeof window.tmSyncPlanningAthleteProfile==="function")window.tmSyncPlanningAthleteProfile(playerProfile);
    loadPlayers().catch(e=>{$("tm-players-error").textContent="Atualiza a lista de jogadores: "+e.message;});
   }catch(e){$("tm-players-profile-feedback").textContent="Não foi possível guardar: "+e.message;}
   finally{button.disabled=false;}
  });
+ function savedToast(text,source){
+  const toast=$("planning-color-toast");if(!toast)return;
+  if(toast.parentElement!==document.body)document.body.append(toast);/* fica visível fora do Planeamento */
+  clearTimeout(savedToast.t);toast.dataset.source=source;toast.textContent="";void toast.offsetWidth;toast.textContent=text;
+  savedToast.t=setTimeout(()=>{if(toast.textContent===text)toast.textContent="";},3000);
+ }
  let playersData=[],playersLoaded=false,selectedPlayerId=null;
  const playerSearchInput=$("tm-players-filter"),playerSearchClear=$("tm-players-search-clear");
  const playerSearchHost=$("tm-players-search-combobox");
