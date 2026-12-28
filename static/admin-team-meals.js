@@ -7,7 +7,8 @@
    Usa as ferramentas partilhadas das Equipas (window.TmTeamKit). Grava sozinho ao fim de cada alteração. */
 (() => {
  const K = () => window.TmTeamKit;
- const MEALS = [["breakfast", "Pequeno-almoço"], ["coffee", "Coffee-break"], ["lunch", "Almoço"], ["snack", "Lanche"], ["dinner", "Jantar"], ["supper", "Ceia"]];
+ // 7 refeições por dia (28/12/2026): o antigo coffee-break é o «Snack da manhã» e entra o «Snack da tarde».
+ const MEALS = [["breakfast", "Pequeno-almoço"], ["coffee", "Snack da manhã"], ["lunch", "Almoço"], ["psnack", "Snack da tarde"], ["snack", "Lanche"], ["dinner", "Jantar"], ["supper", "Ceia"]];
  const MEAL = Object.fromEntries(MEALS);
  const LUNCH = [["soup", "Sopa"], ["meat", "Carne"], ["fish", "Peixe"], ["sides", "Guarnições"], ["salads", "Saladas"], ["veg", "Vegetais quentes"], ["dessert", "Sobremesa"]];
  const BLOCKS = [["table", "Dispor nas mesas", "Dispor ao longo das mesas dos jogadores e staff"], ["serve", "Servir à mesa", "Servir na mesa dos jogadores e staff (antes de iniciado o buffet)"],
@@ -426,11 +427,13 @@
   return s;
  }
  // Dias do estágio: do primeiro dia com refeições (ou véspera) até ao dia do jogo.
+ // Dias do estágio: os guardados (data.days) mais os que têm refeições; planos antigos começam na véspera e no dia do jogo.
  function campDays(c) {
-  const set = new Set([addDays(c.match_date, -1), c.match_date]);
+  const set = new Set(Array.isArray(c.data.days) ? c.data.days : [addDays(c.match_date, -1), c.match_date]);
   for (const m of c.data.meals) set.add(m.day);
   return [...set].sort();
  }
+ const setDays = (c, days) => { c.data.days = [...new Set(days)].sort(); };
  function cardMeals(c) {
   const right = el("span", "tr-muted", "Hora escrita à mão · a sugestão das regras aparece a cinzento");
   const s = card(1, "Refeições e horários", right);
@@ -440,14 +443,23 @@
   for (const [, l] of MEALS) grid.append(el("span", "tr-muted tml-mhead", l));
   for (const day of days) {
    const rel = relDay(day);
-   const h = el("div", "tml-mday"); h.append(el("strong", "", dayShort(day)), el("span", "tr-muted", rel === 0 ? "Dia do jogo" : "D" + rel)); grid.append(h);
+   const h = el("div", "tml-mday");
+   const hw = el("div", ""); hw.append(el("strong", "", dayShort(day)), el("span", "tr-muted", rel === 0 ? "Dia do jogo" : rel > 0 ? "D+" + rel : "D" + rel));
+   const delDay = btn("tml-ico", "×", () => {
+    const n = c.data.meals.filter(x => x.day === day).length;
+    if (n && !confirm("Apagar " + dayLong(day) + " e as suas " + n + (n === 1 ? " refeição" : " refeições") + "? Deixa de aparecer no PDF.")) return;
+    c.data.meals = c.data.meals.filter(x => x.day !== day); setDays(c, days.filter(d => d !== day)); saveCamp(); rerender();
+   });
+   delDay.setAttribute("aria-label", "Apagar o dia " + dayLong(day)); delDay.title = "Apagar o dia";
+   h.append(hw, delDay); grid.append(h);
    for (const [type] of MEALS) {
     const m = c.data.meals.find(x => x.day === day && x.type === type), sug = suggestion(type, rel);
     const cellBox = el("div", "tml-mcell" + (m ? " is-on" : ""));
     if (m) {
      const t = K().input("time", m.time || "", {className: "tr-input tml-time"}); t.setAttribute("aria-label", MEAL[type] + " · " + dayLong(day));
      t.addEventListener("change", () => { m.time = t.value; saveCamp(); });
-     const off = btn("tml-ico", "×", () => { if (m.blocks.length && !confirm("Retirar " + MEAL[type] + "? A ementa desta refeição perde-se.")) return; c.data.meals.splice(c.data.meals.indexOf(m), 1); saveCamp(); rerender(); }); off.setAttribute("aria-label", "Retirar refeição");
+     const off = btn("tml-time-x", "×", () => { if (m.blocks.length && !confirm("Retirar " + MEAL[type] + "? A ementa desta refeição perde-se.")) return; c.data.meals.splice(c.data.meals.indexOf(m), 1); setDays(c, days); saveCamp(); rerender(); }); off.setAttribute("aria-label", "Retirar " + MEAL[type] + " · " + dayLong(day));
+     // O × fica dentro do campo da hora.
      const row = el("div", "tml-mcell-row"); row.append(t, off); cellBox.append(row);
      if (sug) { const hint = btn("tml-sug-time", "Sugerido " + sug, () => { m.time = sug; t.value = sug; saveCamp(); }); hint.title = "Usar a hora sugerida"; cellBox.append(hint); }
     } else {
@@ -459,7 +471,10 @@
    }
   }
   const sc = el("div", "tml-grid-scroll"); sc.append(grid); s.append(sc);
-  s.append(btn("tr-ghost tr-small tml-start", "+ Dia antes", () => { const first = days[0]; c.data.meals.push({id: Math.random().toString(36).slice(2, 10), day: addDays(first, -1), type: "dinner", time: "", blocks: [], images: []}); saveCamp(); rerender(); }));
+  const dayBtns = el("div", "tml-addblock");
+  dayBtns.append(btn("tr-ghost tr-small", "+ Dia antes", () => { setDays(c, [addDays(days[0] || c.match_date, -1), ...days]); saveCamp(); rerender(); }),
+   btn("tr-ghost tr-small", "+ Dia depois", () => { setDays(c, [...days, addDays(days[days.length - 1] || c.match_date, 1)]); saveCamp(); rerender(); }));
+  s.append(dayBtns);
   return s;
  }
  const sortedMeals = c => c.data.meals.slice().sort((a, b) => (a.day + (a.time || "99:99")).localeCompare(b.day + (b.time || "99:99")) || MEALS.findIndex(x => x[0] === a.type) - MEALS.findIndex(x => x[0] === b.type));

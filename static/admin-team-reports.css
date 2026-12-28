@@ -1067,3 +1067,13 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 #team-report-panel .tml-lib-bar>*{width:100%!important;max-width:none;min-width:0}
 #team-report-panel .tml-lib-group .tml-item>:nth-last-child(2){flex:0 0 170px!important;width:170px!important;max-width:170px;min-width:0}
 @media (max-width:720px){#team-report-panel .tml-lib-bar{grid-template-columns:1fr}}
+/* Refeições e horários: × dentro do campo da hora, × no dia, + Dia depois (28/12/2026) */
+#team-report-panel .tml-mcell-row{position:relative}
+#team-report-panel .tml-mcell-row .tml-time{width:100%;padding-right:34px}
+#team-report-panel .tml-time-x{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:28px;height:28px;padding:0;border:0;border-radius:8px;background:none;color:var(--tm-ui-muted)!important;font-size:15px;line-height:1}
+#team-report-panel .tml-time-x:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)!important}
+#team-report-panel .tml-mcell-row .tml-time::-webkit-calendar-picker-indicator{display:none}
+#team-report-panel .tml-mday{flex-direction:row;align-items:flex-start;justify-content:space-between;gap:6px}
+#team-report-panel .tml-mday>div{display:flex;flex-direction:column}
+#team-report-panel .tml-mday .tml-ico{opacity:.55}
+#team-report-panel .tml-mday:hover .tml-ico,#team-report-panel .tml-mday .tml-ico:focus-visible{opacity:1}
