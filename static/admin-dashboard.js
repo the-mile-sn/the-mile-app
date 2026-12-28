@@ -404,14 +404,14 @@ function ensurePlanningOnlyView(){
    element.addEventListener("error",()=>reject(Error("recurso de traduções indisponível")),{once:true});
    document.head.append(element);
   });
+  // 28/12/2026: CSS e scripts descarregam em paralelo (async=false mantém a ordem de execução).
   translationsAssetLoad=(async()=>{
    const css=document.createElement("link");css.rel="stylesheet";
    css.href="/admin-translations-embedded.css?v=35";
-   await load(css);
-   for(const src of ["/admin-translations.js?v=23","/admin-translations-plans.js?v=20"]){
-    const script=document.createElement("script");script.src=src;script.async=false;
-    await load(script);
-   }
+   const scripts=["/admin-translations.js?v=24","/admin-translations-plans.js?v=20"].map(src=>{
+    const script=document.createElement("script");script.src=src;script.async=false;return script;
+   });
+   await Promise.all([css,...scripts].map(load));
   })().catch(err=>{translationsAssetLoad=null;throw err;});
   return translationsAssetLoad;
  };

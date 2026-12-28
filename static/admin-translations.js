@@ -427,9 +427,17 @@
    }catch(error){if(currentRequest===catalogRequestSeq)
      msg("Não foi possível consultar o inventário: "+error.message,true);}
  };
- const loadOverview=async()=>{
+ const loadOverview=async(reuse=false)=>{
+   // 28/12/2026: ao abrir, aproveita a visão geral pedida há instantes para o aviso do menu.
+   const cached=window.tmTranslationsOverview;
+   if(reuse&&cached&&Date.now()-cached.at<60000){stats(cached.data);return;}
    const summary=await send("/api/v2/admin/i18n/overview");
+   window.tmTranslationsOverview={at:Date.now(),data:summary};
    stats(summary);
+   const st=summary?.statuses||{};
+   const pending=["missing","outdated","pending","legacy_review"].reduce((n,k)=>n+(Number(st[k])||0),0);
+   window.tmTranslationsPending=pending;
+   document.dispatchEvent(new CustomEvent("tm:translations-pending",{detail:{pending}}));
  };
  const closeReview=()=>{
    const previous=state.selected;
@@ -580,7 +588,7 @@
      const session=await send("/api/me");
      if(session?.user?.role!=="admin")throw Error("acesso_restrito");
      csrf=session.csrf||"";
-     await loadOverview();await loadCatalog();
+     await Promise.all([loadOverview(true),loadCatalog()]);
    })().catch(error=>msg(
      "Não foi possível abrir a gestão de traduções: "+error.message+
      ". Confirma a sessão de administrador e a ativação segura do módulo.",true))

@@ -1189,6 +1189,9 @@ const renderPlanPreview=(preserveOpen=false)=>{
 };
 $("preview-back").onclick=()=>{resetPreviewLanguage();returnToPlanLibrary();};
 $("preview-edit").onclick=()=>{resetPreviewLanguage();showEntry("editor");};
+// 28/12/2026: o «Editar» da vista segue o CSS (pílula azul); o ajuste automático de altura/cantos
+// do tm-symbols.js (partilhado com a app) não se aplica aqui.
+(()=>{const pe=$("preview-edit");if(pe&&window.MutationObserver)new MutationObserver(()=>{if(pe.getAttribute("style"))pe.removeAttribute("style");}).observe(pe,{attributes:true,attributeFilter:["style"]});})();
 $("plan-type").onchange=e=>{
  const type=e.target.value;
  if(saveBusy||publishBusy||(!type&&plan.id)){syncPlanSelectors();return;}

@@ -96,7 +96,8 @@ def overview(c,actor):
         })
     # Published plan fields use version-bound refs, separate from generic library IDs.
     import app_translation_plans_v2 as plan_reviews
-    publications = (plan_reviews.list_publications(c,actor)["items"]
+    # 28/12/2026: a visão geral só precisa dos estados; a auditoria de reutilização fica na lista de planos.
+    publications = (plan_reviews.publication_summaries(c,actor)
                     if _table_exists(c,"v2_food_plan_editor_publications") else [])
     plan_states = {name:0 for name in sorted(STATUSES)}
     for item in publications:

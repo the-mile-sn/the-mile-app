@@ -61,7 +61,7 @@
   const d=shownMonth||localDate(date.value||today());shownMonth=new Date(d.getFullYear(),d.getMonth(),1);
   const year=d.getFullYear(),month=d.getMonth(),start=(new Date(year,month,1).getDay()+6)%7;
   const days=new Date(year,month+1,0).getDate();
-  const title=d.toLocaleDateString("pt-PT",{month:"long",year:"numeric"});
+  const titleRaw=d.toLocaleDateString("pt-PT",{month:"long",year:"numeric"}).replace(/\s+de\s+/," ");const title=titleRaw.charAt(0).toUpperCase()+titleRaw.slice(1);
   picker.innerHTML='<div class="tm-record-picker-top"><button type="button" data-move="-1" aria-label="Mês anterior">‹</button><strong>'+esc(title)+'</strong><button type="button" data-move="1" aria-label="Mês seguinte">›</button><button type="button" data-close="1" aria-label="Fechar calendário">×</button></div><div class="tm-record-picker-grid">'+
    ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].map(x=>'<span class="tm-record-weekday">'+x+'</span>').join("")+
    Array.from({length:start},()=>'<span></span>').join("")+
