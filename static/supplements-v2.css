@@ -136,3 +136,6 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8) :is(dialog.tm-supp-prescription-dialog .tm-supp-modal-header,dialog.tm-supp-prescription-dialog .tm-supp-modal-content,dialog.tm-supp-prescription-dialog .tm-supp-modal-footer){padding-left:18px!important;padding-right:18px!important}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8) #supplements-panel dialog.tm-supp-select-dialog[open]{padding:18px!important}
 }
+
+/* 28/12/2026 (Raquel): Planeamento › seletor de cliente — realce suave no hover/teclado (estava cinzento-escuro). */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8) #admin-workspace :is(.tm-planning-result,.tm-clinical-option):is(:hover,:focus-visible,[aria-selected="true"]){background:transparent!important;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important;outline:none!important}

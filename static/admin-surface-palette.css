@@ -15484,3 +15484,5 @@ html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #profile-recipe-acces
 html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #profile-recipe-access .tm-recipe-category-option .tm-recipe-option-subtitle{display:none!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #profile-recipe-access .tm-recipe-category-option:is(:hover,:focus-visible,[aria-selected="true"]){background:transparent!important;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;outline:none!important;color:var(--tm-ui-text)!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #profile-recipe-access .tm-recipe-category-empty{padding:10px 12px!important;font-size:14px!important;color:var(--tm-ui-muted)!important;background:none!important}
+/* 28/12/2026 (Raquel): Formulários › Peso — a tabela mostra só as entradas (sem linha de cabeçalho). */
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace table.tm-weight-records>thead{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}

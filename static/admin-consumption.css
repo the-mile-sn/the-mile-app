@@ -443,3 +443,14 @@ html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-n
 html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>#consumption-today{width:auto!important;min-width:0!important;padding:0 12px!important}
 html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>button svg{width:20px;height:20px}
 html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
+
+/* 28/12/2026 (Raquel): o calendário passa para junto de ‹ Hoje ›, como no Início — data à esquerda,
+   navegação e calendário (redondo) à direita. */
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-consumption-toolbar{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-record-day{display:contents!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-record-day>strong{order:0!important;flex:1 1 auto!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-record-day-nav{order:1!important;margin:0!important;width:auto!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-record-calendar-button{order:2!important;flex:0 0 44px!important;width:44px!important;height:44px!important;min-height:44px!important;border-radius:50%!important;background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-record-calendar-button svg{width:18px!important;height:18px!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace #consumption-panel .tm-consumption-toolbar{position:relative!important}
+#consumption-panel .tm-record-picker-top strong{text-transform:none!important}

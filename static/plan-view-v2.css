@@ -201,3 +201,11 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#
 @media(max-width:830px){
  html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option,html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-tabs>button[data-option]{width:calc(50% - 4px)!important;min-width:0!important;max-width:none!important}
 }
+
+/* 28/12/2026 (Raquel): Planos › lista — o ⋯ fica só o símbolo (sem quadrado cinzento); realce redondo ao passar. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page #plan-entry .plan-library-more>button[data-library-more]{display:grid!important;place-items:center!important;width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0!important;border:0!important;border-radius:50%!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page #plan-entry .plan-library-more>button[data-library-more]:is(:hover,[aria-expanded="true"]){background:transparent!important;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important}
+/* Vista do plano — «Editar» como as outras ações principais: pílula azul-escura com o lápis. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page #plan-preview #preview-edit.plan-preview-edit{display:inline-flex!important;align-items:center!important;gap:8px!important;height:44px!important;min-height:44px!important;width:auto!important;padding:0 20px 0 18px!important;border:0!important;border-radius:999px!important;outline:none!important;box-shadow:none!important;background:var(--tm-action-main-bg,#3c4f6e)!important;color:#fff!important;font:500 15px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page #plan-preview #preview-edit.plan-preview-edit :is(svg,.plan-preview-edit-icon){width:17px!important;height:17px!important;color:#fff!important;stroke:currentColor!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page #plan-preview #preview-edit.plan-preview-edit:hover{filter:brightness(1.08)}

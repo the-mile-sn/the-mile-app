@@ -396,11 +396,9 @@ def _summary(c, row, value, names):
     }
 
 
-def list_publications(c, actor):
-    admin._admin(c, actor)
+def _publication_summaries(c, rows):
     names = _name_map(c)
     items = []
-    rows = _rows(c)
     for row in rows:
         try:
             value = json.loads(row["snapshot_json"])
@@ -409,6 +407,19 @@ def list_publications(c, actor):
             items.append(_summary(c, row, value, names))
         except (TypeError, ValueError):
             continue
+    return items
+
+
+def publication_summaries(c, actor):
+    """Per-plan field counts and states only (used by the overview, without the reuse audit)."""
+    admin._admin(c, actor)
+    return _publication_summaries(c, _rows(c))
+
+
+def list_publications(c, actor):
+    admin._admin(c, actor)
+    rows = _rows(c)
+    items = _publication_summaries(c, rows)
     return {"language":"en", "items":items, "total":len(items),
             "reuse_audit":_reuse_audit(c,items,rows),
             "scope":"published_versions_only", "csv_export":False}

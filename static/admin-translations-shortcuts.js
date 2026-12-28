@@ -50,6 +50,7 @@
       // tratar aparecem como aviso em «Traduções» e em «Mais».
       try{
         const overview=await response.json();
+        window.tmTranslationsOverview={at:Date.now(),data:overview};
         const st=(overview&&overview.statuses)||{};
         const pending=["missing","outdated","pending","legacy_review"].reduce((n,k)=>n+(Number(st[k])||0),0);
         window.tmTranslationsPending=pending;
