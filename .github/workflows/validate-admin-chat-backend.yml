@@ -24,11 +24,13 @@ jobs:
       - name: Verify Admin inbox resources registered and feature remains off
         run: |
           python - <<'PY'
+          import re
           from pathlib import Path
           html=Path('static/admin-microcycles.html').read_text()
           app=Path('app.py').read_text()
-          assert '/admin-chat-v2.js?v=8' in html
-          assert '/admin-chat-v2.css?v=9' in html
+          # A versão (?v=) muda sempre que o ficheiro muda; confirma só que está registado.
+          assert re.search(r'/admin-chat-v2\.js\?v=\d+', html)
+          assert re.search(r'/admin-chat-v2\.css\?v=\d+', html)
           assert "'/admin-chat-v2.js': 'admin-chat-v2.js'" in app
           assert "'/admin-chat-v2.css': 'admin-chat-v2.css'" in app
           assert "os.environ.get('MILE_CHAT_API_ENABLED')!='1'" in app

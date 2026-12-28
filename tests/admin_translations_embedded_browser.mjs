@@ -274,8 +274,9 @@ try{
     // relocated after that section by the existing mobile navigation.
     assert.equal(await nav.evaluate(el=>el.previousElementSibling?.id),
       "tm-admin-nav-appointments","Traduções must follow Agendamentos");
-    assert.ok(await page.locator("#tm-i18n-library-plan").count());
-    assert.ok(await page.locator("#tm-i18n-library-plan-mobile").count());
+    // 28/12/2026: sem atalhos para as Traduções fora da própria zona de Traduções.
+    assert.equal(await page.locator("#tm-i18n-library-plan").count(),0);
+    assert.equal(await page.locator("#tm-i18n-library-plan-mobile").count(),0);
     // Desktop (30/11): Traduções vive no «⋯ Mais», que abre por clique um painel ao lado.
     const moreDesk=page.locator("#tm-admin-nav-more-desk");
     if(await moreDesk.isVisible()){
@@ -481,6 +482,7 @@ try{
         "tm-i18n-library-plan-mobile":"tm-i18n-library-plan");
       const create=document.getElementById(mobile?
         "entry-create-mobile":"entry-create");
+      if(!icon)return {visible:false,scrollWidth:document.documentElement.scrollWidth,width:innerWidth};
       const a=icon.getBoundingClientRect(),b=create.getBoundingClientRect();
       const navIcon=document.querySelector("#tm-admin-nav-translations .tm-admin-nav-icon svg");
       const quickIcon=icon.querySelector("svg");
@@ -513,19 +515,8 @@ try{
     const preview=page.locator("#plan-preview");
     await preview.waitFor({state:"visible"});
     await preview.locator(".plan-preview-meal > summary").click();
-    const toggle=preview.locator("#tm-plan-preview-language");
-    assert.equal(await toggle.locator("span").textContent(),"EN");
-    await toggle.click();
-    await preview.getByText("Breakfast",{exact:true}).waitFor();
-    assert.equal(await preview.locator(".plan-preview-option-heading strong").first().textContent(),"Option 1");
-    assert.equal(await toggle.getAttribute("aria-pressed"),"true");
-    assert.equal(await toggle.locator("span").textContent(),"PT");
-    assert.equal(await preview.locator(".plan-preview-meal").first().getAttribute("open"),"");
-    await toggle.click();
-    await preview.getByText("Pequeno almoço",{exact:true}).waitFor();
-    assert.equal(await preview.locator(".plan-preview-option-heading strong").first().textContent(),"Opção 1");
-    assert.equal(await toggle.getAttribute("aria-pressed"),"false");
-    assert.equal(await toggle.locator("span").textContent(),"EN");
+    // 28/12/2026: sem botão de tradução na pré-visualização do plano (só na zona de Traduções).
+    assert.equal(await preview.locator("#tm-plan-preview-language").count(),0);
     // The existing desktop header replaces the lower back button; mobile keeps its own.
     await page.locator('#tm-dashboard-return-button:visible, #plan-preview #preview-back:visible').first().click();
     await page.locator("#plan-entry").waitFor({state:"visible"});
@@ -544,28 +535,12 @@ try{
     await clinicalTitle.fill("Título clínico por guardar");
     assert.equal(await page.locator("#plan-state-chip").getAttribute("data-state"),"dirty");
     assert.equal(await page.evaluate(()=>window.tmCurrentPlanTranslationDraft()),"editor-draft-test");
-    const editorButton=page.locator("#tm-plan-editor-translation");
-    await editorButton.waitFor({state:"visible"});
-    const savesBefore=planSaveRequests;
-    await editorButton.click();
-    const dialog=page.locator("#tm-plan-translation-dialog");
-    await dialog.locator(".i18n-plan-field").waitFor();
-    assert.match(await dialog.innerText(),/Atleta fictício/);
-    assert.equal(await dialog.locator("textarea").inputValue(),"Option 1");
-    assert.equal(await dialog.getByRole("button",{name:"Guardar e aprovar",exact:true}).isDisabled(),true);
-    assert.equal(await dialog.getByText("Revisei esta tradução").count(),0);
-    assert.equal(await dialog.locator("summary > svg path").first().getAttribute("d"),"M6.5 9.5 12 15l5.5-5.5");
-    assert.equal(await dialog.locator('[data-status="approved"] svg path').first().getAttribute("d"),"M5.5 12.5 10 17l8.5-10");
-    assert.equal(await dialog.locator(".tm-plan-review-footer").evaluate(el=>getComputedStyle(el).justifyContent),"flex-end");
-    assert.equal(await dialog.locator("input[type=file]").count(),0);
-    assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+3),true);
-    await dialog.getByRole("button",{name:"Fechar",exact:true}).click();
-    await dialog.waitFor({state:"detached"});
+    // 28/12/2026: sem botão de tradução no editor do plano (só na zona de Traduções).
+    assert.equal(await page.locator("#tm-plan-editor-translation").count(),0);
     assert.equal(await page.locator("#plan-editor").isVisible(),true);
     assert.equal(await clinicalTitle.inputValue(),"Título clínico por guardar");
     assert.equal(await page.locator("#plan-state-chip").getAttribute("data-state"),"dirty");
     assert.deepEqual(clinicalWrites,[],"Review must not write or publish a clinical draft");
-    assert.equal(planSaveRequests,savesBefore,"Opening and closing must not save translations");
     await page.close();
     process.stdout.write("Embedded admin translation navigation "+name+" passed\n");
   }

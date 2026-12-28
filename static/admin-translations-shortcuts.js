@@ -55,55 +55,8 @@
         window.tmTranslationsPending=pending;
         document.dispatchEvent(new CustomEvent("tm:translations-pending",{detail:{pending}}));
       }catch(_){}
-      add("new","food","Traduções");
-      add("dish-add-toggle","dish","Traduções");
-      add("recipe-add","recipe","Traduções");
-      add("supp-library-new","supplement","Traduções · Suplementação");
-      add("entry-create","plan","Traduções · Planos");
-      add("entry-create-mobile","plan","Traduções · Planos");
-      const edit=document.querySelector("#tm-plan-page #preview-edit");
-      if(edit&&!document.getElementById("tm-plan-preview-language")){
-        const button=document.createElement("button");
-        button.type="button";button.id="tm-plan-preview-language";
-        button.className="tm-i18n-library-link tm-action-secondary";
-        button.title="Ver plano em inglês";
-        button.setAttribute("aria-label",button.title);
-        button.setAttribute("aria-pressed","false");
-        const glyph=nav?.querySelector(".tm-admin-nav-icon svg");
-        if(glyph){const copy=glyph.cloneNode(true);copy.setAttribute("aria-hidden","true");button.append(copy);}
-        const label=document.createElement("span");label.textContent="EN";button.append(label);
-        button.addEventListener("click",async()=>{
-          button.disabled=true;
-          try{await window.tmTogglePlanPreviewLanguage();}
-          catch(_){alert("Não foi possível visualizar esta versão em inglês. Confirma se o plano está publicado e atualizado.");}
-          finally{button.disabled=false;}
-        });
-        const actions=document.createElement("span");actions.className="tm-plan-preview-actions";
-        edit.before(actions);actions.append(button,edit);
-      }
-      const newPlan=document.querySelector("#tm-plan-page #new-plan");
-      if(newPlan&&!document.getElementById("tm-plan-editor-translation")){
-        const button=document.createElement("button");
-        button.type="button";button.id="tm-plan-editor-translation";
-        button.className="tm-i18n-library-link tm-action-secondary";
-        button.title="Traduções da versão publicada";
-        button.setAttribute("aria-label",button.title);
-        const glyph=nav?.querySelector(".tm-admin-nav-icon svg");
-        if(glyph){const copy=glyph.cloneNode(true);copy.setAttribute("width","18");copy.setAttribute("height","18");copy.setAttribute("aria-hidden","true");button.append(copy);}
-        else button.textContent="EN";
-        button.addEventListener("click",async()=>{
-          const id=window.tmCurrentPlanTranslationDraft?.();
-          if(!id){alert("Guarda o plano antes de rever as traduções da versão publicada.");return;}
-          button.disabled=true;
-          try{await window.tmOpenPlanTranslationReview(id);}
-          catch(_){alert("Não foi possível abrir as traduções.");}
-          finally{button.disabled=false;}
-        });
-        const actions=document.createElement("span");
-        actions.className="tm-plan-editor-actions";
-        newPlan.before(actions);
-        actions.append(button,newPlan);
-      }
+      // 28/12/2026: sem atalhos para as Traduções nas bibliotecas, na pré-visualização ou no editor
+      // dos planos — fica só a zona de Traduções (menu) e o aviso de traduções por tratar.
     }catch(_){/* An unavailable opt-in service must not change current UI. */}
   };
   new MutationObserver(activate).observe(workspace,{attributes:true,attributeFilter:["hidden"]});
