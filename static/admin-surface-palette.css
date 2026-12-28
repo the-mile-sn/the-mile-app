@@ -15486,3 +15486,9 @@ html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #profile-recipe-acces
 html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel #profile-recipe-access .tm-recipe-category-empty{padding:10px 12px!important;font-size:14px!important;color:var(--tm-ui-muted)!important;background:none!important}
 /* 28/12/2026 (Raquel): Formulários › Peso — a tabela mostra só as entradas (sem linha de cabeçalho). */
 html[data-admin-theme] body:not(#z1):not(#z2) #admin-workspace table.tm-weight-records>thead{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+/* 28/12/2026 (Raquel): todas as listas de pesquisa de clientes com o mesmo realce suave no hover/teclado
+   (Início, Clientes, Formulários) — o cinzento-escuro antigo saiu. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #admin-workspace :is(.tm-db-player-option,.tm-player-search-option,#tm-forms-results [role="option"],#tm-players-search-options [role="option"]):is(:hover,:focus-visible,.is-active,[aria-selected="true"]){background:transparent!important;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--tm-ui-text)!important;outline:none!important}
+/* A opção ativa das pesquisas (teclado) usa o mesmo realce suave — só no backoffice. */
+html[data-admin-theme] body #admin-workspace{--tm-search-active:transparent}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #admin-workspace .tm-search-active{background-color:transparent!important;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}

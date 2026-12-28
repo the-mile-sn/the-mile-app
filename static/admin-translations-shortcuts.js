@@ -41,8 +41,11 @@
     if(workspace.hidden || checked)return;
     checked=true;
     try{
-      const response=await fetch("/api/v2/admin/i18n/overview",{
+      const request=fetch("/api/v2/admin/i18n/overview",{
         credentials:"same-origin",headers:{"Accept":"application/json"}});
+      // 28/12/2026: a página de Traduções espera por este mesmo pedido em vez de fazer outro.
+      window.tmTranslationsOverviewRequest={at:Date.now(),promise:request.then(r=>r.ok?r.clone().json():null).catch(()=>null)};
+      const response=await request;
       if(!response.ok)return; // Missing schema, disabled flag or lack of permission: inert.
       const nav=document.getElementById("tm-admin-nav-translations");
       if(nav)nav.hidden=false;
