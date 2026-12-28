@@ -11,7 +11,7 @@
  border:0;border-radius:var(--tm-action-new-radius,999px);color:var(--tm-ui-text);
  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
-.tm-work-subtle-button:hover{background:var(--tm-ui-hover)}
+.tm-work-subtle-button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-work-section-divider{height:1px;background:var(--tm-ui-divider);margin:19px 0 16px}
 .tm-work-list-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
 .tm-work-list-header h4{font:600 14px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;margin:0}
@@ -58,7 +58,7 @@ html[data-admin-theme] body dialog.tm-work-tasks-dialog .tm-work-line-action.is-
  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;
  cursor:pointer;transition:background-color .15s ease
 }
-.tm-work-task-segments button:hover{background:var(--tm-ui-hover);color:var(--tm-ui-text)}
+.tm-work-task-segments button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)}
 .tm-work-task-segments button.is-selected{
  background:var(--tm-ui-subcard);color:var(--tm-ui-text)
 }
@@ -104,7 +104,7 @@ html[data-admin-theme="light"] .tm-work-dialog{color-scheme:light}
  padding:7px;border:0;border-radius:10px;background:var(--tm-action-icon-bg);
  color:var(--tm-ui-text);cursor:pointer
 }
-.tm-work-dialog-title>button:hover{background:var(--tm-ui-hover)}
+.tm-work-dialog-title>button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .tm-work-dialog-title>button svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tm-work-dialog-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;min-width:0}
 .tm-work-field{
@@ -227,7 +227,7 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 #tm-dashboard :is(.tm-db-tasks-add,.tm-db-tasks-open):hover{
- background:var(--tm-ui-hover);color:var(--tm-ui-text)
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover));color:var(--tm-ui-text)
 }
 #tm-dashboard :is(.tm-db-tasks-add,.tm-db-tasks-open):focus-visible{
  outline:2px solid var(--tm-shell-focus,#82a8c9);outline-offset:2px
@@ -272,8 +272,7 @@ html[data-admin-theme] body dialog.tm-work-dialog button[hidden]{display:none!im
  font:500 12px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer
 }
 #tm-dashboard .tm-db-add-menu a:is(:hover,:focus-visible){
- background:var(--tm-ui-hover)
-}
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 @media(max-width:650px){
  #tm-dashboard .tm-db-today-tasks{padding:14px}
  #tm-dashboard .tm-db-add-menu{right:0;bottom:calc(100% + 8px)}

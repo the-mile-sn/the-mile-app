@@ -74,7 +74,7 @@ html[data-admin-theme="light"] #tm-recipe-library-page .recipe-editor-panel{back
 /* Recipe editor refinements: quantities first, compact category management. */
 #tm-recipe-library-page .recipe-library-toolbar{grid-template-columns:minmax(0,2fr) minmax(160px,1fr) minmax(135px,.7fr) auto auto}
 #tm-recipe-library-page .recipe-library-toolbar .recipe-category-toggle{white-space:nowrap;height:43px;background:transparent;border:1px solid var(--recipe-border);color:var(--recipe-text)}
-#tm-recipe-library-page .recipe-library-toolbar .recipe-category-toggle:hover{background:rgba(127,138,155,.10)}
+#tm-recipe-library-page .recipe-library-toolbar .recipe-category-toggle:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #tm-recipe-library-page .recipe-ingredients-head,#tm-recipe-library-page .recipe-ingredient-row{grid-template-columns:minmax(135px,1.15fr) minmax(80px,.7fr) minmax(0,2fr) 36px}
 #tm-recipe-library-page .recipe-category-manage{margin:0 0 16px!important;padding:15px 18px!important;background:var(--recipe-panel);border:1px solid var(--recipe-border);border-radius:12px}
 #tm-recipe-library-page .recipe-category-manage[hidden]{display:none!important}
@@ -228,7 +228,7 @@ html[data-admin-theme="light"] #tm-recipe-library-page .recipe-status-published{
 #tm-recipe-library-page .recipe-library-utilities .recipe-primary{padding:8px 17px;font-weight:600}
 #tm-recipe-library-page .recipe-list-meta{display:flex;align-items:center;gap:10px;min-height:27px;margin:0 0 10px;color:var(--recipe-muted);font-size:11px}
 #tm-recipe-library-page .recipe-list-meta .recipe-category-toggle{margin-left:auto;display:inline-flex;align-items:center;gap:6px;min-height:28px;height:29px;padding:4px 9px;background:transparent;border:0;color:var(--recipe-muted);font-weight:500;font-size:11px}
-#tm-recipe-library-page .recipe-list-meta .recipe-category-toggle:hover{color:var(--recipe-text);background:rgba(127,138,155,.08)}
+#tm-recipe-library-page .recipe-list-meta .recipe-category-toggle:hover{color:var(--recipe-text);background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #tm-recipe-library-page .recipe-clear-filters{background:transparent;color:var(--recipe-muted);border:0;min-height:26px;padding:3px 5px;font-size:11px;text-decoration:underline;text-underline-offset:3px}
 #tm-recipe-library-page .recipe-row-actions .recipe-view{background:transparent;border:1px solid var(--recipe-border);color:var(--recipe-text)}
 #tm-recipe-library-page .recipe-row-actions .recipe-view:hover{border-color:var(--recipe-text)}
@@ -436,7 +436,7 @@ html[data-admin-theme="light"] #tm-recipe-library-page .recipe-table-filter-row 
 #tm-recipe-library-page .tm-library-pagination button:disabled,
 #dish-editor-list .tm-library-pagination button:disabled{opacity:.45;cursor:default}
 #tm-recipe-library-page .tm-library-pagination button:not(:disabled):hover,
-#dish-editor-list .tm-library-pagination button:not(:disabled):hover{background:rgba(127,138,155,.10)}
+#dish-editor-list .tm-library-pagination button:not(:disabled):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 
 /* Borderless culinary library and editor panels.
    Preserve linked, pending, error, focus and control borders. */

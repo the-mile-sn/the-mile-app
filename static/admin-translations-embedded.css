@@ -87,7 +87,7 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   font:500 12px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:var(--tm-ui-muted);
 }
 @media (hover:hover) and (pointer:fine){
-  .tm-admin-translations-page button.i18n-library:hover{background:var(--tm-ui-hover)}
+  .tm-admin-translations-page button.i18n-library:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 }
 .tm-admin-translations-page button.i18n-library:active{transform:scale(.992)}
 .tm-admin-translations-page .i18n-library[aria-pressed="true"]{
@@ -106,7 +106,7 @@ html[data-admin-theme="light"] .tm-admin-translations-page{
   white-space:nowrap;text-decoration:none;
 }
 @media (hover:hover) and (pointer:fine){
-  .tm-admin-translations-page .i18n-link:hover{background:var(--tm-ui-hover)}
+  .tm-admin-translations-page .i18n-link:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 }
 
 /* Existing filter controls; library cards are the sole scope selector. */
@@ -177,7 +177,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 .tm-admin-translations-page .i18n-result-arrow{display:flex;align-items:center;justify-content:center;color:var(--tm-ui-muted)}
 .tm-admin-translations-page .i18n-result-arrow svg{display:block;width:18px;height:18px}
 @media(hover:hover) and (pointer:fine){
-  .tm-admin-translations-page button.i18n-result:hover{background:var(--tm-ui-hover)}
+  .tm-admin-translations-page button.i18n-result:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 }
 .tm-admin-translations-page button.i18n-result:active{transform:scale(.992)}
 
@@ -219,7 +219,7 @@ html[data-admin-theme] body #admin-workspace .tm-admin-translations-page .tm-sel
 .tm-admin-translations-page .i18n-quiet{background:transparent;min-height:36px}
 @media(hover:hover) and (pointer:fine){
   .tm-admin-translations-page :is(.i18n-primary,.i18n-secondary,.i18n-quiet,.i18n-pagination button):not(:disabled):hover{
-    background:var(--tm-ui-hover);
+    background-image:linear-gradient(var(--tm-hover),var(--tm-hover));
   }
 }
 .tm-admin-translations-page :is(.i18n-primary,.i18n-secondary,.i18n-quiet,.i18n-pagination button):active:not(:disabled){
@@ -748,7 +748,7 @@ dialog.i18n-review-dialog #i18n-history-panel[open]>summary svg{transform:rotate
 #i18n-results .i18n-record-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 #i18n-results .i18n-record-toggle:hover{color:var(--tm-action-secondary-fg)}
 #i18n-plan-items .i18n-plan-item{background:var(--tm-ui-search)}
-#i18n-plan-items .i18n-plan-item:hover{background:var(--tm-ui-hover)}
+#i18n-plan-items .i18n-plan-item:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 .i18n-plan-manager-section :is(.i18n-plan-common-item,.i18n-plan-coverage-stat,.i18n-plan-audit-stat,.i18n-plan-private-publication){background:var(--tm-ui-search)}
 .i18n-plan-manager-section .i18n-plan-option .i18n-plan-field{background:transparent}
 .i18n-plan-manager-section :is(.i18n-plan-option,.i18n-plan-private-publication,.i18n-plan-common-detail) :is(.i18n-plan-pt,.i18n-plan-en){background:var(--tm-ui-search)}

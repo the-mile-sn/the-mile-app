@@ -29,7 +29,7 @@ html[data-admin-theme] #admin-workspace #consumption-panel{
  color:var(--rec-text);border:0;border-radius:12px;font-size:14px;font-weight:500;cursor:pointer;
 }
 #consumption-panel .tm-record-day-nav button:is(:first-child,:last-child){font-size:25px;line-height:1;font-weight:400}
-#consumption-panel .tm-record-day-nav button:hover{background:var(--tm-ui-hover)!important}
+#consumption-panel .tm-record-day-nav button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
 #consumption-panel #consumption-results{display:flex;flex-direction:column;gap:14px;min-width:0}
 #consumption-panel .tm-consumption-empty,
 #consumption-panel .tm-record-loading{
@@ -158,7 +158,7 @@ html[data-admin-theme] #admin-workspace #tm-admin-legacy #consumption-panel .tm-
  background:var(--rec-sub)!important;color:var(--rec-muted)!important;cursor:pointer;
 }
 html[data-admin-theme] #admin-workspace #tm-admin-legacy #consumption-panel .tm-record-calendar-button:hover{
- background:var(--tm-ui-hover)!important;color:var(--rec-text)!important;
+ background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important;color:var(--rec-text)!important;
 }
 html[data-admin-theme] #admin-workspace #tm-admin-legacy #consumption-panel .tm-record-calendar-button:focus-visible{
  outline:2px solid var(--rec-muted);outline-offset:2px;
@@ -207,7 +207,7 @@ html[data-admin-theme] #admin-workspace #consumption-panel .tm-record-date-popov
 #consumption-panel .tm-record-picker-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;align-items:center;text-align:center}
 #consumption-panel .tm-record-picker-grid .tm-record-weekday{font-size:11px;color:var(--rec-muted);padding:7px 0}
 #consumption-panel .tm-record-picker-grid button{min-width:0;width:100%;min-height:34px;border:0;border-radius:8px;background:transparent;color:var(--rec-text);font-size:12px;padding:3px;cursor:pointer}
-#consumption-panel .tm-record-picker-grid button:hover{background:var(--rec-sub)}
+#consumption-panel .tm-record-picker-grid button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
 #consumption-panel .tm-record-picker-grid button.is-selected{background:var(--rec-field);font-weight:600}
 html[data-admin-theme] #admin-workspace #consumption-panel .tm-record-metric .tm-record-track{
  height:7px!important;overflow:hidden;border-radius:999px;background:var(--rec-sub)!important;
@@ -436,3 +436,10 @@ html[data-admin-theme] #consumption-panel .tm-record-overview .tm-record-macro-r
   font-size:11px!important;
  }
 }
+
+/* 28/12/2026: ‹ Hoje › numa pílula só, igual ao resto do backoffice (Microciclos, Início). */
+html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav{display:inline-flex!important;align-items:center!important;gap:2px!important;width:auto!important;flex:0 0 auto!important;padding:4px!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important}
+html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>button{display:grid!important;place-items:center!important;width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;padding:0!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:500 14px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important}
+html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>#consumption-today{width:auto!important;min-width:0!important;padding:0 12px!important}
+html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>button svg{width:20px;height:20px}
+html[data-admin-theme] body #admin-workspace #consumption-panel .tm-record-day-nav>button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
