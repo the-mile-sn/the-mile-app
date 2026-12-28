@@ -535,28 +535,12 @@ try{
     await clinicalTitle.fill("Título clínico por guardar");
     assert.equal(await page.locator("#plan-state-chip").getAttribute("data-state"),"dirty");
     assert.equal(await page.evaluate(()=>window.tmCurrentPlanTranslationDraft()),"editor-draft-test");
-    const editorButton=page.locator("#tm-plan-editor-translation");
-    await editorButton.waitFor({state:"visible"});
-    const savesBefore=planSaveRequests;
-    await editorButton.click();
-    const dialog=page.locator("#tm-plan-translation-dialog");
-    await dialog.locator(".i18n-plan-field").waitFor();
-    assert.match(await dialog.innerText(),/Atleta fictício/);
-    assert.equal(await dialog.locator("textarea").inputValue(),"Option 1");
-    assert.equal(await dialog.getByRole("button",{name:"Guardar e aprovar",exact:true}).isDisabled(),true);
-    assert.equal(await dialog.getByText("Revisei esta tradução").count(),0);
-    assert.equal(await dialog.locator("summary > svg path").first().getAttribute("d"),"M6.5 9.5 12 15l5.5-5.5");
-    assert.equal(await dialog.locator('[data-status="approved"] svg path').first().getAttribute("d"),"M5.5 12.5 10 17l8.5-10");
-    assert.equal(await dialog.locator(".tm-plan-review-footer").evaluate(el=>getComputedStyle(el).justifyContent),"flex-end");
-    assert.equal(await dialog.locator("input[type=file]").count(),0);
-    assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+3),true);
-    await dialog.getByRole("button",{name:"Fechar",exact:true}).click();
-    await dialog.waitFor({state:"detached"});
+    // 28/12/2026: sem botão de tradução no editor do plano (só na zona de Traduções).
+    assert.equal(await page.locator("#tm-plan-editor-translation").count(),0);
     assert.equal(await page.locator("#plan-editor").isVisible(),true);
     assert.equal(await clinicalTitle.inputValue(),"Título clínico por guardar");
     assert.equal(await page.locator("#plan-state-chip").getAttribute("data-state"),"dirty");
     assert.deepEqual(clinicalWrites,[],"Review must not write or publish a clinical draft");
-    assert.equal(planSaveRequests,savesBefore,"Opening and closing must not save translations");
     await page.close();
     process.stdout.write("Embedded admin translation navigation "+name+" passed\n");
   }
