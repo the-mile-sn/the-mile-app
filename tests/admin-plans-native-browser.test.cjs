@@ -185,9 +185,9 @@ test("WebKit/Safari-style engine renders Planos cards, macros and small Peri-tre
    return {display:getComputedStyle(stats).display,columns:getComputedStyle(stats).gridTemplateColumns,
     pad:getComputedStyle(first).paddingTop,background:getComputedStyle(first).backgroundColor};
   });
-  // 27/12/2026 (canvas aprovado): totais numa linha à direita, sem cartões.
-  assert.equal(cardCss.display,"flex",JSON.stringify(cardCss));
-  assert.equal(cardCss.pad,"0px",JSON.stringify(cardCss));
+  // 28/12/2026 (canvas «Ver plano · A + C»): no computador largo os totais passam para o resumo à esquerda.
+  assert.equal(cardCss.display,"none",JSON.stringify(cardCss));
+  assert.equal(await page.locator("#tm-plan-page #plan-editor .plan-summary-rail").isVisible(),true);
   await page.screenshot({path:"plans-native-webkit-editor.png",fullPage:true});
   assert.deepEqual(errors,[]);
   await context.close();
