@@ -1,0 +1,138 @@
+/* Pedido de refeições (28/12/2026): formulário público das Equipas, aberto por link em themile.pt.
+   Nome → uma opção por refeição → confirmar → enviado. Vale sempre a última resposta. */
+(() => {
+ "use strict";
+ const token = new URLSearchParams(location.search).get("t") || "";
+ const app = document.getElementById("app");
+ const WEEK = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+ const ERR = {order_closed: "O prazo para responder já terminou.", order_form_not_found: "Este link não está disponível.",
+  order_person_not_found: "Não encontrámos o teu nome. Volta atrás e escolhe-o de novo.", invalid_order_choice: "O menu mudou entretanto. Recarrega a página e escolhe de novo.",
+  incomplete_order: "Falta escolher uma opção.", too_many_order_people: "Não foi possível juntar o teu nome. Fala com o nutricionista da equipa."};
+ const CHECK = '<svg viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg>';
+ const BACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+ let data = null;
+ const fresh = () => ({step: 0, query: "", names: [], who: null, adding: false, picks: {}, note: "", review: false, sending: false, error: ""});
+ let s = fresh(), shown = null;
+
+ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+ const btn = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; };
+ const svg = (cls, markup, size) => { const n = el("span", cls); n.innerHTML = markup; if (size) { n.firstChild.setAttribute("width", size); n.firstChild.setAttribute("height", size); } n.setAttribute("aria-hidden", "true"); return n; };
+ const url = (path, query) => "pedido/" + path + "?" + new URLSearchParams({t: token, ...query});
+ async function api(path, query, body) {
+  let r, j = {};
+  try { r = await fetch(url(path, query), body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {}); j = await r.json(); }
+  catch (e) { throw Error("Sem ligação. Confirma a internet e tenta outra vez."); }
+  if (!r.ok) throw Error(ERR[j.error] || "Não foi possível concluir. Tenta outra vez.");
+  return j;
+ }
+ const day = iso => { const [y, m, d] = iso.split("-").map(Number); return WEEK[new Date(Date.UTC(y, m - 1, d)).getUTCDay()] + ", " + String(d).padStart(2, "0") + "/" + String(m).padStart(2, "0"); };
+ const deadline = () => day(data.closes_on) + ", às " + data.closes_time;
+ const chosen = m => m.options.find(o => o.id === s.picks[m.id]);
+ const photo = (o, lazy) => { if (!o || !o.photo) return el("span", "blank"); const i = el("img"); i.alt = ""; if (lazy) i.loading = "lazy"; i.src = url("foto", {id: o.id}); i.addEventListener("error", () => i.replaceWith(el("span", "blank"))); return i; };
+ const go = change => { Object.assign(s, {error: ""}, change); render(); };
+
+ function message(title, text) { const d = el("div", "done"), c = el("div"); c.append(el("h1", "", title), el("p", "muted", text)); d.append(c); app.replaceChildren(d); }
+
+ /* ---------- nome ---------- */
+ let timer = null, turn = 0;
+ function start() {
+  const root = el("div", "start"), intro = el("div");
+  const p = el("p", "muted"); p.append(data.club + " · " + data.title + ", " + day(data.deliver_on) + ".", el("br"), "Responde até " + deadline() + ".");
+  intro.append(el("h1", "", "Escolhe as tuas refeições"), p);
+  const field = el("label", "field", "O teu nome"), input = el("input");
+  input.autocomplete = "off"; input.placeholder = "Escreve as primeiras letras"; input.maxLength = 80; input.value = s.query; field.append(input);
+  const list = el("div", "names"), add = el("div", "start-add"), other = btn("link", "O meu nome não aparece", () => { s.adding = !s.adding; paint(); });
+  const paint = () => {
+   list.replaceChildren(...s.names.map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
+   list.hidden = !s.names.length || s.adding;
+   add.replaceChildren(); add.hidden = !s.adding; other.textContent = s.adding ? "Procurar o meu nome" : "O meu nome não aparece";
+   if (s.adding) {
+    const f = el("label", "field", "A tua divisão"), sel = el("select");
+    for (const d of data.divisions) { const o = el("option", "", d.name); o.value = d.id; sel.append(o); }
+    f.append(sel);
+    const err = el("p", "error"); err.setAttribute("role", "alert");
+    add.append(f, err, btn("main", "Continuar", () => {
+     const name = input.value.trim().replace(/\s+/g, " ");
+     if (name.length < 3) { err.textContent = "Escreve o teu nome completo."; input.focus(); return; }
+     enter({name, division_id: sel.value, division: sel.selectedOptions[0].textContent});
+    }));
+   }
+  };
+  input.addEventListener("input", () => {
+   s.query = input.value; clearTimeout(timer);
+   timer = setTimeout(async () => {
+    const mine = ++turn, q = s.query.trim();
+    try { const r = q.length > 1 ? await api("nomes", {q}) : {names: []}; if (mine === turn && s.step === 0) { s.names = r.names; paint(); } } catch (e) { /* tenta na próxima letra */ }
+   }, 220);
+  });
+  paint(); root.append(intro, field, list, add, other);
+  const first = data.meals[0].options.find(o => o.photo), parts = [];
+  if (first) { const hero = photo(first); hero.classList.add("hero"); parts.push(hero); }
+  app.replaceChildren(...parts, root);
+ }
+ const enter = who => { turn++; go({who, step: 1, picks: {}, note: "", review: false, adding: false}); };
+
+ /* ---------- opções ---------- */
+ const total = () => data.meals.length + 1;
+ function header(title, sub) {
+  const h = el("header", "head"), row = el("div", "steps"), bars = el("div", "bars");
+  const back = btn("back", null, () => go({step: s.step - 1})); back.innerHTML = BACK; back.setAttribute("aria-label", "Voltar");
+  bars.setAttribute("role", "img"); bars.setAttribute("aria-label", "Passo " + s.step + " de " + total());
+  for (let i = 1; i <= total(); i++) bars.append(el("i", i <= s.step ? "on" : ""));
+  row.append(back, bars); h.append(row, el("h1", "", title)); if (sub) h.append(el("p", "muted", sub));
+  return h;
+ }
+ const allergens = o => !data.allergens ? "" : o.allergens ? "Contém " + o.allergens : "Sem alergénios indicados";
+ function choose(m) {
+  const body = el("div", "body" + (shown !== s.step ? " enter" : "")); body.setAttribute("role", "radiogroup"); body.setAttribute("aria-label", m.name);
+  const next = btn("main", "", () => go({step: s.review ? total() : s.step + 1}));
+  const paint = () => { for (const b of body.children) b.setAttribute("aria-checked", String(b.dataset.id === s.picks[m.id])); next.disabled = !chosen(m); next.textContent = chosen(m) ? "Continuar" : "Escolhe uma opção"; };
+  for (const o of m.options) {
+   const b = btn("option", null, () => { s.picks[m.id] = o.id; paint(); }); b.dataset.id = o.id; b.setAttribute("role", "radio");
+   const copy = el("span", "copy"); copy.append(el("strong", "", o.name)); if (o.sides) copy.append(el("span", "", o.sides)); if (allergens(o)) copy.append(el("span", "", allergens(o)));
+   b.append(photo(o, true), copy, svg("check", CHECK, 13)); body.append(b);
+  }
+  paint();
+  const foot = el("div", "foot"); foot.append(next);
+  app.replaceChildren(header("Que " + m.name.toLocaleLowerCase("pt-PT") + " preferes?"), body, foot);
+ }
+ function confirm() {
+  const body = el("div", "body" + (shown !== s.step ? " enter" : ""));
+  data.meals.forEach((m, i) => {
+   const o = chosen(m), box = el("div", "review"), row = el("div"), p = el("p"); p.append(el("span", "muted", m.name), el("strong", "", o.name));
+   const change = btn("", "Alterar", () => go({step: i + 1, review: true})); change.setAttribute("aria-label", "Alterar " + m.name);
+   row.append(p, change); if (o.photo) box.append(photo(o)); box.append(row); body.append(box);
+  });
+  if (data.notes) { const f = el("label", "field", "Nota para a cozinha"), t = el("textarea"); t.rows = 2; t.maxLength = 200; t.placeholder = "Opcional. Ex.: sem cebola, alergia a frutos secos"; t.value = s.note; t.addEventListener("input", () => { s.note = t.value; }); f.append(t); body.append(f); }
+  const foot = el("div", "foot");
+  if (s.error) { const e = el("p", "error", s.error); e.setAttribute("role", "alert"); foot.append(e); }
+  const send = btn("main", s.sending ? "A enviar…" : "Enviar escolhas", submit); send.disabled = s.sending; foot.append(send);
+  app.replaceChildren(header("Confirma e envia", s.who.name + " · " + s.who.division), body, foot);
+ }
+ async function submit() {
+  if (s.sending) return;
+  go({sending: true});
+  const mine = s;
+  try { await api("enviar", {}, {key: s.who.key, name: s.who.name, division_id: s.who.division_id, choices: s.picks, note: s.note}); if (mine === s) go({sending: false, step: total() + 1}); }
+  catch (e) { if (mine === s) { s.sending = false; s.error = e.message; render(); } }
+ }
+ function done() {
+  const root = el("div", "done"), copy = el("div"), sum = el("div", "sum"), end = el("div", "end");
+  copy.append(el("h1", "", "Escolhas enviadas, " + s.who.name.split(" ")[0]), el("p", "muted", "As tuas refeições vêm identificadas com o teu nome."));
+  for (const m of data.meals) { const o = chosen(m), row = el("div"), p = el("p"); p.append(el("span", "muted", m.name), el("strong", "", o.name)); if (o.photo) row.append(photo(o)); row.append(p); sum.append(row); }
+  end.append(el("p", "muted", "Podes mudar de ideias até " + deadline() + "."), btn("second", "Alterar escolhas", () => go({step: total(), review: true})), btn("main", "Responder por outra pessoa", () => { s = fresh(); render(); }));
+  root.append(svg("tick", CHECK, 34), copy, sum, end); app.replaceChildren(root);
+ }
+ function render() {
+  if (s.step === 0) start(); else if (s.step <= data.meals.length) choose(data.meals[s.step - 1]); else if (s.step === total()) confirm(); else done();
+  if (shown !== s.step) scrollTo(0, 0);
+  shown = s.step;
+ }
+
+ api("dados", {}).then(d => {
+  data = d; document.title = d.title + " · " + d.club;
+  if (d.state === "closed") return message("O prazo já terminou", "Este pedido fechou " + day(d.closes_on) + ", às " + d.closes_time + ". Se precisares de alterar alguma coisa, fala com o nutricionista da equipa.");
+  if (d.state === "not_ready") return message("Ainda não há opções", "O nutricionista está a preparar este pedido. Volta a abrir o link mais tarde.");
+  render();
+ }).catch(e => message("Não foi possível abrir", e.message));
+})();

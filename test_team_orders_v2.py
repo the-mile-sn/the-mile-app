@@ -1,0 +1,186 @@
+"""Equipas · Pedidos: divisões, formulário, link público, extras e sorteio no fecho."""
+import base64
+import hashlib
+import hmac
+import io
+import os
+import time
+import unittest
+from datetime import datetime, timedelta
+from unittest import mock
+from urllib.parse import urlencode
+
+from PIL import Image
+
+import test_app as fixtures
+import app
+import appointments_shopify_bridge_v2 as bridge
+import team_orders_v2 as orders
+
+SECRET = "synthetic-team-orders-secret-2026-never-live"
+PROXY = "/api/v2/shopify/app-proxy/pedido"
+
+
+class TeamOrdersTests(unittest.TestCase):
+    def setUp(self):
+        env = mock.patch.dict(os.environ, {"MILE_SHOPIFY_APP_SECRET": SECRET})
+        env.start()
+        self.addCleanup(env.stop)
+        self.portal = fixtures.PortalTest(methodName="test_deactivation_revokes_session")
+        self.portal.setUp()
+        self.admin = self.portal.admin
+        self.tid = self.ok(self.admin.request("/api/v2/team-reports", "POST", {"club": "FC Exemplo", "name": "Sub-19"}))["id"]
+        self.base = "/api/v2/team-reports/" + self.tid + "/orders"
+        with app.connect() as c:
+            for i, name in enumerate(("João Barros", "André Lopes", "Joana Pires")):
+                c.execute("INSERT INTO v2_athletes(id,name,created_at) VALUES(?,?,?)", ("at%d" % i, name, "2026-01-01"))
+                orders.teams.add_membership(c, self.tid, "at%d" % i, "2026-07-01")
+        today = orders._local().date()
+        self.when = {"title": "Deslocação J17", "deliver_on": (today + timedelta(days=5)).isoformat(), "deliver_time": "10:30",
+                     "place": "Centro de treinos", "closes_on": (today + timedelta(days=3)).isoformat(), "closes_time": "12:00"}
+
+    def ok(self, r):
+        self.assertIn(r["status"], (200, 201), r["body"])
+        return r["body"]
+
+    def public(self, sub="", method="GET", body=None, client=None, **query):
+        query.update({"shop": bridge._shop(), "path_prefix": os.environ.get("MILE_SHOPIFY_PROXY_PATH_PREFIX", bridge.PROXY_PATH_DEFAULT),
+                      "timestamp": str(int(time.time())), "logged_in_customer_id": ""})
+        material = "".join(sorted(k + "=" + str(v) for k, v in query.items())).encode()
+        query["signature"] = hmac.new(SECRET.encode(), material, hashlib.sha256).hexdigest()
+        return fixtures.Client().request(PROXY + sub + "?" + urlencode(query), method, body, csrf=False)
+
+    def make(self, **over):
+        fid = self.ok(self.admin.request(self.base, "POST", self.when))["id"]
+        meals = [{"name": "Marmita", "options": [{"name": "Frango com arroz", "sides": "Brócolos", "allergens": ""}, {"name": "Salmão", "allergens": "peixe"}]},
+                 {"name": "Snack", "options": [{"name": "Iogurte", "allergens": "leite"}, {"name": "Fruta"}]}]
+        view = self.ok(self.admin.request(self.base + "/" + fid, "PUT", {**self.when, "meals": meals, **over}))
+        self.fid, self.token = fid, view["form"]["url"].split("t=")[1]
+        self.pick = {m["id"]: m["options"][0]["id"] for m in view["form"]["meals"]}
+        return view
+
+    def staff(self):
+        divs = self.ok(self.admin.request(self.base))["divisions"]
+        d = next(x for x in divs if x["name"] == "Staff 1")
+        self.ok(self.admin.request(self.base + "/divisions/" + d["id"] + "/people", "POST", {"name": "Joaquim Dias"}))
+        return d["id"]
+
+    def test_default_divisions_and_management(self):
+        divs = self.ok(self.admin.request(self.base))["divisions"]
+        self.assertEqual([d["name"] for d in divs], list(orders.DIVISIONS))
+        self.assertEqual([p["name"] for p in divs[0]["people"]], ["André Lopes", "Joana Pires", "João Barros"])
+        new = self.ok(self.admin.request(self.base + "/divisions", "POST", {"name": "Formação"}))
+        self.assertEqual(self.admin.request(self.base + "/divisions", "POST", {"name": "formacao"})["status"], 400)
+        ids = [d["id"] for d in new["divisions"]]
+        out = self.ok(self.admin.request(self.base + "/divisions", "PUT", {"ids": ids[-1:] + ids[:-1]}))
+        self.assertEqual(out["divisions"][0]["name"], "Formação")
+        added = self.ok(self.admin.request(self.base + "/divisions/" + new["id"] + "/people", "POST", {"name": "Rita"}))
+        self.assertEqual(self.admin.request(self.base + "/divisions/" + new["id"], "DELETE")["status"], 400)
+        self.ok(self.admin.request(self.base + "/people/" + added["id"], "DELETE"))
+        self.ok(self.admin.request(self.base + "/divisions/" + new["id"], "DELETE"))
+        self.assertEqual(self.admin.request(self.base + "/divisions/" + ids[0], "DELETE")["status"], 400)
+
+    def test_public_link_last_answer_wins_and_names_stay_private(self):
+        self.staff()
+        self.make()
+        self.assertEqual(fixtures.Client().request(PROXY + "/dados?t=" + self.token, csrf=False)["status"], 403)
+        data = self.ok(self.public("/dados", t=self.token))
+        self.assertEqual(data["state"], "open")
+        self.assertNotIn("João", str(data))
+        self.assertEqual(self.public("/dados", t="x" * 16)["status"], 404)
+        self.assertEqual(self.ok(self.public("/nomes", t=self.token, q="j"))["names"], [])
+        names = self.ok(self.public("/nomes", t=self.token, q="joao"))["names"]
+        self.assertEqual([(n["name"], n["division"]) for n in names], [("João Barros", "Jogadores")])
+        self.assertNotIn("at0", str(names))
+        self.assertEqual(len(self.ok(self.public("/nomes", t=self.token, q="jo"))["names"]), 3)
+        send = lambda **k: self.public("/enviar", "POST", k, t=self.token)
+        self.assertEqual(send(key=names[0]["key"], choices={})["status"], 400)
+        self.ok(send(key=names[0]["key"], choices=self.pick))
+        meals = data["meals"]
+        other = {m["id"]: m["options"][1]["id"] for m in meals}
+        self.ok(send(key=names[0]["key"], choices=other, note="  sem   cebola "))
+        view = self.ok(self.admin.request(self.base + "/" + self.fid))
+        self.assertEqual(len(view["rows"]), 1)
+        self.assertEqual((view["rows"][0]["choices"], view["rows"][0]["note"]), (other, "sem cebola"))
+        # Nome escrito à mão que afinal existe conta como essa pessoa; um novo entra na divisão.
+        squad = data["divisions"][0]["id"]
+        self.ok(send(name="joao BARROS", division_id=squad, choices=self.pick))
+        self.ok(send(name="Convidado", division_id=squad, choices=self.pick))
+        self.ok(send(name="convidado", division_id=squad, choices=other))
+        view = self.ok(self.admin.request(self.base + "/" + self.fid))
+        self.assertEqual(sorted(r["name"] for r in view["rows"]), ["João Barros", "convidado"])
+
+    def test_close_draws_once_and_admin_can_still_choose(self):
+        self.staff()
+        self.make()
+        key = self.ok(self.public("/nomes", t=self.token, q="andre"))["names"][0]["key"]
+        self.ok(self.public("/enviar", "POST", {"key": key, "choices": self.pick}, t=self.token))
+        path = self.base + "/" + self.fid
+        view = self.ok(self.admin.request(path + "/close", "POST"))
+        draws = [r for r in view["rows"] if r["source"] == "draw"]
+        self.assertEqual(len(draws), 3)
+        self.assertTrue(all(r["name"].startswith("Extra ") and not r["key"] and r["division"] == "Extras" for r in draws))
+        for r in draws:
+            self.assertTrue(all(r["choices"].values()))
+        self.assertEqual(self.ok(self.admin.request(path))["rows"], view["rows"])
+        self.assertEqual(self.public("/enviar", "POST", {"key": key, "choices": self.pick}, t=self.token)["status"], 400)
+        self.assertEqual(self.ok(self.public("/dados", t=self.token))["state"], "closed")
+        # Quem entra depois na equipa não mexe num pedido já fechado.
+        self.staff_again = self.ok(self.admin.request(self.base))["divisions"]
+        d = next(x for x in self.staff_again if x["name"] == "Staff 2")
+        self.ok(self.admin.request(self.base + "/divisions/" + d["id"] + "/people", "POST", {"name": "Novo"}))
+        self.assertEqual(len(self.ok(self.admin.request(path))["rows"]), 4)
+        missing = next(p for p in view["roster"] if not p["answered"])
+        after = self.ok(self.admin.request(path + "/answers", "PUT", {"key": missing["key"], "choices": self.pick}))
+        self.assertEqual(len([r for r in after["rows"] if r["source"] == "draw"]), 2)
+        # Alargar o prazo desfaz o sorteio; desligar a opção também.
+        form = view["form"]
+        again = self.ok(self.admin.request(path, "PUT", {**form, **self.when}))
+        self.assertFalse(again["form"]["closed"])
+        self.assertEqual([r for r in again["rows"] if r["source"] == "draw"], [])
+        self.ok(self.admin.request(path, "PUT", {**form, **self.when, "random": False}))
+        off = self.ok(self.admin.request(path + "/close", "POST"))
+        self.assertEqual([r for r in off["rows"] if r["source"] == "draw"], [])
+
+    def test_extras_with_and_without_name(self):
+        div = self.staff()
+        self.make()
+        path = self.base + "/" + self.fid
+        meal = list(self.pick)[0]
+        self.ok(self.admin.request(path + "/extras", "POST", {"qty": 2, "choices": {meal: self.pick[meal]}}))
+        view = self.ok(self.admin.request(path + "/extras", "POST", {"name": "Luís Cardoso", "qty": 9, "division_id": div, "choices": self.pick}))
+        self.assertEqual([(r["name"], r["division"]) for r in view["rows"]], [("Extra 1", "Extras"), ("Extra 2", "Extras"), ("Luís Cardoso", "Staff 1")])
+        self.assertIsNone(view["rows"][0]["choices"][list(self.pick)[1]])
+        self.assertEqual(self.admin.request(path + "/extras", "POST", {"choices": {}})["status"], 400)
+        self.assertEqual(self.admin.request(path + "/extras", "POST", {"qty": 51, "choices": self.pick})["status"], 400)
+        left = self.ok(self.admin.request(path + "/answers", "DELETE", {"key": view["rows"][0]["key"]}))
+        self.assertEqual(len(left["rows"]), 2)
+        # Uma opção já escolhida não se pode retirar.
+        form = left["form"]
+        form["meals"][0]["options"].pop(0)
+        self.assertEqual(self.admin.request(path, "PUT", form)["body"]["error"], "order_option_in_use")
+
+    def test_validation_copy_and_photo(self):
+        bad = {**self.when, "closes_on": (datetime.fromisoformat(self.when["deliver_on"]) + timedelta(days=1)).date().isoformat()}
+        self.assertEqual(self.admin.request(self.base, "POST", bad)["status"], 400)
+        fid = self.ok(self.admin.request(self.base, "POST", self.when))["id"]
+        token = self.ok(self.admin.request(self.base + "/" + fid))["form"]["url"].split("t=")[1]
+        self.assertEqual(self.ok(self.public("/dados", t=token))["state"], "not_ready")
+        buf = io.BytesIO()
+        Image.new("RGBA", (1600, 900), (200, 90, 40, 255)).save(buf, "PNG")
+        img = self.ok(self.admin.request(self.base + "/images", "POST", {"image": base64.b64encode(buf.getvalue()).decode()}))["id"]
+        view = self.make(meals=[{"name": "Marmita", "options": [{"name": "Caril", "image_id": img}]}])
+        oid = view["form"]["meals"][0]["options"][0]["id"]
+        photo = self.public("/foto", t=self.token, id=oid)
+        self.assertEqual((photo["status"], photo["headers"]["Content-Type"]), (200, "image/webp"))
+        self.assertEqual(self.public("/foto", t=self.token, id="deadbeef")["status"], 404)
+        copy = self.ok(self.admin.request(self.base, "POST", {**self.when, "copy_from": self.fid}))["id"]
+        self.assertEqual(self.ok(self.admin.request(self.base + "/" + copy))["form"]["meals"][0]["options"][0]["name"], "Caril")
+        self.assertEqual(self.ok(self.admin.request(self.base))["used"][0]["name"], "Caril")
+        self.assertEqual(fixtures.Client().request(self.base)["status"], 401)
+        page = self.public("", t=self.token)
+        self.assertEqual(page["status"], 200)
+
+
+if __name__ == "__main__":
+    unittest.main()
