@@ -86,7 +86,8 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page .plan-preview-meal[open]>
 html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-meal-body{padding:0 0 12px}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-options{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option{all:unset;box-sizing:border-box;display:inline-flex;flex-direction:column;gap:6px;max-width:100%;padding:10px 14px;border-radius:16px;background:var(--tm-ui-field-on-card);color:var(--tm-ui-text);cursor:pointer}
-html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option.is-current{background:color-mix(in srgb,var(--tm-action-main-bg,#3c4f6e) 14%,var(--tm-ui-card))}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option.is-current{background:#e4eaf3;color:#2f4260}
+html[data-admin-theme="dark"] body #tm-plan-page#tm-plan-page .ppv-option.is-current{background:rgba(150,175,215,.2);color:#e3eaf5}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option-title{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option.is-current .ppv-option-title{font-weight:600}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option-macros{display:flex;gap:10px;font-size:12px}
@@ -191,4 +192,12 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page #meal-picker #meal-choice
 }
 @media(min-width:831px) and (max-width:1099px){
  html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor#plan-editor #plan-weight-reference{grid-area:3/5!important}
+}
+/* 28/12/2026 (Raquel): todos os cartões de opção com a mesma largura; o nome corta com «…». */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option{width:232px!important;flex:none!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option-title{display:block;max-width:100%}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-tabs>button[data-option]{width:232px!important;min-width:232px!important;max-width:232px!important;flex:none!important;box-sizing:border-box!important;overflow:hidden!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-tabs>button[data-option] .plan-option-card-name{min-width:0;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+@media(max-width:830px){
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .ppv-option,html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-tabs>button[data-option]{width:calc(50% - 4px)!important;min-width:0!important;max-width:none!important}
 }
