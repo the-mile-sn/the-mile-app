@@ -846,3 +846,25 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#
 html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams:focus{outline:none!important;box-shadow:none!important}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams{-moz-appearance:textfield}
 html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams::-webkit-inner-spin-button,html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+/* 28/12/2026: ao reordenar, as linhas mantêm as mesmas colunas (os valores não saltam); a pega ⠿ fica à esquerda,
+   fora da grelha, e o espaço do ⋯ mantém-se. Sem botão «Concluído». */
+@media (min-width:831px){
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row{display:grid!important;grid-template-columns:minmax(0,1fr) auto var(--pm-more)!important;column-gap:var(--pm-gap)!important;row-gap:2px!important;align-items:center!important;padding-top:10px!important;padding-bottom:10px!important;min-height:0!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row>.food-identity{grid-column:1!important;grid-row:1!important;margin:0!important;padding:0!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row>.food-reference-note{display:block!important;grid-column:1!important;grid-row:2!important;margin:0!important;max-width:none!important;width:auto!important;font-size:12px!important;line-height:1.35!important;color:var(--tm-shell-muted,#8e9097)!important;opacity:1!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row>.food-reference-note:empty{display:none!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row>.macro-values{grid-column:2!important;grid-row:1!important;align-self:center!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row>.food-actions{display:none!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row>.plan-row-more{display:inline-flex!important;grid-column:3!important;grid-row:1!important;align-self:center!important;justify-self:end!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row.food-row{grid-template-rows:none!important;grid-auto-rows:auto!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.note-row{display:grid!important;grid-template-columns:minmax(0,1fr) var(--pm-more)!important;column-gap:var(--pm-gap)!important;align-items:center!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.note-row>textarea{grid-column:1!important;grid-row:1!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.note-row>.plan-row-more{grid-column:2!important;grid-row:1!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row{position:relative!important}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .nutrition-list.is-reordering>.nutrition-row{padding-left:30px!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row>.drag-handle{position:absolute!important;left:0!important;top:50%!important;translate:0 -50%!important;margin:0!important;grid-column:auto!important;grid-row:auto!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.nutrition-row>.plan-row-more{visibility:hidden!important}
+ :is(#tm-plan-page#tm-plan-page,html body) #plan-editor#plan-editor #meals#meals#meals .nutrition-list.is-reordering>.note-row>:is(.plan-note-edit,.remove-row){display:none!important}
+}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .nutrition-list>.note-row>textarea{field-sizing:content;min-height:0!important;height:auto;overflow:hidden!important;resize:none!important}

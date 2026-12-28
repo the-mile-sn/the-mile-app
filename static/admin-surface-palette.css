@@ -15438,3 +15438,12 @@ html[data-admin-theme] body #tm-plan-page #plan-editor .plan-selectors .tm-two-l
 /* Seletores: sem contorno azul ao abrir; a pesquisa dentro da lista é um campo cinzento claro que não escurece. */
 html[data-admin-theme] body .tm-two-line-select:focus-within:not(#z1){outline:none!important}
 html[data-admin-theme] body .tm-select-panel input.tm-select-search.tm-search-input:not(#z1),html[data-admin-theme] body .tm-select-panel input.tm-select-search.tm-search-input:not(#z1):focus{--tm-search-pill-bg:var(--tm-ui-field-on-card)}
+/* 28/12/2026 (Raquel): sem contornos azuis nos campos de texto do backoffice (o cursor chega para mostrar onde se escreve). */
+html[data-admin-theme] body:not(#z1):not(#z2) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,select):is(:focus,:focus-visible){outline:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2) .tm-two-line-select:focus-within{outline:none!important}
+/* Editar refeição: nomes em pílula; o escolhido em azul (como «Todas» nos filtros), sem contorno cortado. */
+html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .plan-popup-names{padding:2px}
+html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .plan-popup-names button{border-radius:999px!important;outline:none!important;background:var(--tm-ui-field-on-card)!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .plan-popup-names button.is-current{background:var(--tm-action-main-bg,#3c4f6e)!important;color:var(--tm-action-main-fg,#fff)!important}
+@media(hover:hover) and (pointer:fine){html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .plan-popup-names button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}}
+html[data-admin-theme] body:not(#z1):not(#z2) #plan-editor #new-plan-note{resize:none!important}

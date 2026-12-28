@@ -119,9 +119,12 @@ def _options(c):
     linked_users = set(links.values())
     out = [{"id": PREFIX + p["id"], "name": p["name"], "kind": "professional", "user_id": links.get(p["id"])}
            for p in _professionals(c) if p["active"]]
+    # Uma conta de administrador com o mesmo nome de uma profissional ativa é a mesma pessoa:
+    # aparece só uma vez (como profissional), mesmo que a ligação ainda não tenha sido feita.
+    taken = {" ".join((o["name"] or "").split()).casefold() for o in out}
     out += [{"id": r["id"], "name": r["name"] or "", "kind": "account", "user_id": r["id"]}
             for r in c.execute("SELECT id,name FROM users WHERE role='admin' AND active=1 ORDER BY name,id").fetchall()
-            if r["id"] not in linked_users]
+            if r["id"] not in linked_users and " ".join((r["name"] or "").split()).casefold() not in taken]
     return out
 
 
