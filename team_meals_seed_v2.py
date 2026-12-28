@@ -174,6 +174,6 @@ THE_MILE_MEALS = [
     ("Jantar MD-1", "dinner", DINNER_MD1),
     ("Ceia MD-1", "supper", SUPPER_MD1),
     ("Pequeno-almoço MD", "breakfast", BREAKFAST_MD),
-    ("Coffee-break MD", "coffee", COFFEE_MD),
+    ("Snack da manhã MD", "coffee", COFFEE_MD),
     ("Almoço MD (pré-jogo)", "lunch", LUNCH_MD),
 ]
