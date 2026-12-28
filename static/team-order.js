@@ -47,8 +47,8 @@
   if (g && g.opponent) h.append(data.club + " ", el("span", "versus", "x"), "\u00a0" + g.opponent); else h.textContent = data.title;
   intro.className = "cover";
   intro.append(h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time), el("p", "until", "Responde até " + deadline()));
-  const field = el("label", "field", "O teu nome"), input = el("input");
-  input.autocomplete = "off"; input.placeholder = "Escreve as primeiras letras"; input.maxLength = 80; input.value = s.query; field.append(input);
+  const field = el("div", "field"), input = el("input");
+  input.autocomplete = "off"; input.placeholder = "O meu nome"; input.setAttribute("aria-label", "O meu nome"); input.maxLength = 80; input.value = s.query; field.append(input);
   const list = el("div", "names"), add = el("div", "start-add"), other = btn("link", "O meu nome não aparece", () => { s.adding = !s.adding; paint(); });
   const paint = () => {
    list.replaceChildren(...s.names.map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
