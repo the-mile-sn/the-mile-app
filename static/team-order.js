@@ -42,13 +42,13 @@
  let timer = null, turn = 0;
  function start() {
   const root = el("div", "start"), intro = el("div");
-  // Hierarquia: jogo → dia e hora → prazo. O convite a escolher fica junto ao campo do nome.
-  const g = data.game, h = el("h1");
+  // Hierarquia: convite a escolher → jogo → dia e hora → prazo.
+  const g = data.game, h = el("h2");
   if (g && g.opponent) h.append(data.club + " ", el("span", "versus", "x"), "\u00a0" + g.opponent); else h.textContent = data.title;
   intro.className = "cover";
-  intro.append(h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time), el("p", "until", "Responde até " + deadline()));
-  const field = el("div", "field"), input = el("input");
-  input.autocomplete = "off"; input.placeholder = "O meu nome"; input.setAttribute("aria-label", "O meu nome"); input.maxLength = 80; input.value = s.query; field.append(input);
+  intro.append(el("h1", "", "Escolhe as tuas refeições"), h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time), el("p", "until", "Responde até " + deadline()));
+  const field = el("label", "float"), input = el("input");
+  input.autocomplete = "off"; input.placeholder = " "; input.maxLength = 80; input.value = s.query; field.append(input, el("span", "", "O meu nome"));
   const list = el("div", "names"), add = el("div", "start-add"), other = btn("link", "O meu nome não aparece", () => { s.adding = !s.adding; paint(); });
   const paint = () => {
    list.replaceChildren(...s.names.map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
@@ -73,7 +73,7 @@
     try { const r = q.length > 1 ? await api("nomes", {q}) : {names: []}; if (mine === turn && s.step === 0) { s.names = r.names; paint(); } } catch (e) { /* tenta na próxima letra */ }
    }, 220);
   });
-  paint(); root.append(intro, el("h2", "", "Escolhe as tuas refeições"), field, list, add, other);
+  paint(); root.append(intro, field, list, add, other);
   if (data.emblem) { const box = el("div", "emblem"), i = el("img"); i.alt = data.club; i.src = url("emblema", {}); i.addEventListener("error", () => box.remove()); box.append(i); root.prepend(box); }
   app.replaceChildren(root);
  }
