@@ -15432,3 +15432,9 @@ html[data-admin-theme] body #tm-plan-page #plan-preview #preview-edit.plan-previ
 @media(min-width:681px){
  html[data-admin-theme] body:not(#z1) #planning-color-toast:is([data-source="event"],[data-source="profile"]):not(:empty){display:flex!important}
 }
+/* Planos › editor: a lista do seletor de cliente não pode ficar cortada pelo próprio campo. */
+html[data-admin-theme] body #tm-plan-page #plan-editor .plan-selectors .tm-two-line-select:not(#z1){overflow:visible!important}
+html[data-admin-theme] body #tm-plan-page #plan-editor .plan-selectors .tm-two-line-select:has(.tm-select-panel:not([hidden])):not(#z1){z-index:1300!important}
+/* Seletores: sem contorno azul ao abrir; a pesquisa dentro da lista é um campo cinzento claro que não escurece. */
+html[data-admin-theme] body .tm-two-line-select:focus-within:not(#z1){outline:none!important}
+html[data-admin-theme] body .tm-select-panel input.tm-select-search.tm-search-input:not(#z1),html[data-admin-theme] body .tm-select-panel input.tm-select-search.tm-search-input:not(#z1):focus{--tm-search-pill-bg:var(--tm-ui-field-on-card)}

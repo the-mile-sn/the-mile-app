@@ -1331,13 +1331,13 @@ function openFinishSheet(mode){
  document.getElementById("plan-finish-layer")?.remove();
  const existing=!!plan.id,published=existing&&(publicationState?.state||"draft")!=="draft";
  const playerId=players.find(p=>p.athlete_id===plan.athlete_id)?.id||"";
- const playerOptions='<option value="">Selecionar jogador</option>'+players.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===playerId?' selected':'')+'>'+esc(p.name)+'</option>').join("");
+ const playerOptions='<option value="">Selecionar cliente</option>'+players.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===playerId?' selected':'')+'>'+esc(p.name)+'</option>').join("");
  const typeOptions=[...$("plan-type").options].map(o=>'<option value="'+esc(o.value)+'"'+(o.value===(plan.plan_type||"")?' selected':'')+'>'+esc(o.textContent)+'</option>').join("");
  const title=mode==="leave"?"Guardar antes de sair?":existing?"Terminar edição":"Terminar plano";
  const layer=document.createElement("div");layer.className="plan-popup-layer plan-finish-layer";layer.id="plan-finish-layer";
  layer.innerHTML='<div class="plan-popup plan-finish-sheet" role="dialog" aria-modal="true" aria-labelledby="plan-finish-title">'+
   '<div class="plan-finish-head"><button type="button" class="plan-sheet-back" data-finish-close aria-label="Voltar ao plano">‹</button><strong id="plan-finish-title">'+title+'</strong></div>'+
-  '<label>Jogador<select id="plan-finish-player"'+(existing?' disabled':'')+'>'+playerOptions+'</select></label>'+
+  '<label>Cliente<select id="plan-finish-player"'+(existing?' disabled':'')+'>'+playerOptions+'</select></label>'+
   '<label>Tipo de plano<select id="plan-finish-type">'+typeOptions+'</select></label>'+
   '<p class="plan-finish-name" id="plan-finish-name"></p>'+
   (published?'<p class="plan-finish-hint">'+esc(plan.player_name||"O cliente")+' continua a ver a versão publicada até publicares.</p>':'')+
@@ -1412,7 +1412,7 @@ async function activatePlanModule(){
   foods=data.foods||[];foodById=new Map(foods.map(food=>[food.id,food]));
   players=(roster.athletes||[]).map(a=>({id:String(a.user_id||a.id),user_id:a.user_id||"",athlete_id:String(a.id),name:a.name}));
   const selected=players.find(p=>p.athlete_id===plan.athlete_id)?.id||plan.player_id||"";
-  $("plan-player").innerHTML='<option value="">Selecionar jogador</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
+  $("plan-player").innerHTML='<option value="">Selecionar cliente</option>'+players.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join("");
   if(selected&&players.some(p=>p.id===selected))$("plan-player").value=selected;
    refreshSelectDisplays();
   await loadDrafts();

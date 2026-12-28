@@ -119,7 +119,7 @@ def _options(c):
     linked_users = set(links.values())
     out = [{"id": PREFIX + p["id"], "name": p["name"], "kind": "professional", "user_id": links.get(p["id"])}
            for p in _professionals(c) if p["active"]]
-    out += [{"id": r["id"], "name": (r["name"] or "") + " · conta", "kind": "account", "user_id": r["id"]}
+    out += [{"id": r["id"], "name": r["name"] or "", "kind": "account", "user_id": r["id"]}
             for r in c.execute("SELECT id,name FROM users WHERE role='admin' AND active=1 ORDER BY name,id").fetchall()
             if r["id"] not in linked_users]
     return out

@@ -826,3 +826,23 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#
 html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-more-wrap:has(>.plan-more-menu:not([hidden])){z-index:61!important}
 /* ⋯ da refeição: botão redondo, como os outros. */
 html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-meal-more>.plan-more-button{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--pe-sub)!important;box-shadow:none!important}
+/* 28/12/2026 (Raquel): linha da opção sem «kcal/g» por baixo dos valores; valores dos alimentos mais leves. */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-summary .macro-values small{display:none!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .nutrition-row .macro-values b{font-size:13px!important;font-weight:400!important}
+/* Refeição ainda sem alimentos: um só traço entre o título e a zona de adicionar. */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-content:not(:has(.nutrition-list [data-row-type])) .option-summary{border-bottom:0!important}
+/* A nota do alimento escolhido fica por baixo da pesquisa sem desalinhar quantidade e «Adicionar». */
+@media(min-width:831px){
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel{align-items:flex-start!important}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel .food-add{align-items:flex-start!important}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel .food-add>:is(.unit,#food-grams,.plan-add-submit){align-self:flex-start!important}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel .food-add>.unit{line-height:38px!important}
+}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-summary{align-items:center!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-summary>.macro-values{align-items:center!important}
+@media(min-width:1121px){html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-summary>.macro-values{top:19.5px!important;bottom:auto!important;margin-top:0!important;translate:0 -50%!important;grid-row:1!important}}
+@media(min-width:831px){html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-summary>.plan-option-more{inset:19.5px 6px auto auto!important;transform:translateY(-50%)!important}}
+/* Quantidade: sem contorno azul nem setas do campo numérico. */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams:focus{outline:none!important;box-shadow:none!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams{-moz-appearance:textfield}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams::-webkit-inner-spin-button,html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-add-panel #food-grams::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
