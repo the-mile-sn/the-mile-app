@@ -92,9 +92,9 @@ test("native Planos tab keeps the editor and blocks unsaved navigation",async()=
     columns:getComputedStyle(summary).gridTemplateColumns,
     cardPadding:getComputedStyle(card).paddingTop};
   });
-  // 27/12/2026 (canvas aprovado): totais numa linha à direita, sem cartões.
-  assert.equal(editorCss.display,"flex",JSON.stringify(editorCss));
-  assert.equal(editorCss.cardPadding,"0px",JSON.stringify(editorCss));
+  // 28/12/2026 (canvas «Ver plano · A + C»): no computador largo os totais passam para o resumo à esquerda.
+  assert.equal(editorCss.display,"none",JSON.stringify(editorCss));
+  assert.equal(await page.locator("#tm-plan-page #plan-editor .plan-summary-rail").isVisible(),true);
   // 27/12/2026: no computador, jogador e tipo de plano escolhem-se logo no topo (opcional; «Terminar plano» continua a pedir).
   assert.equal(await page.locator("#tm-plan-page .plan-selectors").isVisible(),true);
   assert.equal(await page.locator("#tm-plan-page #plan-finish").isVisible(),false,"Sem refeições não há Terminar plano");
@@ -185,9 +185,9 @@ test("WebKit/Safari-style engine renders Planos cards, macros and small Peri-tre
    return {display:getComputedStyle(stats).display,columns:getComputedStyle(stats).gridTemplateColumns,
     pad:getComputedStyle(first).paddingTop,background:getComputedStyle(first).backgroundColor};
   });
-  // 27/12/2026 (canvas aprovado): totais numa linha à direita, sem cartões.
-  assert.equal(cardCss.display,"flex",JSON.stringify(cardCss));
-  assert.equal(cardCss.pad,"0px",JSON.stringify(cardCss));
+  // 28/12/2026 (canvas «Ver plano · A + C»): no computador largo os totais passam para o resumo à esquerda.
+  assert.equal(cardCss.display,"none",JSON.stringify(cardCss));
+  assert.equal(await page.locator("#tm-plan-page #plan-editor .plan-summary-rail").isVisible(),true);
   await page.screenshot({path:"plans-native-webkit-editor.png",fullPage:true});
   assert.deepEqual(errors,[]);
   await context.close();
