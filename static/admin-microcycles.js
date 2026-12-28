@@ -5101,6 +5101,14 @@ function syncSupplementSaveVisibility(){
  const show=supplementEditorReady&&supplementPending();
  save.hidden=!show;
  footer.hidden=!show;
+ const count=$("supp-pending-count");
+ if(count){
+  const saved=supplementSavedStatuses(supplementDraft.plan,publishedSupplementSnapshot);
+  const added=saved.filter(x=>!x).length,kept=saved.length-added;
+  const removed=Math.max(0,JSON.parse(publishedSupplementSnapshot||"[]").length-kept);
+  const n=added+removed||1;
+  count.textContent=n+(n===1?" suplemento":" suplementos");
+ }
 }
 async function loadSupplementEditor(){
  if(!model||$("athlete").value!==model.athlete.id)return;
@@ -5206,7 +5214,7 @@ function openSupplementPrescriptionDialog(item){
  };
  const feedback=document.createElement("p");feedback.className="tm-supp-modal-error";feedback.setAttribute("role","alert");feedback.hidden=true;
  const add=document.createElement("button");add.type="button";add.className="tm-supp-modal-add";
- add.textContent="+ Adicionar outra prescrição";add.classList.add("tm-action-inline-add");
+ add.textContent="+ Outra prescrição";add.classList.add("tm-action-inline-add");
  const refresh=()=>{
   rows.forEach((r,i)=>{
    r.heading.textContent="Prescrição "+(i+1);
@@ -5231,7 +5239,7 @@ function openSupplementPrescriptionDialog(item){
   const timing=inputField("Momento ou condição",source.timing_text||"");
   dose.input.maxLength=120;timing.input.maxLength=240;
   grid.append(freq.field,dose.field,moment.field,timing.field);section.append(grid);
-  const note=inputField("Instruções específicas (opcional)",source.note&&source.note!==item.note?source.note:"");
+  const note=inputField("Instruções específicas",source.note&&source.note!==item.note?source.note:"");note.input.placeholder="Opcional";
   note.field.classList.add("tm-supp-modal-wide");note.input.maxLength=400;
   section.append(note.field);
   const choice=inputField("Se coincidir com outra prescrição no mesmo dia",source.overlap_mode||"",[
@@ -5244,19 +5252,20 @@ function openSupplementPrescriptionDialog(item){
   const r={section,heading:title,remove,freq,dose,moment,timing,note,choice};
   remove.onclick=()=>{if(rows.length<=1)return;const i=rows.indexOf(r);if(i>=0)rows.splice(i,1);section.remove();refresh();};
   rows.push(r);ruleList.append(section);refresh();
+  if(dialog.open)window.tmEnhanceSelects?.();
  };
  const entries=item.prescriptions?.length?item.prescriptions:[{rule:item.rule,dose:item.dose,moment:item.moment,timing_text:item.timing_text,note:item.note}];
  entries.forEach(appendRule);
  add.onclick=()=>appendRule({rule:"daily",dose:item.dose,moment:"",timing_text:"",note:""});
  content.append(ruleList,add);
- const common=inputField("Instruções gerais (opcional)",item.note||"");
+ const common=inputField("Instruções gerais",item.note||"");
  common.field.classList.add("tm-supp-modal-general");
- const noteBox=document.createElement("textarea");noteBox.rows=2;noteBox.maxLength=400;noteBox.value=item.note||"";
+ const noteBox=document.createElement("textarea");noteBox.rows=2;noteBox.maxLength=400;noteBox.placeholder="Opcional";noteBox.value=item.note||"";
  common.input.replaceWith(noteBox);common.input=noteBox;
  content.append(common.field,feedback);
  const footer=document.createElement("div");footer.className="tm-supp-modal-footer";
  const cancel=document.createElement("button");cancel.type="button";cancel.className="tm-supp-modal-cancel";cancel.textContent="Cancelar";cancel.onclick=()=>dialog.close();
- const apply=document.createElement("button");apply.type="button";apply.className="tm-supp-modal-apply";apply.textContent="Aplicar alterações";
+ const apply=document.createElement("button");apply.type="button";apply.className="tm-supp-modal-apply";apply.textContent="Guardar";apply.dataset.tmBtn="save";
  apply.onclick=()=>{
   if(!supplementEditorReady)return dialog.close();
   const invalid=rows.findIndex((r,i)=>!r.dose.input.value.trim()||(i>0&&!r.choice.input.value));
@@ -5281,6 +5290,7 @@ function openSupplementPrescriptionDialog(item){
  footer.append(cancel,apply);panel.append(header,content,footer);dialog.append(panel);
  dialog.addEventListener("click",e=>{if(e.target===dialog)dialog.close();});
  dialog.addEventListener("close",()=>dialog.remove(),{once:true});
+ dialog.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.altKey&&e.target instanceof HTMLInputElement){e.preventDefault();apply.click();}});
  document.body.append(dialog);dialog.showModal();
  close.focus();
 }
@@ -5340,7 +5350,9 @@ $("supp-save").onclick=async()=>{
   const published=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/supplements",{method:"PUT",body:JSON.stringify(supplementDraft)});
   if(!stillCurrent())return;
   supplementDraft=published;publishedSupplementSnapshot=supplementPublishedKey();publishedSupplementExclusionsSnapshot=supplementExclusionsKey();
-  renderSupplementEditor();$("supp-feedback").textContent="Suplementação guardada e publicada para o jogador.";
+  renderSupplementEditor();$("supp-feedback").textContent="";
+  const toast=$("planning-color-toast");
+  if(toast){if(toast.parentElement!==document.body)document.body.append(toast);toast.dataset.source="supplements";toast.textContent="";void toast.offsetWidth;toast.textContent="Suplementação guardada";setTimeout(()=>{if(toast.textContent==="Suplementação guardada")toast.textContent="";},3000);}
  }catch(e){
   if(stillCurrent())$("supp-feedback").textContent="Não foi possível guardar: "+e.message;
  }finally{
@@ -5348,6 +5360,12 @@ $("supp-save").onclick=async()=>{
  }
 };
 
+$("supp-undo").onclick=()=>{
+ if(!supplementEditorReady)return;
+ supplementDraft.plan=JSON.parse(publishedSupplementSnapshot||"[]");
+ supplementDraft.match_exclusions=JSON.parse(publishedSupplementExclusionsSnapshot||"{}");
+ $("supp-feedback").textContent="";renderSupplementEditor();
+};
 let libraryPrescriptionRows=[];
 function renderLibraryPrescriptionRules(values){
  const host=$("supp-lib-prescriptions");host.replaceChildren();libraryPrescriptionRows=[];
@@ -5451,7 +5469,7 @@ $("supp-assign-inline").addEventListener("close",()=>{
  setSupplementAssignmentOpen(false);
 });
 
-function showSupplementDropdown(){const q=normalizeSupplementQuery(supplementSearchInput.value.trim());supplementDropdown.replaceChildren();const matches=[...supplementLibrary].filter(item=>normalizeSupplementQuery([item.name,item.dose,item.note,item.timing_text].join(" ")).includes(q)).sort((a,b)=>supplementRank(a,q)-supplementRank(b,q)||normalizeSupplementQuery(a.name).localeCompare(normalizeSupplementQuery(b.name),"pt")).slice(0,60);for(const item of matches){const button=document.createElement("button");button.type="button";button.className="supp-search-result";button.setAttribute("role","option");button.textContent=item.name;button.addEventListener("pointerdown",e=>e.preventDefault());button.onclick=()=>addSupplementFromLibrary(item);supplementDropdown.append(button);}if(!matches.length){const empty=document.createElement("div");empty.className="supp-search-empty";empty.textContent="Sem resultados";supplementDropdown.append(empty);}supplementDropdown.hidden=false;}
+function showSupplementDropdown(){const q=normalizeSupplementQuery(supplementSearchInput.value.trim());supplementDropdown.replaceChildren();const matches=[...supplementLibrary].filter(item=>normalizeSupplementQuery([item.name,item.dose,item.note,item.timing_text].join(" ")).includes(q)).sort((a,b)=>supplementRank(a,q)-supplementRank(b,q)||normalizeSupplementQuery(a.name).localeCompare(normalizeSupplementQuery(b.name),"pt")).slice(0,60);for(const item of matches){const button=document.createElement("button");button.type="button";button.className="supp-search-result";button.setAttribute("role","option");const resultName=document.createElement("span");resultName.className="supp-search-result-name";resultName.textContent=item.name;button.append(resultName);if(supplementDraft.plan.some(x=>item.id&&x.library_id===item.id)){const linked=document.createElement("small");linked.className="supp-search-result-linked";linked.textContent="Já associado";button.append(linked);}button.addEventListener("pointerdown",e=>e.preventDefault());button.onclick=()=>addSupplementFromLibrary(item);supplementDropdown.append(button);}if(!matches.length){const empty=document.createElement("div");empty.className="supp-search-empty";empty.textContent="Sem resultados";supplementDropdown.append(empty);}supplementDropdown.hidden=false;}
 supplementSearchInput.addEventListener("focus",showSupplementDropdown);
 supplementSearchInput.addEventListener("input",showSupplementDropdown);
 supplementSearchInput.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();setSupplementAssignmentOpen(false);$("supp-add-toggle").focus();}if(e.key==="Enter"&&!supplementDropdown.hidden){const first=supplementDropdown.querySelector("button");if(first){e.preventDefault();first.click();}}});
