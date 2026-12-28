@@ -125,7 +125,7 @@
    const bar = c.mode === "preview" ? document.querySelector("#plan-preview .plan-preview-toolbar") : document.querySelector("#plan-editor .plan-editor-heading");
    const before = c.mode === "preview" ? document.getElementById("preview-edit") : document.getElementById("new-plan");
    if (bar) bar.insertBefore(pill(), before && before.parentNode === bar ? before : null);
-   if (c.mode === "preview") badgesIn([...document.querySelectorAll("#plan-preview-content .plan-preview-meal")], ".plan-preview-meal-name", c);
+   if (c.mode === "preview") badgesIn([...document.querySelectorAll("#plan-preview-content .plan-preview-meal")], ".ppv-meal-name strong", c);
    else badgesIn([...document.querySelectorAll("#plan-editor .tm-editor-meal")], ".meal-name strong", c);
    if (panelOpen) document.body.append(panel());
   } else panelOpen = false;

@@ -162,6 +162,27 @@ const dailyMeals=()=>plan.meals.filter(m=>!(isColorPlan(plan.plan_type)&&isPostT
 const totals=()=>nutrients.map((_,i)=>dailyMeals().reduce((value,m)=>value+average(m)[i]*mealSlots(m).length,0));
 const mealDisplayName=m=>{const slots=mealSlots(m);return slots.length>1?(slots[0]==="Pequeno almoço"?"Pequeno almoço / lanche":"Almoço / jantar"):m.name};
 const label=t=>t.map((n,i)=>fmt(n)+(i===0?" kcal":" g")).join(" · ");
+// 28/12/2026 (canvas «Ver plano · A + C»): resumo do dia partilhado pela vista e pelo editor —
+// kcal, barra com a proporção de energia de cada macro, g e g/kg, referência e totais por refeição.
+const planDotPalette=type=>{const p=previewPalette(type);return ["yellow","orange","blue","green","vp"].includes(p)?p:""};
+const macroShares=t=>{const e=[t[1]*4,t[2]*4,t[3]*9];const s=e.reduce((a,b)=>a+b,0);return s>0?e.map(v=>v/s*100):[0,0,0]};
+function planSummaryHTML(editable){
+ const t=totals(),sh=macroShares(t),en=!editable&&!!previewEnglish;
+ const names=en?["Protein","Carbohydrates","Fat"]:["Proteína","Hidratos","Gordura"];
+ const head='<div class="psr-total"><b>'+fmtKcal(t[0])+'</b><span>kcal</span><span class="psr-perkg" data-plan-preview-kg="0"></span></div>'+
+  '<div class="psr-bar" data-psr-shares="'+sh.map(v=>v.toFixed(2)).join(",")+'"><span class="m1"></span><span class="m2"></span><span class="m3"></span></div>'+
+  '<div class="psr-pct" data-psr-shares="'+sh.map(v=>v.toFixed(2)).join(",")+'">'+sh.map((v,i)=>'<span class="m'+(i+1)+'">'+Math.round(v)+'%</span>').join("")+'</div>'+
+  '<div class="psr-macros">'+names.map((n,i)=>'<div class="psr-macro m'+(i+1)+'"><span class="psr-dot" aria-hidden="true"></span><span class="psr-name">'+n+'</span><b>'+fmt(t[i+1])+' g</b><small data-plan-preview-kg="'+(i+1)+'"></small></div>').join("")+'</div>'+
+  '<small class="psr-ref" data-plan-ref-note></small>';
+ if(!plan.meals.length)return head;
+ const rows=plan.meals.map((m,mi)=>{const a=average(m);return '<div class="plan-rail-item psr-row'+(editable&&mi===active?' is-active':'')+'" data-rail-index="'+mi+'">'+
+  (editable?'<button type="button" class="drag-handle" aria-label="Arrastar refeição para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button>':'')+
+  '<button type="button" class="plan-rail-open psr-name" '+(editable?'data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"':'data-preview-open="'+mi+'"')+'>'+esc(previewLabel(mealDisplayName(m)))+'</button>'+
+  a.map((v,i)=>'<span class="psr-v m'+i+'">'+(i===0?fmtKcal(v):fmt(v))+'</span>').join("")+'</div>'}).join("");
+ return head+'<div class="psr-table'+(editable?' is-editable':'')+'"><div class="psr-row psr-head" aria-hidden="true">'+(editable?'<span></span>':'')+'<span></span><span>kcal</span><span>P</span><span>HC</span><span>G</span></div><div class="plan-meal-rail-list">'+rows+'</div></div>';
+}
+// A largura de cada parte da barra vem por CSSOM (a política de segurança não deixa estilos no HTML).
+function paintPlanSummaries(root){(root||document).querySelectorAll("[data-psr-shares]").forEach(el=>{const sh=el.dataset.psrShares.split(",").map(Number);[...el.children].forEach((c,i)=>c.style.setProperty("flex-grow",String(Math.max(sh[i]||0,0.0001))))})}
 const status=s=>$("status").textContent=s;
 
 /* Total macros use the same date-specific reference-weight resolver as Planeamento. */
@@ -185,8 +206,9 @@ function renderPlanReference(){
  const previewNote=$("plan-preview-weight");if(previewNote){const en=!!previewEnglish;const previewDate=valid?new Date(planRefDate()+"T12:00:00Z").toLocaleDateString(en?"en-GB":"pt-PT",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}):"";previewNote.textContent=valid?(en?"Reference: ":"Referência: ")+fmt(w)+" kg · "+previewDate:en?(planRef.error?"Reference weight unavailable.":"Loading reference weight…"):label;}
  queryAll("[data-plan-preview-kg]").forEach(el=>{
   const index=Number(el.dataset.planPreviewKg);
-  el.textContent=valid?fmt(values[index]/w)+(index===0?" kcal/kg":" g/kg"):"";
+  el.textContent=valid?(el.classList.contains("psr-perkg")?"· ":"")+fmt(values[index]/w)+(index===0?" kcal/kg":" g/kg"):"";
  });
+ queryAll("[data-plan-ref-note]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");el.textContent=valid?(en?"Reference: ":"Referência: ")+fmt(w)+" kg":"";});
  if($("tm-pdf-meals-dialog")?.open)updatePdfMealSummary();
 }
 function ensurePlanReference(){
@@ -416,7 +438,8 @@ function draw(){
   if(planWide&&active<0&&plan.meals.length)active=0;
   if(active>=plan.meals.length)active=plan.meals.length-1;
   $("meals").classList.toggle("has-active-meal",active>=0);
-  const planRail='<nav class="plan-meal-rail" aria-label="Refeições do plano"><span class="plan-meal-rail-title">Refeições</span><div class="plan-meal-rail-list">'+plan.meals.map((m,mi)=>'<div class="plan-rail-item'+(mi===active?' is-active':'')+'" data-rail-index="'+mi+'"><button type="button" class="drag-handle" aria-label="Arrastar refeição para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button><button type="button" class="plan-rail-open" data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"><strong>'+esc(mealDisplayName(m))+'</strong><small>'+m.options.length+(m.options.length===1?' opção':' opções')+' · '+fmtKcal(average(m)[0])+' kcal</small></button></div>').join("")+'</div><button type="button" class="plan-add-meal" data-add-meal>+ Adicionar refeição</button></nav>';
+  $("plan-editor").classList.toggle("is-existing-plan",!!plan.id);
+  const planRail='<nav class="plan-meal-rail plan-summary-rail" aria-label="Resumo e refeições do plano">'+planSummaryHTML(true)+'</nav>';
   const planBar='';
   $("meals").innerHTML=planRail+plan.meals.map((m,mi)=>{
     const open=mi===active,o=m.options[option]||m.options[0];
@@ -433,7 +456,7 @@ function draw(){
     (planAddMode==="food"?'<div class="food-add"><div class="food-search"><input id="food-search-input" type="search" autocomplete="off" placeholder="Pesquisar alimento" aria-label="Pesquisar alimento da biblioteca"><div id="food-results" class="food-results" role="listbox" hidden></div><div id="selected-food-note" class="selected-food-note" hidden></div></div><input id="food-grams" type="number" min="0.1" max="100000" step="any" value="100" aria-label="Quantidade em gramas"><span class="unit">g</span><div class="plan-grams-stepper"><button type="button" data-grams-step="-10" aria-label="Menos 10 g">−</button><button type="button" data-grams-step="10" aria-label="Mais 10 g">+</button></div><div id="food-dose-chips" class="plan-dose-chips" hidden></div><button id="add-food" class="plan-add-submit">'+(window.matchMedia("(max-width:830px)").matches?'OK':'Adicionar')+'</button></div>':'')+
     (planAddMode==="note"?'<div class="plan-inline-note"><textarea id="new-plan-note" rows="2" placeholder="Adicionar nota" aria-label="Adicionar nota"></textarea><button type="button" id="add-note" class="plan-add-submit">'+(window.matchMedia("(max-width:830px)").matches?'OK':'Adicionar')+'</button></div>':'')+'</div>'+(plan.plan_type==="Plano Peri-jogo"?'<section class="peri-timing-panel">'+timingOrganizer(o)+'</section>':'')+
     '<button type="button" class="plan-finish-meal" data-finish-meal>Terminar refeição</button>':'')+'</section>';
-  }).join("")+(plan.meals.length?"":'<p class="plan-empty-meals">Ainda sem refeições. Usa «+ Adicionar refeição».</p>')+'<button type="button" class="plan-add-meal plan-add-meal-inline" data-add-meal>+ Adicionar refeição</button>'+planBar;
+  }).join("")+(plan.meals.length?"":'<p class="plan-empty-meals">Ainda sem refeições. Usa «+ Refeição».</p>')+'<button type="button" class="plan-add-meal plan-add-meal-inline" data-add-meal>+ Refeição</button>'+planBar;
   bindFreeMealFields();
   queryAll("[data-toggle]").forEach(b=>b.onclick=()=>{const i=Number(b.dataset.toggle);active=active===i?-1:i;option=0;editingFood=-1;planReorder=false;draw()});
   // Touch-friendly mobile expansion: the empty header area and title are also
@@ -638,7 +661,7 @@ function draw(){
     document.addEventListener("keydown",e=>{if(planReorder&&e.key==="Escape"){planReorder=false;draw()}});
     document.addEventListener("click",e=>{if(!planReorder)return;const t=e.target;if(!t.isConnected||t.closest?.(".nutrition-list,.plan-more-wrap,.drag-handle"))return;planReorder=false;draw()});}
   // Mobile/tablet: tocar em qualquer sítio de um cartão fechado abre a refeição.
-  queryAll("#meals>.meal:not(.tm-mobile-expanded)").forEach(card=>card.addEventListener("click",event=>{if(window.matchMedia("(min-width:1100px)").matches)return;if(event.target.closest("button,a,input,select,textarea,.meal-rename-wrap,.plan-more-wrap,.meal-header"))return;card.querySelector("[data-toggle]")?.click()}));
+  queryAll("#meals>.meal:not(.tm-mobile-expanded)").forEach(card=>card.addEventListener("click",event=>{const wide=window.matchMedia("(min-width:1100px)").matches;if(event.target.closest(wide?"button:not(.meal-toggle),a,input,select,textarea,.meal-rename-wrap,.plan-more-wrap,.meal-toggle":"button,a,input,select,textarea,.meal-rename-wrap,.plan-more-wrap,.meal-header"))return;card.querySelector("[data-toggle]")?.click()}));
   // Notas (29/11): lápis para editar; em mobile abre numa janela (o teclado não tapa a nota).
   const planMobile=()=>window.matchMedia("(max-width:830px)").matches;
   const openNotePopup=index=>{
@@ -692,6 +715,7 @@ function draw(){
   queryAll("[data-grams-step]").forEach(b=>b.onclick=()=>{const el=$("food-grams");const v=Math.max(1,Math.round((Number(el.value)||0)+Number(b.dataset.gramsStep)));el.value=v;el.dispatchEvent(new Event("input"))});
   requestAnimationFrame(()=>{alignNutritionHeaders();alignPlanMacroColumns();alignPlanStatusBadge();});
   renderPersistence();
+  paintPlanSummaries($("meals"));
   ensurePlanReference();
 }
 /* Align the four nutrient tracks without changing their document flow.
@@ -1117,18 +1141,34 @@ window.tmTogglePlanPreviewLanguage=async()=>{
  previewEnglish=data;syncPreviewLanguage();renderPlanPreview(true);
 };
 const renderPlanPreview=(preserveOpen=false)=>{
- const body=$("plan-preview-content"),total=totals(),palette=previewPalette(plan.plan_type),en=!!previewEnglish;
- const previewSections=".plan-preview-meal,.plan-preview-option";
- const openStates=preserveOpen?Array.from(body.querySelectorAll(previewSections),el=>el.open):[];
- body.innerHTML='<div class="plan-preview-heading"><div id="plan-preview-weight" class="plan-preview-weight"></div><div class="plan-preview-eyebrow">'+esc(plan.player_name)+'</div><h2>'+esc(previewLabel(plan.plan_type))+'</h2><div class="plan-preview-macros">'+total.map((v,i)=>'<div><strong>'+esc(i===0?fmtKcal(v):fmt(v))+'</strong><small>'+(en?["kcal","Protein (g)","Carbohydrates (g)","Fat (g)"]:["kcal","Proteína (g)","Hidratos (g)","Gordura (g)"])[i]+'</small>'+'<small class="plan-preview-perkg" data-plan-preview-kg="'+i+'"></small>'+'</div>').join("")+'</div></div><div class="plan-preview-group" data-palette="'+palette+'"><h3 class="plan-preview-group-title">'+esc(en?previewLabel(plan.plan_type).replace(/ plan$/i,""):plan.plan_type.replace(/^Plano\s+/i,""))+'</h3>'+plan.meals.map((meal,mi)=>{
- const mealTotals=average(meal);
- return '<details class="plan-preview-meal"><summary class="plan-preview-meal-heading"><span class="plan-preview-meal-name">'+esc(previewLabel(mealDisplayName(meal)))+'</span><span class="plan-preview-meal-macros">'+previewNutrition(mealTotals)+'</span><span class="plan-preview-caret">⌄</span></summary><div class="plan-preview-options">'+meal.options.map((opt,oi)=>{
- const shown=previewEnglish?.meals[mi]?.options[oi]||opt;
- const entries=displayOrder(opt).map(item=>item.type==="food"?(()=>{const f=opt.foods[item.index];if(!f)return "";const ref=foodById.get(f.id);const shownFood=shown.foods[item.index]||f;return '<div data-recipe-food-index="'+item.index+'" class="plan-preview-food'+(f.alternative_to!=null?' plan-preview-alternative':'')+'">'+(f.alternative_to!=null?'<span class="alternative-or">'+(en?'or':'ou')+'</span> ':'')+esc(shownFood.display_quantity||(f.grams==null?(en?'⚠ Quantity not defined':'⚠ Quantidade por definir'):fmt(f.grams)+' g'))+' '+esc(shownFood.display_name||(f.kind==='supplement'?shownFood.label:(previewEnglish?.food_names[f.id]||ref?.display_name||(en?'Food unavailable':'Alimento indisponível'))))+'</div>'})():(()=>{const note=shown.notes?.[item.index];return note?'<div class="plan-preview-note">'+esc(note)+'</div>':""})()).join("");
- return '<details class="plan-preview-option"><summary class="plan-preview-option-heading"><span><small>'+(en?'Option ':'Opção ')+(oi+1)+'</small><strong>'+esc(shown.title||(en?"Option ":"Opção ")+(oi+1))+'</strong></span><span class="plan-preview-caret">⌄</span></summary><div class="plan-preview-option-body"><div class="plan-preview-option-macros">'+previewNutrition(sum(opt.foods))+'</div>'+entries+'</div></details>'
- }).join("")+'</div></details>'
- }).join("")+'</div>';
-  if(preserveOpen)body.querySelectorAll(previewSections).forEach((el,i)=>{el.open=!!openStates[i]});
+ // 28/12/2026 (canvas «Ver plano · A + C»): resumo do dia à esquerda (acompanha o scroll) e refeições numa lista;
+ // cada refeição abre com as opções em cartões (com os seus valores) e os alimentos da opção escolhida.
+ const body=$("plan-preview-content"),palette=previewPalette(plan.plan_type),en=!!previewEnglish;
+ const openStates=preserveOpen?Array.from(body.querySelectorAll(".plan-preview-meal"),el=>[el.open,Number(el.dataset.previewOption||0)]):[];
+ const toolbar=document.querySelector("#plan-preview .plan-preview-toolbar");
+ if(toolbar){let title=$("plan-preview-title");if(!title){title=document.createElement("div");title.id="plan-preview-title";title.className="plan-flow-title";$("preview-back")?.after(title)}
+  const dot=planDotPalette(plan.plan_type);title.innerHTML=(plan.player_name?'<small class="plan-flow-client">'+esc(plan.player_name)+'</small>':'')+'<span class="plan-flow-type">'+(dot?'<span class="plan-dot" data-palette="'+dot+'" aria-hidden="true"></span>':'')+esc(previewLabel(plan.plan_type))+'</span>';}
+ const cols=en?["kcal","P (g)","C (g)","F (g)"]:["kcal","P (g)","HC (g)","G (g)"];
+ const vals=t=>t.map((v,i)=>'<span class="ppv-v m'+i+'">'+(i===0?fmtKcal(v):fmt(v))+'</span>').join("");
+ body.innerHTML='<div class="ppv" data-palette="'+palette+'"><aside class="ppv-summary plan-summary-rail">'+planSummaryHTML(false)+'</aside>'+
+  '<section class="ppv-meals"><div class="ppv-row ppv-legend" aria-hidden="true"><span></span>'+cols.map(c=>'<span>'+c+'</span>').join("")+'<span></span></div>'+
+  plan.meals.map((meal,mi)=>{
+   const n=meal.options.length;
+   return '<details class="plan-preview-meal" data-meal-index="'+mi+'" data-preview-option="0"'+(mi===0?' open':'')+'><summary class="ppv-row ppv-meal-row"><span class="ppv-meal-name"><strong>'+esc(previewLabel(mealDisplayName(meal)))+'</strong><small>'+n+(en?(n===1?' option':' options'):(n===1?' opção':' opções'))+'</small></span>'+vals(average(meal))+'<span class="plan-preview-caret" aria-hidden="true"></span></summary>'+
+    '<div class="ppv-meal-body"><div class="ppv-options" role="tablist" aria-label="'+(en?'Options':'Opções')+'">'+meal.options.map((opt,oi)=>{const shown=previewEnglish?.meals[mi]?.options[oi]||opt;const t=sum(opt.foods);
+     return '<button type="button" role="tab" class="ppv-option'+(oi===0?' is-current':'')+'" aria-selected="'+(oi===0)+'" data-preview-option="'+oi+'"><span class="ppv-option-title">'+(en?'Option ':'Opção ')+(oi+1)+(shown.title?' · '+esc(shown.title):'')+'</span><span class="ppv-option-macros"><span class="m0">'+fmtKcal(t[0])+' kcal</span><span class="m1">'+fmt(t[1])+'</span><span class="m2">'+fmt(t[2])+'</span><span class="m3">'+fmt(t[3])+'</span></span></button>'}).join("")+'</div>'+
+    meal.options.map((opt,oi)=>{const shown=previewEnglish?.meals[mi]?.options[oi]||opt;
+     const entries=displayOrder(opt).map(item=>item.type==="food"?(()=>{const f=opt.foods[item.index];if(!f)return "";const ref=foodById.get(f.id);const shownFood=shown.foods[item.index]||f;
+       const qty=shownFood.display_quantity||(f.grams==null?(en?'⚠ Quantity not defined':'⚠ Quantidade por definir'):fmt(f.grams)+' g');
+       const name=shownFood.display_name||(f.kind==='supplement'?shownFood.label:(previewEnglish?.food_names[f.id]||ref?.display_name||(en?'Food unavailable':'Alimento indisponível')));
+       return '<div data-recipe-food-index="'+item.index+'" class="plan-preview-food ppv-row'+(f.alternative_to!=null?' plan-preview-alternative':'')+'"><span class="ppv-food-name">'+(f.alternative_to!=null?'<span class="alternative-or">'+(en?'or':'ou')+'</span> ':'')+'<span class="ppv-food-qty">'+esc(qty)+'</span> '+esc(name)+'</span>'+vals(foodNutrients(f))+'<span></span></div>'})():(()=>{const note=shown.notes?.[item.index];return note?'<div class="plan-preview-note">'+esc(note)+'</div>':""})()).join("");
+     return '<div class="plan-preview-option-body" data-option-body="'+oi+'"'+(oi===0?'':' hidden')+'>'+entries+'</div>'}).join("")+'</div></details>'}).join("")+
+  '</section></div>';
+ paintPlanSummaries(body);
+ const pickOption=(details,oi)=>{details.dataset.previewOption=String(oi);details.querySelectorAll(".ppv-option").forEach(b=>{const on=Number(b.dataset.previewOption)===oi;b.classList.toggle("is-current",on);b.setAttribute("aria-selected",String(on))});details.querySelectorAll(".plan-preview-option-body").forEach(x=>x.hidden=Number(x.dataset.optionBody)!==oi)};
+ body.querySelectorAll(".ppv-option").forEach(b=>b.onclick=()=>pickOption(b.closest(".plan-preview-meal"),Number(b.dataset.previewOption)));
+ body.querySelectorAll("[data-preview-open]").forEach(b=>b.onclick=()=>{const d=body.querySelector('.plan-preview-meal[data-meal-index="'+b.dataset.previewOpen+'"]');if(!d)return;d.open=true;d.scrollIntoView({block:"start",behavior:"smooth"})});
+ if(preserveOpen)body.querySelectorAll(".plan-preview-meal").forEach((el,i)=>{if(!openStates[i])return;el.open=!!openStates[i][0];pickOption(el,openStates[i][1])});
   // Resolve only published recipe metadata. If the read fails, all foods remain visible.
   const recipeOptions=plan.meals.flatMap(meal=>meal.options);
   const optionHosts=[...body.querySelectorAll(".plan-preview-option-body")];
@@ -1334,7 +1374,9 @@ function planCanAutosave(){
 function renderFlowBar(){
  const bar=document.querySelector("#plan-editor .actions");if(!bar)return;
  let finish=$("plan-finish");
- if(!finish){finish=document.createElement("button");finish.type="button";finish.id="plan-finish";finish.className="tm-action-primary plan-finish";finish.onclick=()=>openFinishSheet("finish");bar.appendChild(finish);}
+ if(!finish){finish=document.createElement("button");finish.type="button";finish.id="plan-finish";finish.className="plan-finish";finish.setAttribute("data-tm-btn","save");finish.onclick=()=>openFinishSheet("finish");bar.appendChild(finish);}
+ // 28/12/2026: «Terminar plano/edição» fica no topo, à direita do título (deixa de flutuar por cima do conteúdo).
+ const headingRow=document.querySelector("#plan-editor .plan-editor-heading");if(headingRow&&finish.parentElement!==headingRow)headingRow.appendChild(finish);
  ["new-plan","delete-plan","save-plan","assign-player"].forEach(id=>$(id)?.style.setProperty("display","none","important"));
  const state=publicationState?.state||"draft";
  const nothingToDo=plan.id&&!planIsDirty()&&state!=="draft"&&!publicationState?.pending_changes;
@@ -1343,7 +1385,7 @@ function renderFlowBar(){
  finish.hidden=!!(nothingToDo||mealOpen||!plan.meals.length);
  finish.disabled=saveBusy||publishBusy;
  const heading=document.querySelector("#plan-editor .plan-editor-heading");
- if(heading){let title=$("plan-flow-title");if(!title){title=document.createElement("strong");title.id="plan-flow-title";title.className="plan-flow-title";heading.querySelector(".plan-back")?.after(title)}title.textContent=plan.id?(plan.player_name?plan.player_name+" · "+String(plan.plan_type||"").replace(/^Plano\s+/i,""):plan.name):"Novo plano"}
+ if(heading){let title=$("plan-flow-title");if(!title){title=document.createElement("div");title.id="plan-flow-title";title.className="plan-flow-title";heading.querySelector(".plan-back")?.after(title)}const dot=planDotPalette(plan.plan_type);title.innerHTML=(plan.player_name?'<small class="plan-flow-client">'+esc(plan.player_name)+'</small>':'')+'<span class="plan-flow-type">'+(dot?'<span class="plan-dot" data-palette="'+dot+'" aria-hidden="true"></span>':'')+esc(plan.plan_type||(plan.id?plan.name:"Novo plano"))+'</span>'}
 }
 function openFinishSheet(mode){
  document.getElementById("plan-finish-layer")?.remove();
