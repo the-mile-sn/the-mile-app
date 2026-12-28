@@ -160,6 +160,32 @@ class TeamOrdersTests(unittest.TestCase):
         form["meals"][0]["options"].pop(0)
         self.assertEqual(self.admin.request(path, "PUT", form)["body"]["error"], "order_option_in_use")
 
+    def test_cover_shows_the_game_from_the_team_calendar(self):
+        day = self.when["deliver_on"]
+        with app.connect() as c:
+            cols = {r[1] for r in c.execute("PRAGMA table_info(v2_match_events)").fetchall()}
+            row = {"id": "g1", "athlete_id": "at0", "match_date": day, "match_time": "18:00", "opponent": "Casa Pia", "created_at": 1, "updated_at": 1}
+            row = {k: v for k, v in row.items() if k in cols}
+            c.execute("INSERT INTO v2_match_events(%s) VALUES(%s)" % (",".join(row), ",".join("?" * len(row))), tuple(row.values()))
+        # Formulário antigo: o jogo só está no título; a hora vem do calendário.
+        self.make(title="Jogo · Casa Pia")
+        with app.connect() as c:
+            data = orders._get(c, self.tid, self.fid)["data"]
+            data.pop("game")
+            c.execute("UPDATE v2_team_order_forms SET data_json=? WHERE id=?", (orders.json.dumps(data), self.fid))
+        game = {"opponent": "Casa Pia", "date": day, "time": "18:00"}
+        self.assertEqual(self.ok(self.public("/dados", t=self.token))["game"], game)
+        # Guardar sem mexer no jogo mantém-no; a hora acompanha uma mudança no calendário.
+        form = self.ok(self.admin.request(self.base + "/" + self.fid))["form"]
+        self.assertEqual(self.ok(self.admin.request(self.base + "/" + self.fid, "PUT", form))["form"]["game"], game)
+        with app.connect() as c:
+            c.execute("UPDATE v2_match_events SET match_time='20:15'")
+        self.assertEqual(self.ok(self.public("/dados", t=self.token))["game"]["time"], "20:15")
+        self.assertIsNone(self.ok(self.admin.request(self.base + "/" + self.fid, "PUT", {**form, "game": None}))["form"]["game"])
+        self.assertEqual(self.admin.request(self.base + "/" + self.fid, "PUT", {**form, "game": {"opponent": "X", "date": "ontem"}})["status"], 400)
+        new = self.ok(self.admin.request(self.base, "POST", {**self.when, "copy_from": self.fid, "game": game}))["id"]
+        self.assertEqual(self.ok(self.admin.request(self.base + "/" + new))["form"]["game"]["opponent"], "Casa Pia")
+
     def test_validation_copy_and_photo(self):
         bad = {**self.when, "closes_on": (datetime.fromisoformat(self.when["deliver_on"]) + timedelta(days=1)).date().isoformat()}
         self.assertEqual(self.admin.request(self.base, "POST", bad)["status"], 400)
