@@ -4402,6 +4402,22 @@ def application(env, start_response):
                             new = team_meals_v2.duplicate_template(c, tid, uid, key)
                             c.commit()
                             return respond(201, {'id': new})
+                        if sub == 'library' and len(parts) == 6:
+                            if method == 'GET':
+                                out = team_meals_v2.library(c, tid, uid)
+                                c.commit()
+                                return respond(200, out)
+                            if method == 'POST':
+                                new = team_meals_v2.add_library_item(c, tid, uid, read_json(env))
+                                c.commit()
+                                return respond(201, {'id': new})
+                        if sub == 'library' and key and len(parts) == 7 and method in ('PUT', 'DELETE'):
+                            if method == 'PUT':
+                                team_meals_v2.update_library_item(c, tid, uid, key, read_json(env))
+                            else:
+                                team_meals_v2.delete_library_item(c, tid, uid, key)
+                            c.commit()
+                            return respond(200, {'ok': True})
                         if sub == 'meal-models' and len(parts) == 6:
                             if method == 'GET':
                                 out = team_meals_v2.meal_models(c, tid, uid)
