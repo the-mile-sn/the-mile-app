@@ -9,7 +9,7 @@
   invalid_order_time: "Hora inválida (ex.: 12:00).", invalid_order_title: "Dá um título ao formulário.", invalid_order_option: "Dá um nome a cada prato.", order_text_too_long: "Texto demasiado comprido (máximo de 300 caracteres).", invalid_order_meals: "Cada refeição precisa de um nome diferente.",
   invalid_order_image: "Não foi possível ler a fotografia. Usa PNG, JPG ou WebP.", duplicate_order_division: "Já existe uma divisão com esse nome.", invalid_order_division: "Dá um nome à divisão.",
   order_division_not_empty: "Retira primeiro as pessoas desta divisão.", order_squad_division: "Os jogadores vêm do Plantel.", duplicate_order_person: "Essa pessoa já está nesta divisão.", invalid_order_person: "Escreve o nome da pessoa.",
-  incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida."};
+  incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida.", invalid_order_game: "Não foi possível ler o jogo. Escolhe-o de novo."};
  const msg = e => ERR[e.message] || K().message(e);
  const fail = e => K().say(msg(e), true);
  const O = {team: null, sub: "dash", list: null, id: null, view: null, meal: null, pick: null, div: null, dishes: null, saved: ""};
@@ -196,24 +196,34 @@
 
  /* ---------- Formulário ---------- */
  const shift = (iso, n) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+ const club = () => K().S.data?.team?.club || K().teamTitle();
+ const loadGames = async () => { try { return (await K().api("/" + encodeURIComponent(K().S.team) + "/meals/games")).games; } catch (e) { return []; } };
+ const toGame = g => g ? {opponent: g.opponent || "", date: g.match_date || g.date, time: (g.match_time ?? g.time ?? "").slice(0, 5)} : null;
+ const gameLabel = g => [g.opponent || "Adversário por definir", dayShort(g.date).replace(/\/\d{4}$/, "") + (g.time ? ", " + g.time : "")].join(" · ");
  async function formDialog() {
-  let games = []; try { games = (await K().api("/" + encodeURIComponent(K().S.team) + "/meals/games")).games; } catch (e) { /* sem calendário */ }
+  const games = await loadGames();
   const ui = K().dialog("Novo formulário"), day = shift(K().today(), 3);
-  const game = games.length ? K().field(ui.fields, "Jogo (opcional)", K().select([["", "Sem jogo"], ...games.map((g, i) => [String(i), dayShort(g.match_date) + (g.opponent ? " · " + g.opponent : "")])], "")) : null;
+  const game = games.length ? K().field(ui.fields, "Jogo (opcional)", K().select([["", "Sem jogo"], ...games.map((g, i) => [String(i), gameLabel(toGame(g))])], "")) : null;
   const title = K().field(ui.fields, "Título que a equipa vê", K().input("text", "", {maxLength: 120, required: true, placeholder: "Ex.: Deslocação J17"}));
   const r1 = el("div", "tr-field-row"), don = K().field(r1, "Entrega", K().input("date", day, {required: true})), dt = K().field(r1, "Hora", K().input("time", "10:30", {required: true}));
   const place = K().input("text", O.view?.form.place || "", {maxLength: 160}); ui.fields.append(r1); K().field(ui.fields, "Local de entrega", place);
   const r2 = el("div", "tr-field-row"), con = K().field(r2, "Respostas até", K().input("date", shift(day, -2), {required: true})), ct = K().field(r2, "Hora", K().input("time", "12:00", {required: true})); ui.fields.append(r2);
   const from = O.list.forms.length ? K().field(ui.fields, "Pratos", K().select([["", "Começar do zero"], ...O.list.forms.slice(0, 20).map(f => [f.id, "Aproveitar de «" + f.title + "»"])], "")) : null;
   don.addEventListener("change", () => { if (don.value && con.value > don.value) con.value = shift(don.value, -1); });
-  if (game) game.addEventListener("change", () => { const g = games[Number(game.value)]; if (game.value === "" || !g) return; don.value = g.match_date; con.value = shift(g.match_date, -2) < K().today() ? K().today() : shift(g.match_date, -2); if (!title.value) title.value = "Jogo" + (g.opponent ? " · " + g.opponent : ""); });
-  K().submitWith(ui, "Criar", run(async () => { const r = await api("", "POST", {title: title.value, deliver_on: don.value, deliver_time: dt.value, place: place.value, closes_on: con.value, closes_time: ct.value, copy_from: from?.value || null}); O.sub = "form"; await load(r.id); rerender(); }));
+  if (game) game.addEventListener("change", () => { const g = games[Number(game.value)]; if (game.value === "" || !g) return; don.value = g.match_date; con.value = shift(g.match_date, -2) < K().today() ? K().today() : shift(g.match_date, -2); if (!title.value) title.value = g.opponent ? club() + " x " + g.opponent : "Dia de jogo"; });
+  K().submitWith(ui, "Criar", run(async () => { const r = await api("", "POST", {title: title.value, deliver_on: don.value, deliver_time: dt.value, place: place.value, closes_on: con.value, closes_time: ct.value, copy_from: from?.value || null, game: game && game.value !== "" ? toGame(games[Number(game.value)]) : null}); O.sub = "form"; await load(r.id); rerender(); }));
  }
  function renderForm(body) {
   const f = O.view.form, grid = el("div", "tor-form"), main = el("div", "tor-form-main"), side = el("aside", "tor-form-side");
   const facts = el("section", "tr-card tor-facts");
   const bind = (label, type, key, attrs) => { const i = K().field(facts, label, K().input(type, f[key], attrs || {})); i.addEventListener("change", () => { if (type !== "text" && !i.value) { i.value = f[key]; return; } if (key === "title" && !i.value.trim()) { i.value = f[key]; return; } f[key] = i.value; save(); }); };
   bind("Título que a equipa vê", "text", "title", {maxLength: 120}); bind("Local de entrega", "text", "place", {maxLength: 160});
+  // Jogo mostrado na capa do link: «Clube x Adversário», dia e hora do calendário da equipa.
+  const pickGame = K().field(facts, "Jogo na capa do link", K().select([["", "Sem jogo (mostra o título)"], ...(f.game ? [["now", gameLabel(f.game)]] : [])], f.game ? "now" : ""));
+  let choices = [];
+  loadGames().then(gs => { const same = g => f.game && g.date === f.game.date && g.opponent === f.game.opponent; choices = gs.map(toGame); choices.forEach((g, i) => { if (same(g)) return; const o = el("option", "", gameLabel(g)); o.value = String(i); pickGame.append(o); }); });
+  const first = f.game;
+  pickGame.addEventListener("change", () => { f.game = pickGame.value === "" ? null : pickGame.value === "now" ? first : choices[Number(pickGame.value)]; save(); });
   bind("Entrega", "date", "deliver_on"); bind("Hora da entrega", "time", "deliver_time"); bind("Respostas até", "date", "closes_on"); bind("Hora de fecho", "time", "closes_time");
   main.append(facts);
   f.meals.forEach((m, mi) => {

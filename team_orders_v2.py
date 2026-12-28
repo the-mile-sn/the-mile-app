@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 from PIL import Image, ImageOps
 
+import team_meals_v2 as meals_v2
 import team_reports_v2 as teams
 
 LISBON = ZoneInfo("Europe/Lisbon")
@@ -262,6 +263,35 @@ def _fields(payload):
             _text(payload.get("place"), 160, "invalid_order_place"), closes_on, closes_time)
 
 
+def _game(value):
+    """Jogo do pedido: {opponent, date, time}; ``None`` = sem jogo. A hora pode faltar no calendário."""
+    if not value:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("invalid_order_game")
+    when = _text(value.get("time"), 8, "invalid_order_game")[:5]
+    return {"opponent": _text(value.get("opponent"), 120, "invalid_order_game"), "date": teams.valid_date(value.get("date")),
+            "time": _hour(when) if when else ""}
+
+
+def game_of(c, form):
+    """Jogo a mostrar na capa. A hora segue o calendário da equipa, se o jogo lá continuar nesse dia."""
+    data = form["data"]
+    if "game" in data:
+        game = data["game"]
+    else:
+        # Formulários anteriores a 28/12/2026: o jogo só estava no título («Jogo · Casa Pia»).
+        old = re.fullmatch(r"Jogo(?: · (.+))?", form["title"])
+        game = {"opponent": old.group(1) or "", "date": form["deliver_on"], "time": ""} if old else None
+    if not game:
+        return None
+    for g in meals_v2.games(c, form["team_id"], game["date"]):
+        if g["match_date"] == game["date"] and (not game["opponent"] or fold(g["opponent"]) == fold(game["opponent"])):
+            when = (g["match_time"] or "")[:5]
+            return {"opponent": game["opponent"] or g["opponent"], "date": game["date"], "time": when if _TIME.match(when) else game["time"]}
+    return dict(game)
+
+
 def _get(c, team_id, form_id):
     row = c.execute("SELECT * FROM v2_team_order_forms WHERE id=? AND team_id=?", (form_id, team_id)).fetchone()
     if not row:
@@ -288,6 +318,7 @@ def create_form(c, team_id, payload, now=None):
             "off": [], "allergens": True, "notes": True, "random": True}
     if payload.get("copy_from"):
         data = _get(c, team_id, payload["copy_from"])["data"]
+    data["game"] = _game(payload.get("game"))
     title, *rest = _fields(payload)
     if c.execute("SELECT COUNT(*) AS n FROM v2_team_order_forms WHERE team_id=?", (team_id,)).fetchone()["n"] >= 1000:
         raise ValueError("too_many_order_forms")
@@ -314,6 +345,7 @@ def update_form(c, team_id, form_id, payload, now=None):
     if len(off) >= len(known):
         raise ValueError("order_no_divisions")
     data = {"meals": meals, "off": off, **{k: bool(payload.get(k, True)) for k in ("allergens", "notes", "random")}}
+    data["game"] = _game(payload["game"]) if "game" in payload else game_of(c, form)
     c.execute("""UPDATE v2_team_order_forms SET title=?,deliver_on=?,deliver_time=?,place=?,closes_on=?,closes_time=?,
         data_json=?,updated_at=? WHERE id=?""", (title, *rest, json.dumps(data, ensure_ascii=False), _now(), form_id))
     if form["roster"] is not None and not is_closed(_get(c, team_id, form_id), now):
@@ -430,7 +462,7 @@ def view(c, team_id, form_id, now=None):
                      "choices": a["choices"], "note": a["note"], "recorded_at": a["recorded_at"]})
     return {"form": {"id": form["id"], "title": form["title"], "deliver_on": form["deliver_on"], "deliver_time": form["deliver_time"],
                      "place": form["place"], "closes_on": form["closes_on"], "closes_time": form["closes_time"],
-                     "closed": is_closed(form, now), "url": public_base() + "?t=" + form["token"], **form["data"]},
+                     "closed": is_closed(form, now), "url": public_base() + "?t=" + form["token"], **form["data"], "game": game_of(c, form)},
             "roster": [{"key": p["key"], "name": p["name"], "division_id": p["division_id"],
                         "division": names.get(p["division_id"], p["division"]), "answered": p["key"] in have} for p in people],
             "rows": rows}
@@ -520,8 +552,8 @@ def public_view(c, token, now=None):
          "allergens": o["allergens"] if data["allergens"] else ""} for o in m["options"]]} for m in data["meals"] if m["options"]]
     state = "closed" if is_closed(form, now) else "open" if meals else "not_ready"
     emblem = c.execute("SELECT 1 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
-    return {"state": state, "club": team["club"], "emblem": bool(emblem), "title": form["title"], "deliver_on": form["deliver_on"],
-            "closes_on": form["closes_on"], "closes_time": form["closes_time"], "notes": data["notes"],
+    return {"state": state, "club": team["club"], "emblem": bool(emblem), "title": form["title"], "game": game_of(c, form),
+            "deliver_on": form["deliver_on"], "deliver_time": form["deliver_time"], "closes_on": form["closes_on"], "closes_time": form["closes_time"], "notes": data["notes"],
             "allergens": data["allergens"], "meals": meals if state == "open" else [],
             "divisions": [{"id": d["id"], "name": d["name"]} for d in _division_rows(c, form["team_id"]) if d["id"] not in data["off"]] if state == "open" else []}
 
