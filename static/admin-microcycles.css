@@ -4514,6 +4514,7 @@ html[data-admin-theme="dark"] #menu-picker .tm-menu-repeat-note{color:#e4b46b}
 #menu-picker .tm-menu-picker-option[aria-pressed="true"] .tm-menu-picker-radio{background:currentColor;opacity:1}
 #menu-picker .tm-menu-picker-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none;padding-top:5px}
 html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-remove{background:transparent!important;color:var(--tm-ui-muted)!important;box-shadow:none!important;border:0!important;padding:9px 0!important}
+html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-remove#menu-picker-remove{padding:11px 22px!important;border-radius:999px!important;font:500 14px/1.3 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important}
 html[data-admin-theme] #admin-workspace #menus-panel #menu-picker-select{margin-left:auto;border:0!important;border-radius:999px!important;padding:11px 22px!important;background:#191b1f!important;color:#fff!important;box-shadow:none!important;font:500 14px/1.3 Inter Tight,sans-serif}
 html[data-admin-theme="dark"] #admin-workspace #menus-panel #menu-picker-select{background:#f4f4f5!important;color:#191b1f!important}
 #menu-picker-select:disabled{opacity:.5}

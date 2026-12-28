@@ -25,7 +25,7 @@
     set(el, 'opacity', off ? '.4' : '1');
     set(el, 'transform', el.__tmPress && !off ? 'scale(.97)' : 'none');
     var f = 'none';
-    if (!off && kind === 'primary') f = el.__tmPress ? 'brightness(.88)' : el.__tmHover ? 'brightness(1.08)' : 'none';
+    if (!off && kind === 'primary') f = el.__tmPress ? 'brightness(.88)' : el.__tmHover ? 'var(--tm-hover-filter, brightness(1.08))' : 'none';
     set(el, 'filter', f);
   }
 

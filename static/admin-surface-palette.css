@@ -12,6 +12,7 @@
  --tm-ui-search:#333333;
  --tm-ui-hover:#3a3a3d;
  --tm-hover:rgba(255,255,255,.06);
+ --tm-hover-filter:brightness(1.08);
  --tm-ui-text:#f5f5f7;
  --tm-ui-muted:#939397;
  --tm-ui-divider:rgba(191,191,191,.085);
@@ -38,6 +39,7 @@ html[data-admin-theme="light"]{
  --tm-ui-search:#e2e2e5;
  --tm-ui-hover:#d9d9dc;
  --tm-hover:rgba(28,28,34,.05);
+ --tm-hover-filter:brightness(.95);
  --tm-ui-text:#1e1e20;
  --tm-ui-muted:#636366;
  --tm-ui-divider:rgba(51,51,51,.08);
@@ -611,9 +613,9 @@ html[data-admin-theme] :is(.tm-clinical-search-wrap input):focus-visible{
  --tm-state-review-bg:#42261e;--tm-state-review-fg:#e2a188;
  --tm-state-error-bg:#3d2128;--tm-state-error-fg:#e5a0ac;
  --tm-brand:#6e8db0;--tm-brand-ink:#f5f5f7;--tm-brand-soft:color-mix(in srgb,#6e8db0 16%,#1e1e20);
- --tm-action-main-bg:#6e8db0;--tm-action-main-fg:#f5f5f7;--tm-action-main-hover:#7d9abb;
- --tm-action-secondary-bg:#333333;--tm-action-secondary-fg:#f5f5f7;--tm-action-secondary-hover:#3a3a3d;
- --tm-action-danger-bg:#3a2128;--tm-action-danger-fg:#f0a3af;--tm-action-danger-hover:#50303a;
+ --tm-action-main-bg:#6e8db0;--tm-action-main-fg:#f5f5f7;--tm-action-main-hover:color-mix(in srgb,var(--tm-action-main-bg),#fff 6%);
+ --tm-action-secondary-bg:#333333;--tm-action-secondary-fg:#f5f5f7;--tm-action-secondary-hover:color-mix(in srgb,var(--tm-action-secondary-bg),#fff 6%);
+ --tm-action-danger-bg:#3a2128;--tm-action-danger-fg:#f0a3af;--tm-action-danger-hover:color-mix(in srgb,var(--tm-action-danger-bg),#fff 6%);
  --tm-action-icon-bg:#333333;--tm-action-ghost-fg:#939397;
  --tm-action-radius:12px;--tm-action-compact-radius:10px;
  --tm-action-new-radius:999px; /* botões de criar («+ Novo…», «+ Nova…», «+ Adicionar…»): pill */
@@ -627,9 +629,9 @@ html[data-admin-theme="light"]{
  --tm-state-review-bg:#f8e3d8;--tm-state-review-fg:#af6544;
  --tm-state-error-bg:#f5dce0;--tm-state-error-fg:#a65362;
  --tm-brand:#3f526f;--tm-brand-ink:#ffffff;--tm-brand-soft:#e7edf4;
- --tm-action-main-bg:#3f526f;--tm-action-main-fg:#ffffff;--tm-action-main-hover:#34455e;
- --tm-action-secondary-bg:#e2e2e5;--tm-action-secondary-fg:#1e1e20;--tm-action-secondary-hover:#d9d9dc;
- --tm-action-danger-bg:#f4e0e3;--tm-action-danger-fg:#b15665;--tm-action-danger-hover:#ebd1d6;
+ --tm-action-main-bg:#3f526f;--tm-action-main-fg:#ffffff;--tm-action-main-hover:color-mix(in srgb,var(--tm-action-main-bg),#1c1c22 5%);
+ --tm-action-secondary-bg:#e2e2e5;--tm-action-secondary-fg:#1e1e20;--tm-action-secondary-hover:color-mix(in srgb,var(--tm-action-secondary-bg),#1c1c22 5%);
+ --tm-action-danger-bg:#f4e0e3;--tm-action-danger-fg:#b15665;--tm-action-danger-hover:color-mix(in srgb,var(--tm-action-danger-bg),#1c1c22 5%);
  --tm-action-icon-bg:#e2e2e5;--tm-action-ghost-fg:#636366;
 }
 
@@ -15375,3 +15377,6 @@ html[data-admin-theme] body:not(#z1):not(#z2) #menus-panel .tm-chef-activity>.tm
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-selected-cards{background:none!important;border-radius:0!important;margin-top:8px!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip{padding:12px 0!important}
 html[data-admin-theme] body:not(#z1):not(#z2) #profile-recipe-access .tm-recipe-category-chip+.tm-recipe-category-chip{box-shadow:inset 0 1px 0 color-mix(in srgb,var(--tm-ui-text) 7%,transparent)!important}
+
+/* 28/12/2026: botões com cor própria seguem o mesmo comportamento do hover neutro — escurecem um pouco no claro, clareiam um pouco no escuro. */
+html[data-admin-theme] body [data-tm-action]:not(:disabled):hover{filter:var(--tm-hover-filter)!important}
