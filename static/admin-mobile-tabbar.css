@@ -288,3 +288,38 @@ html.tm-staff body{padding-bottom:env(safe-area-inset-bottom,0px)!important}
 }
 /* Bibliotecas: eliminar bloqueado para nutricionistas (19/12/2026). */
 html.tm-staff :is(.food-delete-icon,.recipe-delete,.recipe-category-delete-icon,.dish-table-delete,.tm-supp-library-remove):disabled{opacity:.35!important;cursor:not-allowed!important;pointer-events:none}
+/* 28/12/2026 (Raquel): Nutrição sem título; seletor da Biblioteca e «+» na linha da pesquisa. */
+@media(max-width:830px){
+ html.tm-tabbar-on .tm-tabbar-searchrow{display:flex;align-items:center;gap:8px;width:100%;min-width:0;margin:0;padding:0;box-sizing:border-box}
+ html.tm-tabbar-on .tm-tabbar-searchrow>.tm-search-host{flex:1 1 0;min-width:0;width:auto!important;max-width:none!important;margin:0!important}
+ html.tm-tabbar-on .tm-tabbar-searchrow>.tm-tabbar-head:not([hidden]){flex:none;display:flex;align-items:center;gap:8px;margin:0;padding:0!important}
+ html.tm-tabbar-on .tm-tabbar-searchrow .tm-tabbar-title{display:none}
+ html.tm-tabbar-on .tm-tabbar-searchrow .tm-tabbar-actions{display:flex;gap:8px}
+ html.tm-tabbar-on .tm-tabbar-searchrow>.tm-tabbar-head:not(:has(button:not([hidden]))){display:none}
+ html.tm-tabbar-on body .tm-tabbar-searchrow .tm-tabbar-act:not(#z1){width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;padding:0!important;margin:0!important;border:0!important;outline:0;border-radius:999px!important;box-shadow:none!important}
+ html.tm-tabbar-on body .tm-tabbar-searchrow .tm-tabbar-add:not(#z1){background:var(--tm-action-main-bg,#3d4b63)!important;color:var(--tm-action-main-fg,#fff)!important}
+ html.tm-tabbar-on body .tm-tabbar-searchrow~.tm-tabbar-lib:not([hidden]):not(#z1){
+  display:inline-flex!important;align-items:center;align-self:flex-start;flex:none;width:auto!important;height:40px!important;min-height:40px!important;margin:0!important;padding:0 12px 0 16px!important;gap:6px;
+  border:0!important;border-radius:999px!important;background:var(--tm-ui-card)!important;box-shadow:none!important;
+  color:var(--tm-ui-text)!important;font:500 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif!important;letter-spacing:0!important;
+ }
+ html.tm-tabbar-on body .tm-tabbar-searchrow~.tm-tabbar-lib svg{width:18px;height:18px;margin:0;color:var(--tm-ui-muted)}
+ html.tm-tabbar-on .tm-tabbar-sheet[data-anchor="lib"]{right:12px;left:auto;bottom:auto}
+}
+@media(max-width:830px){
+ html.tm-tabbar-on .tm-tabbar-searchrow{order:-2}
+ html.tm-tabbar-on body .tm-tabbar-searchrow~.tm-tabbar-lib:not([hidden]):not(#z1){order:-1}
+}
+/* A pesquisa fica à mesma altura e com as mesmas margens que em Planeamento (19px abaixo do menu, 12px de lado). */
+@media(max-width:830px){
+ html.tm-tabbar-on body #tm-cq-title:not(#z1){display:none!important}
+ html.tm-tabbar-on body #tm-cq-main.tm-cq-main:not(#z1){padding:19px 12px 40px!important}
+ html.tm-tabbar-on body main.shell:has(.tm-tabbar-searchrow):not(#z1){padding:0 0 32px!important}
+ html.tm-tabbar-on[data-admin-theme] body #admin-workspace #tm-visual-portions-page .tm-portion-catalog-header:not(#z1){margin-top:0!important}
+}
+@media(max-width:830px){
+ html.tm-tabbar-on[data-admin-theme] body #tm-plan-page #plan-entry .plan-library-mobile-search-row:has(>.tm-tabbar-searchrow):not(#z1){display:block!important}
+}
+@media(max-width:830px){
+ html.tm-tabbar-on[data-admin-theme] body label.tm-cq-search #tm-cq-search:not(#z1){--tm-search-pill-bg:var(--tm-ui-card)!important}
+}
