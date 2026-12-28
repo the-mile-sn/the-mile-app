@@ -263,3 +263,114 @@ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-e
 html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .psr-add-meal.plan-add-meal{align-self:flex-start!important;display:inline-flex!important;align-items:center!important;width:auto!important;height:40px!important;min-height:40px!important;margin:8px 0 0!important;padding:0 18px!important;border:0!important;border-radius:999px!important;outline:none!important;box-shadow:none!important;background:var(--tm-ui-field-on-card)!important;color:var(--tm-action-main-bg,#3c4f6e)!important;font:500 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif!important}
 html[data-admin-theme="dark"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .psr-add-meal.plan-add-meal{color:#a9bfe0!important}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row .food-identity :is(.plan-food-qty,.plan-food-name){color:var(--tm-ui-text)!important;opacity:1!important}
+
+/* ===== 28/12/2026 (canvas aprovado, versão final): nome do plano a cor, quantidade junto ao alimento,
+   cabeçalho da opção com «Opção N» + nome e colunas; no tablet/telemóvel, resumo compacto e barra de adicionar à vista. ===== */
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type>.plan-dot{display:none!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="yellow"]){color:#735A00!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="orange"]){color:#733E0E!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="blue"]){color:#043B73!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="green"]){color:#315D31!important}
+html[data-admin-theme="light"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="vp"]){color:#07551B!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="yellow"]){color:var(--tm-plan-yellow,#FFC800)!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="orange"]){color:var(--tm-plan-orange,#FF8A1F)!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="blue"]){color:var(--tm-plan-blue,#0A84FF)!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="green"]){color:var(--tm-plan-green,#80CB83)!important}
+html[data-admin-theme="dark"] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .plan-flow-type:has(>.plan-dot[data-palette="vp"]){color:var(--tm-plan-vp,#00D438)!important}
+/* Quantidade junto ao nome (vista e editor). */
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-food-qty{width:auto!important;flex:none;margin-right:2px;font-size:inherit!important}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-food-name>.alternative-or{margin-right:4px;color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row .food-identity>strong{gap:6px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row .plan-food-qty{width:auto!important;font-size:15px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .alt-row .food-identity>strong{padding-left:28px!important}
+/* Cabeçalho da opção no editor: «Opção N» por cima do nome; colunas kcal · P · HC · G. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .option-heading{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:2px!important;min-width:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .option-heading>strong{display:block!important;font-size:12px!important;font-weight:400!important;letter-spacing:.02em;color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .option-heading>input.option-title{width:100%!important;height:auto!important;min-height:0!important;margin:0!important;padding:2px 0!important;border:0!important;border-radius:6px!important;outline:none!important;box-shadow:none!important;background:transparent!important;color:var(--tm-ui-text)!important;font:600 16px/1.3 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .option-heading>input.option-title:is(:hover,:focus){background:var(--tm-ui-field-on-card)!important;padding:2px 8px!important;margin-left:-8px!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels .macro>small{font-size:12px!important;font-weight:400!important;color:var(--tm-ui-muted)!important;white-space:nowrap}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels{align-self:flex-end!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .plan-macro-legend{display:none!important}
+/* Resumo compacto (tablet e telemóvel). */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #meals .plan-compact-summary{display:none}
+@media(max-width:1099px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor#plan-editor .plan-overview .stats.four{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-editor #meals#meals#meals>.plan-compact-summary{display:flex!important;flex-direction:column;gap:12px;box-sizing:border-box;margin:0 0 12px!important;padding:16px!important;border-radius:20px;background:var(--tm-ui-card);color:var(--tm-ui-text)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-top{display:flex;align-items:baseline;gap:6px}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-top>b{font:600 30px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.03em;color:var(--nut-kcal,#5d9c6a)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-top>span{font-size:14px;color:var(--tm-ui-muted)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-top>.pcs-perkg{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-size:12px}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-ref{font-size:13px;cursor:help}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro{display:grid;grid-template-columns:1fr auto;row-gap:4px;min-width:0}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-name{font-size:12px}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-pct{font-size:12px;text-align:right}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro>b{grid-column:1/-1;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-bar{grid-column:1/-1;display:flex;height:4px;border-radius:999px;overflow:hidden;background:var(--tm-ui-field-on-card)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-bar>span{flex:1 1 0;min-width:0}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro>small{grid-column:1/-1;font-size:12px;color:var(--tm-ui-muted)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro.m1 :is(.pcs-name,.pcs-pct){color:var(--nut-protein,#5b8fd0)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro.m2 :is(.pcs-name,.pcs-pct){color:var(--nut-carbs,#d9954a)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro.m3 :is(.pcs-name,.pcs-pct){color:var(--nut-fat,#c9b04a)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro.m1 .pcs-bar>span:first-child{background:var(--nut-protein,#5b8fd0)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro.m2 .pcs-bar>span:first-child{background:var(--nut-carbs,#d9954a)}
+ html[data-admin-theme] body #tm-plan-page#tm-plan-page .pcs-macro.m3 .pcs-bar>span:first-child{background:var(--nut-fat,#c9b04a)}
+}
+/* Telemóvel: o ⋯ só na refeição aberta; a barra Alimento | Nota fica sempre à vista no fim da opção (sem folha). */
+@media(max-width:830px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal:not(.tm-mobile-expanded) .plan-meal-more{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .plan-add-triggers,html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals :is(.plan-add-sheet-head,.plan-add-backdrop,.plan-finish-meal){display:none!important}
+ html body.plan-add-open{overflow:auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel{position:static!important;inset:auto!important;transform:none!important;visibility:visible!important;opacity:1!important;z-index:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;max-height:none!important;margin:12px 0 0!important;padding:14px 0 2px!important;border:0!important;border-top:1px solid var(--tm-ui-divider)!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel>.plan-add-mode{align-self:flex-start!important;display:flex!important;margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:8px!important;align-items:center!important;width:100%!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>.food-search{grid-column:1/-1!important;grid-row:1!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>#food-grams{grid-column:1!important;grid-row:2!important;width:100%!important;height:44px!important;min-height:44px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>#add-food{grid-column:2!important;grid-row:2!important;width:auto!important;height:44px!important;min-height:44px!important;padding:0 20px!important;margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>:is(.plan-grams-stepper,.plan-dose-chips){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel #food-search-input{height:44px!important;min-height:44px!important;border-radius:999px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:10px!important;width:100%!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note>#new-plan-note{min-height:72px!important;height:auto!important;border-radius:18px!important;padding:12px 16px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note>#add-note{align-self:flex-end!important;width:auto!important;height:44px!important;min-height:44px!important;padding:0 20px!important}
+}
+@media(max-width:830px){
+ /* Cartão da refeição: nome · kcal · (⋯ só aberta) · seta simples; sem a linha dos macros. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header>.meal-heading-main{display:contents!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-name{order:1!important;flex:1 1 auto!important;min-width:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header>.meal-header-macros{order:2!important;position:static!important;transform:none!important;margin:0 4px 0 0!important;padding:0!important;width:auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-header-actions{order:3!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .plan-meal-actions{order:4!important;display:flex!important;align-items:center!important;gap:2px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header>.meal-header-macros>.macro-values{display:flex!important;width:auto!important;margin:0!important;transform:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro:not(.m0){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m0>b{font-size:15px!important;font-weight:600!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m0>small{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-name .plan-meal-count{display:block!important;margin-top:3px;font-size:12.5px;font-weight:400;color:var(--tm-ui-muted)}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal.tm-mobile-expanded .meal-name .plan-meal-count{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals>.meal :is(.meal-toggle,.plan-meal-more>.plan-more-button){width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;background:transparent!important;box-shadow:none!important;color:var(--tm-ui-muted)!important}
+ /* Cabeçalho da opção: «Opção N» + nome; ⋯ alinhado com os dos alimentos; sem a linha de valores (estão no cartão da opção). */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .tm-option-macros-mobile{display:none!important}
+ /* Alimentos numa linha: quantidade · alimento · kcal · ⋯. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:10px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row>.food-identity>strong{width:auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>.food-search{width:100%!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-search #food-search-input{width:100%!important;box-sizing:border-box!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:flex-end!important;gap:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary>.plan-option-more{flex:none!important;margin:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-search>*{width:100%!important;max-width:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel #food-search-input{max-width:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary>.option-heading{flex:1 1 auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row>.food-identity{flex:1 1 auto!important;min-width:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row .plan-food-qty,html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row .plan-food-name{font-size:14.5px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values{flex:none!important;width:auto!important;margin:0!important;padding:0!important;transform:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro:not(.m0){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro.m0>b{font-size:13px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .alt-row .food-identity>strong{padding-left:16px!important}
+}
+@media(min-width:831px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels{display:flex!important;gap:16px!important;align-items:flex-end!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels>.macro{display:flex!important;justify-content:flex-end!important;width:64px!important;min-width:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels>.macro.m0{width:84px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels>.macro.m3{width:56px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels>.macro>small{display:block!important}
+}
