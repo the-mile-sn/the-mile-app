@@ -817,3 +817,12 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#
  html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .nutrition-list>.food-row{row-gap:2px!important;align-items:start!important}
  html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .nutrition-list>.food-row>.food-identity{padding:0!important;margin:0!important;min-height:0!important}
 }
+
+/* 28/12/2026: notas com o mesmo ⋯ dos alimentos — os botões antigos de lápis/caixote já não ficam por cima do texto. */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .note-row:has(>.plan-row-more)>:is(.plan-note-edit,.remove-row){display:none!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .note-row:has(>.plan-row-more)>textarea{grid-column:1/3!important}
+/* O menu ⋯ abre sempre por cima do resto (refeições seguintes, cartões das opções). */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal:has(.plan-more-menu:not([hidden])){position:relative!important;z-index:60!important}
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-more-wrap:has(>.plan-more-menu:not([hidden])){z-index:61!important}
+/* ⋯ da refeição: botão redondo, como os outros. */
+html[data-admin-theme] body #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .plan-meal-more>.plan-more-button{width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;padding:0!important;border:0!important;border-radius:50%!important;background:var(--pe-sub)!important;box-shadow:none!important}

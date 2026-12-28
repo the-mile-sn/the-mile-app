@@ -11,7 +11,7 @@ const html=fs.readFileSync("static/admin-microcycles.html","utf8");
 test("history input has no duplicated caption but retains accessible name",()=>{
  assert.doesNotMatch(html,/>Pesquisar prato\s*\n\s*<span class="tm-menu-history-search-field"/);
  assert.match(html,/id="menu-history-search" aria-label="Pesquisar prato no histórico"/);
- assert.match(html,/placeholder="Pesquisar almoço ou jantar…"/);
+ assert.match(html,/placeholder="Pesquisar almoço ou jantar"/);
 });
 
 test("only relevant meal is shown on mobile; desktop keeps stable table columns",()=>{

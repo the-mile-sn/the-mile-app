@@ -142,7 +142,7 @@
  function syncClinicalPicker(kind){
   const select=$("tm-"+kind+"-player"),search=$("tm-"+kind+"-search"),avatar=$("tm-"+kind+"-avatar");
   const name=select.value?(select.selectedOptions[0]?.textContent||""):"";
-  search.value=name;search.placeholder="Pesquisar jogador";avatar.textContent=name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toLocaleUpperCase("pt-PT")||"—";
+  search.value=name;search.placeholder="Pesquisar cliente";avatar.textContent=name.trim().split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0]).join("").toLocaleUpperCase("pt-PT")||"—";
   const option=select.selectedOptions[0];if(option?.dataset.hasPhoto==="true"&&option.dataset.userId){const img=el("img","tm-picker-photo");img.src="/api/players/"+encodeURIComponent(option.dataset.userId)+"/photo";img.alt="";img.addEventListener("error",()=>img.remove());avatar.append(img);}
   $("tm-"+kind+"-results").hidden=true;search.setAttribute("aria-expanded","false");
  }
