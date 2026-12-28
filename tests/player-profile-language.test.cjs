@@ -129,7 +129,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
       :html
         .replace(/<script src="\/tm-admin-preview\.js\?v=\d+" defer><\/script>/,'')
         .replace('-free-empty-v2-admin-preview-v1"','-free-empty-v2"');
-    assert.equal(htmlWithoutAdminPreview,expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
+    // 28/12/2026: «Plan for the day» (só o texto inglês do título) acrescenta apenas um sufixo à versão do script.
+    assert.equal(htmlWithoutAdminPreview.replace('-plan-for-the-day-v1"','"'),expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),

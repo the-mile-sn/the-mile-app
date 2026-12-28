@@ -30,7 +30,7 @@ test("a complete day needs every planned item registered (peri meals by event) p
  assert.deepEqual(dayRecordProgress([{meal:"breakfast",event_id:""}],records,"2026-11-23",true),{done:2,total:2});
 });
 test("Plano do dia heading, Registos card and icon-only registered marker are wired",()=>{
- assert.match(source,/planTitle\.textContent=playerText\("Plano do dia","Day plan"\)/);
+ assert.match(source,/planTitle\.textContent=playerText\("Plano do dia","Plan for the day"\)/);
  assert.match(source,/if\(consumptionEnabled\)renderRegistosCard\(root,d,/);
  assert.match(source,/api\("\/api\/v2\/player\/weight-history\?end="\+endKey\+"&days=7/);
  assert.match(source,/function registeredMark\(el,label\)\{el\.replaceChildren\(consumptionActionIcon\('CheckmarkCircle02Icon'\)\)/);
