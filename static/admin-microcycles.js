@@ -4775,14 +4775,15 @@ $("calendar-event-form").addEventListener("submit",async e=>{
   done++;
   }
   const date=dates[0];
-  feedback.textContent=kind==="supplementation"?"Suplementação do dia atualizada.":done>1?done+" eventos adicionados ao calendário.":"Evento adicionado ao calendário.";
+  // 28/12/2026: o sucesso aparece só no aviso verde flutuante; a linha do formulário fica para erros (vermelho).
+  const message=kind==="supplementation"?"Suplementação do dia atualizada":done>1?done+" eventos adicionados ao calendário":"Evento adicionado ao calendário";
+  feedback.textContent="";
   if(multi)calendarMultiSet(false);
   if(kind==="match"){$("calendar-new-opponent").value="";calendarVenueSet($("calendar-new-venue-wrap"),null);}
   const [year,month]=date.split("-").map(Number);calendarMonth=new Date(year,month-1,1);
   if(planningCalendarView==="week")planningCalendarWeek=isoDay(weekStart(new Date(date+"T12:00:00")));
   await loadCalendar();
   // Fecha o formulário e confirma num aviso flutuante (igual ao «Alterações guardadas»).
-  const message=feedback.textContent;
   setMobileCalendarEventFormOpen(false);calendarEventToast(message);
  }catch(err){
   feedback.textContent=(done?done+" de "+dates.length+" adicionados. ":"")+"Não foi possível adicionar: "+err.message;

@@ -1181,12 +1181,20 @@ function ensurePlanningOnlyView(){
    if(selectedToken!==profileLoadToken||playerProfile?.id!==selectedId)return;
    playerProfile=result.athlete;playerDetails={...playerDetails,birth_date:result.athlete.birth_date,ethnicity:result.athlete.ethnicity,followup_plan:result.athlete.followup_plan,followup_renewal_date:result.athlete.followup_renewal_date,meal_option_selection_enabled:result.athlete.meal_option_selection_enabled,visual_portions_enabled:result.athlete.visual_portions_enabled,has_photo:result.athlete.has_photo,user_id:result.athlete.user_id};
    playerProfileEditing=false;playerPhotoData=null;$("tm-players-profile-photo-upload").value="";displayPlayerProfile();
-   $("tm-players-profile-feedback").textContent="Perfil guardado.";
+   // 28/12/2026: o botão «Guardar» desaparece ao guardar; a confirmação vem no aviso verde flutuante
+   // (o mesmo do Planeamento), em vez de uma linha solta no fundo do cartão.
+   $("tm-players-profile-feedback").textContent="";savedToast("Perfil guardado","profile");
    if(typeof window.tmSyncPlanningAthleteProfile==="function")window.tmSyncPlanningAthleteProfile(playerProfile);
    loadPlayers().catch(e=>{$("tm-players-error").textContent="Atualiza a lista de jogadores: "+e.message;});
   }catch(e){$("tm-players-profile-feedback").textContent="Não foi possível guardar: "+e.message;}
   finally{button.disabled=false;}
  });
+ function savedToast(text,source){
+  const toast=$("planning-color-toast");if(!toast)return;
+  if(toast.parentElement!==document.body)document.body.append(toast);/* fica visível fora do Planeamento */
+  clearTimeout(savedToast.t);toast.dataset.source=source;toast.textContent="";void toast.offsetWidth;toast.textContent=text;
+  savedToast.t=setTimeout(()=>{if(toast.textContent===text)toast.textContent="";},3000);
+ }
  let playersData=[],playersLoaded=false,selectedPlayerId=null;
  const playerSearchInput=$("tm-players-filter"),playerSearchClear=$("tm-players-search-clear");
  const playerSearchHost=$("tm-players-search-combobox");
@@ -1618,7 +1626,7 @@ function ensurePlanningOnlyView(){
  }
  function renderTable(data){dashboardPickerCleanup?.();dashboardPickerCleanup=null;const head=$("tm-db-thead"),body=$("tm-db-tbody");head.replaceChildren();body.replaceChildren();const today=data.today;const header=el("tr");const name=el("th","tm-db-name-cell");const searchWrap=el("div","tm-db-search-wrap");const glyph=el("span","tm-db-search-glyph");
  glyph.setAttribute("aria-hidden","true");glyph.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg>';
- const search=el("input","tm-db-search");search.type="search";search.placeholder="Filtrar jogador";
+ const search=el("input","tm-db-search");search.type="search";search.placeholder="Pesquisar cliente";
  search.setAttribute("role","combobox");search.setAttribute("aria-autocomplete","list");
  search.setAttribute("aria-haspopup","listbox");search.setAttribute("aria-controls","tm-db-player-results");
  search.setAttribute("aria-expanded","false");search.setAttribute("aria-label","Filtrar jogadores da matriz");
@@ -1667,7 +1675,7 @@ function ensurePlanningOnlyView(){
    chips.append(chip);
   }
   const tools=el("div","tm-db-mw-tools");
-  const search=el("input","tm-db-mw-search");search.type="search";search.placeholder="Filtrar jogador";search.value=mobileQuery;
+  const search=el("input","tm-db-mw-search");search.type="search";search.placeholder="Pesquisar cliente";search.value=mobileQuery;
   search.setAttribute("aria-label","Filtrar jogadores");
   const iconRow=el("div","tm-db-mw-icons");
   for(const kind of icons){const slot=el("span");slot.append(hugeIcon(kind));iconRow.append(slot);}
@@ -2151,7 +2159,23 @@ function ensurePlanningOnlyView(){
     lane.append(card);
    }
    if(!nowPlaced&&items.length)lane.append(el("div","tm-db-tl-list-now"));
-   if(!items.length&&!allDay.length)lane.append(el("p","tm-db-tl-empty","Dia livre — sem marcações nem acontecimentos."));
+   // 28/12/2026: dia sem nada → quatro horas da grelha (como no computador), sem frase repetida.
+   if(!items.length&&!allDay.length){
+    lane.classList.add("is-free");
+    const startH=nowAt===null?9:Math.min(20,Math.floor(nowAt/60));
+    let hideNext=false;
+    for(let h=startH;h<startH+4;h++){
+     const hourRow=el("div","tm-db-tl-list-hour");hourRow.append(el("span","tm-db-tl-list-hour-label",String(h).padStart(2,"0")+":00"));
+     if(hideNext){hourRow.classList.add("is-near-now");hideNext=false;}
+     if(nowAt!==null&&Math.floor(nowAt/60)===h){
+      const m=nowAt%60;if(m<20)hourRow.classList.add("is-near-now");else if(m>40)hideNext=true;
+      const now=el("div","tm-db-tl-list-now is-free-now");now.style.setProperty("--tl-min",String(m));
+      now.append(el("span","tm-db-tl-list-now-label",String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")));
+      hourRow.append(now);
+     }
+     lane.append(hourRow);
+    }
+   }
    list.append(lane);
   }
   holder.append(list);

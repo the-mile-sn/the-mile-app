@@ -97,7 +97,7 @@
   const seg=document.createElement('div');seg.className='tm-tabbar-seg';seg.setAttribute('role','group');seg.setAttribute('aria-label','Nutrição');
   for(const [key,label,href] of NUTRITION){const b=document.createElement('button');b.type='button';b.dataset.key=key;b.textContent=label;b.addEventListener('click',()=>{try{localStorage.setItem('tm-tabbar-nutrition',key)}catch(_){}go(key,href)});seg.append(b)}
   libBtn=document.createElement('button');libBtn.type='button';libBtn.className='tm-tabbar-lib';libBtn.setAttribute('aria-haspopup','menu');libBtn.hidden=true;
-  libBtn.addEventListener('click',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='lib'){closeSheet();return}openSheet(LIBRARY,activeKey(),'lib')});
+  libBtn.addEventListener('click',()=>{if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='lib'){closeSheet();return}openSheet(LIBRARY,activeKey(),'lib');if(searchRow&&libBtn.parentElement!==head)sheet.style.top=Math.round(libBtn.getBoundingClientRect().bottom+6)+'px'});
   head=document.createElement('div');head.className='tm-tabbar-head';
   titleEl=document.createElement('h1');titleEl.className='tm-tabbar-title';
   actions=document.createElement('div');actions.className='tm-tabbar-actions';
@@ -112,7 +112,7 @@
   // No ecrã de início de sessão não há navegação (10/12/2026).
   const login=document.getElementById('admin-login-panel');
   const on=mq.matches&&!(login&&!login.hidden);document.documentElement.classList.toggle('tm-tabbar-on',on);
-  bar.hidden=!on;if(!on){nutri.hidden=true;head.hidden=true;if(planBtn)planBtn.hidden=true;for(const el of document.querySelectorAll('.tm-tabbar-proxied'))el.classList.remove('tm-tabbar-proxied');closeSheet();return}
+  bar.hidden=!on;if(!on){nutri.hidden=true;head.hidden=true;unplaceHead();if(planBtn)planBtn.hidden=true;for(const el of document.querySelectorAll('.tm-tabbar-proxied'))el.classList.remove('tm-tabbar-proxied');closeSheet();return}
   const key=activeKey(),tab=TAB_OF[key]||'home';
   for(const b of bar.querySelectorAll('button'))b.classList.toggle('is-active',b.dataset.tab===tab);
   const isNut=tab==='nutrition';nutri.hidden=!isNut;
@@ -124,9 +124,31 @@
    if(!libBtn.hidden){libBtn.innerHTML='<span></span>'+ICON.chev;libBtn.querySelector('span').textContent=lib?lib[1]:'Alimentos'}
   }
   renderHead(key,isNut);
+  placeHead(isNut);
   planningSwitch();
   if(key!==lastKey){lastKey=key;closeSheet();setTimeout(refresh,500);setTimeout(refresh,1500)}
  }
+ // 28/12/2026 (Raquel): na Nutrição não há título; o seletor da Biblioteca e o «+» passam para a linha
+ // da pesquisa, que fica à mesma altura em Planeamento, Consultas, Planos e Biblioteca.
+ let searchRow=null;
+ function unplaceHead(){
+  if(searchRow){const host=searchRow.firstElementChild;if(host&&host!==head)searchRow.before(host);searchRow.remove();searchRow=null}
+  if(head&&nutri&&head.previousElementSibling!==nutri)nutri.after(head);
+  if(head&&libBtn&&libBtn.parentElement!==head)head.prepend(libBtn);
+ }
+ function placeHead(isNut){
+  if(!isNut||head.hidden){unplaceHead();return}
+  const input=[...document.querySelectorAll('input')].find(e=>e.offsetParent!==null&&/^Pesquisar/.test(e.placeholder||''));
+  const host=input?.closest('.tm-search-host');
+  if(searchRow&&searchRow.isConnected&&host&&searchRow.firstElementChild===host&&searchRow.contains(head)&&(libBtn.hidden||searchRow.nextElementSibling===libBtn))return;
+  unplaceHead();
+  if(!host){if(!isLibKey())head.hidden=true;return}
+  searchRow=document.createElement('div');searchRow.className='tm-tabbar-searchrow';
+  host.before(searchRow);searchRow.append(host,head);
+  // O seletor da Biblioteca (Alimentos, Pratos…) fica logo por baixo, junto aos filtros da página.
+  if(!libBtn.hidden)searchRow.after(libBtn);
+ }
+ function isLibKey(){return LIB_KEYS.has(activeKey())}
  // Título grande e ações («+», traduzir) na mesma linha, no telemóvel.
  // Os botões originais ficam escondidos no telemóvel e são acionados por estes.
  function proxy(orig,cls,label){
@@ -138,7 +160,7 @@
   for(const el of document.querySelectorAll('.tm-tabbar-proxied,.tm-tabbar-empty-row'))el.classList.remove('tm-tabbar-proxied','tm-tabbar-empty-row');
   const isLib=LIB_KEYS.has(key);const title=TITLES[key];
   head.hidden=!(isLib||title);if(head.hidden)return;
-  libBtn.hidden=!isLib;titleEl.hidden=isLib;titleEl.textContent=title||'';
+  libBtn.hidden=!isLib;titleEl.hidden=isLib||isNut;titleEl.textContent=title||'';
   actions.replaceChildren();
   const add=ADD[key]?[...document.querySelectorAll(ADD[key])].find(e=>e.offsetParent!==null||e.classList.contains('tm-tabbar-proxied')):null;
   // No telemóvel as Traduções ficam só em «Mais»: o atalho de cada página esconde-se (CSS).
