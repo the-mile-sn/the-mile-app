@@ -1057,6 +1057,53 @@ function render(){
   shell.classList.add("is-open");
   (items.find(i=>i.getAttribute("aria-selected")==="true")||items[0])?.focus({preventScroll:true});
  }
+ const modelPending=new Map();let modelSaving=false,modelError="";globalThis.tmModelPending=modelPending;
+ const modelActions=document.createElement("div");modelActions.id="model-actions";modelActions.hidden=true;modelActions.setAttribute("role","group");modelActions.setAttribute("aria-label","Alterações do modelo");
+ const modelCopy=document.createElement("div");modelCopy.className="tm-model-action-copy";
+ const modelSummary=document.createElement("strong");modelSummary.setAttribute("role","status");modelSummary.textContent="Alterações por guardar";
+ const modelCount=document.createElement("small");modelCount.setAttribute("aria-live","polite");
+ modelCopy.append(modelSummary,modelCount);
+ const modelUndo=document.createElement("button");modelUndo.type="button";modelUndo.id="model-undo";modelUndo.textContent="Retroceder";
+ const modelSave=document.createElement("button");modelSave.type="button";modelSave.id="model-save";modelSave.textContent="Guardar";
+ modelActions.append(modelCopy,modelUndo,modelSave);
+ function paintModelChoice(row,meal,value){
+  for(const item of linkedControls.get(row)?.get(meal)||[]){
+   item.value=value;item.dataset.color=value||"none";
+   if(item.parentElement?.classList.contains("model-select-shell"))item.parentElement.dataset.color=value||"none";
+  }
+  const swatch=rowVisuals.get(row)?.swatches.find(([m])=>m===meal)?.[1];if(swatch)swatch.dataset.color=value||"none";
+ }
+ function refreshModelActions(){
+  const count=modelPending.size,rows=new Set([...modelPending.values()].map(x=>x.row.name)).size;
+  modelActions.hidden=!count&&!modelSaving;
+  modelSummary.textContent=modelSaving?"A guardar alterações…":"Alterações por guardar";
+  modelCount.textContent=modelError||count+" "+(count===1?"alteração":"alterações")+" · "+rows+" "+(rows===1?"dia":"dias");
+  modelCount.className=modelError?"is-error":"";
+  modelSave.disabled=modelSaving||!count;
+  modelUndo.disabled=modelSaving||!count;
+ }
+ modelUndo.onclick=()=>{
+  for(const {row} of modelPending.values())refreshRow(row);
+  modelPending.clear();modelError="";refreshModelActions();
+ };
+ modelSave.onclick=async()=>{
+  if(modelSaving||!modelPending.size)return;
+  modelSaving=true;modelError="";refreshModelActions();
+  const athlete=athleteId;let saved=0;
+  try{
+   for(const [key,{row,meal,next}] of [...modelPending.entries()]){
+    await request("/api/v2/athletes/"+encodeURIComponent(athlete)+"/microcycles/"+encodeURIComponent(row.name),{method:"PUT",body:JSON.stringify({meal,color:next})});
+    if(model?.athlete?.id!==athlete)return;
+    row.meals[meal]=next;row.configured=true;modelPending.delete(key);saved++;refreshRow(row);
+   }
+   const toast=$("planning-color-toast");
+   if(toast){if(toast.parentElement!==document.body)document.body.append(toast);toast.dataset.source="model";toast.textContent="";void toast.offsetWidth;toast.textContent="Alterações guardadas";setTimeout(()=>{if(toast.textContent==="Alterações guardadas")toast.textContent="";},3000);}
+  }catch(error){
+   modelError="Não foi possível guardar"+(saved?" (ficaram "+modelPending.size+" por guardar)":"")+": "+error.message;
+  }finally{
+   modelSaving=false;refreshModelActions();
+  }
+ };
  function makeColorSelect(row,meal){
   const select=document.createElement("select");
   select.className="microcycle-color-select model-color-select";
@@ -1077,31 +1124,12 @@ function render(){
   select.addEventListener("mousedown",event=>{if(event.button!==0||select.disabled)return;event.preventDefault();openModelMenu(select);});
   select.addEventListener("keydown",event=>{if(select.disabled)return;if(event.key===" "||event.key==="Enter"||((event.altKey||event.metaKey)&&(event.key==="ArrowDown"||event.key==="ArrowUp"))){event.preventDefault();openModelMenu(select);}});
   registerControl(row,meal,select);
-  select.addEventListener("change",async()=>{
-   const previous=row.meals?.[meal]||null,next=select.value||null;
-   if(previous===next)return;
-   const group=linkedControls.get(row)?.get(meal)||[select];
-   const feedback=rowVisuals.get(row)?.feedback;
-   for(const item of group)item.disabled=true;
-   if(feedback)feedback.textContent="A guardar…";
-   status("A guardar "+row.name+" · "+(names[meal]||meal)+"…");
-   try{
-    await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/microcycles/"+encodeURIComponent(row.name),{
-     method:"PUT",body:JSON.stringify({meal,color:next})
-    });
-    if(model?.athlete?.id!==athleteId)return;
-    row.meals[meal]=next;row.configured=true;
-    refreshRow(row);
-    if(feedback)feedback.textContent="Guardado";
-    status("Guardado: "+row.name+" · "+(names[meal]||meal)+".","success");
-   }catch(error){
-    if(model?.athlete?.id!==athleteId)return;
-    refreshRow(row);
-    if(feedback)feedback.textContent="Não foi possível guardar.";
-    status("Não foi possível guardar: "+error.message,"warn");
-   }finally{
-    for(const item of group)item.disabled=false;
-   }
+  // 28/12/2026 (Raquel): as escolhas ficam por guardar até «Guardar» (ou «Retroceder»), como nos Menus.
+  select.addEventListener("change",()=>{
+   const previous=row.meals?.[meal]||null,next=select.value||null,key=row.name+"|"+meal;
+   if(previous===next)modelPending.delete(key);else modelPending.set(key,{row,meal,next});
+   paintModelChoice(row,meal,next||"");
+   refreshModelActions();
   });
   return shell;
  }
@@ -1158,7 +1186,7 @@ function render(){
   refreshRow(row);
  }
  table.append(tbody);desktop.append(table);
- root.append(desktop,mobile);
+ root.append(desktop,mobile,modelActions);
  root.hidden=backofficeView!=="matrix";
 }
 $("filipe-activate").addEventListener("click",async()=>{
@@ -5548,4 +5576,5 @@ $("supp-library-dialog")?.addEventListener("close",()=>{
 // The details summary is a visual modal title; it must not collapse the form.
 $("supp-library-editor")?.querySelector("summary")?.addEventListener("click",event=>event.preventDefault());
 if($("supp-lib-prescriptions")){renderLibraryPrescriptionRules([]);$("supp-library-editor").addEventListener("toggle",()=>{if($("supp-library-editor").open&&!$("supp-lib-save").dataset.editId)renderLibraryPrescriptionRules([]);});}
-
+// Modelo: aviso ao sair com escolhas por guardar.
+window.addEventListener("beforeunload",event=>{if(window.tmModelPending?.size&&document.getElementById("model-actions")){event.preventDefault();event.returnValue="";}});

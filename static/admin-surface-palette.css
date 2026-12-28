@@ -15447,3 +15447,30 @@ html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .pla
 html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .plan-popup-names button.is-current{background:var(--tm-action-main-bg,#3c4f6e)!important;color:var(--tm-action-main-fg,#fff)!important}
 @media(hover:hover) and (pointer:fine){html[data-admin-theme] body:not(#z1):not(#z2) :is(#plan-editor,#plan-entry) .plan-popup-names button:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}}
 html[data-admin-theme] body:not(#z1):not(#z2) #plan-editor #new-plan-note{resize:none!important}
+/* 28/12/2026 (canvas «Planeamento · Modelo · proposta»): seletores em pílula, sem contornos; «Sem refeição» em
+   branco/cinzento; dias como texto com o ponto de estado (verde no MD, vermelho na Off). */
+html[data-admin-theme] body #admin-workspace #matrix .model-select-shell>.microcycle-color-select.model-color-select:not(#z1){border-radius:999px!important;height:44px!important;min-height:44px!important;padding:0 38px 0 16px!important;font:500 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif!important}
+html[data-admin-theme] body #admin-workspace #matrix .microcycle-color-select.model-color-select[data-color="none"]:not(#z1){border:0!important;background:var(--tm-ui-card)!important;color:var(--tm-ui-muted)!important}
+html[data-admin-theme] body #admin-workspace #matrix .model-select-chevron:not(#z1){right:14px}
+html[data-admin-theme] body #admin-workspace #matrix .model-effective-matrix tbody tr > th.model-class-heading .model-class-label:not(#z1){background:transparent!important;padding:0 4px!important;font-size:14px!important}
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace #matrix .model-mobile-class-name:not(#z1){background:transparent!important}
+}
+/* Barra «Alterações por guardar» do Modelo (igual à dos Menus). */
+html[data-admin-theme] body #admin-workspace #model-actions{position:sticky;bottom:16px;z-index:30;display:flex;align-items:center;gap:16px;margin:18px 0 0;padding:14px 18px;border-radius:22px;background:var(--tm-ui-card);color:var(--tm-ui-text);box-shadow:0 10px 30px rgba(20,24,32,.12)}
+html[data-admin-theme] body #admin-workspace #model-actions[hidden]{display:none!important}
+html[data-admin-theme] body #admin-workspace #model-actions .tm-model-action-copy{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+html[data-admin-theme] body #admin-workspace #model-actions .tm-model-action-copy strong{font-size:15px;font-weight:500}
+html[data-admin-theme] body #admin-workspace #model-actions .tm-model-action-copy small{font-size:13px;color:var(--tm-ui-muted)}
+html[data-admin-theme] body #admin-workspace #model-actions .tm-model-action-copy small.is-error{color:#c03636}
+html[data-admin-theme] body #admin-workspace #model-actions button:not(#z1){height:40px!important;min-height:40px!important;padding:0 18px!important;border:0!important;border-radius:999px!important;box-shadow:none!important;font:500 14px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif!important}
+html[data-admin-theme] body #admin-workspace #model-actions #model-undo:not(#z1){background:var(--tm-ui-field-on-card)!important;color:var(--tm-ui-text)!important}
+html[data-admin-theme] body #admin-workspace #model-actions button:disabled{opacity:.45}
+@media(max-width:830px){
+ html[data-admin-theme] body #admin-workspace #model-actions{position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+}
+/* Confirmação do Modelo no aviso verde flutuante (computador e telemóvel). */
+@media(min-width:681px){
+ html[data-admin-theme] body:not(#z1) #planning-color-toast[data-source="model"]:not(:empty){display:flex!important}
+}
+html[data-admin-theme] body #admin-workspace #matrix:has(>#model-actions:not([hidden])){overflow:visible!important}
