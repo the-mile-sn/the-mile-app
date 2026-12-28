@@ -431,6 +431,11 @@
    // 28/12/2026: ao abrir, aproveita a visão geral pedida há instantes para o aviso do menu.
    const cached=window.tmTranslationsOverview;
    if(reuse&&cached&&Date.now()-cached.at<60000){stats(cached.data);return;}
+   const pendingRequest=window.tmTranslationsOverviewRequest;
+   if(reuse&&pendingRequest&&Date.now()-pendingRequest.at<60000){
+     const shared=await pendingRequest.promise;
+     if(shared&&shared.statuses){window.tmTranslationsOverview={at:Date.now(),data:shared};stats(shared);return;}
+   }
    const summary=await send("/api/v2/admin/i18n/overview");
    window.tmTranslationsOverview={at:Date.now(),data:summary};
    stats(summary);
