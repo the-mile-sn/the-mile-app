@@ -88,10 +88,14 @@ main{max-width:480px;min-height:100vh;min-height:100dvh;margin:0 auto;display:fl
 .sum{border-radius:18px;background:var(--card);padding:4px 16px}
 .sum>div{display:flex;align-items:center;gap:14px;padding:12px 0}
 .sum>div+div{border-top:1px solid var(--div)}
-.sum img{width:76px;height:57px;border-radius:10px;object-fit:cover}
+.sum img{flex:none;width:57px;height:57px;border-radius:10px;object-fit:cover}
 .sum strong{display:block;font-weight:600}
 .sum span{font-size:14px}
-.end{margin-top:auto;display:flex;flex-direction:column;gap:12px;text-align:center;font-size:15px}
+.sum .change{display:block;width:calc(100% + 32px);min-height:50px;margin:0 -16px -4px;border-top:1px solid var(--div);border-radius:0 0 18px 18px;color:var(--brand);font-size:16px;font-weight:600;text-align:center}
+.sum .change:active{background:var(--sub)}
+.done .until{margin-top:-12px;text-align:center;text-wrap:balance;font-size:14px;font-weight:400;color:var(--muted)}
+.quiet{align-self:center;min-height:44px;margin-top:auto;padding:0 18px;font-size:14px;font-weight:400;color:var(--muted);text-align:center}
+.end{flex:1;display:flex;flex-direction:column;gap:12px;text-align:center;font-size:15px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .start-add{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:18px;background:var(--card)}
 .start-add select{background:var(--sub)}
