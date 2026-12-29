@@ -561,7 +561,7 @@ def plans_guard(c, user, path, method, query, body):
         raise PermissionError("forbidden")   # transferência em lote: só administradores
     ok = ((len(rest) == 1 and method in ("GET", "DELETE"))
           or (len(rest) == 2 and rest[1] == "pdf" and method == "GET")
-          or (len(rest) == 2 and rest[1] == "publish" and method == "POST"))
+          or (len(rest) == 2 and rest[1] in ("publish", "discard") and method == "POST"))
     if not ok:
         raise PermissionError("forbidden")
     need(_draft_athlete(c, rest[0]))
