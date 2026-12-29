@@ -186,6 +186,47 @@ class TeamOrdersTests(unittest.TestCase):
         new = self.ok(self.admin.request(self.base, "POST", {**self.when, "copy_from": self.fid, "game": game}))["id"]
         self.assertEqual(self.ok(self.admin.request(self.base + "/" + new))["form"]["game"]["opponent"], "Casa Pia")
 
+    def test_library_per_team_feeds_open_forms(self):
+        lib, value = self.base + "/library", {"kcal": "535", "protein": "42,5", "carbs": 65, "fat": 12}
+        new = self.ok(self.admin.request(lib, "POST", {"kind": "marmita", "name": "Frango com arroz", "allergens": "", "nutrition": value}))
+        item = new["library"][0]
+        self.assertEqual(item["nutrition"], {"kcal": 535, "protein": 42.5, "carbs": 65, "fat": 12})
+        for bad, code in (({"nutrition": {"kcal": 500}}, "incomplete_order_nutrition"), ({"nutrition": {**value, "fat": "x"}}, "invalid_order_nutrition"),
+                          ({"nutrition": {**value, "fat": -1}}, "invalid_order_nutrition"), ({"name": "frango com ARROZ"}, "duplicate_order_library"), ({"kind": "bebida"}, "invalid_order_kind")):
+            r = self.admin.request(lib, "POST", {"kind": "marmita", "name": "Outro", **bad})
+            self.assertEqual((r["status"], r["body"]["error"]), (400, code))
+        plain = self.ok(self.admin.request(lib, "POST", {"kind": "snack", "name": "Fruta"}))
+        self.assertIsNone(next(i for i in plain["library"] if i["id"] == plain["id"])["nutrition"])
+        # Cada equipa tem a sua.
+        other = self.ok(self.admin.request("/api/v2/team-reports", "POST", {"club": "FC Outro", "name": "A"}))["id"]
+        there = "/api/v2/team-reports/" + other + "/orders"
+        self.assertEqual(self.ok(self.admin.request(there))["library"], [])
+        self.assertEqual(self.admin.request(there + "/library/" + item["id"], "PUT", {**item, "name": "X"})["status"], 404)
+        self.assertEqual(self.admin.request(there + "/library/" + item["id"], "DELETE")["status"], 404)
+        # O formulário aberto segue a biblioteca; o fechado fica como estava.
+        meals = [{"name": "Marmita", "options": [{"name": "antigo", "library_id": item["id"]}, {"name": "Prato sem biblioteca"}]}]
+        view = self.make(meals=meals)
+        self.assertEqual(view["form"]["meals"][0]["options"][0]["name"], "Frango com arroz")
+        seen = lambda: self.ok(self.public("/dados", t=self.token))["meals"][0]["options"]
+        self.assertEqual(seen()[0]["nutrition"]["kcal"], 535)
+        self.assertIsNone(seen()[1]["nutrition"])
+        self.ok(self.admin.request(lib + "/" + item["id"], "PUT", {**item, "nutrition": {**value, "kcal": 540}}))
+        self.assertEqual(seen()[0]["nutrition"]["kcal"], 540)
+        form = self.ok(self.admin.request(self.base + "/" + self.fid))["form"]
+        self.ok(self.admin.request(self.base + "/" + self.fid, "PUT", {**form, "nutrition": False}))
+        self.assertIsNone(seen()[0]["nutrition"])
+        self.ok(self.admin.request(self.base + "/" + self.fid + "/close", "POST", {}))
+        self.ok(self.admin.request(lib + "/" + item["id"], "PUT", {**item, "name": "Frango novo"}))
+        old = lambda: self.ok(self.admin.request(self.base + "/" + self.fid))["form"]["meals"][0]["options"][0]
+        self.assertEqual((old()["name"], old()["nutrition"]["kcal"]), ("Frango com arroz", 540))
+        # Um formulário novo que aproveita o antigo leva a versão atual.
+        copy = self.ok(self.admin.request(self.base, "POST", {**self.when, "copy_from": self.fid}))["id"]
+        self.assertEqual(self.ok(self.admin.request(self.base + "/" + copy))["form"]["meals"][0]["options"][0]["name"], "Frango novo")
+        self.ok(self.admin.request(lib + "/" + item["id"], "DELETE"))
+        self.assertEqual(old()["name"], "Frango com arroz")
+        self.assertEqual(self.ok(self.admin.request(lib + "/import", "POST", {}))["id"], 3)
+        self.assertEqual(fixtures.Client().request(lib, "POST", {"kind": "snack", "name": "Y"})["status"], 401)
+
     def test_validation_copy_and_photo(self):
         bad = {**self.when, "closes_on": (datetime.fromisoformat(self.when["deliver_on"]) + timedelta(days=1)).date().isoformat()}
         self.assertEqual(self.admin.request(self.base, "POST", bad)["status"], 400)

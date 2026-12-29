@@ -1082,3 +1082,26 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 #team-report-panel .tml-mday>div{display:flex;flex-direction:column}
 #team-report-panel .tml-mday .tml-ico{opacity:.55}
 #team-report-panel .tml-mday:hover .tml-ico,#team-report-panel .tml-mday .tml-ico:focus-visible{opacity:1}
+/* Pedidos · Refeições (29/12/2026): biblioteca de cada equipa. */
+#team-report-panel .tor-libbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#team-report-panel .tor-libbar .tor-find{flex:1 1 220px;width:auto}
+#team-report-panel .tor-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(290px,100%),1fr));gap:14px}
+#team-report-panel .tor-item{display:flex;flex-direction:column;padding:0;border:0;overflow:hidden;text-align:left;transition:transform .16s cubic-bezier(.2,.8,.2,1)}
+#team-report-panel .tor-item:active{transform:scale(.985)}
+#team-report-panel .tor-item-photo{display:block;width:100%;height:150px;object-fit:cover;background:var(--tm-ui-subcard)}
+#team-report-panel .tor-item-copy{flex:1;display:flex;flex-direction:column;gap:4px;padding:14px 16px}
+#team-report-panel .tor-item-copy strong{font-size:17px;line-height:22px;font-weight:600}
+#team-report-panel .tor-item-copy .tr-muted{font-size:15px;line-height:20px;font-weight:400}
+#team-report-panel .tor-nut{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;padding:11px 0;border-top:1px solid var(--tm-ui-divider);text-align:center;font-variant-numeric:tabular-nums}
+#team-report-panel .tor-nut.is-empty{display:block;padding:15px 16px;font-size:13px;line-height:18px;text-align:left}
+#team-report-panel .tor-nut>div+div{border-left:1px solid var(--tm-ui-divider)}
+#team-report-panel .tor-nut strong{display:block;font-size:16px;line-height:21px;font-weight:600}
+#team-report-panel .tor-nut .tr-muted{font-size:13px;line-height:18px;font-weight:400}
+#team-report-panel .tor-meal-top{display:grid;grid-template-columns:220px minmax(0,1fr);gap:18px}
+#team-report-panel .tor-meal-photo,#team-report-panel .tor-meal-fields{display:flex;flex-direction:column;gap:12px;min-width:0}
+#team-report-panel .tor-facts4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#team-report-panel .tor-h4{margin:4px 0 -2px;font-size:16px;font-weight:600}
+#team-report-panel .tor-hint{margin:0;font-size:13px;line-height:18px}
+#team-report-panel .tor-hint.is-bad{color:var(--tm-state-error-fg)}
+@media (max-width:640px){#team-report-panel .tor-meal-top{grid-template-columns:minmax(0,1fr)}#team-report-panel .tor-meal-photo .tor-photo{aspect-ratio:auto;height:150px}#team-report-panel .tor-facts4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){#team-report-panel .tor-item{transition:none}}

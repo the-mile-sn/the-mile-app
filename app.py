@@ -4512,6 +4512,16 @@ def application(env, start_response):
                             else: O.delete_person(c, tid, sub[1])
                             c.commit()
                             return respond(200, {'divisions': O.divisions(c, tid)})
+                        if sub[:1] == ['library'] and len(sub) <= 2:
+                            # Biblioteca de refeições da equipa (29/12/2026).
+                            new = None
+                            if len(sub) == 1 and method == 'POST': new = O.save_library(c, tid, read_json(env))
+                            elif sub[1:] == ['import'] and method == 'POST': new = O.import_library(c, tid)
+                            elif len(sub) == 2 and method == 'PUT': new = O.save_library(c, tid, read_json(env), sub[1])
+                            elif len(sub) == 2 and method == 'DELETE': O.delete_library(c, tid, sub[1])
+                            else: raise Problem(404, 'not_found')
+                            c.commit()
+                            return respond(200, {'id': new, 'library': O.library(c, tid)})
                         if sub == ['images'] and method == 'POST':
                             new = O.save_image(c, tid, read_json(env).get('image'))
                             c.commit()
