@@ -424,10 +424,22 @@ def for_order(c, order_id, signature, org_id=ORG_ID, now=None):
     return "ready", ensure(c, client["id"], "email", org_id, now)["link"]
 
 
+def _owner(c, client_id, org_id):
+    """Dono do formulário: um cliente de Consulta ou, com ``a:<atleta>``, um perfil de Acompanhamento
+    (29/12/2026: os acompanhamentos recebem o mesmo formulário e ficam com a mesma anamnese)."""
+    if isinstance(client_id, str) and client_id.startswith("a:"):
+        athlete = c.execute("SELECT id,name FROM v2_athletes WHERE id=? AND archived_at IS NULL",
+                            (client_id[2:],)).fetchone()
+        if not athlete:
+            raise LookupError("client_not_found")
+        return athlete
+    return clients._row(c, client_id, org_id)
+
+
 def ensure(c, client_id, actor, org_id=ORG_ID, now=None):
     """Devolve o formulário do cliente, criando-o (e o link) se ainda não existir."""
     now = now or int(time.time())
-    clients._row(c, client_id, org_id)
+    _owner(c, client_id, org_id)
     row = c.execute("SELECT * FROM consult_forms WHERE org_id=? AND client_id=?", (org_id, client_id)).fetchone()
     if not row:
         c.execute("""INSERT INTO consult_forms
@@ -624,7 +636,7 @@ def glance(answers):
 
 def anamnesis(c, client_id, org_id=ORG_ID):
     """Anamnese para editar no backoffice: perguntas (por secção) e respostas atuais."""
-    clients._row(c, client_id, org_id)
+    _owner(c, client_id, org_id)
     return {"steps": SECTIONS, "form": for_client(c, client_id, org_id)}
 
 
@@ -767,6 +779,8 @@ def _by_token(c, token, now):
 
 
 def _next_booking(c, row, today):
+    if str(row["client_id"]).startswith("a:"):
+        return None   # acompanhamento: sem marcações
     import consult_sessions_v2 as sessions
     items = sorted(sessions._linked_bookings(c, row["org_id"], row["client_id"]),
                    key=lambda b: (b["day"], b["start_minute"]))
@@ -781,10 +795,14 @@ def _next_booking(c, row, today):
 def public_view(c, token, now=None, today=None):
     now = now or int(time.time())
     row = _by_token(c, token, now)
-    client = c.execute("SELECT name FROM consult_clients WHERE org_id=? AND id=?",
-                       (row["org_id"], row["client_id"])).fetchone()
+    acomp = str(row["client_id"]).startswith("a:")
+    if acomp:
+        client = c.execute("SELECT name FROM v2_athletes WHERE id=?", (row["client_id"][2:],)).fetchone()
+    else:
+        client = c.execute("SELECT name FROM consult_clients WHERE org_id=? AND id=?",
+                           (row["org_id"], row["client_id"])).fetchone()
     first = ((client["name"] if client else "") or "").split(" ")[0]
-    return {"first_name": first, "status": row["status"], "step": row["step"], "portions": portion_photos(c),
+    return {"first_name": first, "kind": "acompanhamento" if acomp else "consulta", "status": row["status"], "step": row["step"], "portions": portion_photos(c),
             "answers": json.loads(row["answers_json"] or "{}"),
             "booking": _next_booking(c, row, today or date.today().isoformat()),
             "steps": STEPS}
@@ -991,7 +1009,7 @@ def submit(c, token, payload, now=None):
     c.execute("UPDATE consult_forms SET status='submitted',submitted_at=COALESCE(submitted_at,?),updated_at=? WHERE id=?",
               (now, now, row["id"]))
     _fill_profile(c, row, answers, now)
-    if first:
+    if first and not str(row["client_id"]).startswith("a:"):
         clients._audit(c, row["org_id"], row["client_id"], None, "form_submitted", {}, now)
     return {"ok": True}
 
