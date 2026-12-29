@@ -185,7 +185,9 @@
       row.append(el("span", "tm-fx-date", tsLabel(p.published_at)));
       const body = el("div", "tm-fx-rbody"); const line = el("p", "tm-fx-text");
       line.append(el("b", "", p.plan_type), document.createTextNode(p.state === "published" ? " · publicado" : ""));
-      body.append(line); row.append(body); list.append(row);
+      body.append(line);
+      if (p.summary) body.append(el("p", "tm-fx-muted", p.summary));
+      row.append(body); list.append(row);
     }
     card.append(list);
     return card;

@@ -8,6 +8,8 @@ on:
       - 'static/create-plan.js'
       - 'test_plan_type_reclassification_v2.py'
       - 'test_food_plan_discard_v2.py'
+      - 'test_plan_publication_log_v2.py'
+      - 'plan_publication_log_v2.py'
       - '.github/workflows/validate-plan-type-reclassification.yml'
 permissions:
   contents: read
@@ -19,5 +21,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest -v test_plan_type_reclassification_v2 test_food_plan_discard_v2
+      - run: python -m unittest -v test_plan_type_reclassification_v2 test_food_plan_discard_v2 test_plan_publication_log_v2
       - run: node --check static/create-plan.js
