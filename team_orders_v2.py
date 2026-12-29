@@ -16,6 +16,8 @@ lista de quem devia responder fica guardada, para alterações futuras não mexe
 O link público nunca recebe a lista de nomes: só devolve nomes depois de duas letras.
 """
 import base64
+import colorsys
+import functools
 import hashlib
 import io
 import json
@@ -27,7 +29,7 @@ import unicodedata
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 import team_meals_v2 as meals_v2
 import team_reports_v2 as teams
@@ -543,6 +545,61 @@ def _public_key(form, key):
     return hashlib.sha256((form["token"] + "|" + key).encode()).hexdigest()[:24]
 
 
+def _club_color(im):
+    """Cor do topo da capa: a cor escura mais presente no emblema (azul, no azul e amarelo)."""
+    small = im.copy()
+    small.thumbnail((96, 96))
+    hues = {}
+    raw = small.tobytes()
+    for r, g, b, a in zip(raw[::4], raw[1::4], raw[2::4], raw[3::4]):
+        h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+        if a < 200 or s < .3 or not .08 < l < .85:
+            continue
+        x = hues.setdefault(int(h * 12 + .5) % 12, [0, 0, 0, 0, 0])
+        for i, v in enumerate((1, r, g, b, .3 * r + .59 * g + .11 * b)):
+            x[i] += v
+    total = sum(x[0] for x in hues.values())
+    if total < 60:
+        return "#3f5a7d"  # emblema a preto e branco: azul The Mile
+    n, r, g, b, _ = min((x for x in hues.values() if x[0] >= .12 * total), key=lambda x: x[4] / x[0],
+                        default=max(hues.values()))
+    h, _, s = colorsys.rgb_to_hls(r / n / 255, g / n / 255, b / n / 255)
+    return "#%02x%02x%02x" % tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, .33, min(max(s, .52), .66)))
+
+
+@functools.lru_cache(maxsize=64)
+def _emblem_art(encoded):
+    """(PNG para a capa, cor do clube). Um emblema sobre fundo branco fica recortado."""
+    raw = base64.b64decode(encoded)
+    im = Image.open(io.BytesIO(raw)).convert("RGBA")
+    corners = [(0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)]
+    if all(im.getpixel(p)[3] > 250 and min(im.getpixel(p)[:3]) > 238 for p in corners):
+        mask, key = im.convert("RGB"), (255, 0, 255)
+        for p in corners:
+            if mask.getpixel(p) != key:
+                ImageDraw.floodfill(mask, p, key, thresh=60)
+        diff = ImageChops.difference(mask, Image.new("RGB", im.size, key)).split()
+        alpha = ImageChops.lighter(ImageChops.lighter(*diff[:2]), diff[2]).point(lambda v: 255 if v else 0)
+        if sum(alpha.histogram()[128:]) > .12 * im.width * im.height:
+            im.putalpha(alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.7)))
+    box = im.getchannel("A").point(lambda v: 255 if v > 20 else 0).getbbox()
+    if box:
+        im = im.crop(box)
+    out = io.BytesIO()
+    im.save(out, format="PNG")
+    return out.getvalue(), _club_color(im)
+
+
+def _emblem(c, team_id):
+    row = c.execute("SELECT image_base64 FROM v2_report_emblems WHERE team_id=?", (team_id,)).fetchone()
+    if not row:
+        return None
+    try:
+        return _emblem_art(row["image_base64"])
+    except (OSError, ValueError):
+        return None
+
+
 def public_view(c, token, now=None):
     form = _public_form(c, token)
     team = c.execute("SELECT club,name FROM v2_report_teams WHERE id=?", (form["team_id"],)).fetchone()
@@ -551,8 +608,8 @@ def public_view(c, token, now=None):
         {"id": o["id"], "name": o["name"], "sides": o["sides"], "photo": bool(o["dish_id"] or o["image_id"]),
          "allergens": o["allergens"] if data["allergens"] else ""} for o in m["options"]]} for m in data["meals"] if m["options"]]
     state = "closed" if is_closed(form, now) else "open" if meals else "not_ready"
-    emblem = c.execute("SELECT 1 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
-    return {"state": state, "club": team["club"], "emblem": bool(emblem), "title": form["title"], "game": game_of(c, form),
+    emblem = _emblem(c, form["team_id"])
+    return {"state": state, "club": team["club"], "emblem": bool(emblem), "color": emblem[1] if emblem else None, "title": form["title"], "game": game_of(c, form),
             "deliver_on": form["deliver_on"], "deliver_time": form["deliver_time"], "closes_on": form["closes_on"], "closes_time": form["closes_time"], "notes": data["notes"],
             "allergens": data["allergens"], "meals": meals if state == "open" else [],
             "divisions": [{"id": d["id"], "name": d["name"]} for d in _division_rows(c, form["team_id"]) if d["id"] not in data["off"]] if state == "open" else []}
@@ -598,10 +655,10 @@ def public_submit(c, token, payload, now=None):
 
 def public_emblem(c, token):
     form = _public_form(c, token)
-    row = c.execute("SELECT image_base64 FROM v2_report_emblems WHERE team_id=?", (form["team_id"],)).fetchone()
-    if not row:
+    emblem = _emblem(c, form["team_id"])
+    if not emblem:
         raise LookupError("not_found")
-    return base64.b64decode(row["image_base64"])
+    return emblem[0]
 
 
 def public_photo(c, token, option_id):

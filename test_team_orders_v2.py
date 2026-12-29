@@ -219,6 +219,21 @@ class TeamOrdersTests(unittest.TestCase):
             orders.teams.save_emblem(c, self.tid, base64.b64encode(buf.getvalue()).decode())
         self.assertTrue(self.ok(self.public("/dados", t=self.token))["emblem"])
         self.assertEqual(self.public("/emblema", t=self.token)["headers"]["Content-Type"], "image/png")
+        # Fundo branco recortado, branco de dentro intacto, e a cor escura do emblema no topo da capa.
+        im = orders.Image.new("RGB", (400, 400), "white")
+        d = orders.ImageDraw.Draw(im)
+        d.ellipse((40, 40, 360, 360), fill=(240, 200, 40))
+        d.rectangle((120, 120, 280, 280), fill=(25, 50, 110))
+        d.rectangle((170, 170, 230, 230), fill="white")
+        buf = io.BytesIO()
+        im.save(buf, "PNG")
+        with app.connect() as c:
+            orders.teams.save_emblem(c, self.tid, base64.b64encode(buf.getvalue()).decode())
+            png = orders.Image.open(io.BytesIO(orders.public_emblem(c, self.token)))
+        self.assertEqual(png.getpixel((1, 1))[3], 0)
+        self.assertEqual(png.getpixel((png.width // 2, png.height // 2)), (255, 255, 255, 255))
+        color = self.ok(self.public("/dados", t=self.token))["color"]
+        self.assertGreater(int(color[5:7], 16), int(color[1:3], 16) + 40)
         page = self.public("", t=self.token)
         self.assertEqual(page["status"], 200)
 
