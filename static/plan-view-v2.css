@@ -374,3 +374,123 @@ html[data-admin-theme] body #tm-plan-page#tm-plan-page #meals .plan-compact-summ
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels>.macro.m3{width:56px!important}
  html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #tm-plan-page#tm-plan-page #plan-editor#plan-editor #meals#meals#meals#meals .option-summary .plan-col-labels>.macro>small{display:block!important}
 }
+
+/* ---------- 29/12/2026 (canvas «Telemóvel · valores, resumo e adicionar», aprovado) ----------
+   Regra: criar algo novo («+ Refeição», «+ Opção») é sempre um cartão fantasma no fim da sua lista.
+   Telemóvel: o mesmo resumo na vista e no editor, com «Distribuição por refeição»; refeições e alimentos com kcal · P · HC · G;
+   barra de adicionar numa linha (pesquisa · gramas · «+»). */
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-ref-note:not(:empty)::before{content:"· "}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist{border-top:0}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 0 0;font-size:13px;color:var(--tm-ui-muted)}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist>summary::-webkit-details-marker{display:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist>summary>span:first-child{flex:1}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist>summary>.plan-preview-caret{margin-right:6px}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist[open]>summary>.plan-preview-caret{transform:rotate(-135deg) translate(-2px,-2px)}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-dist-rows{display:flex;flex-direction:column;padding-top:4px}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row{display:flex;align-items:center;gap:10px;padding:10px 0}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-ring{width:34px;height:34px;flex:none}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-meal{flex:1;min-width:0}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-name{all:unset;cursor:pointer;flex:1;min-width:0;font-size:14.5px;font-weight:500;color:var(--tm-ui-text)}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-meal-top{display:flex;align-items:baseline;gap:8px}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-kcal{font-size:11px;color:var(--tm-ui-muted);white-space:nowrap}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-kcal>b{font-size:14px;color:var(--nut-kcal,#5d9c6a)}
+html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .pcs-row .psr-meal-macros{margin-top:4px;font-size:12px}
+@media(max-width:830px){
+ /* Vista: o resumo compacto substitui o grande; a primeira refeição já não abre sozinha (create-plan.js). */
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-summary.plan-summary-rail{padding:0!important;background:none!important;box-shadow:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-summary.plan-summary-rail>:not(.ppv-compact){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact{display:flex;flex-direction:column;gap:12px;box-sizing:border-box;padding:16px;border-radius:20px;background:var(--tm-ui-card);color:var(--tm-ui-text)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-top{display:flex;align-items:baseline;gap:6px}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-top>b{font:600 30px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.03em;color:var(--nut-kcal,#5d9c6a)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-top>span{font-size:14px;color:var(--tm-ui-muted)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-top>.pcs-perkg{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro{display:grid;grid-template-columns:1fr auto;row-gap:4px;min-width:0}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact :is(.pcs-name,.pcs-pct){font-size:12px}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-pct{text-align:right}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro>b{grid-column:1/-1;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-bar{grid-column:1/-1;display:flex;height:4px;border-radius:999px;overflow:hidden;background:var(--tm-ui-field-on-card)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-bar>span{flex:1 1 0;min-width:0}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro>small{grid-column:1/-1;font-size:12px;color:var(--tm-ui-muted)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro.m1 :is(.pcs-name,.pcs-pct,b){color:var(--nut-protein,#5b8fd0)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro.m2 :is(.pcs-name,.pcs-pct,b){color:var(--nut-carbs,#d9954a)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro.m3 :is(.pcs-name,.pcs-pct,b){color:var(--nut-fat,#c9b04a)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro.m1 .pcs-bar>span:first-child{background:var(--nut-protein,#5b8fd0)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro.m2 .pcs-bar>span:first-child{background:var(--nut-carbs,#d9954a)}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro.m3 .pcs-bar>span:first-child{background:var(--nut-fat,#c9b04a)}
+ /* Vista: refeição fechada com kcal e, por baixo, as médias P · HC · G. */
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-meal-vals{display:grid!important;grid-template-columns:repeat(3,auto);column-gap:8px;row-gap:3px;justify-items:end}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-meal-vals>.ppv-v{display:block!important;width:auto!important;font-size:12.5px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-meal-vals>.ppv-v.m0{grid-column:1/-1;font-size:15px!important;font-weight:600!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page .ppv-meal-vals>.ppv-v.m0::after{content:" kcal";font-size:11px;font-weight:400;color:var(--tm-ui-muted)}
+ /* Vista: alimentos com quantidade · nome e, por baixo, kcal · P · HC · G. */
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food{flex-wrap:wrap!important;row-gap:3px!important;column-gap:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-food-name{flex:1 1 100%!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v{display:block!important;width:auto!important;font-size:11.5px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v.m0::after{content:" kcal"}
+ html[data-admin-theme] body:not(#z1):not(#z2) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food .ppv-food-qty{width:auto!important;margin-right:6px}
+}
+@media(max-width:1099px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-perkg{gap:4px!important}
+}
+@media(max-width:830px){
+ /* Editor: cabeçalho da refeição com kcal e, por baixo, as médias P · HC · G, encostados à direita. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-name{flex:1 1 auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header>.meal-header-macros{margin-left:auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header>.meal-header-macros>.macro-values{display:grid!important;grid-template-columns:repeat(3,auto)!important;column-gap:8px!important;row-gap:3px!important;justify-items:end!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro{display:block!important;width:auto!important;min-width:0!important;padding:0!important;text-align:right!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m0{grid-column:1/-1!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro:not(.m0)>b{font-size:12.5px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m1>b{color:var(--nut-protein,#5b8fd0)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m2>b{color:var(--nut-carbs,#d9954a)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m3>b{color:var(--nut-fat,#c9b04a)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro:not(.m0)>small{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m0>small{display:inline!important;margin-left:3px;font-size:11px!important;font-weight:400!important;color:var(--tm-ui-muted)!important}
+ /* Editor: alimento numa linha (quantidade · nome · ⋯) e, por baixo, kcal · P · HC · G. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row{flex-wrap:wrap!important;row-gap:3px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.drag-handle{order:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.food-identity{order:1!important;flex:1 1 0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.plan-row-more{order:2!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values{order:3!important;flex:0 0 100%!important;display:flex!important;gap:8px!important;justify-content:flex-start!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .alt-row>.macro-values{padding-left:16px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro{display:inline-flex!important;align-items:baseline!important;gap:3px!important;width:auto!important;min-width:0!important;padding:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro>b{font-size:11.5px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro.m0>small{display:inline!important;font-size:11.5px!important;color:var(--nut-kcal,#5d9c6a)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro:not(.m0)>small{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro.m1>b{color:var(--nut-protein,#5b8fd0)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro.m2>b{color:var(--nut-carbs,#d9954a)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro.m3>b{color:var(--nut-fat,#c9b04a)!important}
+ /* Editor: adicionar numa linha — pesquisa · gramas (com «g») · botão redondo «+». */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add{position:relative!important;grid-template-columns:minmax(0,1fr) 84px 44px!important;grid-template-rows:auto!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>.food-search{grid-column:1!important;grid-row:1!important;position:static!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>#food-grams{grid-column:2!important;grid-row:1!important;box-sizing:border-box!important;padding:0 26px 0 14px!important;border-radius:999px!important;text-align:left!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-add>.unit{display:block!important;grid-column:2!important;grid-row:1!important;justify-self:end!important;align-self:center!important;margin:0 14px 0 0!important;pointer-events:none!important;font-size:14px!important;color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .food-search>#food-results{position:absolute!important;left:0!important;right:0!important;width:auto!important;top:calc(100% + 6px)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel :is(#add-food,#add-note){grid-column:3!important;grid-row:1!important;display:grid!important;place-items:center!important;width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;margin:0!important;border-radius:50%!important;flex:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel :is(#add-food,#add-note)>.plan-add-submit-label{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel :is(#add-food,#add-note)::before{content:"+";font:300 24px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note{flex-direction:row!important;align-items:flex-end!important;gap:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note>#new-plan-note{flex:1 1 auto!important;min-width:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel .plan-inline-note>#add-note{align-self:flex-end!important}
+}
+/* «+ Refeição»: cartão fantasma da largura toda — no fim das refeições (telemóvel e tablet) e no fim da lista do cartão lateral (computador). */
+@media(max-width:1099px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-add-meal-inline,html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals.has-active-meal>.plan-add-meal-inline{display:flex!important;align-items:center!important;justify-content:center!important;align-self:stretch!important;justify-self:stretch!important;box-sizing:border-box!important;width:100%!important;height:54px!important;min-height:54px!important;margin:0!important;padding:0 16px!important;border:0!important;border-radius:20px!important;outline:none!important;box-shadow:none!important;background:color-mix(in srgb,var(--tm-ui-card) 55%,transparent)!important;color:var(--tm-action-main-bg,#3c4f6e)!important;font:500 15px/1 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif!important}
+ html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-add-meal-inline{color:#a9bfe0!important}
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .psr-add-meal.plan-add-meal{align-self:stretch!important;justify-content:center!important;width:100%!important;height:48px!important;min-height:48px!important;margin:10px 0 0!important;border-radius:16px!important;background:color-mix(in srgb,var(--tm-ui-field-on-card) 55%,var(--tm-ui-card))!important}
+@media(hover:hover) and (pointer:fine){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .psr-add-meal.plan-add-meal:hover,html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-add-meal-inline:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
+}
+@media(max-width:830px){
+ /* O lápis de renomear (escondido; abre pelo ⋯) não ocupa espaço: as kcal ficam junto ao ⋯. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-header-actions{width:0!important;min-width:0!important;margin:0!important;padding:0!important;overflow:visible!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-header-actions .meal-rename-button{position:absolute!important;opacity:0!important;pointer-events:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-header-actions .meal-rename-wrap{pointer-events:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header .meal-header-actions .meal-rename-menu{pointer-events:auto!important}
+ /* Opções todas à vista, duas por linha; «+ Opção» como último cartão. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-toolbar .option-tabs{display:flex!important;flex-wrap:wrap!important;overflow:visible!important;gap:8px!important;scroll-snap-type:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-toolbar .option-tabs>button{flex:0 0 calc(50% - 4px)!important;width:calc(50% - 4px)!important;min-width:0!important;max-width:none!important;box-sizing:border-box!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .meal.tm-editor-meal.tm-mobile-expanded .plan-add-panel :is(#food-search-input,#food-grams){font-size:15px!important}
+}

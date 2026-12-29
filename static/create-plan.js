@@ -175,22 +175,32 @@ function planSummaryHTML(editable){
   '<p class="psr-sub"><span class="psr-perkg" data-plan-preview-kg="0"></span><span class="psr-ref" data-plan-ref-note></span></p>'+
   '<div class="psr-bar" data-psr-shares="'+sh.map(v=>v.toFixed(2)).join(",")+'"><span class="m1"></span><span class="m2"></span><span class="m3"></span></div>'+
   '<div class="psr-macros">'+names.map((n,i)=>'<div class="psr-macro m'+(i+1)+'"><span class="psr-dot" aria-hidden="true"></span><span class="psr-name">'+n+'</span><span class="psr-pct">'+Math.round(sh[i])+'%</span><b>'+fmt(t[i+1])+' g</b><small data-plan-preview-kg="'+(i+1)+'"></small></div>').join("")+'</div>';
- const day=plan.meals.reduce((v,m)=>v+average(m)[0],0),R=15.5,C=2*Math.PI*R;
- const rows=plan.meals.map((m,mi)=>{const a=average(m),pct=day>0?Math.round(a[0]/day*100):0;
-  return '<div class="plan-rail-item psr-row'+(editable&&mi===active?' is-active':'')+'" data-rail-index="'+mi+'">'+
-  (editable?'<button type="button" class="drag-handle" aria-label="Arrastar refeição para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button>':'')+
-  '<svg class="psr-ring" viewBox="0 0 38 38" width="38" height="38" role="img" aria-label="'+pct+'% '+(en?'of the day\'s energy':'da energia do dia')+'"><circle class="psr-ring-bg" cx="19" cy="19" r="'+R+'"/><circle class="psr-ring-fg" cx="19" cy="19" r="'+R+'" stroke-dasharray="'+(C*pct/100).toFixed(2)+' '+C.toFixed(2)+'" transform="rotate(-90 19 19)"/><text x="19" y="19" dominant-baseline="central" text-anchor="middle">'+pct+'%</text></svg>'+
-  '<div class="psr-meal"><div class="psr-meal-top"><button type="button" class="plan-rail-open psr-name" '+(editable?'data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"':'data-preview-open="'+mi+'"')+'>'+esc(previewLabel(mealDisplayName(m)))+'</button>'+
-  '<span class="psr-kcal"><b>'+fmtKcal(a[0])+'</b> kcal</span></div><div class="psr-meal-macros"><span class="m1">'+fmt(a[1])+'</span><span class="m2">'+fmt(a[2])+'</span><span class="m3">'+fmt(a[3])+'</span></div></div></div>'}).join("");
+ const rows=planMealRowsHTML(editable,en,true);
  return head+'<div class="psr-meals'+(editable?' is-editable':'')+'"><span class="psr-meals-title">'+(en?'Meals':'Refeições')+'</span><div class="plan-meal-rail-list">'+rows+'</div>'+
   (editable?'<button type="button" class="plan-add-meal psr-add-meal" data-add-meal>+ Refeição</button>':'')+'</div>';
 }
-// 28/12/2026 (canvas «Editar plano · telemóvel», B): resumo compacto no topo do editor em tablet e telemóvel.
-function planCompactHTML(){
- const t=totals(),sh=macroShares(t),names=["Proteína","Hidratos","Gordura"];
- return '<div class="pcs-top"><b>'+fmtKcal(t[0])+'</b><span>kcal</span><span class="pcs-perkg"><span data-plan-preview-kg="0"></span><span class="pcs-ref" data-plan-ref-title tabindex="0" role="img" aria-label="Peso de referência" hidden>ⓘ</span></span></div>'+
-  '<div class="pcs-macros">'+names.map((n,i)=>'<div class="pcs-macro m'+(i+1)+'"><span class="pcs-name">'+n+'</span><span class="pcs-pct">'+Math.round(sh[i])+'%</span><b>'+fmt(t[i+1])+' g</b><span class="pcs-bar" data-psr-shares="'+sh[i].toFixed(2)+','+(100-sh[i]).toFixed(2)+'"><span></span><span></span></span><small data-plan-preview-kg="'+(i+1)+'"></small></div>').join("")+'</div>';
+// Linhas «Refeições» (anel com a % de energia do dia, kcal e macros): resumo lateral (rail=true, com pega e ordenação)
+// e «Distribuição por refeição» do resumo compacto (rail=false, só para abrir a refeição).
+function planMealRowsHTML(editable,en,rail){
+ const day=plan.meals.reduce((v,m)=>v+average(m)[0],0),R=15.5,C=2*Math.PI*R;
+ return plan.meals.map((m,mi)=>{const a=average(m),pct=day>0?Math.round(a[0]/day*100):0;
+  return '<div class="'+(rail?'plan-rail-item ':'pcs-row ')+'psr-row'+(rail&&editable&&mi===active?' is-active':'')+'"'+(rail?' data-rail-index="'+mi+'"':'')+'>'+
+  (editable&&rail?'<button type="button" class="drag-handle" aria-label="Arrastar refeição para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button>':'')+
+  '<svg class="psr-ring" viewBox="0 0 38 38" width="38" height="38" role="img" aria-label="'+pct+'% '+(en?'of the day\'s energy':'da energia do dia')+'"><circle class="psr-ring-bg" cx="19" cy="19" r="'+R+'"/><circle class="psr-ring-fg" cx="19" cy="19" r="'+R+'" stroke-dasharray="'+(C*pct/100).toFixed(2)+' '+C.toFixed(2)+'" transform="rotate(-90 19 19)"/><text x="19" y="19" dominant-baseline="central" text-anchor="middle">'+pct+'%</text></svg>'+
+  '<div class="psr-meal"><div class="psr-meal-top"><button type="button" class="plan-rail-open psr-name" '+(editable?(rail?'data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"':'data-compact-open="'+mi+'"'):'data-preview-open="'+mi+'"')+'>'+esc(previewLabel(mealDisplayName(m)))+'</button>'+
+  '<span class="psr-kcal"><b>'+fmtKcal(a[0])+'</b> kcal</span></div><div class="psr-meal-macros"><span class="m1">'+fmt(a[1])+'</span><span class="m2">'+fmt(a[2])+'</span><span class="m3">'+fmt(a[3])+'</span></div></div></div>'}).join("");
 }
+// 28/12/2026 (canvas «Editar plano · telemóvel», B): resumo compacto no topo do editor em tablet e telemóvel.
+// 29/12/2026 (canvas «Telemóvel · valores, resumo e adicionar»): o mesmo resumo na vista e no editor; a referência
+// fica escrita (o ⓘ não abria no telemóvel) e «Distribuição por refeição» abre as linhas das refeições.
+let pcsDistOpen=false;
+function planCompactHTML(editable=true,en=false){
+ const t=totals(),sh=macroShares(t),names=en?["Protein","Carbohydrates","Fat"]:["Proteína","Hidratos","Gordura"];
+ const dist='<details class="pcs-dist"'+(pcsDistOpen?' open':'')+'><summary><span>'+(en?'Distribution by meal':'Distribuição por refeição')+'</span><span class="plan-preview-caret" aria-hidden="true"></span></summary><div class="pcs-dist-rows">'+planMealRowsHTML(editable,en,false)+'</div></details>';
+ return '<div class="pcs-top"><b>'+fmtKcal(t[0])+'</b><span>kcal</span><span class="pcs-perkg"><span data-plan-preview-kg="0"></span><span class="pcs-ref-note" data-plan-ref-note></span></span></div>'+
+  '<div class="pcs-macros">'+names.map((n,i)=>'<div class="pcs-macro m'+(i+1)+'"><span class="pcs-name">'+n+'</span><span class="pcs-pct">'+Math.round(sh[i])+'%</span><b>'+fmt(t[i+1])+' g</b><span class="pcs-bar" data-psr-shares="'+sh[i].toFixed(2)+','+(100-sh[i]).toFixed(2)+'"><span></span><span></span></span><small data-plan-preview-kg="'+(i+1)+'"></small></div>').join("")+'</div>'+(plan.meals.length?dist:'');
+}
+function bindPlanCompactDist(root){root.querySelectorAll(".pcs-dist").forEach(d=>d.addEventListener("toggle",()=>{pcsDistOpen=d.open}))}
 // A largura de cada parte da barra vem por CSSOM (a política de segurança não deixa estilos no HTML).
 function paintPlanSummaries(root){(root||document).querySelectorAll("[data-psr-shares]").forEach(el=>{const sh=el.dataset.psrShares.split(",").map(Number);[...el.children].forEach((c,i)=>c.style.setProperty("flex-grow",String(Math.max(sh[i]||0,0.0001))))})}
 const status=s=>$("status").textContent=s;
@@ -219,7 +229,7 @@ function renderPlanReference(){
   el.textContent=valid?fmt(values[index]/w)+(index===0?" kcal/kg":" g/kg"):"";
  });
  queryAll("[data-plan-ref-title]").forEach(el=>{const t=valid?"Peso de referência: "+fmt(w)+" kg":"";el.title=t;el.setAttribute("aria-label",t||"Peso de referência");el.hidden=!valid;});
- queryAll("[data-plan-ref-note]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");el.textContent=valid?(el.classList.contains("psr-ref")?(en?"reference ":"referência "):(en?"Reference: ":"Referência: "))+fmt(w)+" kg":"";});
+ queryAll("[data-plan-ref-note]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");el.textContent=valid?(el.classList.contains("pcs-ref-note")?"ref. ":el.classList.contains("psr-ref")?(en?"reference ":"referência "):(en?"Reference: ":"Referência: "))+fmt(w)+" kg":"";});
  if($("tm-pdf-meals-dialog")?.open)updatePdfMealSummary();
 }
 function ensurePlanReference(){
@@ -465,8 +475,8 @@ function draw(){
     '<div class="plan-add-backdrop" data-close-add></div><div class="plan-add-panel'+(planAddOpen?' is-open':'')+'" data-mode="'+planAddMode+'" role="group" aria-label="Adicionar à opção '+(option+1)+'">'+
     '<div class="plan-add-sheet-head"><button type="button" class="plan-add-cancel plan-sheet-back" data-close-add aria-label="Voltar à opção">‹</button><div><strong>Adicionar</strong><small>'+esc(mealDisplayName(m))+' · Opção '+(option+1)+'</small></div><span></span></div>'+
     '<div class="plan-add-mode" role="tablist" aria-label="Tipo"><button type="button" role="tab" data-add-mode="food" aria-selected="'+(planAddMode==="food")+'">Alimento</button><button type="button" role="tab" data-add-mode="note" aria-selected="'+(planAddMode==="note")+'">Nota</button></div>'+
-    (planAddMode==="food"?'<div class="food-add"><div class="food-search"><input id="food-search-input" type="search" autocomplete="off" placeholder="Pesquisar alimento" aria-label="Pesquisar alimento da biblioteca"><div id="food-results" class="food-results" role="listbox" hidden></div><div id="selected-food-note" class="selected-food-note" hidden></div></div><input id="food-grams" type="number" min="0.1" max="100000" step="any" value="100" aria-label="Quantidade em gramas"><span class="unit">g</span><div class="plan-grams-stepper"><button type="button" data-grams-step="-10" aria-label="Menos 10 g">−</button><button type="button" data-grams-step="10" aria-label="Mais 10 g">+</button></div><div id="food-dose-chips" class="plan-dose-chips" hidden></div><button id="add-food" class="plan-add-submit">'+(window.matchMedia("(max-width:830px)").matches?'Adicionar':'Adicionar')+'</button></div>':'')+
-    (planAddMode==="note"?'<div class="plan-inline-note"><textarea id="new-plan-note" rows="2" placeholder="Adicionar nota" aria-label="Adicionar nota"></textarea><button type="button" id="add-note" class="plan-add-submit">'+(window.matchMedia("(max-width:830px)").matches?'Adicionar':'Adicionar')+'</button></div>':'')+'</div>'+(plan.plan_type==="Plano Peri-jogo"?'<section class="peri-timing-panel">'+timingOrganizer(o)+'</section>':'')+
+    (planAddMode==="food"?'<div class="food-add"><div class="food-search"><input id="food-search-input" type="search" autocomplete="off" placeholder="Pesquisar alimento" aria-label="Pesquisar alimento da biblioteca"><div id="food-results" class="food-results" role="listbox" hidden></div><div id="selected-food-note" class="selected-food-note" hidden></div></div><input id="food-grams" type="number" min="0.1" max="100000" step="any" value="100" aria-label="Quantidade em gramas"><span class="unit">g</span><div class="plan-grams-stepper"><button type="button" data-grams-step="-10" aria-label="Menos 10 g">−</button><button type="button" data-grams-step="10" aria-label="Mais 10 g">+</button></div><div id="food-dose-chips" class="plan-dose-chips" hidden></div><button id="add-food" class="plan-add-submit" aria-label="Adicionar alimento"><span class="plan-add-submit-label">Adicionar</span></button></div>':'')+
+    (planAddMode==="note"?'<div class="plan-inline-note"><textarea id="new-plan-note" rows="2" placeholder="Adicionar nota" aria-label="Adicionar nota"></textarea><button type="button" id="add-note" class="plan-add-submit" aria-label="Adicionar nota"><span class="plan-add-submit-label">Adicionar</span></button></div>':'')+'</div>'+(plan.plan_type==="Plano Peri-jogo"?'<section class="peri-timing-panel">'+timingOrganizer(o)+'</section>':'')+
     '<button type="button" class="plan-finish-meal" data-finish-meal>Terminar refeição</button>':'')+'</section>';
   }).join("")+(plan.meals.length?"":'<p class="plan-empty-meals">Ainda sem refeições. Usa «+ Refeição».</p>')+'<button type="button" class="plan-add-meal plan-add-meal-inline" data-add-meal>+ Refeição</button>'+planBar;
   bindFreeMealFields();
@@ -617,6 +627,7 @@ function draw(){
   // —— Editor 29/11: menus ⋯, refeições, opção, Organizar, arrastar, adicionar ——
   queryAll("[data-more-menu]").forEach(btn=>btn.onclick=e=>{e.stopPropagation();const panel=query('[data-more-panel="'+btn.dataset.moreMenu+'"]');panel.querySelectorAll("[data-confirming]").forEach(x=>{delete x.dataset.confirming;x.classList.remove("is-confirming");const l=x.querySelector("span");if(l)l.textContent=x.id==="delete-option"?"Apagar opção":"Apagar refeição"});queryAll(".plan-more-menu").forEach(x=>{if(x!==panel)x.hidden=true});panel.hidden=!panel.hidden;btn.setAttribute("aria-expanded",String(!panel.hidden))});
   queryAll("[data-rail-open]").forEach(b=>b.onclick=()=>{active=Number(b.dataset.railOpen);option=0;editingFood=-1;planReorder=false;draw()});
+  queryAll("[data-compact-open]").forEach(b=>b.onclick=()=>{active=Number(b.dataset.compactOpen);option=0;editingFood=-1;planReorder=false;draw();document.querySelectorAll("#meals>.meal")[active]?.scrollIntoView({block:"start",behavior:"smooth"})});
   queryAll("[data-add-meal]").forEach(b=>b.onclick=showMealPicker);
   const railList=query(".plan-meal-rail-list");
   const moveMeal=(from,to)=>{if(to<0||to>=plan.meals.length||from===to)return;const current=plan.meals[active];const [m]=plan.meals.splice(from,1);plan.meals.splice(to,0,m);active=plan.meals.indexOf(current);draw();query('[data-rail-index="'+to+'"] .drag-handle')?.focus()};
@@ -727,7 +738,7 @@ function draw(){
   queryAll("[data-grams-step]").forEach(b=>b.onclick=()=>{const el=$("food-grams");const v=Math.max(1,Math.round((Number(el.value)||0)+Number(b.dataset.gramsStep)));el.value=v;el.dispatchEvent(new Event("input"))});
   requestAnimationFrame(()=>{alignNutritionHeaders();alignPlanMacroColumns();alignPlanStatusBadge();});
   renderPersistence();
-  paintPlanSummaries($("meals"));
+  paintPlanSummaries($("meals"));bindPlanCompactDist($("meals"));
   ensurePlanReference();
 }
 /* Align the four nutrient tracks without changing their document flow.
@@ -1163,13 +1174,14 @@ const renderPlanPreview=(preserveOpen=false)=>{
  const cols=en?["kcal","P (g)","C (g)","F (g)"]:["kcal","P (g)","HC (g)","G (g)"];
  const vals=t=>t.map((v,i)=>'<span class="ppv-v m'+i+'">'+(i===0?fmtKcal(v):fmt(v))+'</span>').join("");
  const optWord=en?"Option ":"Opção ";
+ const phoneView=window.matchMedia("(max-width:830px)").matches; // no telemóvel as refeições abrem todas fechadas
  // 28/12/2026 (canvas «Ver plano · mais respiro»): cada refeição no seu cartão; opções com o número por cima do nome;
  // por baixo, a opção escolhida com quantidade · alimento · valores.
- body.innerHTML='<div class="ppv" data-palette="'+palette+'"><aside class="ppv-summary plan-summary-rail">'+planSummaryHTML(false)+'</aside>'+
+ body.innerHTML='<div class="ppv" data-palette="'+palette+'"><aside class="ppv-summary plan-summary-rail">'+planSummaryHTML(false)+'<section class="plan-compact-summary ppv-compact" aria-label="'+(en?'Plan summary':'Resumo do plano')+'">'+planCompactHTML(false,en)+'</section></aside>'+
   '<section class="ppv-meals">'+
   plan.meals.map((meal,mi)=>{
    const n=meal.options.length;
-   return '<details class="plan-preview-meal" data-meal-index="'+mi+'" data-preview-option="0"'+(mi===0?' open':'')+'><summary class="ppv-meal-row"><span class="ppv-meal-name"><strong>'+esc(previewLabel(mealDisplayName(meal)))+'</strong><small>'+n+(en?(n===1?' option':' options'):(n===1?' opção':' opções'))+'</small></span><span class="ppv-meal-vals">'+vals(average(meal))+'</span><span class="plan-preview-caret" aria-hidden="true"></span></summary>'+
+   return '<details class="plan-preview-meal" data-meal-index="'+mi+'" data-preview-option="0"'+(mi===0&&!phoneView?' open':'')+'><summary class="ppv-meal-row"><span class="ppv-meal-name"><strong>'+esc(previewLabel(mealDisplayName(meal)))+'</strong><small>'+n+(en?(n===1?' option':' options'):(n===1?' opção':' opções'))+'</small></span><span class="ppv-meal-vals">'+vals(average(meal))+'</span><span class="plan-preview-caret" aria-hidden="true"></span></summary>'+
     '<div class="ppv-meal-body"><div class="ppv-options" role="tablist" aria-label="'+(en?'Options':'Opções')+'">'+meal.options.map((opt,oi)=>{const shown=previewEnglish?.meals[mi]?.options[oi]||opt;const t=sum(opt.foods);
      return '<button type="button" role="tab" class="ppv-option'+(oi===0?' is-current':'')+'" aria-selected="'+(oi===0)+'" data-preview-option="'+oi+'"><span class="ppv-option-num">'+optWord+(oi+1)+'</span>'+(shown.title?'<span class="ppv-option-title">'+esc(shown.title)+'</span>':'')+'<span class="ppv-option-macros"><span class="m0">'+fmtKcal(t[0])+' kcal</span><span class="m1">'+fmt(t[1])+'</span><span class="m2">'+fmt(t[2])+'</span><span class="m3">'+fmt(t[3])+'</span></span></button>'}).join("")+'</div>'+
     meal.options.map((opt,oi)=>{const shown=previewEnglish?.meals[mi]?.options[oi]||opt;
@@ -1179,7 +1191,7 @@ const renderPlanPreview=(preserveOpen=false)=>{
        return '<div data-recipe-food-index="'+item.index+'" class="plan-preview-food ppv-food'+(f.alternative_to!=null?' plan-preview-alternative':'')+'"><span class="ppv-food-name">'+(f.alternative_to!=null?'<span class="alternative-or">'+(en?'or':'ou')+'</span> ':'')+'<span class="ppv-food-qty">'+esc(qty)+'</span> '+esc(name)+'</span>'+vals(foodNutrients(f))+'</div>'})():(()=>{const note=shown.notes?.[item.index];return note?'<div class="plan-preview-note">'+esc(note)+'</div>':""})()).join("");
      return '<div class="plan-preview-option-body" data-option-body="'+oi+'"'+(oi===0?'':' hidden')+'><div class="ppv-body-head" aria-hidden="true"><span class="ppv-body-title"><small>'+optWord+(oi+1)+'</small>'+(shown.title?'<strong>'+esc(shown.title)+'</strong>':'')+'</span>'+cols.map(c=>'<span>'+c+'</span>').join("")+'</div>'+entries+'</div>'}).join("")+'</div></details>'}).join("")+
   '</section></div>';
- paintPlanSummaries(body);
+ paintPlanSummaries(body);bindPlanCompactDist(body);
  const pickOption=(details,oi)=>{details.dataset.previewOption=String(oi);details.querySelectorAll(".ppv-option").forEach(b=>{const on=Number(b.dataset.previewOption)===oi;b.classList.toggle("is-current",on);b.setAttribute("aria-selected",String(on))});details.querySelectorAll(".plan-preview-option-body").forEach(x=>x.hidden=Number(x.dataset.optionBody)!==oi)};
  body.querySelectorAll(".ppv-option").forEach(b=>b.onclick=()=>pickOption(b.closest(".plan-preview-meal"),Number(b.dataset.previewOption)));
  body.querySelectorAll("[data-preview-open]").forEach(b=>b.onclick=()=>{const d=body.querySelector('.plan-preview-meal[data-meal-index="'+b.dataset.previewOpen+'"]');if(!d)return;d.open=true;d.scrollIntoView({block:"start",behavior:"smooth"})});
