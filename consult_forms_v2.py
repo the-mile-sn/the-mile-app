@@ -826,7 +826,12 @@ def public_view(c, token, now=None, today=None):
 
 # Acompanhamento (29/12/2026): o formulário é sempre do próprio atleta, por isso não perguntamos
 # «Para quem é esta consulta?». A resposta fica «Para mim», para o resto (nome, perfil) funcionar igual.
-FOLLOWUP_HIDDEN = ("for_whom", "attendee_name", "relation")
+# Também não pedimos o nome completo: já o temos e é uma pergunta estranha para atletas.
+FOLLOWUP_HIDDEN = ("for_whom", "full_name", "attendee_name", "relation")
+
+
+def _hidden(row):
+    return FOLLOWUP_HIDDEN if str(row["client_id"]).startswith("a:") else ()
 
 
 def _followup_answers(answers):
@@ -845,8 +850,6 @@ def _followup_steps(steps):
         for f in step["fields"]:
             if f["id"] in FOLLOWUP_HIDDEN:
                 continue
-            if f.get("when") == {"for_whom": "self"}:
-                f = {k: v for k, v in f.items() if k != "when"}
             fields.append(f)
         step["fields"] = fields
         out.append(step)
@@ -998,14 +1001,14 @@ def clean_answers(payload):
     return out
 
 
-def missing(answers):
+def missing(answers, hidden=()):
     """Perguntas obrigatórias por responder (só as visíveis)."""
     out = []
     for step in STEPS:
         if not _visible(step, answers):
             continue
         for f in step["fields"]:
-            if not (f.get("required") and _visible(f, answers)):
+            if f["id"] in hidden or not (f.get("required") and _visible(f, answers)):
                 continue
             value = answers.get(f["id"])
             if f["type"] == "freq":
@@ -1045,7 +1048,7 @@ def save(c, token, payload, now=None):
         lang = row["lang"] if row["lang"] in i18n.LANGS else "pt"
     c.execute("""UPDATE consult_forms SET answers_json=?,step=?,consent_at=?,lang=?,updated_at=? WHERE id=?""",
               (json.dumps(answers, ensure_ascii=False, sort_keys=True), step, consent_at, lang, now, row["id"]))
-    return {"ok": True, "missing": missing(answers)}
+    return {"ok": True, "missing": missing(answers, _hidden(row))}
 
 
 def submit(c, token, payload, now=None):
@@ -1053,7 +1056,7 @@ def submit(c, token, payload, now=None):
     save(c, token, payload, now)
     row = _by_token(c, token, now)
     answers = json.loads(row["answers_json"] or "{}")
-    gaps = missing(answers)
+    gaps = missing(answers, _hidden(row))
     if gaps:
         raise ValueError("missing:" + ",".join(gaps))
     first = row["status"] != "submitted"
