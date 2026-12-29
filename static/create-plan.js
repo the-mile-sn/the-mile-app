@@ -233,7 +233,7 @@ function renderPlanReference(){
   el.textContent=valid?fmt(values[index]/w)+(index===0?" kcal/kg":" g/kg"):"";
  });
  queryAll("[data-plan-ref-title]").forEach(el=>{const t=valid?"Peso de referência: "+fmt(w)+" kg":"";el.title=t;el.setAttribute("aria-label",t||"Peso de referência");el.hidden=!valid;});
- queryAll("[data-plan-ref-note]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");el.textContent=valid?(el.classList.contains("pcs-ref-line")?(en?"Reference weight ":"Peso de referência "):el.classList.contains("pcs-ref-note")?"ref. ":el.classList.contains("psr-ref")?(en?"reference ":"referência "):(en?"Reference: ":"Referência: "))+fmt(w)+" kg":"";});
+ queryAll("[data-plan-ref-note]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");el.textContent=valid?(el.classList.contains("pcs-ref-line")?(en?"Ref. ":"Ref. "):el.classList.contains("pcs-ref-note")?"ref. ":el.classList.contains("psr-ref")?(en?"reference ":"referência "):(en?"Reference: ":"Referência: "))+fmt(w)+" kg":"";});
  if($("tm-pdf-meals-dialog")?.open)updatePdfMealSummary();
 }
 function ensurePlanReference(){
@@ -1416,9 +1416,10 @@ function renderFlowBar(){
  ["new-plan","delete-plan","save-plan","assign-player"].forEach(id=>$(id)?.style.setProperty("display","none","important"));
  const state=publicationState?.state||"draft";
  const nothingToDo=plan.id&&!planIsDirty()&&state!=="draft"&&!publicationState?.pending_changes;
- const mealOpen=active>=0&&window.matchMedia("(max-width:1099px)").matches;
+ // 29/12/2026: no telemóvel deixou de haver «Terminar refeição» (a barra de adicionar está sempre à vista),
+ // por isso «Terminar edição/plano» fica visível também com uma refeição aberta.
  finish.textContent=plan.id?"Terminar edição":"Terminar plano";
- finish.hidden=!!(nothingToDo||mealOpen||!plan.meals.length);
+ finish.hidden=!!(nothingToDo||!plan.meals.length);
  finish.disabled=saveBusy||publishBusy;
  const heading=document.querySelector("#plan-editor .plan-editor-heading");
  if(heading){let title=$("plan-flow-title");if(!title){title=document.createElement("div");title.id="plan-flow-title";title.className="plan-flow-title";heading.querySelector(".plan-back")?.after(title)}const dot=planDotPalette(plan.plan_type);title.innerHTML=(plan.player_name?'<small class="plan-flow-client">'+esc(plan.player_name)+'</small>':'')+'<span class="plan-flow-type">'+(dot?'<span class="plan-dot" data-palette="'+dot+'" aria-hidden="true"></span>':'')+esc(plan.plan_type||(plan.id?plan.name:"Novo plano"))+'</span>'}
