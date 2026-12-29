@@ -1439,7 +1439,7 @@ function openFinishSheet(mode){
   '<p class="plan-finish-name" id="plan-finish-name"></p>'+
   (published?'<p class="plan-finish-hint">'+esc(plan.player_name||"O cliente")+' continua a ver a versão publicada até publicares.</p>':'')+
   '<p class="plan-popup-error" id="plan-finish-error" role="alert"></p>'+
-  '<div class="plan-popup-actions"><button type="button" data-finish-draft>Guardar rascunho</button><button type="button" class="plan-popup-save" data-finish-publish>'+(published?'Publicar alterações':'Publicar')+'</button></div>'+
+  '<div class="plan-popup-actions"><button type="button" data-finish-draft>Guardar rascunho</button><button type="button" class="plan-popup-save" data-finish-publish data-tm-btn="tinted">'+(published?'Publicar alterações':'Publicar')+'</button></div>'+
   (mode==="leave"?'<button type="button" class="plan-finish-discard" data-finish-discard>Sair sem guardar</button>':'')+
   // 29/12/2026: num plano publicado com alterações por publicar, volta à versão publicada (pede confirmação).
   (published&&(publicationState?.pending_changes||planIsDirty())?'<button type="button" class="plan-finish-discard plan-finish-revert" data-finish-revert>Descartar alterações</button>':'')+
