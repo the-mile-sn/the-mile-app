@@ -130,7 +130,9 @@
   const root = el("div", "done"), copy = el("div"), sum = el("div", "sum"), end = el("div", "end");
   copy.append(el("h1", "", "Escolhas enviadas, " + s.who.name.split(" ")[0]), el("p", "muted", "As tuas refeições vêm identificadas com o teu nome."));
   for (const m of data.meals) { const o = chosen(m), row = el("div"), p = el("p"); p.append(el("span", "muted", m.name), el("strong", "", o.name)); if (o.photo) row.append(photo(o)); row.append(p); sum.append(row); }
-  end.append(el("p", "muted", "Podes mudar de ideias até " + deadline() + "."), btn("second", "Alterar escolhas", () => go({step: total(), review: true})), btn("main", "Responder por outra pessoa", () => { s = fresh(); render(); }));
+  // Alterar fica no cartão da refeição; responder por outra pessoa é raro e fica discreto, no fundo.
+  sum.append(btn("change", data.meals.length > 1 ? "Alterar escolhas" : "Alterar escolha", () => go({step: total(), review: true})));
+  end.append(el("p", "until", "Podes alterar até " + deadline()), btn("quiet", "Escolher por outra pessoa", () => { s = fresh(); render(); }));
   root.append(svg("tick", CHECK, 34), copy, sum, end); app.replaceChildren(root);
  }
  function render() {
