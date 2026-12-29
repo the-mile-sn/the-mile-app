@@ -2345,6 +2345,15 @@ def application(env, start_response):
                 try: approved=food_plan_publications_v2.publish(c,ident,body.get('updated_at'))
                 except ValueError as error: raise Problem(409,str(error))
                 return respond(200,{'publication':approved,'scope':'planning_and_player_app'})
+            if path.startswith('/api/v2/food-plan-drafts/') and path.endswith('/discard') and method == 'POST':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                ident=path.split('/')[-2]
+                body=read_json(env)
+                try: result=food_plan_publications_v2.discard_changes(c,ident,body.get('updated_at'))
+                except LookupError: raise Problem(404,'not_found')
+                except ValueError as error: raise Problem(409,str(error))
+                return respond(200,result)
             if path == '/api/v2/food-plan-drafts' and method in ('GET','POST'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)

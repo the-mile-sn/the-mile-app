@@ -1271,7 +1271,7 @@ async function saveCurrentDraft(){
   $("save-plan").classList.add("tm-save-flash");
   setTimeout(()=>$("save-plan")?.classList.remove("tm-save-flash"),1100);
   await loadDrafts().catch(()=>status("Rascunho guardado. A lista não foi atualizada."));
-  status("Rascunho guardado na base de dados.");return true;
+  status("");return true; // 29/12: a etiqueta «Rascunho guardado…» já o diz
  }catch(err){
   saveBusy=false;persistenceError=({plan_type_exists:"Já existe um plano deste tipo para este cliente.",plan_type_has_timings:"Guarda primeiro a revisão dos timings de peri-jogo."})[err.message]||"Não foi possível guardar o rascunho: "+err.message;
   renderPersistence();status(persistenceError);return false;
@@ -1441,6 +1441,8 @@ function openFinishSheet(mode){
   '<p class="plan-popup-error" id="plan-finish-error" role="alert"></p>'+
   '<div class="plan-popup-actions"><button type="button" data-finish-draft>Guardar rascunho</button><button type="button" class="plan-popup-save" data-finish-publish>'+(published?'Publicar alterações':'Publicar')+'</button></div>'+
   (mode==="leave"?'<button type="button" class="plan-finish-discard" data-finish-discard>Sair sem guardar</button>':'')+
+  // 29/12/2026: num plano publicado com alterações por publicar, volta à versão publicada (pede confirmação).
+  (published&&(publicationState?.pending_changes||planIsDirty())?'<button type="button" class="plan-finish-discard plan-finish-revert" data-finish-revert>Descartar alterações</button>':'')+
  '</div>';
  $("plan-editor").appendChild(layer);
  const q=sel=>layer.querySelector(sel),error=text=>{q("#plan-finish-error").textContent=text||""};
@@ -1475,6 +1477,19 @@ function openFinishSheet(mode){
   close();leaveEditor();status(publish?"Plano publicado no Planeamento e na app do cliente.":"Rascunho guardado.");
  };
  q("[data-finish-draft]").onclick=()=>finish(false);
+ const revert=q("[data-finish-revert]");
+ if(revert)revert.onclick=async()=>{
+  if(!revert.classList.contains("is-confirming")){revert.classList.add("is-confirming");revert.textContent="Descartar? Volta à versão publicada";return}
+  const buttons=[...layer.querySelectorAll("button")];buttons.forEach(b=>b.disabled=true);error("");revert.textContent="A descartar…";
+  try{
+   publishBusy=true;
+   const csrf=(await request("/api/me")).csrf||"";
+   await request("/api/v2/food-plan-drafts/"+encodeURIComponent(plan.id)+"/discard",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":csrf},body:JSON.stringify({updated_at:lastSavedAt})});
+   publishBusy=false;
+   await loadDrafts();await loadExistingPlan(plan.id);
+   close();leaveEditor();status("Alterações descartadas. O plano voltou à versão publicada.");
+  }catch(e){publishBusy=false;error("Não foi possível descartar as alterações.");buttons.forEach(b=>b.disabled=false);revert.classList.remove("is-confirming");revert.textContent="Descartar alterações";}
+ };
  q("[data-finish-publish]").onclick=()=>finish(true);
  requestAnimationFrame(()=>q(existing?"#plan-finish-type":"#plan-finish-player")?.focus({preventScroll:true}));
 }

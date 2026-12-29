@@ -274,6 +274,29 @@ def publish(c, draft_id, expected_updated_at=None):
             "pending_changes": False, "draft_id": draft_id}
 
 
+def discard_changes(c, draft_id, expected_updated_at=None):
+    """Repõe no rascunho a versão publicada (descarta as alterações ainda não publicadas).
+
+    Só para planos já publicados: um rascunho nunca publicado não tem versão a que voltar.
+    Não toca na publicação nem no que o jogador vê.
+    """
+    row = c.execute("SELECT id,updated_at FROM v2_food_plan_drafts WHERE id=?",
+                    (draft_id,)).fetchone()
+    if not row:
+        raise LookupError("unknown_draft")
+    if expected_updated_at is not None and int(expected_updated_at) != int(row["updated_at"]):
+        raise ValueError("stale_draft")
+    published = publication_for_draft(c, draft_id)
+    if not published or published["state"] != "published":
+        raise ValueError("not_published")
+    snapshot = published["snapshot_json"]
+    name = str(json.loads(snapshot).get("name") or "")
+    now = max(int(time.time()), int(row["updated_at"]) + 1)
+    c.execute("UPDATE v2_food_plan_drafts SET name=?,content=?,updated_at=? WHERE id=?",
+              (name, snapshot, now, draft_id))
+    return {"updated_at": now, "publication": state_for_draft(c, draft_id, snapshot)}
+
+
 def may_delete(c, draft_id):
     return publication_for_draft(c, draft_id) is None
 
