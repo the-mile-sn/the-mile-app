@@ -171,10 +171,11 @@ function planSummaryHTML(editable){
  // «Refeições» com a % de energia do dia (anel), kcal e macros; no editor, pega ⠿ e «+ Refeição» no fim.
  const t=totals(),sh=macroShares(t),en=!editable&&!!previewEnglish;
  const names=en?["Protein","Carbohydrates","Fat"]:["Proteína","Hidratos","Gordura"];
- const head='<div class="psr-total"><b>'+fmtKcal(t[0])+'</b><span>kcal</span></div>'+
-  '<p class="psr-sub"><span class="psr-perkg" data-plan-preview-kg="0"></span><span class="psr-ref" data-plan-ref-note></span></p>'+
-  '<div class="psr-bar" data-psr-shares="'+sh.map(v=>v.toFixed(2)).join(",")+'"><span class="m1"></span><span class="m2"></span><span class="m3"></span></div>'+
-  '<div class="psr-macros">'+names.map((n,i)=>'<div class="psr-macro m'+(i+1)+'"><span class="psr-dot" aria-hidden="true"></span><span class="psr-name">'+n+'</span><span class="psr-pct">'+Math.round(sh[i])+'%</span><b>'+fmt(t[i+1])+' g</b><small data-plan-preview-kg="'+(i+1)+'"></small></div>').join("")+'</div>';
+ // 29/12/2026 (canvas «Computador · resumo como no telemóvel», aprovado): kcal e kcal/kg (o peso de referência
+ // aparece ao passar o rato); macros em três colunas com barra, como no telemóvel.
+ const head='<div class="psr-head"><div class="psr-total"><b>'+fmtKcal(t[0])+'</b><span>kcal</span></div>'+
+  '<p class="psr-sub"><span class="psr-perkg" data-plan-preview-kg="0" data-plan-ref-tip tabindex="0"></span></p></div>'+
+  '<div class="psr-cols">'+names.map((n,i)=>'<div class="psr-col m'+(i+1)+'"><span class="psr-col-name">'+n+'</span><span class="psr-col-pct">'+Math.round(sh[i])+'%</span><b>'+fmt(Math.round(t[i+1]))+' g</b><span class="pcs-bar" data-psr-shares="'+sh[i].toFixed(2)+','+(100-sh[i]).toFixed(2)+'"><span></span><span></span></span><small data-plan-preview-kg="'+(i+1)+'"></small></div>').join("")+'</div>';
  const rows=planMealRowsHTML(editable,en,true);
  return head+'<div class="psr-meals'+(editable?' is-editable':'')+'"><span class="psr-meals-title">'+(en?'Meals':'Refeições')+'</span><div class="plan-meal-rail-list">'+rows+'</div>'+
   (editable?'<button type="button" class="plan-add-meal psr-add-meal" data-add-meal>+ Refeição</button>':'')+'</div>';
@@ -233,6 +234,7 @@ function renderPlanReference(){
   el.textContent=valid?fmt(values[index]/w)+(index===0?" kcal/kg":" g/kg"):"";
  });
  queryAll("[data-plan-ref-title]").forEach(el=>{const t=valid?"Peso de referência: "+fmt(w)+" kg":"";el.title=t;el.setAttribute("aria-label",t||"Peso de referência");el.hidden=!valid;});
+ queryAll("[data-plan-ref-tip]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");if(valid)el.dataset.tip=(en?"Reference weight: ":"Peso de referência: ")+fmt(w)+" kg";else delete el.dataset.tip});
  queryAll("[data-plan-ref-note]").forEach(el=>{const en=!!previewEnglish&&!!el.closest("#plan-preview");el.textContent=valid?(el.classList.contains("pcs-ref-line")?(en?"Ref. ":"Ref. "):el.classList.contains("pcs-ref-note")?"ref. ":el.classList.contains("psr-ref")?(en?"reference ":"referência "):(en?"Reference: ":"Referência: "))+fmt(w)+" kg":"";});
  if($("tm-pdf-meals-dialog")?.open)updatePdfMealSummary();
 }
