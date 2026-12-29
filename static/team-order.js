@@ -49,10 +49,14 @@
   intro.append(el("h1", "", "Escolhe as tuas refeições"), h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time));
   const field = el("label", "float"), input = el("input");
   input.autocomplete = "off"; input.placeholder = " "; input.maxLength = 80; input.value = s.query; field.append(input, el("span", "", "O meu nome"));
-  const list = el("div", "names"), add = el("div", "start-add"), other = btn("help", "", () => { s.adding = !s.adding; paint(); });
+  const clear = btn("clear", null, () => { input.value = ""; input.dispatchEvent(new Event("input")); input.focus(); });
+  clear.innerHTML = '<svg viewBox="0 0 22 22" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="9.5"/><path d="M7.6 7.6l6.8 6.8M14.4 7.6l-6.8 6.8"/></svg>'; clear.setAttribute("aria-label", "Limpar nome");
+  // O campo cresce: os resultados abrem dentro da mesma peça.
+  const combo = el("div", "combo"), drop = el("div", "drop"), list = el("div", "names"); drop.append(list); combo.append(field, clear, drop);
+  const add = el("div", "start-add"), other = btn("help", "", () => { s.adding = !s.adding; paint(); });
   const paint = () => {
-   list.replaceChildren(...s.names.map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
-   list.hidden = !s.names.length || s.adding;
+   list.replaceChildren(...(s.adding ? [] : s.names).map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
+   drop.classList.toggle("open", !!list.children.length); clear.hidden = !input.value;
    add.replaceChildren(); add.hidden = !s.adding; other.textContent = s.adding ? "Já estás na lista? Procura o teu nome" : "Não estás na lista? Adiciona o teu nome";
    if (s.adding) {
     const f = el("label", "field", "A tua divisão"), sel = el("select");
@@ -67,13 +71,14 @@
    }
   };
   input.addEventListener("input", () => {
-   s.query = input.value; clearTimeout(timer);
+   s.query = input.value; clear.hidden = !input.value; clearTimeout(timer);
+   if (s.query.trim().length < 2 && s.names.length) { turn++; s.names = []; paint(); }
    timer = setTimeout(async () => {
     const mine = ++turn, q = s.query.trim();
     try { const r = q.length > 1 ? await api("nomes", {q}) : {names: []}; if (mine === turn && s.step === 0) { s.names = r.names; paint(); } } catch (e) { /* tenta na próxima letra */ }
    }, 220);
   });
-  paint(); root.append(intro, field, list, add, other, el("p", "until", "Responde até " + deadline()));
+  paint(); root.append(intro, combo, add, other, el("p", "until", "Responde até " + deadline()));
   if (data.emblem) { const box = el("div", "emblem"), i = el("img"); i.alt = data.club; i.src = url("emblema", {v: 2});
    // Topo com a cor do clube, tirada do emblema.
    const band = el("div", "band"); if (data.color) band.style.setProperty("--club", data.color);
