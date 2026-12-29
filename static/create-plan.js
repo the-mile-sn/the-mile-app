@@ -187,7 +187,7 @@ function planMealRowsHTML(editable,en,rail){
   return '<div class="'+(rail?'plan-rail-item ':'pcs-row ')+'psr-row'+(rail&&editable&&mi===active?' is-active':'')+'"'+(rail?' data-rail-index="'+mi+'"':'')+'>'+
   (editable&&rail?'<button type="button" class="drag-handle" aria-label="Arrastar refeição para reordenar (Alt + ↑/↓)" title="Arrastar para reordenar">⠿</button>':'')+
   '<svg class="psr-ring" viewBox="0 0 38 38" width="38" height="38" role="img" aria-label="'+pct+'% '+(en?'of the day\'s energy':'da energia do dia')+'"><circle class="psr-ring-bg" cx="19" cy="19" r="'+R+'"/><circle class="psr-ring-fg" cx="19" cy="19" r="'+R+'" stroke-dasharray="'+(C*pct/100).toFixed(2)+' '+C.toFixed(2)+'" transform="rotate(-90 19 19)"/><text x="19" y="19" dominant-baseline="central" text-anchor="middle">'+pct+'%</text></svg>'+
-  '<div class="psr-meal"><div class="psr-meal-top"><button type="button" class="plan-rail-open psr-name" '+(editable?'data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"':'data-preview-open="'+mi+'"')+'>'+esc(previewLabel(mealDisplayName(m)))+'</button>'+
+  '<div class="psr-meal"><div class="psr-meal-top"><button type="button" class="plan-rail-open psr-name" '+(editable?(rail?'data-rail-open="'+mi+'" aria-current="'+(mi===active?'true':'false')+'"':'data-compact-open="'+mi+'"'):'data-preview-open="'+mi+'"')+'>'+esc(previewLabel(mealDisplayName(m)))+'</button>'+
   '<span class="psr-kcal"><b>'+fmtKcal(a[0])+'</b> kcal</span></div><div class="psr-meal-macros"><span class="m1">'+fmt(a[1])+'</span><span class="m2">'+fmt(a[2])+'</span><span class="m3">'+fmt(a[3])+'</span></div></div></div>'}).join("");
 }
 // 28/12/2026 (canvas «Editar plano · telemóvel», B): resumo compacto no topo do editor em tablet e telemóvel.
@@ -627,6 +627,7 @@ function draw(){
   // —— Editor 29/11: menus ⋯, refeições, opção, Organizar, arrastar, adicionar ——
   queryAll("[data-more-menu]").forEach(btn=>btn.onclick=e=>{e.stopPropagation();const panel=query('[data-more-panel="'+btn.dataset.moreMenu+'"]');panel.querySelectorAll("[data-confirming]").forEach(x=>{delete x.dataset.confirming;x.classList.remove("is-confirming");const l=x.querySelector("span");if(l)l.textContent=x.id==="delete-option"?"Apagar opção":"Apagar refeição"});queryAll(".plan-more-menu").forEach(x=>{if(x!==panel)x.hidden=true});panel.hidden=!panel.hidden;btn.setAttribute("aria-expanded",String(!panel.hidden))});
   queryAll("[data-rail-open]").forEach(b=>b.onclick=()=>{active=Number(b.dataset.railOpen);option=0;editingFood=-1;planReorder=false;draw()});
+  queryAll("[data-compact-open]").forEach(b=>b.onclick=()=>{active=Number(b.dataset.compactOpen);option=0;editingFood=-1;planReorder=false;draw();document.querySelectorAll("#meals>.meal")[active]?.scrollIntoView({block:"start",behavior:"smooth"})});
   queryAll("[data-add-meal]").forEach(b=>b.onclick=showMealPicker);
   const railList=query(".plan-meal-rail-list");
   const moveMeal=(from,to)=>{if(to<0||to>=plan.meals.length||from===to)return;const current=plan.meals[active];const [m]=plan.meals.splice(from,1);plan.meals.splice(to,0,m);active=plan.meals.indexOf(current);draw();query('[data-rail-index="'+to+'"] .drag-handle')?.focus()};
