@@ -98,6 +98,13 @@
   return h;
  }
  const allergens = o => !data.allergens ? "" : o.allergens ? "Contém " + o.allergens : "Sem alergénios indicados";
+ // Valores por porção: kcal, proteína, hidratos e gordura.
+ const num = n => Number(n).toLocaleString("pt-PT", {maximumFractionDigits: 1});
+ function facts(n) {
+  const r = el("span", "nut");
+  for (const [v, l] of [[num(n.kcal), "kcal"], [num(n.protein) + " g", "Proteína"], [num(n.carbs) + " g", "HC"], [num(n.fat) + " g", "Gordura"]]) { const x = el("span"); x.append(el("strong", "", v), el("span", "", l)); r.append(x); }
+  return r;
+ }
  function choose(m) {
   const body = el("div", "body" + (shown !== s.step ? " enter" : "")); body.setAttribute("role", "radiogroup"); body.setAttribute("aria-label", m.name);
   const next = btn("main", "", () => go({step: s.review ? total() : s.step + 1}));
@@ -105,7 +112,9 @@
   for (const o of m.options) {
    const b = btn("option", null, () => { s.picks[m.id] = o.id; paint(); }); b.dataset.id = o.id; b.setAttribute("role", "radio");
    const copy = el("span", "copy"); copy.append(el("strong", "", o.name)); if (o.sides) copy.append(el("span", "", o.sides)); if (allergens(o)) copy.append(el("span", "", allergens(o)));
-   b.append(photo(o, true), copy, svg("check", CHECK, 13)); body.append(b);
+   const row = el("span", "row"); row.append(photo(o, true), copy); b.append(row);
+   if (o.nutrition) b.append(facts(o.nutrition));
+   b.append(svg("check", CHECK, 13)); body.append(b);
   }
   paint();
   const foot = el("div", "foot"); foot.append(next);
