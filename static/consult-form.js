@@ -542,6 +542,8 @@
   var ICON_SAVE = ["M3 12a9 9 0 1 0 3-6.7", "M3 4v5h5"];
   var ICON_LOCK = ["M6 11h12v9H6z", "M8.5 11V8a3.5 3.5 0 0 1 7 0v3"];
   var ICON_CHECK = ["M5 12.5l4.5 4.5L19 7.5"];
+  var ICON_CLOCK = ["M12 3.5a8.5 8.5 0 1 1 0 17a8.5 8.5 0 1 1 0-17", "M12 7.5V12l3 2"];
+  var ICON_BOOKMARK = ["M7 4h10v16l-5-3.5L7 20z"];
 
   function setMode(kind) { document.body.dataset.screen = kind; }
   function toast(text, badge) {
@@ -598,7 +600,6 @@
       el("p", "tmf-welcome-lead", T("Antes da consulta, precisamos de algumas informações sobre a tua saúde, o teu treino e a tua alimentação.") + " " + who + " " + T("vai lê-las para preparar a consulta e aproveitar melhor o tempo contigo.")),
       facts, foot);
     app.append(hero);
-    go.focus();
   }
 
   // Acompanhamento (29/12/2026, canvas aprovado): já falámos antes, por isso quase sem introdução.
@@ -607,7 +608,7 @@
     var welcome = data.sex === "F" ? T("Bem-vinda") : T("Bem-vindo");
     var h = el("h1", "", welcome + (data.first_name ? ", " + data.first_name : ""));
     var facts = el("ul", "tmf-facts");
-    [[el("b", "", "10'"), T("Cerca de 10 minutos")], [icon(ICON_SAVE), T("Podes parar e continuar mais tarde")]].forEach(function (x) {
+    [[icon(ICON_CLOCK), T("Cerca de 10 minutos")], [icon(ICON_BOOKMARK), T("Podes parar e continuar mais tarde")]].forEach(function (x) {
       var li = el("li"); var ic = el("span", "tmf-fact-icon"); ic.append(x[0]);
       li.append(ic, el("span", "", x[1])); facts.append(li);
     });
@@ -617,7 +618,6 @@
     var foot = el("div", "tmf-welcome-foot"); foot.append(go);
     hero.append(h, el("p", "tmf-welcome-lead", T("Preenche o seguinte formulário para conhecermos a tua rotina e os teus objetivos.")), facts, foot);
     app.append(hero);
-    go.focus();
   }
 
   function renderDone() {
