@@ -957,7 +957,7 @@ const renderPlanLibrary=()=>{
   }finally{b.disabled=false;}
  });
  $("plan-entry").querySelectorAll("[data-change-type-id]").forEach(b=>b.onclick=e=>{e.stopPropagation();b.closest(".plan-more-menu")?.setAttribute("hidden","");openChangeTypeSheet(b.dataset.changeTypeId)});
- $("plan-entry").querySelectorAll("[data-library-more]").forEach(b=>b.onclick=e=>{e.stopPropagation();const panel=b.parentElement.querySelector(".plan-more-menu");const open=panel.hidden;document.querySelectorAll(".plan-more-menu").forEach(x=>x.hidden=true);document.querySelectorAll("[data-library-more]").forEach(x=>x.setAttribute("aria-expanded","false"));panel.hidden=!open;b.setAttribute("aria-expanded",String(open));if(open){const r=b.getBoundingClientRect();panel.style.cssText="position:fixed;top:"+Math.round(r.bottom+6)+"px;right:"+Math.round(window.innerWidth-r.right)+"px;left:auto";
+ $("plan-entry").querySelectorAll("[data-library-more]").forEach(b=>b.onclick=e=>{e.stopPropagation();const panel=b.parentElement.querySelector(".plan-more-menu");const open=panel.hidden;document.querySelectorAll(".plan-more-menu").forEach(x=>x.hidden=true);document.querySelectorAll("[data-library-more]").forEach(x=>x.setAttribute("aria-expanded","false"));panel.hidden=!open;b.setAttribute("aria-expanded",String(open));if(open){panel.dataset.openScrollY=String(window.scrollY);const r=b.getBoundingClientRect();panel.style.cssText="position:fixed;top:"+Math.round(r.bottom+6)+"px;right:"+Math.round(window.innerWidth-r.right)+"px;left:auto";
   // 29/12: perto do fundo do ecrã (ou por cima da barra do telemóvel) o menu abre para cima, para não ficar fora de vista.
   const h=panel.offsetHeight,bar=document.querySelector(".tm-tabbar"),limit=(bar&&bar.offsetParent?bar.getBoundingClientRect().top:window.innerHeight)-8;if(r.bottom+6+h>limit)panel.style.setProperty("top",Math.max(8,Math.round(r.top-6-h))+"px")}});
  $("plan-entry").querySelectorAll("[data-delete-plan-id]").forEach(b=>b.onclick=async e=>{
@@ -1397,7 +1397,8 @@ async function publishCurrentPlan(){
  }
 }
 $("assign-player").onclick=()=>publishCurrentPlan();
-window.addEventListener("scroll",()=>document.querySelectorAll(".plan-library-more>.plan-more-menu:not([hidden])").forEach(x=>x.hidden=true),{passive:true});
+// 29/12: só fecha com um scroll a sério (mais de 40px desde que abriu); pequenos ajustes do navegador ao tocar não o fecham.
+window.addEventListener("scroll",()=>document.querySelectorAll(".plan-library-more>.plan-more-menu:not([hidden])").forEach(x=>{const y=Number(x.dataset.openScrollY);if(Number.isFinite(y)&&Math.abs(window.scrollY-y)<=40)return;x.hidden=true}),{passive:true});
 // Fluxo de criação e edição (30/11): «Terminar refeição» → «Terminar plano»/«Terminar edição»,
 // jogador e tipo só no fim, rascunho automático em planos já guardados.
 function planHasContent(){return plan.meals.some(m=>freeHasEstimate(m)||m.options.some(o=>o.foods.length||(o.notes||[]).some(n=>String(n).trim())))}
