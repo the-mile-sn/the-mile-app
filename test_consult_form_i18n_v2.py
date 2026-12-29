@@ -54,7 +54,7 @@ class LanguageSavedTests(unittest.TestCase):
         self.assertEqual(self.call("/guardar", token, "POST", {"answers": {}, "step": 0, "lang": "es"})["status"], 200)
         view = self.call("/dados", token)["body"]
         self.assertEqual(view["lang"], "es")
-        self.assertEqual(view["steps"][0]["fields"][0]["label"], "Nombre completo")
+        self.assertEqual(view["steps"][0]["fields"][0]["label"], "Fecha de nacimiento")
         self.call("/guardar", token, "POST", {"answers": {}, "step": 0, "lang": "xx"})
         self.assertEqual(self.call("/dados", token)["body"]["lang"], "es")
         ficha = self.admin.request("/api/v2/athletes/" + self.aid + "/ficha")["body"]
@@ -68,13 +68,14 @@ class LanguageSavedTests(unittest.TestCase):
         self.assertNotIn("for_whom", ids)
         self.assertNotIn("attendee_name", ids)
         self.assertNotIn("relation", ids)
-        name = next(f for f in view["steps"][0]["fields"] if f["id"] == "full_name")
-        self.assertNotIn("when", name)
+        self.assertNotIn("full_name", ids)
         self.assertEqual(view["answers"], {})
-        self.call("/guardar", token, "POST", {"answers": {"full_name": "Ana Lima"}, "step": 0})
+        answers = {k: v for k, v in forms_test.ANSWERS.items() if k not in ("for_whom", "full_name")}
+        sent = self.call("/enviar", token, "POST", {"answers": answers, "step": 0})
+        self.assertEqual(sent["status"], 200, sent)
         ficha = self.admin.request("/api/v2/athletes/" + self.aid + "/ficha")["body"]
         self.assertEqual(ficha["form"]["answers"]["for_whom"], "self")
-        self.assertEqual(ficha["form"]["answers"]["full_name"], "Ana Lima")
+        self.assertEqual(ficha["form"]["status"], "submitted")
 
 
 if __name__ == "__main__":
