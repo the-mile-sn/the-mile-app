@@ -319,3 +319,23 @@ body.tmf{background:#F5F5F7;color:#141416;font-family:Inter Tight,-apple-system,
 .tmf-dob{display:grid;grid-template-columns:76px minmax(0,1fr) 96px;gap:8px;max-width:400px}
 .tmf-dob .tmf-input{min-width:0}
 .tmf-dob select.tmf-input{text-align:left;padding-right:10px}
+
+/* Língua (29/12/2026, canvas aprovado): lista pendente com bandeiras, sempre visível no topo. */
+.tmf-lang{position:relative;margin-left:auto;flex:none}
+.tmf-lang-btn{display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:0;border-radius:999px;background:#EBEBEE;color:#141416;font-size:14px;cursor:pointer}
+.tmf-lang-caret{font-size:11px;color:#636366}
+.tmf-flag{width:20px;height:14px;border-radius:3px;flex:none;overflow:hidden}
+.tmf-lang-list{position:absolute;right:0;top:calc(100% + 6px);z-index:50;min-width:200px;display:flex;flex-direction:column;padding:6px;border-radius:14px;background:#fff;box-shadow:0 14px 34px rgba(20,30,50,.18)}
+.tmf-lang-item{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px 12px;border:0;border-radius:10px;background:transparent;font-size:15px;text-align:left;cursor:pointer}
+.tmf-lang-item span:nth-of-type(1){flex:1}
+.tmf-lang-item.is-current{background:#F3F6FB}
+.tmf-lang-check{color:#3F526F}
+@media(hover:hover) and (pointer:fine){.tmf-lang-btn:hover,.tmf-lang-item:hover{filter:brightness(.97)}}
+@media (prefers-color-scheme:dark){
+  .tmf-lang-btn{background:#2A2A2D;color:#F5F5F7}
+  .tmf-lang-caret{color:#939397}
+  .tmf-lang-list{background:#1E1E20;box-shadow:0 14px 34px rgba(0,0,0,.45)}
+  .tmf-lang-item{color:#F5F5F7}
+  .tmf-lang-item.is-current{background:rgba(150,175,215,.16)}
+  .tmf-lang-check{color:#9DB8D6}
+}

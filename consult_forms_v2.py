@@ -357,6 +357,9 @@ def initialize(c):
         c.execute("ALTER TABLE consult_forms ADD COLUMN team_updated_by TEXT")
     if "team_updated_at" not in cols:
         c.execute("ALTER TABLE consult_forms ADD COLUMN team_updated_at BIGINT")
+    # Língua escolhida pelo cliente no formulário (29/12/2026): pt (por defeito), en ou es.
+    if "lang" not in cols:
+        c.execute("ALTER TABLE consult_forms ADD COLUMN lang TEXT NOT NULL DEFAULT 'pt'")
 
 
 def public_base():
@@ -466,6 +469,7 @@ def for_client(c, client_id, org_id=ORG_ID):
             if (r.get("key") or "").split(".")[0] in team:
                 r["team"] = True
     return {"status": row["status"], "link": _link(row["token"]), "submitted_at": row["submitted_at"],
+            "lang": row["lang"] or "pt",
             "updated_at": row["updated_at"], "answers": answers, "team_fields": team,
             "team_updated_at": row["team_updated_at"], "has_answers": bool(answers),
             "sections": sections, "care": care(answers), "summary": summary(answers), "glance": glance(answers)}
@@ -795,17 +799,23 @@ def _next_booking(c, row, today):
 def public_view(c, token, now=None, today=None):
     now = now or int(time.time())
     row = _by_token(c, token, now)
+    import consult_form_i18n_v2 as i18n
     acomp = str(row["client_id"]).startswith("a:")
+    lang = row["lang"] if row["lang"] in i18n.LANGS else "pt"
+    sex = ""
     if acomp:
         client = c.execute("SELECT name FROM v2_athletes WHERE id=?", (row["client_id"][2:],)).fetchone()
+        who = c.execute("""SELECT u.sex FROM v2_player_links l JOIN users u ON u.id=l.user_id
+            WHERE l.athlete_id=?""", (row["client_id"][2:],)).fetchone()
+        sex = (who["sex"] if who else "") or ""
     else:
         client = c.execute("SELECT name FROM consult_clients WHERE org_id=? AND id=?",
                            (row["org_id"], row["client_id"])).fetchone()
     first = ((client["name"] if client else "") or "").split(" ")[0]
-    return {"first_name": first, "kind": "acompanhamento" if acomp else "consulta", "status": row["status"], "step": row["step"], "portions": portion_photos(c),
+    return {"first_name": first, "kind": "acompanhamento" if acomp else "consulta", "lang": lang, "sex": sex, "status": row["status"], "step": row["step"], "portions": portion_photos(c),
             "answers": json.loads(row["answers_json"] or "{}"),
             "booking": _next_booking(c, row, today or date.today().isoformat()),
-            "steps": STEPS}
+            "steps": i18n.steps(STEPS, lang)}
 
 
 def portion_photos(c):
@@ -992,8 +1002,12 @@ def save(c, token, payload, now=None):
         consent_at = None
         if row["status"] == "submitted":
             raise ValueError("consent_required")
-    c.execute("""UPDATE consult_forms SET answers_json=?,step=?,consent_at=?,updated_at=? WHERE id=?""",
-              (json.dumps(answers, ensure_ascii=False, sort_keys=True), step, consent_at, now, row["id"]))
+    import consult_form_i18n_v2 as i18n
+    lang = payload.get("lang", row["lang"])
+    if lang not in i18n.LANGS:
+        lang = row["lang"] if row["lang"] in i18n.LANGS else "pt"
+    c.execute("""UPDATE consult_forms SET answers_json=?,step=?,consent_at=?,lang=?,updated_at=? WHERE id=?""",
+              (json.dumps(answers, ensure_ascii=False, sort_keys=True), step, consent_at, lang, now, row["id"]))
     return {"ok": True, "missing": missing(answers)}
 
 

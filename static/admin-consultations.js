@@ -744,7 +744,9 @@
  }
  function anamnesisStatus(form) {
   if (!form || !form.has_answers) return el("span", "tm-cq-pill is-pending", "Por preencher");
-  if (form.status === "submitted") return el("span", "tm-cq-pill is-positive", "Preenchida pelo cliente · " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)));
+  // 29/12/2026: o cliente pode responder em inglês ou espanhol; as respostas escritas ficam nessa língua.
+  const lang = {en: " · em inglês", es: " · em espanhol"}[form.lang] || "";
+  if (form.status === "submitted") return el("span", "tm-cq-pill is-positive", "Preenchida pelo cliente · " + dayLabel(new Date(form.submitted_at * 1000).toISOString().slice(0, 10)) + lang);
   return el("span", "tm-cq-pill", "Preenchida pela equipa");
  }
  // Editor da anamnese: as mesmas perguntas do formulário, sem obrigatórias; guarda sozinho.

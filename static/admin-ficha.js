@@ -46,6 +46,8 @@
     an.addEventListener("click", () => filled ? showAnamnesis(view) : copyLink(view, an));
     if (!filled) an.title = "Copiar o link do formulário para enviar";
     card.append(an);
+    const lang = form && {en: "Respondida em inglês", es: "Respondida em espanhol"}[form.lang];
+    if (lang && filled) card.append(el("p", "tm-fx-muted", lang));
     const care = section("A ter em conta");
     if (g && g.alerts.length) care.append(el("p", "tm-fx-text", g.alerts.map(a => a.detail ? a.label + ": " + a.detail : a.label).join(" · ")));
     else care.append(el("p", "tm-fx-muted", g ? "Nada a assinalar." : "Fica preenchido com a anamnese."));
