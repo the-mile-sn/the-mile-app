@@ -54,11 +54,27 @@ class LanguageSavedTests(unittest.TestCase):
         self.assertEqual(self.call("/guardar", token, "POST", {"answers": {}, "step": 0, "lang": "es"})["status"], 200)
         view = self.call("/dados", token)["body"]
         self.assertEqual(view["lang"], "es")
-        self.assertEqual(view["steps"][0]["fields"][0]["label"], "¿Para quién es esta consulta?")
+        self.assertEqual(view["steps"][0]["fields"][0]["label"], "Nombre completo")
         self.call("/guardar", token, "POST", {"answers": {}, "step": 0, "lang": "xx"})
         self.assertEqual(self.call("/dados", token)["body"]["lang"], "es")
         ficha = self.admin.request("/api/v2/athletes/" + self.aid + "/ficha")["body"]
         self.assertEqual(ficha["form"]["lang"], "es")
+
+    def test_followup_form_does_not_ask_who_it_is_for(self):
+        link = self.admin.request("/api/v2/athletes/" + self.aid + "/ficha/form", "POST", {})["body"]["form"]["link"]
+        token = parse_qs(urlparse(link).query)["t"][0]
+        view = self.call("/dados", token)["body"]
+        ids = [f["id"] for f in view["steps"][0]["fields"]]
+        self.assertNotIn("for_whom", ids)
+        self.assertNotIn("attendee_name", ids)
+        self.assertNotIn("relation", ids)
+        name = next(f for f in view["steps"][0]["fields"] if f["id"] == "full_name")
+        self.assertNotIn("when", name)
+        self.assertEqual(view["answers"], {})
+        self.call("/guardar", token, "POST", {"answers": {"full_name": "Ana Lima"}, "step": 0})
+        ficha = self.admin.request("/api/v2/athletes/" + self.aid + "/ficha")["body"]
+        self.assertEqual(ficha["form"]["answers"]["for_whom"], "self")
+        self.assertEqual(ficha["form"]["answers"]["full_name"], "Ana Lima")
 
 
 if __name__ == "__main__":

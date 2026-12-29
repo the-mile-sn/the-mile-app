@@ -812,10 +812,45 @@ def public_view(c, token, now=None, today=None):
         client = c.execute("SELECT name FROM consult_clients WHERE org_id=? AND id=?",
                            (row["org_id"], row["client_id"])).fetchone()
     first = ((client["name"] if client else "") or "").split(" ")[0]
+    answers = json.loads(row["answers_json"] or "{}")
+    steps = i18n.steps(STEPS, lang)
+    if acomp:
+        # As respostas ficam como estão: com «Para mim» já preenchido, o formulário saltaria a
+        # boas-vindas na primeira abertura. O «Para mim» é guardado no servidor (save).
+        steps = _followup_steps(steps)
     return {"first_name": first, "kind": "acompanhamento" if acomp else "consulta", "lang": lang, "sex": sex, "status": row["status"], "step": row["step"], "portions": portion_photos(c),
-            "answers": json.loads(row["answers_json"] or "{}"),
+            "answers": answers,
             "booking": _next_booking(c, row, today or date.today().isoformat()),
-            "steps": i18n.steps(STEPS, lang)}
+            "steps": steps}
+
+
+# Acompanhamento (29/12/2026): o formulário é sempre do próprio atleta, por isso não perguntamos
+# «Para quem é esta consulta?». A resposta fica «Para mim», para o resto (nome, perfil) funcionar igual.
+FOLLOWUP_HIDDEN = ("for_whom", "attendee_name", "relation")
+
+
+def _followup_answers(answers):
+    answers = dict(answers)
+    answers["for_whom"] = "self"
+    for key in ("attendee_name", "relation"):
+        answers.pop(key, None)
+    return answers
+
+
+def _followup_steps(steps):
+    out = []
+    for step in steps:
+        step = dict(step)
+        fields = []
+        for f in step["fields"]:
+            if f["id"] in FOLLOWUP_HIDDEN:
+                continue
+            if f.get("when") == {"for_whom": "self"}:
+                f = {k: v for k, v in f.items() if k != "when"}
+            fields.append(f)
+        step["fields"] = fields
+        out.append(step)
+    return out
 
 
 def portion_photos(c):
@@ -992,6 +1027,8 @@ def save(c, token, payload, now=None):
     for legacy in LEGACY_TEXT:
         if legacy in previous and legacy not in answers:
             answers[legacy] = previous[legacy]
+    if str(row["client_id"]).startswith("a:"):
+        answers = _followup_answers(answers)
     step = payload.get("step", row["step"])
     if type(step) is not int or not (0 <= step < len(STEPS)):
         step = row["step"]
