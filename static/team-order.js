@@ -46,14 +46,14 @@
   const g = data.game, h = el("h2");
   if (g && g.opponent) h.append(data.club + " ", el("span", "versus", "x"), "\u00a0" + g.opponent); else h.textContent = data.title;
   intro.className = "cover";
-  intro.append(el("h1", "", "Escolhe as tuas refeições"), h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time), el("p", "until", "Responde até " + deadline()));
+  intro.append(el("h1", "", "Escolhe as tuas refeições"), h, el("p", "when", g ? upper(longDay(g.date, true)) + (g.time ? ", " + g.time : "") : "Entrega " + longDay(data.deliver_on, true) + ", " + data.deliver_time));
   const field = el("label", "float"), input = el("input");
   input.autocomplete = "off"; input.placeholder = " "; input.maxLength = 80; input.value = s.query; field.append(input, el("span", "", "O meu nome"));
-  const list = el("div", "names"), add = el("div", "start-add"), other = btn("link", "O meu nome não aparece", () => { s.adding = !s.adding; paint(); });
+  const list = el("div", "names"), add = el("div", "start-add"), other = btn("help", "", () => { s.adding = !s.adding; paint(); });
   const paint = () => {
    list.replaceChildren(...s.names.map(n => { const b = btn("", null, () => enter({key: n.key, name: n.name, division: n.division})); b.append(el("strong", "", n.name), el("span", "", n.division)); return b; }));
    list.hidden = !s.names.length || s.adding;
-   add.replaceChildren(); add.hidden = !s.adding; other.textContent = s.adding ? "Procurar o meu nome" : "O meu nome não aparece";
+   add.replaceChildren(); add.hidden = !s.adding; other.textContent = s.adding ? "Já estás na lista? Procura o teu nome" : "Não estás na lista? Adiciona o teu nome";
    if (s.adding) {
     const f = el("label", "field", "A tua divisão"), sel = el("select");
     for (const d of data.divisions) { const o = el("option", "", d.name); o.value = d.id; sel.append(o); }
@@ -73,8 +73,11 @@
     try { const r = q.length > 1 ? await api("nomes", {q}) : {names: []}; if (mine === turn && s.step === 0) { s.names = r.names; paint(); } } catch (e) { /* tenta na próxima letra */ }
    }, 220);
   });
-  paint(); root.append(intro, field, list, add, other);
-  if (data.emblem) { const box = el("div", "emblem"), i = el("img"); i.alt = data.club; i.src = url("emblema", {}); i.addEventListener("error", () => box.remove()); box.append(i); root.prepend(box); }
+  paint(); root.append(intro, field, list, add, other, el("p", "until", "Responde até " + deadline()));
+  if (data.emblem) { const box = el("div", "emblem"), i = el("img"); i.alt = data.club; i.src = url("emblema", {v: 2});
+   // Topo com a cor do clube, tirada do emblema.
+   const band = el("div", "band"); if (data.color) band.style.setProperty("--club", data.color);
+   i.addEventListener("error", () => { box.remove(); band.remove(); root.classList.remove("club"); }); box.append(i); root.classList.add("club"); root.prepend(band, box); }
   app.replaceChildren(root);
  }
  const enter = who => { turn++; go({who, step: 1, picks: {}, note: "", review: false, adding: false}); };
