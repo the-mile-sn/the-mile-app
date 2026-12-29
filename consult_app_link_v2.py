@@ -361,6 +361,11 @@ def ensure_for_athlete(c, athlete_id, actor, org_id=ORG_ID):
                    {"athlete_id": athlete_id, "from": "acompanhamento"})
     clients.team_sync(c, client_id, actor)
     _join_assessments(c, client_id, athlete_id, org_id)
+    # 29/12/2026: a anamnese preenchida enquanto Acompanhamento passa para a ficha de Consulta.
+    if clients._columns(c, "consult_forms"):
+        c.execute("UPDATE consult_forms SET client_id=? WHERE org_id=? AND client_id=? AND NOT EXISTS "
+                  "(SELECT 1 FROM consult_forms f WHERE f.org_id=? AND f.client_id=?)",
+                  (client_id, org_id, "a:" + athlete_id, org_id, client_id))
     return client_id
 
 
