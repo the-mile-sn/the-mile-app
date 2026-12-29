@@ -515,3 +515,70 @@ html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) 
 }
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals.has-active-meal>.plan-add-meal-inline{color:var(--tm-ui-muted,#6b6b73)!important}
 html[data-admin-theme="dark"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals.has-active-meal>.plan-add-meal-inline{color:#d4d4d8!important}
+
+/* ---------- 29/12/2026 (canvas «Telemóvel · respiro», aprovado: resumo, refeição A, alimentos X) ---------- */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .plan-meal-macros{display:none}
+@media(max-width:1099px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary{padding:22px 20px 14px!important;gap:20px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-top>b{font-size:36px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-top>span{font-size:15px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary>.pcs-perkg{margin:-12px 0 0!important;font-size:13px!important;color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary>.pcs-perkg:empty{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-macros{gap:18px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-macro{row-gap:6px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-macro :is(.pcs-name,.pcs-pct),html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-macro>small{font-size:12.5px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-macro>b{font-size:19px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-dist>summary{justify-content:flex-end!important;margin-top:-6px!important;padding:0!important;min-height:24px}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-dist-rows{padding-top:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-row{padding:12px 0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-ref-line{margin:0!important;padding:10px 0 4px!important;font-size:13px!important;color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.plan-compact-summary .pcs-ref-line:empty{display:none!important}
+}
+@media(max-width:830px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact{padding:22px 20px 14px!important;gap:20px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-top>b{font-size:36px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-top>span{font-size:15px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact>.pcs-perkg{margin:-12px 0 0!important;font-size:13px!important;color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact>.pcs-perkg:empty{display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macros{gap:18px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro{row-gap:6px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro :is(.pcs-name,.pcs-pct),html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro>small{font-size:12.5px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-macro>b{font-size:19px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-dist>summary{justify-content:flex-end!important;margin-top:-6px!important;padding:0!important;min-height:24px}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-dist-rows{padding-top:8px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-row{padding:12px 0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-ref-line{margin:0!important;padding:10px 0 4px!important;font-size:13px!important;color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-compact .pcs-ref-line:empty{display:none!important}
+ /* Refeição A: nome; «N opções» e médias P · HC · G na mesma linha; kcal à direita, sem negrito. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .plan-meal-macros{display:inline-flex;gap:10px;font-size:12.5px;font-weight:400;font-variant-numeric:tabular-nums}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .plan-meal-macros>.m1{color:var(--nut-protein,#5b8fd0)}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .plan-meal-macros>.m2{color:var(--nut-carbs,#d9954a)}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .plan-meal-macros>.m3{color:var(--nut-fat,#c9b04a)}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-meal-name{flex-direction:row!important;flex-wrap:wrap!important;align-items:baseline!important;column-gap:10px!important;row-gap:6px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-meal-name>strong{flex:1 1 100%!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-meal-vals{display:flex!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-meal-vals>.ppv-v:not(.m0){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-meal-vals>.ppv-v.m0{font-size:15px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-meal-vals>.ppv-v.m0::after{content:" kcal";font-size:15px!important;color:var(--tm-ui-muted)}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-name{display:flex!important;flex-wrap:wrap!important;align-items:baseline!important;column-gap:10px!important;row-gap:5px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-name>strong{flex:1 1 100%!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-name>.plan-meal-count{margin-top:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal>.meal-header>.meal-header-macros>.macro-values{display:flex!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro:not(.m0){display:none!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m0>b{font-size:15px!important;font-weight:400!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals>.meal .meal-header-macros .macro.m0>small{font-size:15px!important;margin-left:4px}
+ /* Alimentos X: quantidade a cinzento; kcal · P · HC · G em colunas alinhadas. */
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row .plan-food-qty{color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values{display:grid!important;grid-template-columns:62px 38px 44px 38px!important;gap:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro{display:block!important;text-align:left!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro>b{font-size:12px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .food-row>.macro-values .macro.m0>small{font-size:12px!important;margin-left:3px}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .ppv-food-qty{color:var(--tm-ui-muted)!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food{column-gap:0!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v{font-size:12px!important;text-align:left!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v.m0{width:62px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v.m1{width:38px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v.m2{width:44px!important}
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-preview-content .plan-preview-food.ppv-food>.ppv-v.m3{width:38px!important}
+}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .pcs-dist>summary>.plan-preview-caret{flex:none!important;width:8px!important;height:8px!important;margin:0 8px 4px 0!important}
