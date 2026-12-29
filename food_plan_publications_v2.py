@@ -263,6 +263,12 @@ def publish(c, draft_id, expected_updated_at=None):
         import food_plan_history_v2 as history
         if data["plan_type"] in history.TYPES or (previous and previous["plan_type"] in history.TYPES):
             history.record_transition(c, previous, publication_for_draft(c, draft_id))
+    # Histórico com resumo automático (29/12/2026): só se a tabela já existir (bases de teste mínimas não a têm).
+    import consult_clients_v2 as _clients
+    if _clients._columns(c, "v2_food_plan_publication_log"):
+        import plan_publication_log_v2
+        plan_publication_log_v2.record(c, draft_id, aid, data["plan_type"], approved_at,
+                                       previous_raw, row["content"])
     # Same-draft approvals survive strictly unchanged option content; no cross-athlete
     # or outdated text is approved. This runs in the existing publication transaction.
     carried = 0

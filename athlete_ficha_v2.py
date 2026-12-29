@@ -86,6 +86,12 @@ def _assessments(c, athlete_id, org_id):
 
 def _publications(c, athlete_id):
     import consult_clients_v2 as clients
+    # Histórico com resumo automático (a partir de 29/12/2026); antes disso, só os planos publicados.
+    if clients._columns(c, "v2_food_plan_publication_log"):
+        import plan_publication_log_v2
+        log = plan_publication_log_v2.for_athlete(c, athlete_id)
+        if log:
+            return [{**r, "state": "published"} for r in log]
     if not clients._columns(c, "v2_food_plan_editor_publications"):
         return []   # tabela ainda por criar (ambientes de teste)
     rows = c.execute("""SELECT plan_type,published_at,state FROM v2_food_plan_editor_publications

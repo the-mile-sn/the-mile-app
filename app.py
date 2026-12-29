@@ -43,6 +43,7 @@ import consult_sessions_v2
 import consult_history_v2
 import consult_forms_v2
 import athlete_ficha_v2
+import plan_publication_log_v2
 import consumption_records_v2
 import recipe_library_v2
 import recipe_pdf_import_v2
@@ -349,6 +350,7 @@ def initialize():
         food_plan_drafts_v2.initialize(c)
         if SITE_ROLE == 'admin':
             transition = food_plan_publications_v2.initialize(c)
+            plan_publication_log_v2.initialize(c)
             logging.warning('Planos publication transition counts: %s', transition)
             try:
                 approved = food_plan_publications_v2.approve_initial_roster_for_players(c)
