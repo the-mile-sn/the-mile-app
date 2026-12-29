@@ -354,3 +354,311 @@ body.tmf{background:#F5F5F7;color:#141416;font-family:Inter Tight,-apple-system,
   .tmf .tmf-input:focus,.tmf .tmf-textarea:focus{border-color:#4a4a4f}
   .tmf .tmf-btn:focus-visible,.tmf .tmf-choice:focus-visible,.tmf .tmf-chip:focus-visible,.tmf .tmf-dot:focus-visible,.tmf .tmf-step-link:focus-visible,.tmf .tmf-photo:focus-visible{box-shadow:0 0 0 3px rgba(255,255,255,.16)}
 }
+
+/* 29/12/2026: opção escolhida em tom suave da marca, em vez de preto sólido. */
+.tmf .tmf-choice[aria-pressed="true"],.tmf .tmf-photo[aria-pressed="true"],.tmf .tmf-dot[aria-pressed="true"],.tmf .tmf-chip[aria-pressed="true"]{background:#E4EAF3;border-color:#E4EAF3;color:#2E3D54;font-weight:500}
+.tmf .tmf-choice.is-multi[aria-pressed="true"]::before{background:#3F526F;border-color:#3F526F;color:#fff}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choice[aria-pressed="true"],.tmf .tmf-photo[aria-pressed="true"],.tmf .tmf-dot[aria-pressed="true"],.tmf .tmf-chip[aria-pressed="true"]{background:rgba(110,141,176,.24);border-color:transparent;color:#E3EAF3}
+  .tmf .tmf-choice.is-multi[aria-pressed="true"]::before{background:#6E8DB0;border-color:#6E8DB0;color:#141416}
+}
+/* Altura e peso lado a lado, em campos simples. */
+.tmf-pair .tmf-unit{max-width:none}
+.tmf-pair .tmf-unit .tmf-input{min-width:0}
+/* Escolha múltipla sem caixas de seleção: toca-se e fica marcada (com ✓ discreto à direita). */
+.tmf .tmf-choice.is-multi{padding-left:16px;padding-right:40px}
+.tmf .tmf-choice.is-multi::before,.tmf .tmf-choice.is-multi[aria-pressed="true"]::before{content:none;display:none}
+.tmf .tmf-choice.is-multi[aria-pressed="true"]::after{content:"✓";position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px;font-weight:600;color:#3F526F}
+@media (prefers-color-scheme:dark){.tmf .tmf-choice.is-multi[aria-pressed="true"]::after{color:#C9D6E6}}
+/* Frequências sem cartão por alimento: linhas simples com separador, opções em cinza claro. */
+.tmf .tmf-freq{gap:0}
+.tmf .tmf-freq-row,.tmf .tmf-freq-row.is-done{background:transparent;border-radius:0;padding:14px 0;border-bottom:1px solid #EDEDEF}
+.tmf .tmf-freq-row:last-of-type{border-bottom:0}
+.tmf .tmf-freq-row.is-missing{box-shadow:none;border-bottom-color:#d9776f}
+.tmf .tmf-dot{background:#F5F5F7}
+.tmf .tmf-dot:hover{background:#EDEDEF}
+.tmf .tmf-freq-cols{padding:0}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-freq-row,.tmf .tmf-freq-row.is-done{background:transparent;border-bottom-color:#2a2a2d}
+  .tmf .tmf-dot{background:#27272a}
+  .tmf .tmf-dot:hover{background:#333}
+}
+/* «Vezes por dia»: pílulas cinza sem contorno, como as restantes opções. */
+.tmf .tmf-chip{border:0;background:#F5F5F7}
+.tmf .tmf-chip:hover{background:#EDEDEF}
+@media (prefers-color-scheme:dark){.tmf .tmf-chip{background:#27272a}}
+/* 29/12/2026 (canvas, opção B aprovada): botão principal suave, azul-acinzentado claro com texto azul. */
+.tmf .tmf-btn-primary{background:#E4EAF3;color:#3F526F;font-weight:500}
+.tmf .tmf-btn-primary:hover{background:#D9E1EC}
+@media (prefers-color-scheme:dark){.tmf .tmf-btn-primary{background:rgba(110,141,176,.22);color:#DCE5F0}.tmf .tmf-btn-primary:hover{background:rgba(110,141,176,.3)}}
+/* Frequências mais leves: uma barra segmentada fina por alimento, só com os números. */
+.tmf .tmf-freq-scale{gap:2px;background:#F5F5F7;border-radius:999px;padding:3px}
+.tmf .tmf-freq-scale::before{content:none}
+.tmf .tmf-dot{min-height:36px;padding:0 4px;border-radius:999px;background:transparent;font-size:14px}
+.tmf .tmf-dot strong{font-size:14px;font-weight:500}
+.tmf .tmf-dot small{display:none}
+.tmf .tmf-dot:hover{background:#EDEDEF}
+.tmf .tmf-freq-row{gap:8px 14px}
+.tmf .tmf-freq-name{font-weight:500;font-size:15px}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-freq-scale{background:#27272a}
+  .tmf .tmf-dot{background:transparent}
+  .tmf .tmf-dot:hover{background:#333}
+}
+/* Consentimento sem cartão por trás. */
+.tmf .tmf-check{background:transparent;padding:4px 0;border-radius:0}
+@media (prefers-color-scheme:dark){.tmf .tmf-check{background:transparent}}
+/* «Vezes por dia» na mesma barra segmentada que os dias (menos pílulas soltas). */
+.tmf .tmf-freq-more{justify-content:space-between;gap:10px}
+.tmf .tmf-freq-chips{display:inline-flex;gap:2px;background:#F5F5F7;border-radius:999px;padding:3px;flex-wrap:nowrap}
+.tmf .tmf-chip{background:transparent;min-height:32px;padding:0 12px;font-size:13px}
+.tmf .tmf-chip:hover{background:#EDEDEF}
+@media (prefers-color-scheme:dark){.tmf .tmf-freq-chips{background:#27272a}.tmf .tmf-chip{background:transparent}}
+/* Aviso de progresso mais leve: claro e translúcido, em vez de preto. */
+.tmf .tmf-toast{background:rgba(255,255,255,.86);color:#141416;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 10px 30px rgba(20,30,50,.14),0 0 0 1px rgba(20,20,22,.05)}
+.tmf .tmf-toast b{background:#E4EAF3;color:#3F526F}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-toast{background:rgba(39,39,42,.82);color:#F5F5F7;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .tmf .tmf-toast b{background:rgba(110,141,176,.24);color:#DCE5F0}
+}
+/* Escalas e contagens (sono, cafés, álcool, motivação): uma barra só, que enche até ao valor escolhido. */
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)){display:flex;gap:0;background:#F5F5F7;border-radius:999px;padding:3px;flex-wrap:nowrap}
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)) .tmf-choice{flex:1 1 0;min-width:0;min-height:40px;padding:0;border-radius:999px;background:transparent;font-size:14px}
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)) .tmf-choice:hover{background:#EDEDEF}
+.tmf .tmf-scale .tmf-choices.is-compact:has([aria-pressed="true"]) .tmf-choice{background:#E9EEF5;border-radius:0;color:#3F526F}
+.tmf .tmf-scale .tmf-choices.is-compact:has([aria-pressed="true"]) .tmf-choice:first-child{border-radius:999px 0 0 999px}
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)) .tmf-choice[aria-pressed="true"]{background:#C9D6E6;color:#2E3D54;font-weight:600;border-radius:999px}
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)) .tmf-choice[aria-pressed="true"]:first-child{border-radius:999px}
+.tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"] ~ .tmf-choice{background:transparent;color:inherit}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)){background:#27272a}
+  .tmf .tmf-scale .tmf-choices.is-compact:has([aria-pressed="true"]) .tmf-choice{background:rgba(110,141,176,.16);color:#C9D6E6}
+  .tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)) .tmf-choice[aria-pressed="true"]{background:rgba(110,141,176,.4);color:#F5F5F7}
+}
+/* Cor da urina: a mesma barra, só com as cores (o «Não sei» no fim); sem enchimento, só a escolhida marcada. */
+.tmf .tmf-choices.is-compact:has(.tmf-swatch){display:flex;gap:0;background:#F5F5F7;border-radius:999px;padding:3px;flex-wrap:nowrap}
+.tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice{flex:1 1 0;min-width:0;min-height:40px;padding:0;border-radius:999px;background:transparent;font-size:0;gap:0}
+.tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice:not(:has(.tmf-swatch)){flex:0 0 auto;font-size:13px;padding:0 12px}
+.tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-swatch{width:20px;height:20px;margin:0}
+.tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice:hover{background:#EDEDEF}
+.tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice[aria-pressed="true"]{background:#C9D6E6;color:#2E3D54}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choices.is-compact:has(.tmf-swatch){background:#27272a}
+  .tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice[aria-pressed="true"]{background:rgba(110,141,176,.4);color:#F5F5F7}
+}
+/* O valor escolhido fica numa bola inteira; o enchimento da barra continua por trás da metade esquerda. */
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)){isolation:isolate}
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)) .tmf-choice[aria-pressed="true"]{border-radius:999px;position:relative}
+.tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]::before{content:"";position:absolute;top:0;bottom:0;left:0;right:50%;background:#E9EEF5;z-index:-1}
+.tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]:first-child::before{content:none}
+@media (prefers-color-scheme:dark){.tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]::before{background:rgba(110,141,176,.16)}}
+
+/* Último passo: «Enviar» / «Guardar alterações» a verde suave (como os botões de guardar do backoffice). */
+.tmf .tmf-btn-primary.tmf-btn-send{background:#E5F1E7;color:#2F6B3F}
+.tmf .tmf-btn-primary.tmf-btn-send:hover{background:#D8EADC}
+@media (prefers-color-scheme:dark){.tmf .tmf-btn-primary.tmf-btn-send{background:rgba(79,143,95,.26);color:#BFE3C8}.tmf .tmf-btn-primary.tmf-btn-send:hover{background:rgba(79,143,95,.34)}}
+/* Estado de gravação: pílula discreta fixa no topo, só quando guarda. */
+.tmf-save-pill{position:fixed;top:14px;left:50%;z-index:30;transform:translate(-50%,-8px);opacity:0;pointer-events:none;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;font-size:13px;background:rgba(255,255,255,.9);color:#636366;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 20px rgba(20,30,50,.12),0 0 0 1px rgba(20,20,22,.05);transition:opacity .2s ease,transform .2s ease}
+.tmf-save-pill.is-on{opacity:1;transform:translate(-50%,0)}
+.tmf-save-pill.is-done{color:#2F6B3F}
+.tmf-save-pill.is-done::before{content:"✓";font-weight:600}
+.tmf-save-pill.is-error{color:#b3261e}
+@media (prefers-color-scheme:dark){
+  .tmf-save-pill{background:rgba(39,39,42,.88);color:#BFBFBF;box-shadow:0 6px 20px rgba(0,0,0,.45)}
+  .tmf-save-pill.is-done{color:#BFE3C8}
+  .tmf-save-pill.is-error{color:#f2a19a}
+}
+@media (prefers-reduced-motion:reduce){.tmf-save-pill{transition:none}}
+
+/* Sugestões por baixo do texto livre: pílulas pequenas que se juntam ao texto. */
+.tmf-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tmf .tmf-suggest-chip{min-height:32px;padding:0 12px;border:0;border-radius:999px;background:#F5F5F7;color:#3a3a3c;font-size:13px;cursor:pointer;transition:background .15s ease}
+.tmf .tmf-suggest-chip::before{content:"+ ";color:#939397}
+.tmf .tmf-suggest-chip:hover{background:#EDEDEF}
+.tmf .tmf-suggest-chip[aria-pressed="true"]{background:#E4EAF3;color:#2E3D54}
+.tmf .tmf-suggest-chip[aria-pressed="true"]::before{content:"✓ ";color:#3F526F}
+.tmf .tmf-suggest-chip:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(20,20,22,.12)}
+/* Calendário próprio (última menstruação). */
+.tmf-cal{background:#F5F5F7;border-radius:18px;padding:12px;max-width:360px}
+.tmf-cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tmf-cal-title{font-weight:600;font-size:15px}
+.tmf .tmf-cal-nav{width:36px;height:36px;border:0;border-radius:999px;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:#3F526F}
+.tmf .tmf-cal-nav:hover{background:#EDEDEF}
+.tmf .tmf-cal-nav:disabled{opacity:.3;cursor:default;background:transparent}
+.tmf-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.tmf-cal-wd{font-size:11px;color:#939397;padding:4px 0}
+.tmf .tmf-cal-day{height:40px;border:0;border-radius:999px;background:transparent;font-size:14px;cursor:pointer;color:inherit}
+.tmf .tmf-cal-day:hover{background:#EDEDEF}
+.tmf .tmf-cal-day.is-today{font-weight:700;color:#3F526F}
+.tmf .tmf-cal-day[aria-pressed="true"]{background:#C9D6E6;color:#2E3D54;font-weight:600}
+.tmf .tmf-cal-day:disabled{opacity:.3;cursor:default;background:transparent}
+.tmf .tmf-cal-day:focus-visible,.tmf .tmf-cal-nav:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(20,20,22,.12)}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-suggest-chip{background:#27272a;color:#E5E5EA}
+  .tmf .tmf-suggest-chip:hover{background:#333}
+  .tmf .tmf-suggest-chip[aria-pressed="true"]{background:rgba(110,141,176,.24);color:#E3EAF3}
+  .tmf .tmf-suggest-chip[aria-pressed="true"]::before{color:#9DB8D6}
+  .tmf-cal{background:#27272a}
+  .tmf .tmf-cal-nav{color:#9DB8D6}
+  .tmf .tmf-cal-nav:hover,.tmf .tmf-cal-day:hover{background:#333}
+  .tmf .tmf-cal-day.is-today{color:#9DB8D6}
+  .tmf .tmf-cal-day[aria-pressed="true"]{background:rgba(110,141,176,.4);color:#F5F5F7}
+}
+/* Barras sem enchimento (água, cafés, álcool, sono, cor da urina, calendário): escolhido no azul suave de sempre. */
+.tmf .tmf-choices.is-compact .tmf-choice[aria-pressed="true"],.tmf .tmf-cal-day[aria-pressed="true"]{background:#E4EAF3}
+.tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]{background:#C9D6E6}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choices.is-compact .tmf-choice[aria-pressed="true"],.tmf .tmf-cal-day[aria-pressed="true"]{background:rgba(110,141,176,.24)}
+  .tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]{background:rgba(110,141,176,.4)}
+}
+/* Escolha múltipla compacta (refeições do diário): pílulas soltas que quebram linha, não barra. */
+.tmf .tmf-choices.is-compact:has(.is-multi){display:flex;flex-wrap:wrap;gap:8px;background:none;padding:0;border-radius:0}
+.tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice{flex:0 0 auto;min-height:40px;padding:0 16px;border-radius:999px;background:#F5F5F7;font-size:14px;font-weight:400}
+.tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice:hover{background:#EDEDEF}
+.tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice[aria-pressed="true"]{background:#E4EAF3;color:#2E3D54;font-weight:500;padding-right:34px}
+.tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice.is-multi[aria-pressed="true"]::after{right:14px;font-size:12px}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choices.is-compact:has(.is-multi){background:none}
+  .tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice{background:#27272a}
+  .tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice[aria-pressed="true"]{background:rgba(110,141,176,.24);color:#E3EAF3}
+}
+/* Modo escuro: azul de seleção mais claro (estava apagado). */
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choice[aria-pressed="true"],.tmf .tmf-photo[aria-pressed="true"],.tmf .tmf-dot[aria-pressed="true"],.tmf .tmf-chip[aria-pressed="true"],
+  .tmf .tmf-choices.is-compact .tmf-choice[aria-pressed="true"],.tmf .tmf-cal-day[aria-pressed="true"],.tmf .tmf-suggest-chip[aria-pressed="true"],
+  .tmf .tmf-choices.is-compact:has(.is-multi) .tmf-choice[aria-pressed="true"]{background:rgba(130,160,200,.38);color:#F5F5F7}
+  .tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]{background:rgba(130,160,200,.55);color:#fff}
+  .tmf .tmf-scale .tmf-choices.is-compact:has([aria-pressed="true"]) .tmf-choice{background:rgba(130,160,200,.2)}
+  .tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"]::before{background:rgba(130,160,200,.2)}
+  .tmf .tmf-scale .tmf-choices.is-compact .tmf-choice[aria-pressed="true"] ~ .tmf-choice{background:transparent}
+  .tmf .tmf-btn-primary:not(.tmf-btn-send){background:rgba(130,160,200,.3);color:#F0F4F9}
+}
+/* Guardar: mini símbolo ao lado de «Passo X de Y» (a rodar enquanto guarda, ✓ quando guardou). A pílula fica só para erros. */
+.tmf-step-label{display:inline-flex;align-items:center;gap:8px}
+.tmf-save-mini{width:14px;height:14px;display:inline-block;opacity:0;transition:opacity .2s ease;position:relative}
+.tmf-save-mini.is-saving{opacity:1;border-radius:999px;border:2px solid #D9DEE6;border-top-color:#6E8DB0;animation:tmf-spin .8s linear infinite}
+.tmf-save-mini.is-done{opacity:1}
+.tmf-save-mini.is-done::before{content:"";position:absolute;left:4px;top:1px;width:4px;height:8px;border:solid #4f8f5f;border-width:0 2px 2px 0;transform:rotate(45deg)}
+@keyframes tmf-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.tmf-save-mini.is-saving{animation:none}}
+@media (prefers-color-scheme:dark){
+  .tmf-save-mini.is-saving{border-color:#3a3a3d;border-top-color:#9DB8D6}
+  .tmf-save-mini.is-done::before{border-color:#8cc79a}
+}
+/* Diário alimentar: cada refeição sem cartão por trás; campos no cinza normal; separador fino entre refeições. */
+.tmf .tmf-meals{gap:0}
+.tmf .tmf-meal,.tmf .tmf-meal.is-done{background:transparent;border-radius:0;padding:16px 0;border-top:1px solid #EDEDEF;gap:10px}
+.tmf .tmf-meal .tmf-input,.tmf .tmf-meal .tmf-textarea{background:#F5F5F7}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-meal,.tmf .tmf-meal.is-done{background:transparent;border-top-color:#2a2a2d}
+  .tmf .tmf-meal .tmf-input,.tmf .tmf-meal .tmf-textarea{background:#27272a}
+}
+/* Modo escuro: «Seguinte»/«Começar» num tom claro, diferente do azul das opções escolhidas. */
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-btn-primary:not(.tmf-btn-send){background:#DCE5F0;color:#1E2A3B}
+  .tmf .tmf-btn-primary:not(.tmf-btn-send):hover{background:#CBD7E6}
+}
+/* Frequências: sub-secções. */
+.tmf-freq-group{font-size:16px;font-weight:600;color:#141416;margin:18px 0 2px}
+.tmf-freq-head + .tmf-freq-group{margin-top:10px}
+.tmf .tmf-freq-group + .tmf-freq-row{border-top:0}
+@media (prefers-color-scheme:dark){.tmf-freq-group{color:#F5F5F7}}
+/* Modo escuro: «Seguinte» só ligeiramente mais claro do que a opção escolhida. */
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-btn-primary:not(.tmf-btn-send){background:rgba(150,175,210,.52);color:#fff}
+  .tmf .tmf-btn-primary:not(.tmf-btn-send):hover{background:rgba(150,175,210,.6)}
+}
+/* Sim/Não lado a lado; «Não tenho a certeza» discreto por baixo (só texto, a cinzento). */
+.tmf .tmf-choices.is-yesno{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tmf .tmf-choices.is-yesno .tmf-choice{text-align:center;justify-content:center}
+.tmf .tmf-choices.is-yesno .tmf-choice.is-aside{grid-column:1/-1;justify-self:center;min-height:36px;padding:0 14px;background:transparent;color:#636366;font-size:14px;border-radius:999px}
+.tmf .tmf-choices.is-yesno .tmf-choice.is-aside:hover{background:#F5F5F7}
+.tmf .tmf-choices.is-yesno .tmf-choice.is-aside[aria-pressed="true"]{background:#E4EAF3;color:#2E3D54}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choices.is-yesno .tmf-choice.is-aside{background:transparent;color:#939397}
+  .tmf .tmf-choices.is-yesno .tmf-choice.is-aside:hover{background:#27272a}
+  .tmf .tmf-choices.is-yesno .tmf-choice.is-aside[aria-pressed="true"]{background:rgba(130,160,200,.38);color:#F5F5F7}
+}
+/* Mais espaço entre alimentos na frequência. */
+.tmf .tmf-freq-row,.tmf .tmf-freq-row.is-done{padding:22px 0}
+.tmf .tmf-freq-head{margin-bottom:6px}
+/* Traços de progresso da frequência, no canto superior direito do cartão. */
+.tmf .tmf-card{position:relative}
+.tmf .tmf-freq-dashes{position:absolute;top:38px;right:28px;display:flex;gap:5px}
+.tmf .tmf-freq-dashes i{display:block;width:16px;height:3px;border-radius:999px;background:#E2E2E5;transition:background .3s ease}
+.tmf .tmf-freq-dashes i.is-on{background:#6E8DB0}
+.tmf .tmf-freq-n{display:none!important}
+@media (max-width:820px){.tmf .tmf-freq-dashes{right:18px;top:32px}}
+@media (prefers-color-scheme:dark){.tmf .tmf-freq-dashes i{background:#3a3a3c}.tmf .tmf-freq-dashes i.is-on{background:#8FA9C8}}
+/* Separar os botões de navegação das respostas (sim/não ficava colado ao Anterior/Seguinte). */
+.tmf .tmf-card > .tmf-nav{margin-top:14px;padding-top:22px;border-top:1px solid #EDEDF0}
+@media (prefers-color-scheme:dark){.tmf .tmf-card > .tmf-nav{border-top-color:#2C2C2F}}
+/* Sem linha entre a escolha das refeições e a primeira refeição. */
+.tmf .tmf-meals > .tmf-choices + .tmf-meal{border-top:0;padding-top:14px}
+/* Barras segmentadas: o mesmo azul suave das outras seleções (como na frequência). */
+.tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)):not(:has(.is-multi)) .tmf-choice[aria-pressed="true"],
+.tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice[aria-pressed="true"]{background:#E1E8F1;color:#2E3D54;font-weight:500}
+.tmf .tmf-scale .tmf-choices.is-compact:not(:has(.tmf-swatch)):not(:has(.is-multi)) .tmf-choice[aria-pressed="true"]{background:#C9D6E6}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-choices.is-compact:not(:has(.tmf-swatch)):not(:has(.is-multi)) .tmf-choice[aria-pressed="true"],
+  .tmf .tmf-choices.is-compact:has(.tmf-swatch) .tmf-choice[aria-pressed="true"]{background:rgba(130,160,200,.26);color:#F5F5F7}
+  .tmf .tmf-scale .tmf-choices.is-compact:not(:has(.tmf-swatch)):not(:has(.is-multi)) .tmf-choice[aria-pressed="true"]{background:rgba(110,141,176,.4)}
+}
+/* Todas as opções em pill, como os botões Anterior/Seguinte. */
+.tmf .tmf-choices:not(.is-compact) .tmf-choice{border-radius:999px;padding-left:26px;padding-right:26px}
+.tmf .tmf-choices:not(.is-compact) .tmf-choice.is-multi[aria-pressed="true"]::after{right:24px}
+/* Seguinte no mesmo verde suave do Enviar: o azul fica só para as respostas escolhidas. */
+.tmf .tmf-nav .tmf-btn-primary:not(.tmf-btn-send){background:#E5F1E7;color:#2F6B3F}
+.tmf .tmf-nav .tmf-btn-primary:not(.tmf-btn-send):hover{background:#D8EADC}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-nav .tmf-btn-primary:not(.tmf-btn-send){background:rgba(79,143,95,.32);color:#D3EDDA}
+  .tmf .tmf-nav .tmf-btn-primary:not(.tmf-btn-send):hover{background:rgba(79,143,95,.4)}
+}
+/* Enviar: verde um pouco mais forte que o Seguinte, para marcar o fim. */
+.tmf .tmf-nav .tmf-btn-primary.tmf-btn-send{background:#CBE5D2;color:#1F5130;font-weight:600}
+.tmf .tmf-nav .tmf-btn-primary.tmf-btn-send:hover{background:#BCDDC5}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-nav .tmf-btn-primary.tmf-btn-send{background:rgba(79,143,95,.62);color:#fff}
+  .tmf .tmf-nav .tmf-btn-primary.tmf-btn-send:hover{background:rgba(79,143,95,.72)}
+}
+/* Enviar ainda mais forte no modo claro: verde cheio com texto branco (o escuro fica como estava). */
+.tmf .tmf-nav .tmf-btn-primary.tmf-btn-send{background:#3F7F50;color:#fff}
+.tmf .tmf-nav .tmf-btn-primary.tmf-btn-send:hover{background:#356E45}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-nav .tmf-btn-primary.tmf-btn-send{background:rgba(79,143,95,.62);color:#fff}
+  .tmf .tmf-nav .tmf-btn-primary.tmf-btn-send:hover{background:rgba(79,143,95,.72)}
+}
+/* Navegação fora do cartão, no fundo. */
+.tmf .tmf-main > .tmf-nav{margin-top:18px;padding:0}
+.tmf .tmf-main > .tmf-nav .tmf-btn-ghost{background:#fff;color:#141416}
+.tmf .tmf-main > .tmf-nav .tmf-btn-ghost:hover{background:#FAFAFB}
+.tmf .tmf-main > .tmf-nav .tmf-btn-ghost:disabled{background:transparent;color:#AEAEB2}
+@media (prefers-color-scheme:dark){
+  .tmf .tmf-main > .tmf-nav .tmf-btn-ghost{background:#1C1C1E;color:#F5F5F7}
+  .tmf .tmf-main > .tmf-nav .tmf-btn-ghost:hover{background:#242426}
+  .tmf .tmf-main > .tmf-nav .tmf-btn-ghost:disabled{background:transparent;color:#636366}
+}
+/* Seta do idioma como no backoffice. */
+.tmf-lang-caret{display:flex;width:16px;height:16px;color:#8a8f99;font-size:0}
+.tmf-lang-caret svg{width:16px;height:16px}
+.tmf-lang-btn[aria-expanded="true"] .tmf-lang-caret{transform:rotate(180deg)}
+.tmf .tmf-freq-dashes i{width:22px}
+/* Barra de progresso por secções, sem texto. */
+.tmf-progress-row{display:flex;align-items:center;gap:10px}
+.tmf-progress-segs{flex:1;display:flex;gap:4px;height:6px}
+.tmf-seg{display:block;height:100%;border-radius:999px;background:#E2E2E5;overflow:hidden;min-width:6px}
+.tmf-seg i{display:block;height:100%;width:0;border-radius:999px;background:#3F526F;transition:width .6s cubic-bezier(.3,.7,.3,1)}
+.tmf-seg.is-current{background:#D9E1EC}
+.tmf-progress-row .tmf-save-mini{flex:none}
+@media (prefers-reduced-motion:reduce){.tmf-seg i{transition:none}}
+@media (prefers-color-scheme:dark){
+  .tmf-seg{background:#333}
+  .tmf-seg.is-current{background:#3a4553}
+  .tmf-seg i{background:#8FA9C8}
+}
+/* Setas nos botões Anterior / Seguinte. */
+.tmf .tmf-nav .tmf-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tmf-btn-arrow{display:flex;width:18px;height:18px}
+.tmf-btn-arrow svg{width:18px;height:18px}
+.tmf .tmf-nav .tmf-btn-ghost .tmf-btn-arrow{margin-left:-4px}
+.tmf .tmf-nav .tmf-btn-primary .tmf-btn-arrow{margin-right:-4px}

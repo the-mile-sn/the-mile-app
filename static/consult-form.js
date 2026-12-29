@@ -14,10 +14,11 @@
   var dailyPending = {};    // alimentos com «Todos» à espera de «quantas vezes por dia»
   var scrollTarget = null;
   var lastRendered = null;  // só anima quando muda de ecrã
+  var progressFrom = null;  // onde a barra estava, para animar a partir daí
 
   // Língua do formulário (29/12/2026): pt por defeito, en ou es (escolhida no topo e guardada no link).
   var LANG = "pt";
-  var UI = {en: {"A guardar…": "Saving…", "Guardado": "Saved", "Não foi possível guardar. Verifica a ligação.": "Couldn't save. Check your connection.", "Sem ligação. Tentamos de novo ao avançar.": "No connection. We'll try again when you continue.", "Nunca": "Never", "dias": "days", "Todos": "All", "os dias": "days", "Dia": "Day", "Mês": "Month", "Ano": "Year", "Esta data não existe. Confirma o dia e o mês.": "This date doesn't exist. Check the day and month.", "Indica uma data de nascimento válida.": "Enter a valid date of birth.", "(podes escolher várias)": "(you can choose several)", "(opcional)": "(optional)", "Indica um valor entre": "Enter a value between", "Como tratamos os teus dados": "How we handle your data", "Se a pessoa que vai à consulta for menor de 18 anos, és tu que dás este consentimento, como responsável.": "If the person attending is under 18, you give this consent as their guardian.", "Falta responder aos alimentos assinalados.": "Please answer the highlighted foods.", "Esta resposta é necessária.": "This answer is required.", "Altura em metros": "Height in metres", "Peso, quilos": "Weight, kilos", "Peso, décimas": "Weight, tenths", "Quantas vezes por dia?": "How many times a day?", "Outro": "Other", "Hora": "Time", "O que comes e bebes": "What you eat and drink", "Quantidades (ex.: 2 fatias de pão, 1 iogurte)": "Amounts (e.g.: 2 slices of bread, 1 yoghurt)", "– hora": "– time", "– o que comes": "– what you eat", "– quantidades": "– amounts", "Formulário pré-consulta": "Pre-appointment form", "Anamnese": "Intake form", "Olá": "Hello", "A tua nutricionista": "Your nutritionist", "Cerca de 15 minutos, em passos curtos": "About 15 minutes, in short steps", "Guarda sozinho. Podes parar e voltar a este link": "Saves automatically. You can stop and come back to this link", "Só a equipa de nutrição vê as respostas": "Only the nutrition team sees your answers", "Começar": "Start", "Não há respostas certas ou erradas. Responde como é hoje, não como gostavas que fosse.": "There are no right or wrong answers. Answer as things are today, not as you'd like them to be.", "Antes da consulta, precisamos de algumas informações sobre a tua saúde, o teu treino e a tua alimentação.": "Before the appointment, we need some information about your health, training and diet.", "vai lê-las para preparar a consulta e aproveitar melhor o tempo contigo.": "will read it to prepare the appointment and make the most of your time together.", "Bem-vindo": "Welcome", "Bem-vinda": "Welcome", "Preenche o seguinte formulário para conhecermos a tua rotina e os teus objetivos.": "Please fill in the following form so we can get to know your routine and your goals.", "Cerca de 10 minutos": "About 10 minutes", "Podes parar e continuar mais tarde": "You can stop and continue later", "Obrigada": "Thank you", "Obrigado": "Thank you", "Está tudo pronto.": "All done.", "As tuas respostas ficaram guardadas.": "Your answers have been saved.", "Até": "See you on", ", dia ": " ", "A tua consulta": "Your appointment", "Quando": "When", "Onde": "Where", "Com": "With", "Online (recebes o link por email)": "Online (you'll receive the link by email)", "Traz análises recentes e outros documentos que consideres importantes.": "Bring recent blood tests and any other documents you think are important.", "Aconselhamos roupa confortável para a avaliação antropométrica completa (ex.: calções e/ou top desportivo). Se preferires, podes trocar de roupa nas nossas instalações.": "We recommend comfortable clothing for the full body composition assessment (e.g.: shorts and/or a sports top). If you prefer, you can change at our premises.", "Para o dia": "On the day", "Adicionar ao calendário": "Add to calendar", "Rever as minhas respostas": "Review my answers", "Já vais a meio": "You're halfway there", "Faltam cerca de": "About", "minutos.": "minutes left.", "min.": "min left.", "Falta pouco": "Almost done", "Mais": "", "passo.": "step to go.", "passos.": "steps to go.", "Último passo!": "Last step!", "Bom ritmo!": "Good pace!", "Cerca de": "About", "Passo": "Step", "de": "of", "Secções": "Sections", "Já enviaste este formulário. As alterações que fizeres ficam guardadas e a equipa vê a versão mais recente.": "You've already submitted this form. Any changes you make are saved and the team sees the latest version.", "Arrasta ou toca nos números de cima e de baixo. O peso tem quilos e décimas em rodas separadas.": "Drag or tap the numbers above and below. Weight has kilos and tenths on separate wheels.", "Anterior": "Back", "Guardar alterações": "Save changes", "Enviar formulário": "Submit form", "Seguinte": "Next", "Guardado automaticamente": "Saved automatically", "A enviar…": "Submitting…", "Não foi possível enviar. Tenta de novo.": "Couldn't submit. Please try again.", "Sem ligação. Tenta de novo.": "No connection. Please try again.", "Este link não está disponível.": "This link is not available.", "Pode ter expirado ou estar incompleto. Responde à mensagem em que recebeste o link e enviamos-te um novo.": "It may have expired or be incomplete. Reply to the message with the link and we'll send you a new one.", "Não foi possível abrir o formulário. Tenta de novo daqui a pouco.": "Couldn't open the form. Please try again shortly.", "Sem ligação à internet. Tenta de novo.": "No internet connection. Please try again.", "Língua": "Language"}, es: {"A guardar…": "Guardando…", "Guardado": "Guardado", "Não foi possível guardar. Verifica a ligação.": "No se ha podido guardar. Comprueba la conexión.", "Sem ligação. Tentamos de novo ao avançar.": "Sin conexión. Lo intentaremos de nuevo al avanzar.", "Nunca": "Nunca", "dias": "días", "Todos": "Todos", "os dias": "los días", "Dia": "Día", "Mês": "Mes", "Ano": "Año", "Esta data não existe. Confirma o dia e o mês.": "Esta fecha no existe. Revisa el día y el mes.", "Indica uma data de nascimento válida.": "Indica una fecha de nacimiento válida.", "(podes escolher várias)": "(puedes elegir varias)", "(opcional)": "(opcional)", "Indica um valor entre": "Indica un valor entre", "Como tratamos os teus dados": "Cómo tratamos tus datos", "Se a pessoa que vai à consulta for menor de 18 anos, és tu que dás este consentimento, como responsável.": "Si la persona que va a la consulta es menor de 18 años, eres tú quien da este consentimiento, como responsable.", "Falta responder aos alimentos assinalados.": "Falta responder a los alimentos señalados.", "Esta resposta é necessária.": "Esta respuesta es obligatoria.", "Altura em metros": "Altura en metros", "Peso, quilos": "Peso, kilos", "Peso, décimas": "Peso, décimas", "Quantas vezes por dia?": "¿Cuántas veces al día?", "Outro": "Otro", "Hora": "Hora", "O que comes e bebes": "Qué comes y bebes", "Quantidades (ex.: 2 fatias de pão, 1 iogurte)": "Cantidades (ej.: 2 rebanadas de pan, 1 yogur)", "– hora": "– hora", "– o que comes": "– qué comes", "– quantidades": "– cantidades", "Formulário pré-consulta": "Formulario previo a la consulta", "Anamnese": "Anamnesis", "Olá": "Hola", "A tua nutricionista": "Tu nutricionista", "Cerca de 15 minutos, em passos curtos": "Unos 15 minutos, en pasos cortos", "Guarda sozinho. Podes parar e voltar a este link": "Se guarda solo. Puedes parar y volver a este enlace", "Só a equipa de nutrição vê as respostas": "Solo el equipo de nutrición ve las respuestas", "Começar": "Empezar", "Não há respostas certas ou erradas. Responde como é hoje, não como gostavas que fosse.": "No hay respuestas correctas ni incorrectas. Responde como es hoy, no como te gustaría que fuera.", "Antes da consulta, precisamos de algumas informações sobre a tua saúde, o teu treino e a tua alimentação.": "Antes de la consulta, necesitamos información sobre tu salud, tu entrenamiento y tu alimentación.", "vai lê-las para preparar a consulta e aproveitar melhor o tempo contigo.": "la leerá para preparar la consulta y aprovechar mejor el tiempo contigo.", "Bem-vindo": "Bienvenido", "Bem-vinda": "Bienvenida", "Preenche o seguinte formulário para conhecermos a tua rotina e os teus objetivos.": "Rellena el siguiente formulario para que conozcamos tu rutina y tus objetivos.", "Cerca de 10 minutos": "Unos 10 minutos", "Podes parar e continuar mais tarde": "Puedes parar y seguir más tarde", "Obrigada": "Gracias", "Obrigado": "Gracias", "Está tudo pronto.": "Todo listo.", "As tuas respostas ficaram guardadas.": "Tus respuestas se han guardado.", "Até": "Hasta el", ", dia ": " ", "A tua consulta": "Tu consulta", "Quando": "Cuándo", "Onde": "Dónde", "Com": "Con", "Online (recebes o link por email)": "Online (recibirás el enlace por email)", "Traz análises recentes e outros documentos que consideres importantes.": "Trae análisis recientes y otros documentos que consideres importantes.", "Aconselhamos roupa confortável para a avaliação antropométrica completa (ex.: calções e/ou top desportivo). Se preferires, podes trocar de roupa nas nossas instalações.": "Te recomendamos ropa cómoda para la evaluación antropométrica completa (ej.: pantalón corto y/o top deportivo). Si lo prefieres, puedes cambiarte en nuestras instalaciones.", "Para o dia": "Para el día", "Adicionar ao calendário": "Añadir al calendario", "Rever as minhas respostas": "Revisar mis respuestas", "Já vais a meio": "Ya vas por la mitad", "Faltam cerca de": "Faltan unos", "minutos.": "minutos.", "min.": "min.", "Falta pouco": "Falta poco", "Mais": "", "passo.": "paso más.", "passos.": "pasos más.", "Último passo!": "¡Último paso!", "Bom ritmo!": "¡Buen ritmo!", "Cerca de": "Unos", "Passo": "Paso", "de": "de", "Secções": "Secciones", "Já enviaste este formulário. As alterações que fizeres ficam guardadas e a equipa vê a versão mais recente.": "Ya has enviado este formulario. Los cambios que hagas se guardan y el equipo ve la versión más reciente.", "Arrasta ou toca nos números de cima e de baixo. O peso tem quilos e décimas em rodas separadas.": "Arrastra o toca los números de arriba y de abajo. El peso tiene kilos y décimas en ruedas separadas.", "Anterior": "Anterior", "Guardar alterações": "Guardar cambios", "Enviar formulário": "Enviar formulario", "Seguinte": "Siguiente", "Guardado automaticamente": "Guardado automáticamente", "A enviar…": "Enviando…", "Não foi possível enviar. Tenta de novo.": "No se ha podido enviar. Inténtalo de nuevo.", "Sem ligação. Tenta de novo.": "Sin conexión. Inténtalo de nuevo.", "Este link não está disponível.": "Este enlace no está disponible.", "Pode ter expirado ou estar incompleto. Responde à mensagem em que recebeste o link e enviamos-te um novo.": "Puede haber caducado o estar incompleto. Responde al mensaje en el que recibiste el enlace y te enviaremos uno nuevo.", "Não foi possível abrir o formulário. Tenta de novo daqui a pouco.": "No se ha podido abrir el formulario. Inténtalo de nuevo en un rato.", "Sem ligação à internet. Tenta de novo.": "Sin conexión a internet. Inténtalo de nuevo.", "Língua": "Idioma"}};
+  var UI = {en: {"A guardar…": "Saving…", "Guardado": "Saved", "Não foi possível guardar. Verifica a ligação.": "Couldn't save. Check your connection.", "Sem ligação. Tentamos de novo ao avançar.": "No connection. We'll try again when you continue.", "Nunca": "Never", "dias": "days", "Todos": "All", "os dias": "days", "Dia": "Day", "Mês": "Month", "Ano": "Year", "Esta data não existe. Confirma o dia e o mês.": "This date doesn't exist. Check the day and month.", "Indica uma data de nascimento válida.": "Enter a valid date of birth.", "(podes escolher mais do que uma)": "(you can choose more than one)", "(opcional)": "(optional)", "Indica um valor entre": "Enter a value between", "Como tratamos os teus dados": "How we handle your data", "Se a pessoa que vai à consulta for menor de 18 anos, és tu que dás este consentimento, como responsável.": "If the person attending is under 18, you give this consent as their guardian.", "Falta responder aos alimentos assinalados.": "Please answer the highlighted foods.", "Esta resposta é necessária.": "This answer is required.", "Altura em metros": "Height in metres", "Peso, quilos": "Weight, kilos", "Peso, décimas": "Weight, tenths", "Quantas vezes por dia?": "How many times a day?", "Outro": "Other", "Hora": "Time", "O que comes e bebes": "What you eat and drink", "Quantidades (ex.: 2 fatias de pão, 1 iogurte)": "Amounts (e.g.: 2 slices of bread, 1 yoghurt)", "– hora": "– time", "– o que comes": "– what you eat", "– quantidades": "– amounts", "Formulário pré-consulta": "Pre-appointment form", "Anamnese": "Intake form", "Olá": "Hello", "A tua nutricionista": "Your nutritionist", "Cerca de 15 minutos, em passos curtos": "About 15 minutes, in short steps", "Guarda sozinho. Podes parar e voltar a este link": "Saves automatically. You can stop and come back to this link", "Só a equipa de nutrição vê as respostas": "Only the nutrition team sees your answers", "Começar": "Start", "Não há respostas certas ou erradas. Responde como é hoje, não como gostavas que fosse.": "There are no right or wrong answers. Answer as things are today, not as you'd like them to be.", "Antes da consulta, precisamos de algumas informações sobre a tua saúde, o teu treino e a tua alimentação.": "Before the appointment, we need some information about your health, training and diet.", "vai lê-las para preparar a consulta e aproveitar melhor o tempo contigo.": "will read it to prepare the appointment and make the most of your time together.", "Bem-vindo": "Welcome", "Bem-vinda": "Welcome", "Preenche o seguinte formulário para conhecermos a tua rotina e os teus objetivos.": "Please fill in the following form so we can get to know your routine and your goals.", "Cerca de 10 minutos": "About 10 minutes", "Podes parar e continuar mais tarde": "You can stop and continue later", "Obrigada": "Thank you", "Obrigado": "Thank you", "Está tudo pronto.": "All done.", "As tuas respostas ficaram guardadas.": "Your answers have been saved.", "Até": "See you on", ", dia ": " ", "A tua consulta": "Your appointment", "Quando": "When", "Onde": "Where", "Com": "With", "Online (recebes o link por email)": "Online (you'll receive the link by email)", "Traz análises recentes e outros documentos que consideres importantes.": "Bring recent blood tests and any other documents you think are important.", "Aconselhamos roupa confortável para a avaliação antropométrica completa (ex.: calções e/ou top desportivo). Se preferires, podes trocar de roupa nas nossas instalações.": "We recommend comfortable clothing for the full body composition assessment (e.g.: shorts and/or a sports top). If you prefer, you can change at our premises.", "Para o dia": "On the day", "Adicionar ao calendário": "Add to calendar", "Rever as minhas respostas": "Review my answers", "Já vais a meio": "You're halfway there", "Faltam cerca de": "About", "minutos.": "minutes left.", "min.": "min left.", "Falta pouco": "Almost done", "Mais": "", "passo.": "step to go.", "passos.": "steps to go.", "Último passo!": "Last step!", "Bom ritmo!": "Good pace!", "Cerca de": "About", "Passo": "Step", "de": "of", "Secções": "Sections", "Já enviaste este formulário. As alterações que fizeres ficam guardadas e a equipa vê a versão mais recente.": "You've already submitted this form. Any changes you make are saved and the team sees the latest version.", "Arrasta ou toca nos números de cima e de baixo. O peso tem quilos e décimas em rodas separadas.": "Drag or tap the numbers above and below. Weight has kilos and tenths on separate wheels.", "Anterior": "Back", "Guardar alterações": "Save changes", "Enviar formulário": "Submit form", "Enviar": "Submit", "Seguinte": "Next", "Guardado automaticamente": "Saved automatically", "A enviar…": "Submitting…", "Não foi possível enviar. Tenta de novo.": "Couldn't submit. Please try again.", "Sem ligação. Tenta de novo.": "No connection. Please try again.", "Este link não está disponível.": "This link is not available.", "Pode ter expirado ou estar incompleto. Responde à mensagem em que recebeste o link e enviamos-te um novo.": "It may have expired or be incomplete. Reply to the message with the link and we'll send you a new one.", "Não foi possível abrir o formulário. Tenta de novo daqui a pouco.": "Couldn't open the form. Please try again shortly.", "Sem ligação à internet. Tenta de novo.": "No internet connection. Please try again.", "Língua": "Language", "Mês anterior": "Previous month", "Mês seguinte": "Next month"}, es: {"A guardar…": "Guardando…", "Guardado": "Guardado", "Não foi possível guardar. Verifica a ligação.": "No se ha podido guardar. Comprueba la conexión.", "Sem ligação. Tentamos de novo ao avançar.": "Sin conexión. Lo intentaremos de nuevo al avanzar.", "Nunca": "Nunca", "dias": "días", "Todos": "Todos", "os dias": "los días", "Dia": "Día", "Mês": "Mes", "Ano": "Año", "Esta data não existe. Confirma o dia e o mês.": "Esta fecha no existe. Revisa el día y el mes.", "Indica uma data de nascimento válida.": "Indica una fecha de nacimiento válida.", "(podes escolher mais do que uma)": "(puedes elegir más de una)", "(opcional)": "(opcional)", "Indica um valor entre": "Indica un valor entre", "Como tratamos os teus dados": "Cómo tratamos tus datos", "Se a pessoa que vai à consulta for menor de 18 anos, és tu que dás este consentimento, como responsável.": "Si la persona que va a la consulta es menor de 18 años, eres tú quien da este consentimiento, como responsable.", "Falta responder aos alimentos assinalados.": "Falta responder a los alimentos señalados.", "Esta resposta é necessária.": "Esta respuesta es obligatoria.", "Altura em metros": "Altura en metros", "Peso, quilos": "Peso, kilos", "Peso, décimas": "Peso, décimas", "Quantas vezes por dia?": "¿Cuántas veces al día?", "Outro": "Otro", "Hora": "Hora", "O que comes e bebes": "Qué comes y bebes", "Quantidades (ex.: 2 fatias de pão, 1 iogurte)": "Cantidades (ej.: 2 rebanadas de pan, 1 yogur)", "– hora": "– hora", "– o que comes": "– qué comes", "– quantidades": "– cantidades", "Formulário pré-consulta": "Formulario previo a la consulta", "Anamnese": "Anamnesis", "Olá": "Hola", "A tua nutricionista": "Tu nutricionista", "Cerca de 15 minutos, em passos curtos": "Unos 15 minutos, en pasos cortos", "Guarda sozinho. Podes parar e voltar a este link": "Se guarda solo. Puedes parar y volver a este enlace", "Só a equipa de nutrição vê as respostas": "Solo el equipo de nutrición ve las respuestas", "Começar": "Empezar", "Não há respostas certas ou erradas. Responde como é hoje, não como gostavas que fosse.": "No hay respuestas correctas ni incorrectas. Responde como es hoy, no como te gustaría que fuera.", "Antes da consulta, precisamos de algumas informações sobre a tua saúde, o teu treino e a tua alimentação.": "Antes de la consulta, necesitamos información sobre tu salud, tu entrenamiento y tu alimentación.", "vai lê-las para preparar a consulta e aproveitar melhor o tempo contigo.": "la leerá para preparar la consulta y aprovechar mejor el tiempo contigo.", "Bem-vindo": "Bienvenido", "Bem-vinda": "Bienvenida", "Preenche o seguinte formulário para conhecermos a tua rotina e os teus objetivos.": "Rellena el siguiente formulario para que conozcamos tu rutina y tus objetivos.", "Cerca de 10 minutos": "Unos 10 minutos", "Podes parar e continuar mais tarde": "Puedes parar y seguir más tarde", "Obrigada": "Gracias", "Obrigado": "Gracias", "Está tudo pronto.": "Todo listo.", "As tuas respostas ficaram guardadas.": "Tus respuestas se han guardado.", "Até": "Hasta el", ", dia ": " ", "A tua consulta": "Tu consulta", "Quando": "Cuándo", "Onde": "Dónde", "Com": "Con", "Online (recebes o link por email)": "Online (recibirás el enlace por email)", "Traz análises recentes e outros documentos que consideres importantes.": "Trae análisis recientes y otros documentos que consideres importantes.", "Aconselhamos roupa confortável para a avaliação antropométrica completa (ex.: calções e/ou top desportivo). Se preferires, podes trocar de roupa nas nossas instalações.": "Te recomendamos ropa cómoda para la evaluación antropométrica completa (ej.: pantalón corto y/o top deportivo). Si lo prefieres, puedes cambiarte en nuestras instalaciones.", "Para o dia": "Para el día", "Adicionar ao calendário": "Añadir al calendario", "Rever as minhas respostas": "Revisar mis respuestas", "Já vais a meio": "Ya vas por la mitad", "Faltam cerca de": "Faltan unos", "minutos.": "minutos.", "min.": "min.", "Falta pouco": "Falta poco", "Mais": "", "passo.": "paso más.", "passos.": "pasos más.", "Último passo!": "¡Último paso!", "Bom ritmo!": "¡Buen ritmo!", "Cerca de": "Unos", "Passo": "Paso", "de": "de", "Secções": "Secciones", "Já enviaste este formulário. As alterações que fizeres ficam guardadas e a equipa vê a versão mais recente.": "Ya has enviado este formulario. Los cambios que hagas se guardan y el equipo ve la versión más reciente.", "Arrasta ou toca nos números de cima e de baixo. O peso tem quilos e décimas em rodas separadas.": "Arrastra o toca los números de arriba y de abajo. El peso tiene kilos y décimas en ruedas separadas.", "Anterior": "Anterior", "Guardar alterações": "Guardar cambios", "Enviar formulário": "Enviar formulario", "Enviar": "Enviar", "Seguinte": "Siguiente", "Guardado automaticamente": "Guardado automáticamente", "A enviar…": "Enviando…", "Não foi possível enviar. Tenta de novo.": "No se ha podido enviar. Inténtalo de nuevo.", "Sem ligação. Tenta de novo.": "Sin conexión. Inténtalo de nuevo.", "Este link não está disponível.": "Este enlace no está disponible.", "Pode ter expirado ou estar incompleto. Responde à mensagem em que recebeste o link e enviamos-te um novo.": "Puede haber caducado o estar incompleto. Responde al mensaje en el que recibiste el enlace y te enviaremos uno nuevo.", "Não foi possível abrir o formulário. Tenta de novo daqui a pouco.": "No se ha podido abrir el formulario. Inténtalo de nuevo en un rato.", "Sem ligação à internet. Tenta de novo.": "Sin conexión a internet. Inténtalo de nuevo.", "Língua": "Idioma", "Mês anterior": "Mes anterior", "Mês seguinte": "Mes siguiente"}};
   function T(text) { var d = UI[LANG]; return d && Object.prototype.hasOwnProperty.call(d, text) ? d[text] : text; }
   var CAL = {
     pt: {week: ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"], month: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
@@ -89,11 +90,26 @@
     return out;
   }
 
+  // 29/12/2026: o estado de gravação aparece numa pílula fixa no topo (visível em qualquer ponto do ecrã),
+  // só enquanto guarda e por instantes depois; os erros ficam até ao próximo guardar.
   function setSave(text, bad) {
-    var saveEl = document.getElementById("tmf-save");
-    if (!saveEl) return;
-    saveEl.textContent = text;
-    saveEl.classList.toggle("is-error", !!bad);
+    // Guardar: só um símbolo pequeno ao lado de «Passo X de Y» (a rodar → ✓). Erros: pílula no topo, com a mensagem.
+    var mini = document.getElementById("tmf-save-mini");
+    var live = document.getElementById("tmf-save");
+    if (!live) {
+      live = el("div", "tmf-save-pill"); live.id = "tmf-save";
+      live.setAttribute("aria-live", "polite"); live.setAttribute("role", "status");
+      document.body.append(live);
+    }
+    clearTimeout(setSave.timer);
+    live.textContent = text;
+    live.classList.toggle("is-error", !!bad);
+    live.classList.toggle("is-on", !!bad);
+    if (mini) {
+      var done = !bad && text === T("Guardado");
+      mini.className = "tmf-save-mini" + (bad ? "" : done ? " is-done" : " is-saving");
+      if (done) setSave.timer = setTimeout(function () { mini.className = "tmf-save-mini"; }, 1800);
+    }
   }
   function scheduleSave() {
     clearTimeout(saveTimer);
@@ -121,12 +137,15 @@
   function choiceGroup(options, value, onPick, label, opts) {
     opts = opts || {};
     var multi = !!opts.multi;
-    var wrap = el("div", "tmf-choices" + (opts.compact ? " is-compact" : ""));
+    // Sim/Não lado a lado; «Não tenho a certeza» por baixo, discreto (29/12/2026).
+    var yesNo = !multi && !opts.compact && options.length >= 2 && options.length <= 3 &&
+      options[0][0] === "yes" && options[1][0] === "no" && (options.length === 2 || options[2][0] === "unsure");
+    var wrap = el("div", "tmf-choices" + (opts.compact ? " is-compact" : "") + (yesNo ? " is-yesno" : ""));
     wrap.setAttribute("role", "group");
     if (label) wrap.setAttribute("aria-label", label);
     options.forEach(function (o, i) {
       var on = multi ? (value || []).indexOf(o[0]) >= 0 : value === o[0];
-      var b = el("button", "tmf-choice" + (multi ? " is-multi" : ""), o[1]);
+      var b = el("button", "tmf-choice" + (multi ? " is-multi" : "") + (yesNo && o[0] === "unsure" ? " is-aside" : ""), o[1]);
       b.type = "button";
       b.setAttribute("aria-pressed", String(on));
       if (opts.swatches && URINE[i]) {
@@ -151,6 +170,73 @@
 
   // Data de nascimento em três campos (Dia · Mês · Ano), 08/12/2026: no iPhone o
   // calendário nativo abre uma roldana que começa no dia de hoje e obriga a rodar décadas.
+  // Sugestões por baixo de um campo de texto livre (29/12/2026): tocar junta a palavra ao texto
+  // («Pão, Ovos»); tocar de novo tira-a. O texto continua livre para escrever o resto.
+  function suggestions(f, input) {
+    var row = el("div", "tmf-suggest");
+    function parts() { return input.value.split(",").map(function (x) { return x.trim(); }).filter(Boolean); }
+    function has(word) { return parts().some(function (x) { return x.toLowerCase() === word.toLowerCase(); }); }
+    f.suggest.forEach(function (word) {
+      var b = el("button", "tmf-suggest-chip", word); b.type = "button";
+      b.setAttribute("aria-pressed", String(has(word)));
+      b.addEventListener("click", function () {
+        var list = parts();
+        if (has(word)) list = list.filter(function (x) { return x.toLowerCase() !== word.toLowerCase(); });
+        else list.push(word);
+        input.value = list.join(", ");
+        input.dispatchEvent(new Event("input"));
+        row.querySelectorAll(".tmf-suggest-chip").forEach(function (c) { c.setAttribute("aria-pressed", String(has(c.textContent))); });
+      });
+      row.append(b);
+    });
+    input.addEventListener("input", function () {
+      row.querySelectorAll(".tmf-suggest-chip").forEach(function (c) { c.setAttribute("aria-pressed", String(has(c.textContent))); });
+    });
+    return row;
+  }
+
+  // Calendário próprio (29/12/2026), com o desenho do formulário em vez do calendário do sistema:
+  // mês a mês, semana a começar à segunda, sem datas futuras; tocar no dia escolhido limpa.
+  function calendarField(f, v, id) {
+    var cal = CAL[LANG] || CAL.pt;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var sel = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "");
+    var view = sel ? new Date(Number(sel[1]), Number(sel[2]) - 1, 1) : new Date(today.getFullYear(), today.getMonth(), 1);
+    var wrap = el("div", "tmf-cal"); wrap.id = id;
+    function iso(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+    function draw() {
+      wrap.replaceChildren();
+      var head = el("div", "tmf-cal-head");
+      var prev = el("button", "tmf-cal-nav", "‹"); prev.type = "button"; prev.setAttribute("aria-label", T("Mês anterior"));
+      var next = el("button", "tmf-cal-nav", "›"); next.type = "button"; next.setAttribute("aria-label", T("Mês seguinte"));
+      next.disabled = view.getFullYear() === today.getFullYear() && view.getMonth() === today.getMonth();
+      prev.addEventListener("click", function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); draw(); });
+      next.addEventListener("click", function () { if (!next.disabled) { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); draw(); } });
+      head.append(prev, el("span", "tmf-cal-title", cal.months[view.getMonth()] + " " + view.getFullYear()), next);
+      var grid = el("div", "tmf-cal-grid"); grid.setAttribute("role", "grid");
+      [1, 2, 3, 4, 5, 6, 0].forEach(function (w) { grid.append(el("span", "tmf-cal-wd", cal.week[w].slice(0, 1).toUpperCase())); });
+      var first = (view.getDay() + 6) % 7;
+      for (var i = 0; i < first; i++) grid.append(el("span", "tmf-cal-pad"));
+      var days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      var current = answers[f.id] || "";
+      for (var d = 1; d <= days; d++) {
+        (function (date) {
+          var key = iso(date);
+          var b = el("button", "tmf-cal-day", String(date.getDate())); b.type = "button";
+          b.setAttribute("aria-label", date.getDate() + " " + cal.months[date.getMonth()] + " " + date.getFullYear());
+          b.setAttribute("aria-pressed", String(current === key));
+          if (+date === +today) b.classList.add("is-today");
+          if (date > today) b.disabled = true;
+          b.addEventListener("click", function () { setAnswer(f.id, current === key ? "" : key); draw(); });
+          grid.append(b);
+        })(new Date(view.getFullYear(), view.getMonth(), d));
+      }
+      wrap.append(head, grid);
+    }
+    draw();
+    return wrap;
+  }
+
   function birthDateField(f, v, id, box) {
     // Três listas (Dia · Mês · Ano), sem escrever: só valores possíveis (08/12/2026).
     var parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || "") || [];
@@ -204,7 +290,7 @@
       var block = f.type === "choice" || f.type === "multi" || f.type === "freq" || f.type === "meals" || f.type === "details";
       var label = el(block ? "div" : "label", "tmf-label", f.label);
       if (label.tagName === "LABEL") label.htmlFor = id;
-      if (f.type === "multi") label.append(" ", el("small", "", T("(podes escolher várias)")));
+      if (f.type === "multi") label.append(" ", el("small", "", T("(podes escolher mais do que uma)")));
       else if (!f.required && f.type !== "meals" && f.type !== "freq" && f.type !== "details" && !f.other_of) label.append(" ", el("small", "", T("(opcional)")));
       if (f.other_of) box.classList.add("is-other");
       box.append(label);
@@ -221,6 +307,8 @@
       if (f.unit) box.append(el("div", "tmf-hint", f.unit));
     } else if (f.type === "date" && f.id === "birth_date") {
       box.append(birthDateField(f, v, id, box));
+    } else if (f.type === "date") {
+      box.append(calendarField(f, v, id));
     } else if (f.type === "text" || f.type === "date") {
       var i = el("input", "tmf-input");
       i.id = id; i.type = f.type === "date" ? "date" : "text";
@@ -231,6 +319,7 @@
       i.enterKeyHint = "next";
       i.addEventListener("input", function () { setAnswer(f.id, i.value.trim() ? i.value : ""); });
       box.append(i);
+      if (f.suggest) box.append(suggestions(f, i));
     } else if (f.type === "textarea") {
       var t = el("textarea", "tmf-textarea");
       t.id = id; if (f.max) t.maxLength = f.max;
@@ -238,9 +327,9 @@
       t.value = v || "";
       t.addEventListener("input", function () { setAnswer(f.id, t.value.trim() ? t.value : ""); });
       box.append(t);
-    } else if (f.type === "number" && (f.id === "height_cm" || f.id === "weight_kg")) {
-      box.append(wheelField(f, box));
+      if (f.suggest) box.append(suggestions(f, t));
     } else if (f.type === "number") {
+      // 29/12/2026: altura e peso deixam as rodas e passam a campos simples (teclado numérico).
       var row = el("div", "tmf-unit");
       var n = el("input", "tmf-input");
       n.id = id; n.type = "text"; n.inputMode = "decimal"; n.autocomplete = "off"; n.enterKeyHint = "next";
@@ -250,6 +339,7 @@
         var raw = n.value.trim().replace(",", ".");
         if (!raw) { setAnswer(f.id, ""); err.textContent = ""; box.classList.remove("is-invalid"); return; }
         var num = Number(raw);
+        if (f.id === "height_cm" && num > 0.9 && num < 2.6) num = Math.round(num * 100);
         if (!isFinite(num) || num < f.min || num > f.max) {
           answers[f.id] = n.value; errors[f.id] = true;
           err.textContent = T("Indica um valor entre") + " " + f.min + " e " + f.max + " " + (f.unit || "") + ".";
@@ -259,6 +349,15 @@
         err.textContent = ""; box.classList.remove("is-invalid");
         setAnswer(f.id, num);
       });
+      // Altura: quem escreve em metros («1,65» ou «1.65») passa automaticamente a centímetros (165).
+      if (f.id === "height_cm") {
+        n.inputMode = "numeric";
+        n.addEventListener("blur", function () {
+          var m = Number(n.value.trim().replace(",", "."));
+          if (isFinite(m) && m > 0.9 && m < 2.6) { n.value = String(Math.round(m * 100)); n.dispatchEvent(new Event("input")); }
+        });
+      }
+      if (f.placeholder) n.placeholder = f.placeholder;
       row.append(n, el("span", "", f.unit || ""));
       box.append(row, err);
     } else if (f.type === "check") {
@@ -285,80 +384,6 @@
   }
 
 
-  // Rodas para altura e peso (como na maqueta): arrastar, tocar nos números ou usar as setas.
-  var ITEM_H = 40;
-  function wheel(values, index, onPick, label, placeholder) {
-    var box = el("div", "tmf-wheel" + (placeholder ? " is-placeholder" : ""));
-    var list = el("div", "tmf-wheel-list");
-    list.tabIndex = 0;
-    list.setAttribute("role", "listbox");
-    list.setAttribute("aria-label", label);
-    values.forEach(function (v, i) {
-      var it = el("div", "tmf-wheel-item", v);
-      it.setAttribute("role", "option");
-      it.addEventListener("click", function () { go(i, true); });
-      list.append(it);
-    });
-    var current = index, timer = null, ready = false;
-    function mark() {
-      Array.prototype.forEach.call(list.children, function (c, i) {
-        c.classList.toggle("is-on", i === current);
-        c.setAttribute("aria-selected", String(i === current));
-      });
-    }
-    function go(i, smooth) {
-      current = Math.max(0, Math.min(values.length - 1, i));
-      list.scrollTo({top: current * ITEM_H, behavior: smooth ? "smooth" : "auto"});
-      mark(); box.classList.remove("is-placeholder"); onPick(current);
-    }
-    list.addEventListener("scroll", function () {
-      if (!ready) return;
-      clearTimeout(timer);
-      timer = setTimeout(function () {
-        var i = Math.round(list.scrollTop / ITEM_H);
-        if (i !== current || box.classList.contains("is-placeholder")) { current = i; mark(); box.classList.remove("is-placeholder"); onPick(i); }
-      }, 120);
-    });
-    list.addEventListener("keydown", function (e) {
-      if (e.key === "ArrowUp") { e.preventDefault(); go(current - 1, true); }
-      else if (e.key === "ArrowDown") { e.preventDefault(); go(current + 1, true); }
-    });
-    box.append(list);
-    mark();
-    requestAnimationFrame(function () { list.scrollTop = current * ITEM_H; setTimeout(function () { ready = true; }, 200); });
-    return box;
-  }
-  function wheelField(f, fieldBox) {
-    var row = el("div", "tmf-wheels");
-    var v = answers[f.id];
-    function done(value) {
-      setAnswer(f.id, value);
-      fieldBox.classList.add("is-answered");
-    }
-    if (f.id === "height_cm") {
-      var hs = [];
-      for (var h = f.min; h <= f.max; h++) hs.push((h / 100).toFixed(2).replace(".", ","));
-      var hi = v ? Math.round(v) - f.min : 165 - f.min;
-      var w1 = el("div", "tmf-wheel-wrap");
-      w1.append(wheel(hs, hi, function (i) { done(f.min + i); }, T("Altura em metros"), v == null), el("span", "tmf-wheel-unit", "m"));
-      row.append(w1);
-    } else {
-      var ints = [], decs = [];
-      for (var k = f.min; k <= f.max; k++) ints.push(String(k));
-      for (var d = 0; d <= 9; d++) decs.push(String(d));
-      var cur = v != null ? Number(v) : 65;
-      var ii = Math.floor(cur) - f.min, di = Math.round((cur - Math.floor(cur)) * 10);
-      var w2 = el("div", "tmf-wheel-wrap");
-      function pick() { done(Math.round((f.min + ii + di / 10) * 10) / 10); }
-      w2.append(wheel(ints, ii, function (i) { ii = i; pick(); }, T("Peso, quilos"), v == null),
-        el("span", "tmf-wheel-comma", ","),
-        wheel(decs, di, function (i) { di = i; pick(); }, T("Peso, décimas"), v == null),
-        el("span", "tmf-wheel-unit", "kg"));
-      row.append(w2);
-    }
-    return row;
-  }
-
   // Frequência: uma linha por alimento com os dias por semana; «Todos» pede quantas vezes por dia.
   function weeklyOf(value) {
     if (!value) return "";
@@ -369,13 +394,11 @@
     var wrap = el("div", "tmf-freq");
     var g = Object.assign({}, answers[f.id] || {});
     var done = f.rows.filter(function (r) { return g[r[0]]; }).length;
-    var head = el("div", "tmf-freq-head");
-    var bar = el("span", "tmf-freq-bar"); var fill = el("i"); bar.append(fill);
-    fill.style.setProperty("width", Math.round(done / f.rows.length * 100) + "%");
-    head.append(el("span", "tmf-freq-count", done + " de " + f.rows.length + " alimentos"), bar);
-    wrap.append(head);
+    var groupTitles = {};
+    (f.groups || []).forEach(function (x) { groupTitles[x[0]] = x[1]; });
     f.rows.forEach(function (r) {
       var key = r[0], opts = r[3], value = g[key];
+      if (groupTitles[key]) wrap.append(el("div", "tmf-freq-group", groupTitles[key]));
       var row = el("div", "tmf-freq-row");
       row.dataset.row = key;
       if (value) row.classList.add("is-done");
@@ -582,7 +605,7 @@
     var b = data.booking;
     if (b) hero.append(el("span", "tmf-pill", b.service + " · " + niceDate(b.date, b.start)));
     if (acomp()) { renderWelcomeFollowup(hero); return; }
-    var h = el("h1", "", T("Olá") + firstName());
+    var h = el("h1", "", T("Olá") + (firstName() ? "," + firstName() : ""));
     var who = b && b.professional ? (LANG === "pt" ? "A " : "") + b.professional.split(" ")[0] : T("A tua nutricionista");
     var facts = el("ul", "tmf-facts");
     [[el("b", "", "15'"), T("Cerca de 15 minutos, em passos curtos")],
@@ -693,11 +716,34 @@
     setMode("step");
     app.replaceChildren();
     var progress = el("div", "tmf-progress");
-    var ptext = el("div", "tmf-progress-text");
-    ptext.append(el("span", "", T("Passo") + " " + (pos + 1) + " " + T("de") + " " + list.length), el("span", "", step.group));
-    var track = el("div", "tmf-progress-track"); var fill = el("span"); track.append(fill);
-    fill.style.setProperty("width", Math.max(3, Math.round((pos + 1) / list.length * 100)) + "%");
-    progress.append(ptext, track);
+    // Barra por secções (29/12/2026): um segmento por secção, do tamanho dos seus ecrãs; a secção atual
+    // enche-se ecrã a ecrã e a barra anima a partir de onde estava. Sem texto «Passo X de Y».
+    progress.setAttribute("role", "progressbar");
+    progress.setAttribute("aria-valuemin", "1");
+    progress.setAttribute("aria-valuemax", String(list.length));
+    progress.setAttribute("aria-valuenow", String(pos + 1));
+    progress.setAttribute("aria-label", T("Passo") + " " + (pos + 1) + " " + T("de") + " " + list.length);
+    var track = el("div", "tmf-progress-segs");
+    gs.forEach(function (g, i) {
+      var inG = list.filter(function (s) { return s.group === g; });
+      var seg = el("span", "tmf-seg" + (i < gpos ? " is-done" : i === gpos ? " is-current" : ""));
+      seg.style.setProperty("flex", inG.length + " 1 0");
+      var fillSeg = el("i");
+      var target = i < gpos ? 100 : i === gpos ? Math.round((inG.indexOf(step) + 1) / inG.length * 100) : 0;
+      var was = progressFrom && progressFrom.group === g ? progressFrom.pct : null;
+      var from = i < gpos ? (was === null ? 100 : was) : i === gpos ? (was === null ? 0 : was) : 0;
+      fillSeg.style.setProperty("width", from + "%");
+      fillSeg.dataset.to = target;
+      seg.append(fillSeg); track.append(seg);
+    });
+    var mini = el("span", "tmf-save-mini"); mini.id = "tmf-save-mini"; mini.setAttribute("aria-hidden", "true");
+    var row = el("div", "tmf-progress-row"); row.append(track, mini);
+    progress.append(row);
+    var inCur = list.filter(function (s) { return s.group === step.group; });
+    progressFrom = {group: step.group, pct: Math.round((inCur.indexOf(step) + 1) / inCur.length * 100)};
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      track.querySelectorAll("i").forEach(function (f) { f.style.setProperty("width", f.dataset.to + "%"); });
+    }); });
 
     var layout = el("div", "tmf-layout");
     var nav = el("nav", "tmf-steps");
@@ -718,6 +764,16 @@
     var head = el("div");
     head.append(el("h1", "", step.group));
     card.append(head);
+    // Frequência alimentar em 3 ecrãs: um traço por parte, preenchidos até à atual (29/12/2026).
+    function isFreq(x) { return x.fields.some(function (f) { return f.id === "frequency"; }); }
+    var same = isFreq(step) ? list.filter(isFreq) : [];
+    if (same.length > 1) {
+      var dashes = el("div", "tmf-freq-dashes");
+      var here = same.indexOf(step);
+      dashes.setAttribute("aria-label", (here + 1) + " / " + same.length);
+      same.forEach(function (x, k) { dashes.append(el("i", k <= here ? "is-on" : "")); });
+      card.append(dashes);
+    }
     if (mode === "review") card.append(el("div", "tmf-banner", T("Já enviaste este formulário. As alterações que fizeres ficam guardadas e a equipa vê a versão mais recente.")));
     var pair = null;
     step.fields.filter(visible).forEach(function (f) {
@@ -725,7 +781,6 @@
       if (f.id === "height_cm" || f.id === "weight_kg") {
         if (!pair) {
           pair = el("div", "tmf-pair"); card.append(pair);
-          card.append(el("div", "tmf-hint tmf-pair-hint", T("Arrasta ou toca nos números de cima e de baixo. O peso tem quilos e décimas em rodas separadas.")));
         }
         pair.append(node);
       } else card.append(node);
@@ -735,15 +790,20 @@
     back.type = "button"; back.disabled = pos === 0;
     back.addEventListener("click", function () { go(data.steps.indexOf(list[pos - 1])); });
     var last = pos === list.length - 1;
-    var next = el("button", "tmf-btn tmf-btn-primary", last ? (mode === "review" ? T("Guardar alterações") : T("Enviar formulário")) : T("Seguinte"));
+    var next = el("button", "tmf-btn tmf-btn-primary" + (last ? " tmf-btn-send" : ""), last ? (mode === "review" ? T("Guardar alterações") : T("Enviar")) : T("Seguinte"));
     next.type = "button";
     next.id = "tmf-next";
     next.addEventListener("click", function () { advance(step, last, next); });
+    function arrow(d) {
+      var sp = el("span", "tmf-btn-arrow"); sp.setAttribute("aria-hidden", "true");
+      sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + (d < 0 ? "m14 7-5 5 5 5" : "m10 7 5 5-5 5") + '"/></svg>';
+      return sp;
+    }
+    back.prepend(arrow(-1));
+    if (!last) next.append(arrow(1));
     bar2.append(back, next);
-    var saved = el("div", "tmf-save", T("Guardado automaticamente"));
-    saved.id = "tmf-save"; saved.setAttribute("aria-live", "polite");
-    card.append(bar2, saved);
-    main.append(progress, card);
+    // Anterior/Seguinte fora do cartão, no fundo da página (29/12/2026).
+    main.append(progress, card, bar2);
     layout.append(nav, main);
     app.append(layout);
 
@@ -855,11 +915,17 @@
   function languagePicker() {
     var top = document.querySelector(".tmf-top");
     if (!top) return;
+    // Seta igual às do backoffice (tm-chevron-down), embutida porque o formulário vive no domínio da loja.
+    function chevron() {
+      var sp = el("span", "tmf-lang-caret");
+      sp.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
+      return sp;
+    }
     var old = document.getElementById("tmf-lang"); if (old) old.remove();
     var wrap = el("div", "tmf-lang"); wrap.id = "tmf-lang";
     var btn = el("button", "tmf-lang-btn"); btn.type = "button";
     btn.setAttribute("aria-haspopup", "listbox"); btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-label", T("Língua"));
-    btn.append(flag(LANG), el("span", "", LANG.toUpperCase()), el("span", "tmf-lang-caret", "▾"));
+    btn.append(flag(LANG), el("span", "", LANG.toUpperCase()), chevron());
     var list = el("div", "tmf-lang-list"); list.setAttribute("role", "listbox"); list.hidden = true;
     LANG_NAMES.forEach(function (x) {
       var o = el("button", "tmf-lang-item" + (x[0] === LANG ? " is-current" : "")); o.type = "button";

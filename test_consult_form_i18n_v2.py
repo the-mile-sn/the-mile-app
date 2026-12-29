@@ -69,6 +69,8 @@ class LanguageSavedTests(unittest.TestCase):
         self.assertNotIn("attendee_name", ids)
         self.assertNotIn("relation", ids)
         self.assertNotIn("full_name", ids)
+        self.assertNotIn("occupation", ids)
+        self.assertEqual(ids[:3], ["birth_date", "sex", "city"])
         self.assertEqual(view["answers"], {})
         answers = {k: v for k, v in forms_test.ANSWERS.items() if k not in ("for_whom", "full_name")}
         sent = self.call("/enviar", token, "POST", {"answers": answers, "step": 0})
