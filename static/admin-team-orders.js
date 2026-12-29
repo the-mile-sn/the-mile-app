@@ -9,10 +9,10 @@
   invalid_order_time: "Hora inválida (ex.: 12:00).", invalid_order_title: "Dá um título ao formulário.", invalid_order_option: "Dá um nome a cada prato.", order_text_too_long: "Texto demasiado comprido (máximo de 300 caracteres).", invalid_order_meals: "Cada refeição precisa de um nome diferente.",
   invalid_order_image: "Não foi possível ler a fotografia. Usa PNG, JPG ou WebP.", duplicate_order_division: "Já existe uma divisão com esse nome.", invalid_order_division: "Dá um nome à divisão.",
   order_division_not_empty: "Retira primeiro as pessoas desta divisão.", order_squad_division: "Os jogadores vêm do Plantel.", duplicate_order_person: "Essa pessoa já está nesta divisão.", invalid_order_person: "Escreve o nome da pessoa.",
-  incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida.", invalid_order_game: "Não foi possível ler o jogo. Escolhe-o de novo."};
+  incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida.", invalid_order_nutrition: "Há um valor nutricional inválido. Usa só números.", incomplete_order_nutrition: "Preenche os quatro valores ou deixa-os todos vazios.", duplicate_order_library: "Já existe uma refeição com esse nome.", order_library_not_found: "Esta refeição já não está na biblioteca.", too_many_order_library: "A biblioteca chegou ao limite de 300 refeições.", invalid_order_game: "Não foi possível ler o jogo. Escolhe-o de novo."};
  const msg = e => ERR[e.message] || K().message(e);
  const fail = e => K().say(msg(e), true);
- const O = {team: null, sub: "dash", list: null, id: null, view: null, meal: null, pick: null, div: null, dishes: null, saved: ""};
+ const O = {team: null, sub: "dash", list: null, id: null, view: null, meal: null, pick: null, div: null, kind: "marmita", find: "", saved: ""};
  const base = () => "/" + encodeURIComponent(K().S.team) + "/orders";
  const api = (p, m, b) => K().api(base() + p, m, b);
  const rerender = () => { if (K().S.tab === "orders") K().renderTeam(); };
@@ -82,6 +82,7 @@
  /* ---------- cabeçalho ---------- */
  function headActions() {
   if (O.team !== K().S.team || !O.list) return [];
+  if (O.sub === "lib") return [K().actBtn("primary", "plus", "Nova refeição", () => libraryDialog(null, {kind: O.kind}))];
   const acts = [];
   if (O.view && meals().some(m => m.options.length)) acts.push(K().actBtn("secondary", "report", "Gerar relatório", reportFlow), K().actBtn("secondary", "plus", "Pedido extra", extraDialog));
   acts.push(K().actBtn("primary", "plus", "Novo formulário", formDialog));
@@ -105,9 +106,9 @@
    return;
   }
   const bar = el("div", "tr-toolbar tor-bar"), nav = el("div", "tr-segment th-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Pedidos");
-  for (const [v, l] of [["dash", "Dashboard"], ["form", "Formulário"], ["divs", "Divisões"]]) { const b = btn("tr-chip", l, async () => { await settled(); O.sub = v; if (v === "dash" && O.id && !dirty) open(O.id); else rerender(); }); b.setAttribute("aria-pressed", String(O.sub === v)); nav.append(b); }
+  for (const [v, l] of [["dash", "Dashboard"], ["form", "Formulário"], ["lib", "Refeições"], ["divs", "Divisões"]]) { const b = btn("tr-chip", l, async () => { await settled(); O.sub = v; if (v === "dash" && O.id && !dirty) open(O.id); else rerender(); }); b.setAttribute("aria-pressed", String(O.sub === v)); nav.append(b); }
   bar.append(nav);
-  if (O.view && O.sub !== "divs") {
+  if (O.view && O.sub !== "divs" && O.sub !== "lib") {
    const s = K().select(O.list.forms.map(f => [f.id, f.title + " · " + dayShort(f.deliver_on)]), O.id); s.classList.add("tor-pick"); s.setAttribute("aria-label", "Formulário"); s.addEventListener("change", async () => { await settled(); open(s.value); });
    const st = K().pill(statusText(), O.view.form.closed ? "" : "ok"); st.classList.add("tor-status");
    const link = btn("tr-link tor-linkbtn", "Copiar link", () => copy(O.view.form.url, "Link copiado."));
@@ -116,7 +117,8 @@
   }
   body.append(bar);
   if (O.sub === "divs") return renderDivisions(body);
-  if (!O.view) { const c = el("section", "tr-card tr-empty"); c.append(el("p", "tr-muted", "Ainda não há formulários. Cria o primeiro, escolhe os pratos e envia o link à equipa."), btn("tr-primary", "Novo formulário", formDialog)); body.append(c); return; }
+  if (O.sub === "lib") return renderLibrary(body);
+  if (!O.view) { const c = el("section", "tr-card tr-empty"); c.append(el("p", "tr-muted", "Ainda não há formulários. Cria o primeiro, junta refeições da biblioteca e envia o link à equipa."), btn("tr-primary", "Novo formulário", formDialog)); body.append(c); return; }
   if (O.sub === "form") renderForm(body); else renderDash(body);
  }
 
@@ -234,11 +236,11 @@
    h.append(name, tools); card.append(h);
    const tiles = el("div", "tor-tiles");
    m.options.forEach((o, i) => {
-    const t = el("div", "tor-tile"), face = btn("tor-face", "", () => optionDialog(m, o)); face.setAttribute("aria-label", "Abrir prato: " + o.name); face.append(photo(o, "tor-photo"));
+    const t = el("div", "tor-tile"), face = btn("tor-face", "", () => { const item = shelf().find(x => x.id === o.library_id); if (item) libraryDialog(item); else optionDialog(m, o); }); face.setAttribute("aria-label", "Abrir prato: " + o.name); face.append(photo(o, "tor-photo"));
     const x = btn("tor-x", "", async () => { x.disabled = true; try { await change(() => m.options.splice(i, 1), () => m.options.splice(i, 0, o)); } catch (e) { fail(e); } }); x.setAttribute("aria-label", "Retirar " + o.name); x.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8"/></svg>';
-    t.append(face, x, el("strong", "", o.name)); if (o.sides) t.append(el("span", "tr-muted", o.sides)); t.append(el("span", "tr-muted", contains(o))); tiles.append(t);
+    t.append(face, x, el("strong", "", o.name)); if (o.sides) t.append(el("span", "tr-muted", o.sides)); t.append(el("span", "tr-muted", contains(o))); if (o.nutrition) t.append(el("span", "tr-muted", num(o.nutrition.kcal) + " kcal")); tiles.append(t);
    });
-   card.append(tiles); if (m.options.length < 10) card.append(btn("tr-ghost tor-add", "+ Prato", () => dishDialog(m))); main.append(card);
+   card.append(tiles); if (m.options.length < 10) card.append(btn("tr-ghost tor-add", "+ Prato", () => pickDialog(m))); main.append(card);
   });
   const end = el("div", "tor-end"); main.append(end);
   if (f.meals.length < 4) end.append(btn("tr-ghost tor-add", "+ Refeição", async () => { let n = "Nova refeição", i = 2; while (f.meals.some(m => m.name === n)) n = "Nova refeição " + i++; const x = {id: uid(), name: n, options: []}; try { await change(() => f.meals.push(x), () => f.meals.splice(f.meals.indexOf(x), 1)); } catch (e) { fail(e); } }));
@@ -250,7 +252,7 @@
   const check = (host, label, on, fn, count) => { const l = el("label", "tor-check"), c = el("input"); c.type = "checkbox"; c.checked = on; c.addEventListener("change", () => { fn(c.checked); save(); }); l.append(c, el("span", "", label)); if (count != null) l.append(el("span", "tr-muted", count)); host.append(l); };
   for (const d of O.list.divisions) check(who, d.name, !f.off.includes(d.id), on => { f.off = on ? f.off.filter(x => x !== d.id) : [...f.off, d.id]; }, d.people.length);
   const rules = el("section", "tr-card tor-checks"); rules.append(el("h3", "", "No formulário"));
-  check(rules, "Mostrar alergénios", f.allergens, on => { f.allergens = on; }); check(rules, "Campo de notas para a cozinha", f.notes, on => { f.notes = on; }); check(rules, "Pedir um extra ao acaso por quem não responder", f.random, on => { f.random = on; });
+  check(rules, "Mostrar alergénios", f.allergens, on => { f.allergens = on; }); check(rules, "Mostrar informação nutricional", f.nutrition !== false, on => { f.nutrition = on; }); check(rules, "Campo de notas para a cozinha", f.notes, on => { f.notes = on; }); check(rules, "Pedir um extra ao acaso por quem não responder", f.random, on => { f.random = on; });
   const del = btn("tr-ghost is-danger", "Apagar formulário", async () => { if (!confirm("Apagar «" + f.title + "» e as suas " + plural(O.view.rows.length, "resposta", "respostas") + "? Não dá para recuperar.")) return; try { clearTimeout(saveTimer); saveTimer = null; await api("/" + O.id, "DELETE"); O.id = null; await load(); rerender(); K().say("Formulário apagado."); } catch (e) { fail(e); } });
   side.append(link, who, rules, del); grid.append(main, side); body.append(grid);
  }
@@ -260,33 +262,105 @@
   img.onerror = () => { URL.revokeObjectURL(url); reject(Error("invalid_order_image")); }; img.src = url;
  });
  function optionDialog(m, o) {
-  const isNew = !m.options.includes(o), ui = K().dialog(isNew ? "Novo prato" : "Editar prato"), prev = el("div", "tor-prev"); prev.append(photo(o, "tor-photo")); ui.fields.append(prev);
+  const ui = K().dialog("Editar prato"), prev = el("div", "tor-prev"); prev.append(photo(o, "tor-photo")); ui.fields.append(prev);
   const file = K().field(ui.fields, "Fotografia", K().input("file", null, {accept: "image/png,image/jpeg,image/webp"})); let url = null;
   file.addEventListener("change", () => { const x = file.files[0]; if (!x) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(x); const i = el("img", "tor-photo"); i.alt = ""; i.src = url; prev.replaceChildren(i); });
   ui.dlg.addEventListener("close", () => { if (url) URL.revokeObjectURL(url); });
   const name = K().field(ui.fields, "Nome", K().input("text", o.name, {maxLength: 300, required: true})), sides = K().field(ui.fields, "Acompanhamentos", K().input("text", o.sides, {maxLength: 300, placeholder: "Ex.: Arroz e brócolos"})), al = K().field(ui.fields, "Alergénios", K().input("text", o.allergens, {maxLength: 300, placeholder: "Ex.: peixe, leite"}));
-  K().submitWith(ui, isNew ? "Adicionar" : "Guardar", run(async () => {
+  K().submitWith(ui, "Guardar", run(async () => {
    if (!name.value.trim()) throw Error("Dá um nome ao prato.");
    // Só fecha depois de o servidor guardar; se recusar, o motivo aparece aqui e nada se perde.
    const old = {...o}, next = {name: name.value.trim(), sides: sides.value.trim(), allergens: al.value.trim()};
    if (file.files[0]) next.image_id = (await api("/images", "POST", {image: await shrink(file.files[0])})).id;
-   await change(() => { Object.assign(o, next); if (isNew) m.options.push(o); }, () => { Object.assign(o, old); if (isNew) m.options.splice(m.options.indexOf(o), 1); });
-   K().say(isNew ? "Prato guardado no formulário." : "Prato guardado.");
+   await change(() => Object.assign(o, next), () => Object.assign(o, old));
+   K().say("Prato guardado.");
   }));
  }
- async function dishDialog(m) {
-  if (!O.dishes) { try { O.dishes = (await request("/api/v2/dishes")).dishes.filter(d => d.active !== 0 && d.active !== false); } catch (e) { return fail(e); } }
-  const ui = K().dialog("Adicionar a " + m.name), q = K().input("search", "", {placeholder: "Pesquisar prato"}); q.setAttribute("aria-label", "Pesquisar prato"); const list = el("div", "tor-lib"), find = el("div", "tor-find"); find.append(q); ui.fields.append(find, list);
-  const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), used = O.list.used, seen = new Set(used.map(u => u.dish_id).filter(Boolean)), has = o => m.options.some(x => (o.dish_id && x.dish_id === o.dish_id) || norm(x.name) === norm(o.name));
-  const items = [...used.map(u => ({...u, info: "Usado antes · " + u.meal})), ...O.dishes.filter(d => !seen.has(d.id)).map(d => ({name: d.name_pt, sides: "", allergens: "", dish_id: d.id, image_id: null, info: d.category}))];
+ // Opções do formulário: vêm só da biblioteca de refeições desta equipa.
+ function pickDialog(m) {
+  const kind = /snack|lanche/.test(norm(m.name)) ? "snack" : "marmita", ui = K().dialog("Adicionar a " + m.name), list = el("div", "tor-lib"), find = el("div", "tor-find");
+  const q = K().input("search", "", {placeholder: "Procurar refeição"}); q.setAttribute("aria-label", "Procurar refeição"); find.append(q); ui.fields.append(find, list);
+  const has = i => m.options.some(x => x.library_id === i.id || norm(x.name) === norm(i.name));
+  const add = async (i, b) => {
+   const o = fromShelf(i); if (b) b.disabled = true; ui.error.textContent = "";
+   try { await change(() => m.options.push(o), () => m.options.splice(m.options.indexOf(o), 1)); K().say("«" + i.name + "» está no formulário."); } catch (e) { ui.error.textContent = msg(e); }
+   if (m.options.length >= 10) ui.dlg.close(); else { panelHost(ui.dlg); paint(); }
+  };
   const paint = () => {
-   const words = norm(q.value).split(/\s+/).filter(Boolean), hit = items.filter(i => !has(i) && words.every(w => norm(i.name + " " + i.info).includes(w)));
-   list.replaceChildren(...hit.slice(0, 40).map(i => { const b = btn("tor-lib-row", "", () => { ui.dlg.close(); const o = {id: uid(), name: i.name, sides: i.sides, allergens: i.allergens, dish_id: i.dish_id, image_id: i.image_id}; optionDialog(m, o); }), c = el("span"); c.append(el("strong", "", i.name), el("span", "tr-muted", i.info)); b.append(photo(i, "tor-thumb"), c); return b; }));
-   if (!hit.length) list.append(el("p", "tr-muted", "Nenhum prato encontrado. Cria um novo com a tua fotografia."));
-   else if (hit.length > 40) list.append(el("p", "tr-muted", "Há mais " + (hit.length - 40) + ". Escreve para encontrar o prato."));
+   const words = norm(q.value).split(/\s+/).filter(Boolean), hit = shelf().filter(i => !has(i) && words.every(w => norm(i.name + " " + i.sides).includes(w))).sort((x, y) => (y.kind === kind) - (x.kind === kind));
+   list.replaceChildren(...hit.map(i => { const b = btn("tor-lib-row", "", () => add(i, b)), c = el("span"); c.append(el("strong", "", i.name), el("span", "tr-muted", (i.kind === "snack" ? "Snack" : "Marmita") + (i.nutrition ? " · " + num(i.nutrition.kcal) + " kcal" : ""))); b.append(photo(i, "tor-thumb"), c); return b; }));
+   if (!hit.length) list.append(el("p", "tr-muted", !shelf().length ? "A biblioteca desta equipa ainda está vazia. Cria a primeira refeição." : words.length ? "Nenhuma refeição encontrada." : "Todas as refeições da biblioteca já estão aqui."));
   };
   q.addEventListener("input", paint); q.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); }); paint();
-  ui.actions.append(btn("tr-ghost", "Cancelar", () => ui.dlg.close()), btn("tr-primary", "Prato novo", () => { const n = q.value.trim(); ui.dlg.close(); optionDialog(m, {id: uid(), name: n, sides: "", allergens: "", dish_id: null, image_id: null}); })); ui.dlg.showModal();
+  ui.actions.append(btn("tr-ghost", "Nova refeição", () => { const n = q.value.trim(); ui.dlg.close(); libraryDialog(null, {kind, name: n, then: async i => { const o = fromShelf(i); await change(() => m.options.push(o), () => m.options.splice(m.options.indexOf(o), 1)); }}); }), btn("tr-primary", "Concluir", () => ui.dlg.close())); ui.dlg.showModal();
+ }
+ // O ecrã volta a desenhar-se ao guardar: a janela aberta tem de continuar no painel.
+ function panelHost(dlg) { if (!dlg.isConnected) { K().panel.append(dlg); dlg.removeAttribute("open"); dlg.showModal(); } }
+
+ /* ---------- Refeições (29/12/2026): biblioteca de cada equipa, com valores por porção ---------- */
+ const norm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+ const num = n => Number(n).toLocaleString("pt-PT", {maximumFractionDigits: 1});
+ const shelf = () => O.list?.library || [];
+ const fromShelf = i => ({id: uid(), library_id: i.id, name: i.name, sides: i.sides, allergens: i.allergens, dish_id: i.dish_id, image_id: i.image_id, nutrition: i.nutrition});
+ const FACTS = [["kcal", "Energia", "kcal"], ["protein", "Proteína", "g"], ["carbs", "HC", "g"], ["fat", "Gordura", "g"]];
+ function factsRow(n) { const r = el("div", "tor-nut"); for (const [k, label, u] of FACTS) { const c = el("div"); c.append(el("strong", "", num(n[k]) + (u === "g" ? " g" : "")), el("span", "tr-muted", k === "kcal" ? "kcal" : label)); r.append(c); } return r; }
+ function renderLibrary(body) {
+  const bar = el("div", "tr-toolbar tor-libbar"), seg = el("div", "tr-segment"), q = K().input("search", O.find, {placeholder: "Procurar refeição"}), grid = el("div", "tor-shelf");
+  seg.setAttribute("role", "group"); seg.setAttribute("aria-label", "Tipo de refeição");
+  for (const [v, l] of [["marmita", "Marmitas"], ["snack", "Snacks"]]) { const b = btn("tr-chip", l, () => { O.kind = v; rerender(); }); b.setAttribute("aria-pressed", String(O.kind === v)); seg.append(b); }
+  q.setAttribute("aria-label", "Procurar refeição"); const find = el("div", "tor-find"); find.append(q); bar.append(seg, find);
+  if (!shelf().length) {
+   const c = el("section", "tr-card tr-empty"), used = O.list.used.length; c.append(el("p", "tr-muted", "Esta equipa ainda não tem refeições. Cria cada uma uma vez, com foto, alergénios e valores por porção, e usa-a em todos os formulários."));
+   const acts = el("div", "tor-chips"); acts.append(btn("tr-primary", "Nova refeição", () => libraryDialog(null, {kind: O.kind})));
+   if (used) { const b = btn("tr-ghost", used === 1 ? "Trazer o prato já usado" : "Trazer os " + used + " pratos já usados", async () => { b.disabled = true; try { const r = await api("/library/import", "POST", {}); O.list.library = r.library; rerender(); K().say(plural(r.id, "refeição adicionada.", "refeições adicionadas.") + " Falta preencher os valores."); } catch (e) { b.disabled = false; fail(e); } }); acts.append(b); }
+   c.append(acts); body.append(c); return;
+  }
+  const paint = () => {
+   const words = norm(q.value).split(/\s+/).filter(Boolean), hit = shelf().filter(i => i.kind === O.kind && words.every(w => norm(i.name + " " + i.sides + " " + i.allergens).includes(w)));
+   grid.replaceChildren(...hit.map(i => {
+    const b = btn("tr-card tor-item", "", () => libraryDialog(i)), t = el("div", "tor-item-copy"); b.setAttribute("aria-label", "Editar refeição: " + i.name);
+    t.append(el("strong", "", i.name)); if (i.sides) t.append(el("span", "tr-muted", i.sides)); t.append(el("span", "tr-muted", contains(i)));
+    b.append(photo(i, "tor-item-photo"), t, i.nutrition ? factsRow(i.nutrition) : el("div", "tor-nut is-empty tr-muted", "Sem valores nutricionais")); return b;
+   }));
+   if (!hit.length) grid.append(el("p", "tr-muted", words.length ? "Nenhuma refeição encontrada." : O.kind === "snack" ? "Ainda não há snacks." : "Ainda não há marmitas."));
+  };
+  q.addEventListener("input", () => { O.find = q.value; paint(); }); paint(); body.append(bar, grid);
+ }
+ function libraryDialog(item, preset = {}) {
+  const x = item || {kind: preset.kind || "marmita", name: preset.name || "", sides: "", allergens: "", dish_id: null, image_id: null, nutrition: null};
+  const ui = K().dialog(item ? "Editar refeição" : "Nova refeição"); ui.dlg.classList.add("tml-wide");
+  const top = el("div", "tor-meal-top"), left = el("div", "tor-meal-photo"), right = el("div", "tor-meal-fields"), prev = el("div"); prev.append(photo(x, "tor-photo"));
+  const file = K().input("file", null, {accept: "image/png,image/jpeg,image/webp"}); let url = null;
+  left.append(prev); K().field(left, "Fotografia", file);
+  file.addEventListener("change", () => { const f = file.files[0]; if (!f) return; if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(f); const i = el("img", "tor-photo"); i.alt = ""; i.src = url; prev.replaceChildren(i); });
+  ui.dlg.addEventListener("close", () => { if (url) URL.revokeObjectURL(url); });
+  const name = K().field(right, "Nome", K().input("text", x.name, {maxLength: 300, required: true})), kind = K().field(right, "Tipo", K().select([["marmita", "Marmita"], ["snack", "Snack"]], x.kind));
+  const sides = K().field(right, "Acompanhamento", K().input("text", x.sides, {maxLength: 300, placeholder: "Ex.: Brócolos e cenoura"})), al = K().field(right, "Alergénios", K().input("text", x.allergens, {maxLength: 300, placeholder: "Ex.: peixe, leite"}));
+  top.append(left, right);
+  const facts = el("div", "tor-facts4"), hint = el("p", "tr-muted tor-hint"), inputs = {}; hint.setAttribute("role", "status");
+  for (const [k, label, u] of FACTS) { inputs[k] = K().field(facts, label + " (" + u + ")", K().input("text", x.nutrition ? String(x.nutrition[k]).replace(".", ",") : "", {maxLength: 7})); inputs[k].inputMode = "decimal"; }
+  const val = k => { const t = inputs[k].value.trim().replace(",", "."); return t === "" ? null : Number(t); };
+  // Energia calculada pelos macros (4, 4 e 9 kcal por grama), para apanhar enganos.
+  const check = () => {
+   const [e, p, c, f] = FACTS.map(([k]) => val(k)); hint.classList.remove("is-bad");
+   if ([p, c, f].some(v => v === null || Number.isNaN(v))) { hint.textContent = "Porção standard. Sem valores, o jogador não vê esta informação."; return; }
+   const sum = Math.round(p * 4 + c * 4 + f * 9), off = e !== null && Math.abs(sum - e) > Math.max(30, sum * .1);
+   hint.textContent = "Pelos macros dá cerca de " + num(sum) + " kcal." + (off ? " Confirma os valores." : ""); hint.classList.toggle("is-bad", off);
+  };
+  for (const k in inputs) inputs[k].addEventListener("input", check); check();
+  ui.fields.append(top, el("h4", "tor-h4", "Por porção"), facts, hint);
+  const settle = async r => { O.list.library = r.library; if (O.id) { const id = O.id, v = await api("/" + id); if (O.id === id) O.view = v; } };
+  const del = item && btn("tr-ghost is-danger", "Apagar", async () => { if (!confirm("Apagar «" + item.name + "» da biblioteca? Os formulários que já a têm não mudam.")) return; try { await settled(); await settle(await api("/library/" + item.id, "DELETE")); ui.dlg.close(); rerender(); K().say("Refeição apagada."); } catch (e) { ui.error.textContent = msg(e); } });
+  K().submitWith(ui, "Guardar", run(async () => {
+   if (!name.value.trim()) throw Error("Dá um nome à refeição.");
+   const n = {}; for (const [k] of FACTS) { n[k] = val(k); if (Number.isNaN(n[k])) throw Error("invalid_order_nutrition"); }
+   await settled();
+   const next = {kind: kind.value, name: name.value, sides: sides.value, allergens: al.value, dish_id: x.dish_id, image_id: x.image_id, nutrition: n};
+   if (file.files[0]) x.image_id = next.image_id = (await api("/images", "POST", {image: await shrink(file.files[0])})).id;
+   const r = await api("/library" + (item ? "/" + item.id : ""), item ? "PUT" : "POST", next);
+   if (preset.then) { O.list.library = r.library; await preset.then(r.library.find(i => i.id === r.id)); } else { await settle(r); O.kind = kind.value; }
+   rerender(); K().say(item ? "Refeição guardada." : "Refeição criada.");
+  }), del || undefined);
  }
 
  /* ---------- Divisões ---------- */
@@ -400,6 +474,6 @@
   Promise.all([...s.querySelectorAll("img")].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; }))).then(() => window.print());
  }
 
- const summary = () => { if (O.team !== K().S.team || !O.view || O.sub === "divs") return ""; const n = O.view.roster.filter(p => p.answered).length, x = O.view.rows.filter(r => r.source === "extra").length; return n + " de " + O.view.roster.length + " responderam" + (x ? " · " + plural(x, "pedido extra", "pedidos extra") : ""); };
+ const summary = () => { if (O.team === K().S.team && O.list && O.sub === "lib") { const n = k => shelf().filter(i => i.kind === k).length; return plural(n("marmita"), "marmita", "marmitas") + " · " + plural(n("snack"), "snack", "snacks"); } if (O.team !== K().S.team || !O.view || O.sub === "divs") return ""; const n = O.view.roster.filter(p => p.answered).length, x = O.view.rows.filter(r => r.source === "extra").length; return n + " de " + O.view.roster.length + " responderam" + (x ? " · " + plural(x, "pedido extra", "pedidos extra") : ""); };
  window.TmTeamOrders = {render, headActions, summary, reset: () => { O.team = null; O.list = null; }};
 })();

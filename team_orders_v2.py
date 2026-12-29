@@ -36,7 +36,9 @@ import team_reports_v2 as teams
 
 LISBON = ZoneInfo("Europe/Lisbon")
 DIVISIONS = ("Jogadores", "Equipa técnica", "Performance/Médico", "Comunicação", "Direção", "Staff 1", "Staff 2")
-MAX_MEALS, MAX_OPTIONS, MAX_EXTRAS, MAX_ADDED = 4, 10, 50, 60
+MAX_MEALS, MAX_OPTIONS, MAX_EXTRAS, MAX_ADDED, MAX_LIBRARY = 4, 10, 50, 60, 300
+KINDS = ("marmita", "snack")
+NUTRITION = (("kcal", 5000), ("protein", 500), ("carbs", 900), ("fat", 500))
 _TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 _TOKEN = re.compile(r"^[A-Za-z0-9_-]{12,40}$")
 
@@ -63,6 +65,12 @@ def initialize(c):
     c.execute("""CREATE TABLE IF NOT EXISTS v2_team_order_images (
         id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
         image_base64 TEXT NOT NULL, created_at TEXT NOT NULL)""")
+    # Biblioteca de refeições de cada equipa (29/12/2026): porções standard, com valores por porção.
+    c.execute("""CREATE TABLE IF NOT EXISTS v2_team_order_library (
+        id TEXT PRIMARY KEY, team_id TEXT NOT NULL REFERENCES v2_report_teams(id),
+        kind TEXT NOT NULL, name TEXT NOT NULL, sides TEXT NOT NULL, allergens TEXT NOT NULL,
+        kcal DOUBLE PRECISION, protein DOUBLE PRECISION, carbs DOUBLE PRECISION, fat DOUBLE PRECISION,
+        dish_id TEXT, image_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""")
 
 
 def public_base():
@@ -220,8 +228,119 @@ def delete_person(c, team_id, person_id):
     c.execute("DELETE FROM v2_team_order_people WHERE id=?", (person_id,))
 
 
+# ---------- biblioteca de refeições ----------
+def _nutrition(raw):
+    """Os quatro valores por porção, ou ``None`` se estiverem todos vazios."""
+    raw = raw or {}
+    if not isinstance(raw, dict):
+        raise ValueError("invalid_order_nutrition")
+    given = {k: raw.get(k) for k, _ in NUTRITION if raw.get(k) not in (None, "")}
+    if not given:
+        return None
+    if len(given) != len(NUTRITION):
+        raise ValueError("incomplete_order_nutrition")
+    out = {}
+    for key, top in NUTRITION:
+        value = given[key]
+        if isinstance(value, bool):
+            raise ValueError("invalid_order_nutrition")
+        try:
+            value = float(str(value).strip().replace(",", "."))
+        except ValueError as exc:
+            raise ValueError("invalid_order_nutrition") from exc
+        if not 0 <= value <= top:
+            raise ValueError("invalid_order_nutrition")
+        out[key] = round(value, 1)
+    return out
+
+
+def _library_item(row):
+    values = {k: row[k] for k, _ in NUTRITION}
+    return {**{k: row[k] for k in ("id", "kind", "name", "sides", "allergens", "dish_id", "image_id")},
+            "nutrition": None if any(v is None for v in values.values()) else {k: round(float(v), 1) for k, v in values.items()}}
+
+
+def library(c, team_id):
+    _team(c, team_id)
+    items = [_library_item(r) for r in c.execute("SELECT * FROM v2_team_order_library WHERE team_id=?", (team_id,)).fetchall()]
+    return sorted(items, key=lambda i: (KINDS.index(i["kind"]), fold(i["name"])))
+
+
+def _library_row(c, team_id, item_id):
+    row = c.execute("SELECT * FROM v2_team_order_library WHERE id=? AND team_id=?", (str(item_id), team_id)).fetchone()
+    if not row:
+        raise LookupError("order_library_not_found")
+    return row
+
+
+def save_library(c, team_id, payload, item_id=None):
+    """Cria ou altera uma refeição. Os formulários ainda abertos passam a mostrar a versão nova."""
+    items = library(c, team_id)
+    old = _library_item(_library_row(c, team_id, item_id)) if item_id else None
+    if payload.get("kind") not in KINDS:
+        raise ValueError("invalid_order_kind")
+    if not item_id and len(items) >= MAX_LIBRARY:
+        raise ValueError("too_many_order_library")
+    name = _text(_text(payload.get("name"), 100_000, "invalid_order_option", required=True), 300, "order_text_too_long")
+    if any(i["id"] != item_id and i["kind"] == payload["kind"] and fold(i["name"]) == fold(name) for i in items):
+        raise ValueError("duplicate_order_library")
+    image_id = payload.get("image_id") or None
+    if image_id and not c.execute("SELECT 1 FROM v2_team_order_images WHERE id=? AND team_id=?", (str(image_id), team_id)).fetchone():
+        raise ValueError("invalid_order_image")
+    dish = payload.get("dish_id") or None
+    if dish and not c.execute("SELECT 1 FROM v2_dish_library WHERE id=?", (str(dish),)).fetchone():
+        dish = None
+    values = _nutrition(payload.get("nutrition")) or {}
+    fields = (payload["kind"], name, _text(payload.get("sides"), 300, "order_text_too_long"), _text(payload.get("allergens"), 300, "order_text_too_long"),
+              *(values.get(k) for k, _ in NUTRITION), dish, image_id, _now())
+    if old:
+        c.execute("""UPDATE v2_team_order_library SET kind=?,name=?,sides=?,allergens=?,kcal=?,protein=?,carbs=?,fat=?,dish_id=?,image_id=?,updated_at=?
+            WHERE id=?""", (*fields, item_id))
+        _refresh_open_forms(c, team_id, item_id)
+        return item_id
+    key = secrets.token_hex(16)
+    c.execute("""INSERT INTO v2_team_order_library(kind,name,sides,allergens,kcal,protein,carbs,fat,dish_id,image_id,updated_at,id,team_id,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (*fields, key, team_id, _now()))
+    return key
+
+
+def delete_library(c, team_id, item_id):
+    """Os formulários que já a usam ficam com a cópia que têm."""
+    _library_row(c, team_id, item_id)
+    c.execute("DELETE FROM v2_team_order_library WHERE id=?", (item_id,))
+
+
+def import_library(c, team_id):
+    """Traz os pratos já usados em formulários desta equipa que ainda não estão na biblioteca."""
+    have, added = {(i["kind"], fold(i["name"])) for i in library(c, team_id)}, 0
+    for u in list_forms(c, team_id)["used"]:
+        kind = "snack" if re.search(r"snack|lanche", fold(u["meal"])) else "marmita"
+        if (kind, fold(u["name"])) not in have and len(have) < MAX_LIBRARY:
+            save_library(c, team_id, {**u, "kind": kind})
+            have.add((kind, fold(u["name"])))
+            added += 1
+    return added
+
+
+def _from_library(item):
+    return {k: item[k] for k in ("name", "sides", "allergens", "dish_id", "image_id", "nutrition")}
+
+
+def _refresh_open_forms(c, team_id, item_id):
+    fresh = _from_library(_library_item(_library_row(c, team_id, item_id)))
+    for row in c.execute("SELECT * FROM v2_team_order_forms WHERE team_id=?", (team_id,)).fetchall():
+        form = _load(row)
+        hits = [o for m in form["data"]["meals"] for o in m["options"] if o.get("library_id") == item_id]
+        if hits and not is_closed(form):
+            for o in hits:
+                o.update(fresh)
+            c.execute("UPDATE v2_team_order_forms SET data_json=?,updated_at=? WHERE id=?", (json.dumps(form["data"], ensure_ascii=False), _now(), form["id"]))
+
+
 # ---------- formulários ----------
-def _meals(c, team_id, raw):
+def _meals(c, team_id, raw, live=True):
+    """``live``: num formulário aberto, uma opção da biblioteca segue sempre a versão atual da refeição."""
+    shelf = {i["id"]: i for i in library(c, team_id)}
     if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_MEALS:
         raise ValueError("invalid_order_meals")
     out, ids = [], set()
@@ -248,7 +367,12 @@ def _meals(c, team_id, raw):
             options.append({"id": ident(o.get("id")), "name": _text(name, 300, "order_text_too_long"),
                             "sides": _text(o.get("sides"), 300, "order_text_too_long"),
                             "allergens": _text(o.get("allergens"), 300, "order_text_too_long"),
-                            "dish_id": dish, "image_id": image})
+                            "dish_id": dish, "image_id": image, "nutrition": _nutrition(o.get("nutrition")), "library_id": None})
+            item = shelf.get(o.get("library_id")) if isinstance(o.get("library_id"), str) else None
+            if item:
+                options[-1]["library_id"] = item["id"]
+                if live:
+                    options[-1].update(_from_library(item))
         out.append({"id": ident(meal.get("id")), "name": _text(meal.get("name"), 40, "invalid_order_meals", required=True),
                     "options": options})
     if len({fold(m["name"]) for m in out}) != len(out):
@@ -317,9 +441,10 @@ def create_form(c, team_id, payload, now=None):
     """Novo formulário. Com ``copy_from`` aproveita refeições, opções e definições de outro."""
     divisions(c, team_id)
     data = {"meals": [{"id": secrets.token_hex(4), "name": n, "options": []} for n in ("Marmita", "Snack")],
-            "off": [], "allergens": True, "notes": True, "random": True}
+            "off": [], "allergens": True, "nutrition": True, "notes": True, "random": True}
     if payload.get("copy_from"):
         data = _get(c, team_id, payload["copy_from"])["data"]
+        data["meals"] = _meals(c, team_id, data["meals"])  # valores atuais da biblioteca
     data["game"] = _game(payload.get("game"))
     title, *rest = _fields(payload)
     if c.execute("SELECT COUNT(*) AS n FROM v2_team_order_forms WHERE team_id=?", (team_id,)).fetchone()["n"] >= 1000:
@@ -334,7 +459,7 @@ def create_form(c, team_id, payload, now=None):
 def update_form(c, team_id, form_id, payload, now=None):
     form = _get(c, team_id, form_id)
     title, *rest = _fields(payload)
-    meals = _meals(c, team_id, payload.get("meals"))
+    meals = _meals(c, team_id, payload.get("meals"), live=not is_closed({"closes_on": rest[3], "closes_time": rest[4]}, now))
     keep = {m["id"]: {o["id"] for o in m["options"]} for m in meals}
     for a in _answers(c, form_id):
         if a["source"] == "draw":
@@ -346,7 +471,7 @@ def update_form(c, team_id, form_id, payload, now=None):
     off = [d for d in (payload.get("off") or []) if d in known]
     if len(off) >= len(known):
         raise ValueError("order_no_divisions")
-    data = {"meals": meals, "off": off, **{k: bool(payload.get(k, True)) for k in ("allergens", "notes", "random")}}
+    data = {"meals": meals, "off": off, **{k: bool(payload.get(k, True)) for k in ("allergens", "nutrition", "notes", "random")}}
     data["game"] = _game(payload["game"]) if "game" in payload else game_of(c, form)
     c.execute("""UPDATE v2_team_order_forms SET title=?,deliver_on=?,deliver_time=?,place=?,closes_on=?,closes_time=?,
         data_json=?,updated_at=? WHERE id=?""", (title, *rest, json.dumps(data, ensure_ascii=False), _now(), form_id))
@@ -381,7 +506,7 @@ def list_forms(c, team_id, now=None):
         for m in f["data"]["meals"]:
             for o in m["options"]:
                 used.setdefault(o["dish_id"] or fold(o["name"]), {**{k: o[k] for k in ("name", "sides", "allergens", "dish_id", "image_id")}, "meal": m["name"]})
-    return {"forms": forms, "divisions": divisions(c, team_id), "used": list(used.values())[:200]}
+    return {"forms": forms, "divisions": divisions(c, team_id), "used": list(used.values())[:200], "library": library(c, team_id)}
 
 
 # ---------- respostas ----------
@@ -606,7 +731,8 @@ def public_view(c, token, now=None):
     data = form["data"]
     meals = [{"id": m["id"], "name": m["name"], "options": [
         {"id": o["id"], "name": o["name"], "sides": o["sides"], "photo": bool(o["dish_id"] or o["image_id"]),
-         "allergens": o["allergens"] if data["allergens"] else ""} for o in m["options"]]} for m in data["meals"] if m["options"]]
+         "allergens": o["allergens"] if data["allergens"] else "",
+         "nutrition": o.get("nutrition") if data.get("nutrition", True) else None} for o in m["options"]]} for m in data["meals"] if m["options"]]
     state = "closed" if is_closed(form, now) else "open" if meals else "not_ready"
     emblem = _emblem(c, form["team_id"])
     return {"state": state, "club": team["club"], "emblem": bool(emblem), "color": emblem[1] if emblem else None, "title": form["title"], "game": game_of(c, form),
