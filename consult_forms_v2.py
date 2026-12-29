@@ -78,6 +78,8 @@ STEPS = [
          "min": 100, "max": 230, "step": 1},
         {"id": "weight_kg", "short": "Peso atual", "type": "number", "label": "Qual o teu peso atual?", "unit": "kg",
          "required": True, "min": 25, "max": 250, "step": 0.1},
+        {"id": "comfort_weight_kg", "short": "Peso em que se sente confortável", "type": "number",
+         "label": "Com que peso te sentes confortável?", "unit": "kg", "min": 25, "max": 250, "step": 0.1},
         {"id": "weighs_daily", "short": "Pesa-se diariamente", "type": "choice", "required": True,
          "label": "Tens o hábito de te pesar diariamente?", "options": YES_NO},
         {"id": "conditions", "short": "Patologias", "type": "text", "max": 500,
@@ -88,7 +90,7 @@ STEPS = [
          "label": "Intolerâncias alimentares ou alimentos com que sintas desconforto gastrointestinal"},
         {"id": "previous_nutrition", "short": "Acompanhamento nutricional anterior", "type": "choice", "required": True,
          "label": "Já tiveste algum acompanhamento nutricional antes?", "options": YES_NO},
-        {"id": "goals", "short": "Objetivos", "type": "multi", "label": "Qual(ais) o(s) teu(s) objetivo(s)?",
+        {"id": "goals", "short": "Objetivos", "type": "multi", "label": "Quais são os teus objetivos?",
          "required": True, "other": True,
          "options": [["weight_loss", "Emagrecimento"], ["muscle", "Aumento de massa muscular"],
                      ["performance", "Maximização do rendimento desportivo"], ["health", "Otimização de saúde"],
@@ -130,7 +132,7 @@ STEPS = [
          "hint": "Exemplo: futebol, musculação, corrida.",
          "options": [["never", "Nunca (0 dias)"], ["d1_2", "Às vezes (1–2 dias)"], ["d3_4", "Frequentemente (3–4 dias)"],
                      ["d5_6", "Quase todos os dias (5–6 dias)"], ["daily", "Todos os dias"]]},
-        {"id": "sports", "short": "Desportos", "type": "multi", "label": "Qual(ais) destes desportos praticas?",
+        {"id": "sports", "short": "Desportos", "type": "multi", "label": "Que desportos praticas?",
          "when_not": {"activity": ["never", None]}, "other": True,
          "options": [["football", "Futebol"], ["futsal", "Futsal"], ["cycling", "Ciclismo"], ["swimming", "Natação"],
                      ["volleyball", "Voleibol"], ["handball", "Andebol"], ["basketball", "Basquetebol"],
@@ -141,7 +143,7 @@ STEPS = [
          "options": [["recreational", "Recreativa"], ["semi", "Semiprofissional"], ["pro", "Profissional"]]},
         {"id": "weekly_routine", "short": "Rotina semanal", "type": "textarea", "max": 2000,
          "when_not": {"activity": ["never", None]},
-         "label": "Descreve-nos a tua rotina de treinos e de jogos, caso se aplique, numa semana típica.",
+         "label": "Descreve-nos a tua rotina de treinos numa semana típica.",
          "placeholder": "Ex.: Segunda-feira: treino de futebol às 10h30 e ginásio às 14h00."},
         {"id": "devices", "short": "Monitorização", "type": "multi", "other": True,
          "label": "Usas algum aparelho de monitorização de sono/treino?",
@@ -149,7 +151,7 @@ STEPS = [
                      ["none", "Não uso"], OTHER]},
         {"id": "recovery", "short": "Estratégias de recuperação", "type": "choice", "options": YES_NO,
          "label": "Fazes alguma estratégia de recuperação?",
-         "hint": "Ex.: ice baths, pressoterapia, foam roll, massagem desportiva."},
+         "hint": "Ex.: banhos de gelo, pressoterapia, foam roller, massagem desportiva."},
     ]},
     {"id": "habits", "title": "Hábitos e preferências alimentares", "fields": [
         {"id": "diet_pattern", "short": "Padrão alimentar", "type": "choice", "label": "Padrão alimentar", "required": True,
@@ -157,8 +159,12 @@ STEPS = [
                      ["pescetarian", "Pescetariano (não come carne, mas come peixe)"],
                      ["ovolacto", "Ovolactovegetariano (não come carne nem peixe, mas laticínios sim)"],
                      ["vegetarian", "Vegetariano"], ["vegan", "Vegan"]]},
-        {"id": "favorite_foods", "short": "Alimentos preferidos", "type": "textarea", "label": "Alimentos preferidos", "max": 1000},
-        {"id": "disliked_foods", "short": "Alimentos de que não gosta", "type": "text", "label": "Alimentos de que não gostas", "max": 500},
+        # 29/12/2026: texto livre, com sugestões em pílulas por baixo que se juntam ao texto (respostas mais honestas).
+        {"id": "favorite_foods", "short": "Alimentos preferidos", "type": "textarea", "label": "Alimentos preferidos", "max": 1000,
+         "suggest": ["Pão", "Ovos", "Fruta", "Doces", "Carne", "Peixe", "Massa", "Arroz", "Legumes", "Leite", "Iogurtes",
+                     "Queijo", "Frutos secos"]},
+        {"id": "disliked_foods", "short": "Alimentos de que não gosta", "type": "text", "label": "Alimentos de que não gostas", "max": 500,
+         "suggest": ["Legumes", "Peixe", "Carne", "Ovos", "Leite", "Iogurtes", "Queijo", "Leguminosas", "Fruta"]},
         {"id": "shopping", "short": "Quem faz as compras", "type": "choice", "label": "Quem vai às compras?",
          "required": True, "other": True, "options": WHO},
         {"id": "supermarkets", "short": "Supermercados", "type": "multi", "label": "Em que supermercados?",
@@ -170,10 +176,10 @@ STEPS = [
         {"id": "weighs_food", "short": "Pesa a comida", "type": "choice", "label": "Pesas a comida?", "required": True,
          "options": [["never", "Nunca"], ["sometimes", "Às vezes"], ["often", "Frequentemente"],
                      ["almost_daily", "Quase todos os dias"], ["daily", "Todos os dias"]]},
-        {"id": "water", "short": "Água por dia", "type": "choice", "required": True,
+        {"id": "water", "short": "Água por dia", "type": "choice", "compact": True, "required": True,
          "label": "Que quantidade de água costumas beber por dia?",
          "hint": "Além da que bebes durante os treinos, se for o caso.",
-         "options": [["lt05", "< 0,5 L"], ["05_1", "0,5 – 1,0 L"], ["1_2", "1,0 – 2,0 L"], ["gt2", "> 2,0 L"]]},
+         "options": [["lt05", "< 0,5 L"], ["05_1", "0,5–1 L"], ["1_2", "1–2 L"], ["gt2", "> 2 L"]]},
         {"id": "urine_color", "short": "Cor da urina (1–7)", "type": "choice", "compact": True, "swatches": True,
          "label": "Qual a cor da tua primeira urina do dia?", "required": True,
          "hint": "1 é a mais clara e 7 a mais escura.",
@@ -181,9 +187,12 @@ STEPS = [
         {"id": "coffee", "short": "Cafés por dia", "type": "choice", "compact": True, "label": "Cafés por dia",
          "required": True, "options": [["0", "0"], ["1_2", "1–2"], ["2_3", "2–3"], ["3_4", "3–4"], ["gt4", "> 4"]]},
         {"id": "alcohol", "short": "Bebidas alcoólicas/semana", "type": "choice", "compact": True, "unit": "copos/bebidas",
-         "label": "Bebidas alcoólicas por semana", "required": True, "options": _scale(0, 10)},
+         "label": "Bebidas alcoólicas por semana", "required": True, "options": _scale(0, 9) + [["10", "10+"]]},
         {"id": "frequency", "type": "freq", "label": "Com que frequência incluis…", "required": True,
-         "hint": "Numa semana normal, em quantos dias comes cada alimento?", "rows": [
+         "hint": "Numa semana normal, em quantos dias comes cada alimento?",
+         # 29/12/2026: sub-secções para dar respiro (chave da primeira linha de cada grupo, título).
+         "groups": [["soup", "Sopa, legumes, fruta e leguminosas"], ["fish", "Proteínas"], ["nuts", "Gorduras e outros"]],
+         "rows": [
              ["soup", "Sopa", "", F_DAY2], ["vegetables", "Legumes no prato", "", F_DAY2],
              ["fruit", "Fruta", "", F_DAY5],
              ["legumes", "Leguminosas", "feijão, grão, lentilhas, ervilhas…", F_DAY2],
@@ -220,7 +229,7 @@ STEPS = [
     ]},
     {"id": "changes", "title": "Mudanças na tua alimentação", "fields": [
         {"id": "alternatives", "short": "Opções que aceita", "type": "multi", "other": True,
-         "label": "Seleciona as opções que gostas ou que estarias disposto/a a experimentar.",
+         "label": "Escolhe as opções de que gostas ou que estarias disposto/a a experimentar.",
          "options": [["eggs_bread", "Ovos mexidos com pão e fruta"], ["toast_yogurt", "Tosta mista com iogurte e fruta"],
                      ["bread_cheese_jam", "Pão com queijo fresco e compota/doce"],
                      ["avocado_egg", "Tosta de abacate e ovo"], ["salmon_toast", "Tosta de salmão fumado e queijo creme"],
@@ -235,7 +244,7 @@ STEPS = [
         {"id": "supplements", "short": "Suplementos", "type": "multi", "label": "Que suplementos fazes?",
          "required": True, "other": True,
          "options": [["none", "Não faço"], ["creatine", "Creatina"], ["beta_alanine", "Beta-alanina"],
-                     ["omega3", "Ómega-3"], ["tart_cherry", "Tart Cherry"], ["multivitamin", "Multivitamínico"],
+                     ["omega3", "Ómega-3"], ["tart_cherry", "Tart cherry"], ["multivitamin", "Multivitamínico"],
                      ["vit_d", "Vitamina D"], ["vit_b12", "Vitamina B12"], ["whey", "Proteína whey"], OTHER]},
         {"id": "supplements_info", "short": "Marca, dose e quando", "type": "details", "of": "supplements",
          "label": "Para cada suplemento, diz-nos a marca, a dose e quando tomas.",
@@ -243,9 +252,12 @@ STEPS = [
          "placeholders": ["Ex.: marca X", "Ex.: 5 g", "Ex.: antes do treino"],
          "when_not": {"supplements": [None, ["none"]]}},
         {"id": "athlete", "short": "Tem jogos ou competições", "type": "choice", "options": YES_NO,
-         "label": "És atleta ou tens jogos ou competições?"},
+         "label": "Tens jogos ou competições?"},
     ]},
     {"id": "game_day", "title": "Hábitos em dia de jogo/competição", "when": {"athlete": "yes"}, "fields": [
+        {"id": "game_schedule", "short": "Quando tem jogos", "type": "text",
+         "label": "Quando costumas ter jogos ou competições?",
+         "placeholder": "Ex.: sábados à tarde, de 15 em 15 dias", "max": 300},
         {"id": "day_before_change", "short": "Muda a alimentação na véspera", "type": "choice", "options": YES_NO,
          "label": "No dia anterior ao jogo/competição costumas alterar algo na tua alimentação?"},
         {"id": "day_before_what", "short": "O que muda na véspera", "type": "text", "label": "O quê?", "required": True,
@@ -282,29 +294,43 @@ SECTIONS = STEPS  # secções do Google Forms (usadas para agrupar no backoffice
 # Ecrãs curtos para quem preenche: as mesmas perguntas, reorganizadas em passos pequenos.
 # (secção, perguntas); o título de cada ecrã é o nome da secção.
 LAYOUT = [
-    ("Sobre ti", ["for_whom", "full_name", "attendee_name", "relation", "birth_date"]),
+    ("Sobre ti", ["for_whom", "full_name", "attendee_name", "relation", "birth_date", "sex"]),
     ("Sobre ti", ["occupation", "city", "lives_with", "heard_from", "nif"]),
-    ("Saúde", ["sex", "height_cm", "weight_kg", "weighs_daily"]),
     ("Saúde", ["conditions", "medication", "allergies", "intolerances", "smoking"]),
     ("Saúde", ["sleep_hours", "sleep_quality"]),
+    ("Saúde", ["height_cm", "weight_kg", "comfort_weight_kg", "weighs_daily"]),
     ("Saúde", ["goals", "previous_nutrition"]),
     ("Saúde feminina", ["cycle", "amenorrhea_since", "last_period", "heavy_flow"]),
     ("Saúde feminina", ["cycle_performance", "cycle_symptoms", "pms", "pill", "pill_which"]),
-    ("Treino", ["activity", "sports", "sport_level"]),
+    ("Treino", ["activity", "sports", "sport_level", "athlete"]),
     ("Treino", ["weekly_routine", "devices", "recovery"]),
     ("Alimentação", ["diet_pattern", "favorite_foods", "disliked_foods"]),
     ("Alimentação", ["shopping", "supermarkets", "cooking", "weighs_food"]),
     ("Alimentação", ["water", "urine_color", "coffee", "alcohol", "meal_drinks"]),
-    ("Alimentação", ["frequency"]),
+    # 29/12/2026: a frequência em três ecrãs seguidos (menos scroll), um por grupo.
+    ("Alimentação", ["frequency#0"]),
+    ("Alimentação", ["frequency#1"]),
+    ("Alimentação", ["frequency#2"]),
     ("Diário alimentar", ["meals"]),
     ("Diário alimentar", ["protein_portion", "carb_portion"]),
     ("Mudanças", ["alternatives", "motivation"]),
-    ("Suplementação", ["supplements", "supplements_info", "athlete"]),
-    ("Dia de jogo", ["day_before_change", "day_before_what", "game_day_change", "game_day_what"]),
-    ("Dia de jogo", ["before_game", "during_game"]),
+    # 29/12/2026: competição é um detalhe; vem depois da alimentação do dia a dia e antes da suplementação (a pergunta-chave está no Treino).
+    ("Competição", ["game_schedule", "day_before_change", "day_before_what", "game_day_change", "game_day_what"]),
+    ("Competição", ["before_game", "during_game"]),
+    ("Suplementação", ["supplements", "supplements_info"]),
     ("Notas", ["notes", "consent"]),
 ]
-_SECTION_WHEN = {"Saúde feminina": {"sex": "F"}, "Dia de jogo": {"athlete": "yes"}}
+_SECTION_WHEN = {"Saúde feminina": {"sex": "F"}, "Competição": {"athlete": "yes"}}
+
+
+def _freq_part(f, n):
+    """Parte n da frequência: só as linhas desse grupo, com o título do grupo (mesma pergunta, mesmas respostas)."""
+    starts = [k for k, _ in f["groups"]] + [None]
+    keys = [r[0] for r in f["rows"]]
+    a = keys.index(starts[n]); b = keys.index(starts[n + 1]) if starts[n + 1] else len(keys)
+    part = dict(f, rows=f["rows"][a:b])
+    part.pop("groups", None)  # os grupos só servem para dividir; não se mostra título
+    return part
 
 
 def _screens():
@@ -312,6 +338,9 @@ def _screens():
     for i, (group, ids) in enumerate(LAYOUT):
         fields = []
         for fid in ids:
+            if "#" in fid:
+                fields.append(_freq_part(FIELDS[fid.split("#")[0]], int(fid.split("#")[1])))
+                continue
             fields.append(FIELDS[fid])
             if fid + "_other" in FIELDS:
                 fields.append(FIELDS[fid + "_other"])
@@ -320,7 +349,7 @@ def _screens():
         if group in _SECTION_WHEN:
             step["when"] = _SECTION_WHEN[group]
         out.append(step)
-    assert sorted(used) == sorted(FIELDS), "todas as perguntas têm de estar num ecrã"
+    assert set(used) == set(FIELDS), "todas as perguntas têm de estar num ecrã"
     return out
 
 
@@ -495,7 +524,8 @@ def summary(answers):
     add("Objetivos", [item("Objetivos", v("goals")),
                       item("Motivação para mudar", f"{motivation}/10" if motivation not in (None, "") else ""),
                       item("Acompanhamento anterior", v("previous_nutrition"))])
-    body_line = " · ".join(x for x in (v("height_cm"), v("weight_kg")) if x)
+    body_line = " · ".join(x for x in (v("height_cm"), v("weight_kg"),
+                                       ("confortável com " + v("comfort_weight_kg")) if v("comfort_weight_kg") else "") if x)
     sleep = " · ".join(x for x in (v("sleep_hours"), ("qualidade " + str(answers["sleep_quality"]) + "/5") if answers.get("sleep_quality") else "") if x)
     add("Saúde", [item("Altura e peso", body_line), item("Patologias", v("conditions")), item("Medicação", v("medication")),
                   item("Alergias", v("allergies")), item("Intolerâncias", v("intolerances")),
@@ -826,8 +856,8 @@ def public_view(c, token, now=None, today=None):
 
 # Acompanhamento (29/12/2026): o formulário é sempre do próprio atleta, por isso não perguntamos
 # «Para quem é esta consulta?». A resposta fica «Para mim», para o resto (nome, perfil) funcionar igual.
-# Também não pedimos o nome completo: já o temos e é uma pergunta estranha para atletas.
-FOLLOWUP_HIDDEN = ("for_whom", "full_name", "attendee_name", "relation")
+# Também não pedimos o nome completo nem a profissão: já o temos ou não interessa para atletas.
+FOLLOWUP_HIDDEN = ("for_whom", "full_name", "attendee_name", "relation", "occupation")
 
 
 def _hidden(row):
@@ -853,6 +883,10 @@ def _followup_steps(steps):
             fields.append(f)
         step["fields"] = fields
         out.append(step)
+    # Sem as perguntas escondidas, o «Sobre ti» cabe num só ecrã.
+    if len(out) > 1 and out[0]["group"] == out[1]["group"]:
+        out[1] = dict(out[1], fields=out[0]["fields"] + out[1]["fields"])
+        out = out[1:]
     return out
 
 
