@@ -340,3 +340,35 @@ html[data-admin-theme="dark"] body .tm-as-filter-pop .tm-as-filter-seg button[ar
 html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-apply{background:#3d4b63!important;color:#fff!important}
 html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-search,html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-date{background:rgba(120,125,135,.12)!important;border:0!important;box-shadow:none!important}
 html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-seg{background:rgba(120,125,135,.12)!important}
+
+/* ——— 30/12/2026 (canvas «Avaliações · setas, cantos e cartões das métricas», opção A) ——— */
+/* Uma só seta nas listas: a seta desenhada aqui ficava por cima da seta da lista. */
+.tm-as-evo-select:has(.tm-select-shell)::after{content:none;display:none}
+/* Listas, botões e lixo em pill; cards com os cantos dos outros. */
+.tm-as .tm-as-evo-select .tm-select-shell>.tm-select-trigger:not(#z1){border-radius:999px!important}
+.tm-as .tm-as-ghost,.tm-as-dialog .tm-as-ghost{border-radius:999px}
+.tm-as .tm-as-ghost.tm-as-icon-btn{width:38px;min-width:38px;padding:0;border-radius:50%}
+.tm-as-card{border-radius:22px}
+.tm-as-more{border-radius:22px}
+/* Cartões das métricas: neutros, sem linha; a evolução vai para uma etiqueta e a categoria das pregas fica escrita. */
+.tm-as .tm-as-metric:not(#z1){border:0;border-radius:20px;background:var(--tm-ui-card);color:var(--tm-ui-text);padding:16px 18px;gap:6px}
+html[data-admin-theme] .tm-as .tm-as-metric:not(#z1){background:var(--tm-ui-card);border:0}
+.tm-as .tm-as-metric[aria-pressed="true"]:not(#z1){outline:0;background:var(--tm-ui-subcard)}
+.tm-as .tm-as-metric.is-primary:hover{filter:none;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
+.tm-as .tm-as-metric small,.tm-as .tm-as-metric em{color:var(--tm-ui-muted)}
+.tm-as-metric-foot{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.tm-as .tm-as-metric :is(.tm-as-metric-foot em,.tm-as-cat){display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;font-weight:500;line-height:1}
+.tm-as .tm-as-metric:is(.tm-as-trend-favourable,.tm-as-trend-steady,.tm-as-trend-unfavourable) .tm-as-metric-foot em,.tm-as .tm-as-cat{padding:5px 10px;border-radius:999px}
+.tm-as .tm-as-trend-favourable .tm-as-metric-foot em{background:#1f3326;color:#9ed9b6}
+.tm-as .tm-as-trend-steady .tm-as-metric-foot em{background:#332d1b;color:#ead494}
+.tm-as .tm-as-trend-unfavourable .tm-as-metric-foot em{background:#3a2820;color:#e3aa85}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-favourable .tm-as-metric-foot em{background:#e3f2e7;color:#28724e}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-steady .tm-as-metric-foot em{background:#fbf0d6;color:#866624}
+html[data-admin-theme="light"] .tm-as .tm-as-trend-unfavourable .tm-as-metric-foot em{background:#fde6da;color:#9e542e}
+.tm-as .tm-as-cat{background:color-mix(in srgb,var(--tm-skinfold-color) 20%,transparent);color:var(--tm-ui-text)}
+.tm-as .tm-as-cat>i{width:8px;height:8px;border-radius:50%;background:var(--tm-skinfold-color)}
+.tm-as-more .tm-as-metric:not(#z1),html[data-admin-theme] .tm-as-more .tm-as-metric:not(#z1){background:var(--tm-ui-subcard)}
+/* «+ Nova avaliação» na linha do título da página (computador), só com a ficha aberta. */
+.tm-subpage-nav>#tm-as-title-new{margin-left:auto;align-self:center}
+body:not(:has(#tm-assessments-page:not([hidden]) .tm-as.is-person:not(.is-embedded))) #tm-as-title-new,html.tm-tabbar-on #tm-as-title-new{display:none!important}
+html:not(.tm-tabbar-on) body:has(#tm-as-title-new) .tm-as.is-person:not(.is-embedded) .tm-as-person-top:not(:has(.tm-as-back)){display:none}

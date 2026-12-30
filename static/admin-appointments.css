@@ -1556,3 +1556,7 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-to
  .tm-appt-svc-row>.tm-appt-svc-sum{display:block;color:var(--tm-ui-muted)}
  .tm-appt-svc-row>:is(.tm-appt-svc-dur,.tm-appt-svc-price){display:none}
 }
+/* 30/12/2026: blocos da Agenda (semana, dia e mês) sem a linha à esquerda; a cor fica no fundo e num ponto. */
+.tm-appointments-body .tm-appt-wk-item:not(#z1){border-left:0;border-radius:10px;padding-left:8px}
+.tm-appointments-body .tm-appt-calendar-event:not(#z1){border-left-width:0;padding-left:0}
+.tm-appointments-body .tm-appt-calendar-event:not(.tm-appt-calendar-more):not(#z1)::before{content:"";display:inline-block;vertical-align:middle;margin:-2px 5px 0 0;box-sizing:border-box;width:6px;height:6px;border:0;border-left:6px solid;border-left-color:inherit;border-radius:50%}
