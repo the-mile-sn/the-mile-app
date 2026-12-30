@@ -595,7 +595,9 @@
   // ---------- ecrãs ----------
   function bookingTop() {
     var b = data.booking;
-    topInfo.textContent = (acomp() ? T("Anamnese") : T("Formulário pré-consulta")) + (b ? " · " + b.service + " · " + niceDate(b.date, b.start) : "");
+    // Acompanhamento (30/12/2026): só o logótipo, sem «Anamnese» ao lado.
+    if (acomp()) { topInfo.textContent = ""; return; }
+    topInfo.textContent = T("Formulário pré-consulta") + (b ? " · " + b.service + " · " + niceDate(b.date, b.start) : "");
   }
 
   function renderWelcome() {
