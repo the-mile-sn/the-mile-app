@@ -372,3 +372,5 @@ html[data-admin-theme="light"] .tm-as .tm-as-trend-unfavourable .tm-as-metric-fo
 .tm-subpage-nav>#tm-as-title-new{margin-left:auto;align-self:center}
 body:not(:has(#tm-assessments-page:not([hidden]) .tm-as.is-person:not(.is-embedded))) #tm-as-title-new,html.tm-tabbar-on #tm-as-title-new{display:none!important}
 html:not(.tm-tabbar-on) body:has(#tm-as-title-new) .tm-as.is-person:not(.is-embedded) .tm-as-person-top:not(:has(.tm-as-back)){display:none}
+/* 30/12/2026: o hover subtil dos cartões voltou (o fundo neutro do cartão tapava-o). */
+html[data-admin-theme] .tm-as .tm-as-metric.is-primary:not(#z1):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
