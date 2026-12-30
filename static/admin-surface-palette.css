@@ -15518,3 +15518,6 @@ html body .tm-loading:not(#z1):not(#z2)::before{content:"";flex:none;box-sizing:
 html body .tm-load-error:not(#z1){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;min-height:96px;padding:20px 12px;box-sizing:border-box;color:var(--tm-ui-muted);font:500 13px/1.4 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center}
 html body .tm-load-error .tm-load-retry:not(#z1){height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:inherit;font-weight:500;cursor:pointer}
 html body .tm-load-error .tm-load-retry:not(#z1):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
+
+/* 30/12/2026 · Microciclo semanal: o dia de hoje fica só com o fundo suave, sem linha no topo. */
+html[data-admin-theme] #tm-dashboard .tm-db-table th.tm-db-today:not(#z1){box-shadow:none!important;border:0!important;outline:0!important}
