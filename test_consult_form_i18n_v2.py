@@ -72,6 +72,9 @@ class LanguageSavedTests(unittest.TestCase):
         self.assertNotIn("occupation", ids)
         self.assertEqual(ids[:3], ["birth_date", "sex", "city"])
         self.assertEqual(view["answers"], {})
+        # Abrir e carregar em Começar (guarda sem respostas) não esconde as boas-vindas na próxima visita.
+        self.call("/guardar", token, "POST", {"answers": {}, "step": 1})
+        self.assertEqual(self.call("/dados", token)["body"]["answers"], {})
         answers = {k: v for k, v in forms_test.ANSWERS.items() if k not in ("for_whom", "full_name")}
         sent = self.call("/enviar", token, "POST", {"answers": answers, "step": 0})
         self.assertEqual(sent["status"], 200, sent)

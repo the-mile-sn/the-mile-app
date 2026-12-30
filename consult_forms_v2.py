@@ -848,6 +848,9 @@ def public_view(c, token, now=None, today=None):
         # As respostas ficam como estão: com «Para mim» já preenchido, o formulário saltaria a
         # boas-vindas na primeira abertura. O «Para mim» é guardado no servidor (save).
         steps = _followup_steps(steps)
+        # 30/12/2026: o «Para mim» que o servidor guarda sozinho não conta como resposta. Sem isto,
+        # quem só abriu e carregou em Começar (sem responder nada) deixava de ver as boas-vindas.
+        answers = {k: v for k, v in answers.items() if k not in FOLLOWUP_HIDDEN}
     return {"first_name": first, "kind": "acompanhamento" if acomp else "consulta", "lang": lang, "sex": sex, "status": row["status"], "step": row["step"], "portions": portion_photos(c),
             "answers": answers,
             "booking": _next_booking(c, row, today or date.today().isoformat()),
@@ -1065,6 +1068,10 @@ def save(c, token, payload, now=None):
         if legacy in previous and legacy not in answers:
             answers[legacy] = previous[legacy]
     if str(row["client_id"]).startswith("a:"):
+        # Respostas antigas a perguntas que o acompanhamento já não mostra (nome, profissão) ficam guardadas.
+        for k in ("full_name", "occupation"):
+            if k in previous and k not in answers:
+                answers[k] = previous[k]
         answers = _followup_answers(answers)
     step = payload.get("step", row["step"])
     if type(step) is not int or not (0 <= step < len(STEPS)):
