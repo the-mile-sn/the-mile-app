@@ -412,9 +412,29 @@ function ensurePlanningOnlyView(){
     const script=document.createElement("script");script.src=src;script.async=false;return script;
    });
    await Promise.all([css,...scripts].map(load));
+   loadAutoTranslationAssets();
   })().catch(err=>{translationsAssetLoad=null;throw err;});
   return translationsAssetLoad;
  };
+ // 30/12/2026: idiomas ativos e tradução automática (Traduções e Definições › Idiomas).
+ // Rota só de administrador e atrás do mesmo interruptor do módulo; sem ele, nada aparece.
+ let autoAssetLoad=null;
+ function loadAutoTranslationAssets(){
+  if(autoAssetLoad)return autoAssetLoad;
+  const css=document.createElement("link");css.rel="stylesheet";css.href="/admin-i18n-auto.css?v=1";
+  const script=document.createElement("script");script.src="/admin-i18n-auto.js?v=1";script.async=false;
+  autoAssetLoad=Promise.all([css,script].map(element=>new Promise(resolve=>{
+   element.addEventListener("load",resolve,{once:true});
+   element.addEventListener("error",()=>{element.remove();resolve();},{once:true});
+   document.head.append(element);
+  })));
+  return autoAssetLoad;
+ }
+ if(settingsPage){
+  const settingsAuto=()=>{if(!settingsPage.hidden)loadAutoTranslationAssets();};
+  new MutationObserver(settingsAuto).observe(settingsPage,{attributes:true,attributeFilter:["hidden"]});
+  settingsAuto();
+ }
  async function openTranslations(kind){
   if($("admin-workspace").hidden||!translationsPage)return;
   closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;

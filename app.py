@@ -822,6 +822,9 @@ def application(env, start_response):
             '/admin-translations-plans.js': ('admin-translations-plans.js','text/javascript; charset=utf-8'),
             '/admin-translations.css': ('admin-translations.css','text/css; charset=utf-8'),
             '/admin-translations-embedded.css': ('admin-translations-embedded.css','text/css; charset=utf-8'),
+            # 30/12/2026: idiomas ativos e tradução automática (Traduções e Definições).
+            '/admin-i18n-auto.js': ('admin-i18n-auto.js','text/javascript; charset=utf-8'),
+            '/admin-i18n-auto.css': ('admin-i18n-auto.css','text/css; charset=utf-8'),
         }
         static_files = {
             '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-orders.js': 'admin-team-orders.js', '/admin-team-reports.css': 'admin-team-reports.css',
@@ -1147,6 +1150,13 @@ def application(env, start_response):
                 '/api/v2/admin/i18n/plans/common/import',
                 '/api/v2/admin/i18n/plans/recovery',
                 '/api/v2/admin/i18n/plans/recovery/approve',
+                '/api/v2/admin/i18n/auto',
+                '/api/v2/admin/i18n/auto/settings',
+                '/api/v2/admin/i18n/auto/glossary',
+                '/api/v2/admin/i18n/auto/glossary/delete',
+                '/api/v2/admin/i18n/auto/run',
+                '/api/v2/admin/i18n/auto/confirm',
+                '/api/v2/admin/i18n/auto/confirm-low-risk',
             ):
                 if (SITE_ROLE not in ('admin','both') or
                         os.environ.get('MILE_BACKOFFICE_TRANSLATIONS_ENABLED','0') != '1'):
@@ -1160,7 +1170,7 @@ def application(env, start_response):
                 try:
                     status, data = admin_translations_http_v2.dispatch(
                         c,site_role=SITE_ROLE,user=dict(user),path=path,
-                        method=method,
+                        method=method,connect=connect,
                         query=parse_qs(env.get('QUERY_STRING',''),keep_blank_values=True),
                         body=read_json(env) if method=='POST' else None)
                 except admin_translations_http_v2.APIError as exc:

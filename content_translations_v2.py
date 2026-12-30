@@ -13,7 +13,7 @@ import time
 
 _KIND = re.compile(r"^[a-z][a-z0-9_]{0,47}$")
 _PATH = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_./:-]{0,239}$")
-_LANGUAGES = {"en"}
+_LANGUAGES = {"en", "es"}  # 30/12/2026: espanhol (tradução automática)
 _MAX_TEXT = 10000
 
 
