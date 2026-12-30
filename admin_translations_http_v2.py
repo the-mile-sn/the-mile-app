@@ -9,6 +9,7 @@ import app_translation_import_v2 as imports
 import app_translation_batch_review_v2 as batch
 import app_translation_plans_v2 as plans
 import app_translation_recovery_v2 as recovery
+import app_translation_auto_v2 as auto
 
 ROOT = "/api/v2/admin/i18n"
 PATHS = frozenset((
@@ -22,6 +23,10 @@ PATHS = frozenset((
     ROOT + "/plans/common", ROOT + "/plans/common/approve",
     ROOT + "/plans/common/import",
     ROOT + "/plans/recovery", ROOT + "/plans/recovery/approve",
+    # 30/12/2026: idiomas ativos, glossário e tradução automática.
+    ROOT + "/auto", ROOT + "/auto/settings", ROOT + "/auto/glossary",
+    ROOT + "/auto/glossary/delete", ROOT + "/auto/run", ROOT + "/auto/confirm",
+    ROOT + "/auto/confirm-low-risk",
 ))
 
 
@@ -61,12 +66,14 @@ def _map_error(e):
     raise e
 
 
-def dispatch(c, *, site_role, user, path, method, query=None, body=None):
+def dispatch(c, *, site_role, user, path, method, query=None, body=None, connect=None):
     if path not in PATHS:
         raise APIError(404, "not_found")
     if site_role not in ("admin","both") or not isinstance(user, dict) or user.get("role") != "admin":
         raise APIError(403, "forbidden")
     _available(c)
+    if path.startswith(ROOT + "/auto"):
+        return _auto(c, user, path, method, query, body, connect)
     try:
         # Validate against the actual active admin row, not just a cookie value.
         review._admin(c, user)
@@ -166,3 +173,45 @@ def dispatch(c, *, site_role, user, path, method, query=None, body=None):
     except (PermissionError, LookupError, ValueError) as e:
         raise _map_error(e) from None
     raise APIError(404, "not_found")
+
+
+def _auto(c, user, path, method, query, body, connect):
+    """Active languages, glossary and automatic translation (30/12/2026)."""
+    try:
+        review._admin(c, user)
+        auto.initialize(c)
+        c.commit()
+        auto.ensure_watcher(connect)
+        if method == "GET":
+            if path == ROOT + "/auto":
+                q = _query(query or {}, ("language",))
+                return 200, auto.overview(c, user, q.get("language", "en"))
+            if path == ROOT + "/auto/settings":
+                review._admin(c, user)
+                return 200, {"settings": auto.settings(c), "glossary": auto.glossary(c),
+                             "supported": auto.LABELS, "key_configured": auto.key_configured()}
+            raise APIError(404, "not_found")
+        if path == ROOT + "/auto/settings":
+            return 200, {"settings": auto.save_settings(c, user, body)}
+        if path == ROOT + "/auto/glossary":
+            return 200, auto.save_term(c, user, body)
+        if path == ROOT + "/auto/glossary/delete":
+            return 200, auto.delete_term(c, user, body)
+        if path == ROOT + "/auto/confirm":
+            return 200, auto.confirm(c, user, body)
+        if path == ROOT + "/auto/confirm-low-risk":
+            return 200, auto.confirm_low_risk(c, user, body)
+        if path == ROOT + "/auto/run":
+            actor = review._admin(c, user)
+            if not isinstance(body, dict) or set(body) != {"language"} or body["language"] not in auto.SUPPORTED:
+                raise ValueError("invalid_translation_language")
+            if body["language"] not in auto.settings(c)["languages"]:
+                raise ValueError("translation_language_inactive")
+            if connect is None:
+                raise ValueError("translation_unavailable")
+            return 200, auto.start(connect, body["language"], actor)
+        raise APIError(404, "not_found")
+    except APIError:
+        raise
+    except Exception as e:
+        raise _map_error(e)

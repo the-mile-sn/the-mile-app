@@ -60,6 +60,7 @@ try{
       }
       throw Error("Unexpected API path "+path);
     });
+    await page.route("**/api/v2/admin/i18n/auto**",route=>route.fulfill({status:404,contentType:"application/json",body:'{"error":"not_found"}'}));
     await page.goto(origin+"/admin-translations.html",{waitUntil:"domcontentloaded"});
     await page.locator("#i18n-bulk-tools:not([hidden])").waitFor();
     assert.equal(writes.length,0);
@@ -156,6 +157,7 @@ try{
       }
       throw Error("Unexpected API "+request.url());
     });
+    await page.route("**/api/v2/admin/i18n/auto**",route=>route.fulfill({status:404,contentType:"application/json",body:'{"error":"not_found"}'}));
     await page.goto(origin+"/admin-translations.html?entity_kind=dish",
       {waitUntil:"domcontentloaded"});
     await page.locator("#i18n-bulk-tools:not([hidden])").waitFor();
@@ -201,6 +203,7 @@ try{
       }
       throw Error("Unexpected API path "+path);
     });
+    await page.route("**/api/v2/admin/i18n/auto**",route=>route.fulfill({status:404,contentType:"application/json",body:'{"error":"not_found"}'}));
     await page.goto(origin+"/admin-translations.html",{waitUntil:"domcontentloaded"});
     await page.locator("#i18n-bulk-tools:not([hidden])").waitFor();
     await page.locator("#i18n-bulk-open").click();
@@ -255,6 +258,7 @@ try{
       }
       throw Error("Unexpected API "+request.url());
     });
+    await page.route("**/api/v2/admin/i18n/auto**",route=>route.fulfill({status:404,contentType:"application/json",body:'{"error":"not_found"}'}));
     await page.goto(origin+"/admin-translations.html?entity_kind=recipe",
       {waitUntil:"domcontentloaded"});
     await page.locator("#i18n-bulk-tools:not([hidden])").waitFor();
@@ -328,6 +332,7 @@ try{
       }
       throw Error("Unexpected API "+req.url());
     });
+    await page.route("**/api/v2/admin/i18n/auto**",route=>route.fulfill({status:404,contentType:"application/json",body:'{"error":"not_found"}'}));
     await page.goto(origin+"/admin-translations.html?entity_kind=supplement",
       {waitUntil:"domcontentloaded"});
     await page.locator("#i18n-bulk-tools:not([hidden])").waitFor();
