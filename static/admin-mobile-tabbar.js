@@ -18,7 +18,7 @@
  const NUTRITION=[['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['create-plan','Planos','/?nav=create-plan'],['food-library','Biblioteca','/food-library']];
  const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library']];
  const MORE=[['assessments','Avaliações','/?nav=assessments'],['teams','Equipas','/?nav=teams'],['translations','Traduções','/?nav=translations'],['settings','Definições','/?nav=settings'],['account','Minha conta','/?nav=account']];
- const TITLES={players:'Clientes','create-plan':'Planos',appointments:'Agendamentos'};
+ const TITLES={players:'Clientes','create-plan':'Planos',appointments:'Agenda'};
  // «+» com escolha (Agendamentos): abre um menu com as ações originais da página.
  const ADD_MENU={appointments:[['#tm-appt-new-booking','Nova marcação','Consulta para um cliente'],['#tm-work-new-event','Evento','Reunião, formação, deslocação']]};
  const ADD={foods:'#new','food-library':'#new','nutrition-supplements':'#supp-library-new',dishes:'#dish-add-toggle','recipe-library':'#recipe-add',players:'#tm-players-new','create-plan':'#entry-create-mobile'};
@@ -46,7 +46,7 @@
   for(const n of nodes){const k=(n.id||'').replace('tm-admin-nav-','');if(LIB_KEYS.has(k)&&k!=='food-library')return k;if(k&&TAB_OF[k])key=key||k}
   return key||'dashboard';
  }
- let bar,nutri,libBtn,head,titleEl,actions,sheet,lastKey='';
+ let bar,nutri,nutriHead,libBtn,head,titleEl,actions,sheet,lastKey='';
  function closeSheet(){if(sheet){sheet.hidden=true;document.documentElement.classList.remove('tm-tabbar-sheet-open')}}
  function openSheet(items,current,anchor){
   if(!sheet){sheet=document.createElement('div');sheet.className='tm-tabbar-sheet';sheet.hidden=true;sheet.setAttribute('role','menu');document.body.append(sheet);
@@ -54,6 +54,7 @@
    document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});}
   sheet.replaceChildren();sheet.dataset.anchor=anchor;sheet.style.removeProperty('top');
   for(const [key,label,sub,href,fn] of items){
+   if(key==='-'){const hr=document.createElement('hr');hr.className='tm-tabbar-sheet-sep';hr.setAttribute('aria-hidden','true');sheet.append(hr);continue}
    const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');if(key===current)b.classList.add('is-current');
    b.innerHTML='<span></span>'+(sub?'<small></small>':'');b.querySelector('span').textContent=label;if(sub)b.querySelector('small').textContent=sub;
    if(key==='translations'&&window.tmTranslationsPending>0)b.dataset.tmBadge=String(window.tmTranslationsPending);
@@ -74,7 +75,11 @@
     if(sheet&&!sheet.hidden&&sheet.dataset.anchor==='plan'){closeSheet();return}
     const tabs=[...nav.querySelectorAll('button[data-view]')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none');
     const cur=tabs.find(b=>b.classList.contains('active')||b.getAttribute('aria-selected')==='true'||b.getAttribute('aria-pressed')==='true');
-    openSheet(tabs.map(b=>[b.dataset.view,b.textContent.trim(),'','',()=>{b.click();setTimeout(planningSwitch,50)}]),cur&&cur.dataset.view,'plan');
+    const items=tabs.map(b=>[b.dataset.view,b.textContent.trim(),'','',()=>{b.click();setTimeout(planningSwitch,50)}]);
+    // Ficha (30/12/2026): no fim, separada das áreas por um traço.
+    const fx=nav.querySelector('.tm-fx-tab:not([hidden])');
+    if(fx)items.push(['-','','','',null],['ficha',fx.textContent.trim(),'','',()=>fx.click()]);
+    openSheet(items,cur&&cur.dataset.view,'plan');
     sheet.style.top=Math.round(planBtn.getBoundingClientRect().bottom+6)+'px';
    });
    new MutationObserver(()=>planningSwitch()).observe(nav,{attributes:true,subtree:true,attributeFilter:['class','aria-selected','aria-pressed','hidden']});
@@ -102,7 +107,12 @@
   titleEl=document.createElement('h1');titleEl.className='tm-tabbar-title';
   actions=document.createElement('div');actions.className='tm-tabbar-actions';
   head.append(libBtn,titleEl,actions);
-  nutri.append(seg);
+  // 30/12/2026 (Raquel, canvas «Páginas · títulos uniformes», opção A): a Nutrição também tem título,
+  // com o «+» de cada área à direita, como Clientes e Agenda.
+  nutriHead=document.createElement('div');nutriHead.className='tm-tabbar-nutri-head';
+  const nutriTitle=document.createElement('h1');nutriTitle.className='tm-tabbar-title';nutriTitle.textContent='Nutrição';
+  nutriHead.append(nutriTitle);
+  nutri.append(nutriHead,seg);
   const host=document.querySelector('.tm-admin-sidebar');
   (host&&host.parentNode?host.parentNode:document.body).insertBefore(nutri,host?host.nextSibling:document.body.firstChild);
   nutri.after(head);
@@ -135,16 +145,18 @@
   if(searchRow){const host=searchRow.firstElementChild;if(host&&host!==head)searchRow.before(host);searchRow.remove();searchRow=null}
   if(head&&nutri&&head.previousElementSibling!==nutri)nutri.after(head);
   if(head&&libBtn&&libBtn.parentElement!==head)head.prepend(libBtn);
+  if(head&&actions&&actions.parentElement!==head)head.append(actions);
  }
  function placeHead(isNut){
   if(!isNut||head.hidden){unplaceHead();return}
   const input=[...document.querySelectorAll('input')].find(e=>e.offsetParent!==null&&/^Pesquisar/.test(e.placeholder||''));
   const host=input?.closest('.tm-search-host');
-  if(searchRow&&searchRow.isConnected&&host&&searchRow.firstElementChild===host&&searchRow.contains(head)&&(libBtn.hidden||searchRow.nextElementSibling===libBtn))return;
+  if(searchRow&&searchRow.isConnected&&host&&searchRow.firstElementChild===host&&searchRow.contains(head)&&(libBtn.hidden||searchRow.nextElementSibling===libBtn)){if(nutriHead&&actions.parentElement!==nutriHead)nutriHead.append(actions);return}
   unplaceHead();
   if(!host){if(!isLibKey())head.hidden=true;return}
   searchRow=document.createElement('div');searchRow.className='tm-tabbar-searchrow';
   host.before(searchRow);searchRow.append(host,head);
+  if(nutriHead)nutriHead.append(actions);
   // O seletor da Biblioteca (Alimentos, Pratos…) fica logo por baixo, junto aos filtros da página.
   if(!libBtn.hidden)searchRow.after(libBtn);
  }

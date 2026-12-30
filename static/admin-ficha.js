@@ -267,15 +267,32 @@
     load(athleteId);
   }
 
+  // 30/12/2026 (Raquel, canvas «Planeamento · Ficha no computador e no telemóvel»): a Ficha passa a ser a
+  // última área do Planeamento, separada das outras por um traço (no telemóvel aparece no fim do menu de
+  // áreas, pela barra de baixo). Tocar na fotografia do cliente também a abre. Sai o botão da linha do cliente.
   function mount() {
-    const identity = document.querySelector(".tm-planning-player-identity");
+    const nav = $("backoffice-nav");
     const select = $("athlete");
-    if (!identity || !select || $("tm-fx-open")) return;
-    const btn = el("button", "tm-fx-open", "Ficha"); btn.type = "button"; btn.id = "tm-fx-open";
+    if (!nav || !select || $("tm-fx-open")) return;
+    const sep = el("span", "tm-fx-sep"); sep.setAttribute("aria-hidden", "true");
+    const btn = el("button", "tm-fx-tab", "Ficha"); btn.type = "button"; btn.id = "tm-fx-open";
     btn.setAttribute("aria-haspopup", "dialog");
     btn.addEventListener("click", open);
-    identity.append(btn);
-    const sync = () => { btn.hidden = !select.value; };
+    nav.append(sep, btn);
+    const avatar = $("tm-planning-avatar");
+    if (avatar) {
+      avatar.classList.add("tm-fx-photo");
+      avatar.addEventListener("click", () => { if (select.value) open(); });
+      avatar.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && select.value) { e.preventDefault(); open(); } });
+    }
+    const sync = () => {
+      const on = !!select.value;
+      btn.hidden = !on; sep.hidden = !on;
+      if (avatar) {
+        if (on) { avatar.setAttribute("role", "button"); avatar.tabIndex = 0; avatar.setAttribute("aria-label", "Abrir a ficha"); avatar.removeAttribute("aria-hidden"); }
+        else { avatar.removeAttribute("role"); avatar.removeAttribute("tabindex"); avatar.removeAttribute("aria-label"); avatar.setAttribute("aria-hidden", "true"); }
+      }
+    };
     select.addEventListener("change", sync);
     new MutationObserver(sync).observe(select, { childList: true, attributes: true });
     setInterval(sync, 1500);

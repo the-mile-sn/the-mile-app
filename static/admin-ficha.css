@@ -98,3 +98,9 @@ html body:not(#z1) .tm-fx-layer .tm-fx-save{background:var(--tm-act-save-bg,rgba
   html body:not(#z1) .tm-fx-layer .tm-fx-close{display:none!important}
 }
 .tm-fx-toast{max-width:calc(100% - 48px);overflow-wrap:anywhere;user-select:text;text-align:center}
+/* 30/12/2026: a Ficha é a última área do Planeamento (separada por um traço) e abre também ao tocar na fotografia. */
+#backoffice-nav .tm-fx-sep{display:inline-block;align-self:center;flex:none;width:1px;height:18px;margin:0 6px;background:var(--tm-ui-divider,rgba(127,127,127,.25))}
+#backoffice-nav .tm-fx-sep[hidden],#backoffice-nav .tm-fx-tab[hidden]{display:none!important}
+.tm-fx-photo[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tm-fx-photo[role="button"]:focus-visible{outline:2px solid #6E8DB0;outline-offset:3px}
+@media(hover:hover) and (pointer:fine){.tm-fx-photo[role="button"]:hover{outline:2px solid #6E8DB0;outline-offset:3px}}
