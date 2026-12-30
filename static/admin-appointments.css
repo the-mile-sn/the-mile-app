@@ -1560,3 +1560,6 @@ html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-to
 .tm-appointments-body .tm-appt-wk-item:not(#z1){border-left:0;border-radius:10px;padding-left:8px}
 .tm-appointments-body .tm-appt-calendar-event:not(#z1){border-left-width:0;padding-left:0}
 .tm-appointments-body .tm-appt-calendar-event:not(.tm-appt-calendar-more):not(#z1)::before{content:"";display:inline-block;vertical-align:middle;margin:-2px 5px 0 0;box-sizing:border-box;width:6px;height:6px;border:0;border-left:6px solid;border-left-color:inherit;border-radius:50%}
+/* 30/12/2026: eventos internos no mês sem a linha pontilhada; ficam com um ponto vazado (as marcações têm ponto cheio). */
+.tm-appointments-body .tm-work-calendar-event:not(#z1){border-left:0;padding-left:0}
+.tm-appointments-body .tm-work-calendar-event:not(#z1)::before{content:"";display:inline-block;vertical-align:middle;box-sizing:border-box;width:6px;height:6px;margin:-2px 5px 0 0;border:1.5px solid var(--tm-ui-muted);border-radius:50%;background:transparent}
