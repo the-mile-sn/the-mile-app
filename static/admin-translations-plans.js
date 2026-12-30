@@ -190,7 +190,7 @@
     if(!detail||!dialog)return;
     $("i18n-plan-review-title").textContent=labelPlan(publications.find(p=>p.publication_ref===public_ref)||{});
     $("i18n-plan-review-status").textContent="";
-    detail.replaceChildren(create("p","i18n-results-count","A consultar versão publicada…"));
+    detail.replaceChildren(create("p","i18n-results-count tm-loading","A carregar versão publicada…"));
     if(!dialog.open)dialog.showModal();
     dialog.scrollTop=0;
     try{
@@ -569,7 +569,7 @@
         if(open.disabled||!canLeave(rows))return;
         open.disabled=true;
         rows.replaceChildren();
-        statusMessage.textContent="A consultar apenas os planos com campos pendentes…";
+        statusMessage.textContent="A carregar só os planos com campos pendentes…";
         const relevant=publications.filter(p=>
           ["missing","pending","outdated"].some(kind=>
             Number(p.statuses?.[kind]||0)>0));
@@ -852,7 +852,7 @@
     dialog.addEventListener("cancel",event=>{if(!canLeave(dialog))event.preventDefault();});
     heading.append(title,close);
     const body=create("div","tm-plan-translation-body");
-    body.append(create("p","i18n-plan-policy","A consultar versão publicada…"));
+    body.append(create("p","i18n-plan-policy tm-loading","A carregar versão publicada…"));
     dialog.append(heading,body);
     dialog.addEventListener("close",()=>dialog.remove(),{once:true});
     document.body.append(dialog);

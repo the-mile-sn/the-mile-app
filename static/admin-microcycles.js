@@ -675,7 +675,7 @@ async function runScenarioPreview(){
  const aid=model?.athlete?.id,day=$("scenario-preview-date").value;
  const out=$("scenario-preview-output"),info=$("scenario-preview-status");
  if(!aid||!day){info.textContent="Seleciona uma data.";return;}
- const button=$("scenario-preview-run");button.disabled=true;info.textContent="A consultar…";out.replaceChildren();
+ const button=$("scenario-preview-run");button.disabled=true;info.textContent="A carregar…";out.replaceChildren();
  try{
   const data=await request("/api/v2/athletes/"+encodeURIComponent(aid)+"/prescription-preview?date="+encodeURIComponent(day));
   if(model?.athlete?.id!==aid)return;
@@ -717,7 +717,7 @@ $("scenario-week-run").addEventListener("click",async()=>{
  const aid=model?.athlete?.id,day=$("scenario-preview-date").value;
  const out=$("scenario-week-output"),label=$("scenario-week-status"),button=$("scenario-week-run");
  if(!aid||!day){label.textContent="Seleciona primeiro uma data.";return;}
- button.disabled=true;out.replaceChildren();label.textContent="A consultar semana…";
+ button.disabled=true;out.replaceChildren();label.textContent="A carregar semana…";
  try{
   const data=await request("/api/v2/athletes/"+encodeURIComponent(aid)+"/prescription-week-preview?date="+encodeURIComponent(day));
   if(model?.athlete?.id!==aid)return;
@@ -1620,7 +1620,7 @@ async function loadMenuHistory(reset=true){
  if(reset){menuHistoryPages=[null];menuHistoryPage=0;}
  const currentPage=menuHistoryPage,token=++menuHistoryToken;
  const feedback=$("menu-history-feedback");
- feedback.textContent="A consultar histórico…";
+ feedback.textContent="A carregar histórico…";
  const search=$("menu-history-search").value.trim();
  const cursor=menuHistoryPages[currentPage]||null;
  const params=new URLSearchParams({limit:String(menuHistoryPageSize)});
@@ -2080,7 +2080,7 @@ function renderMenuPickerResults(){
   const copy=document.createElement("span"),name=document.createElement("strong");name.textContent=item.name_pt;copy.append(name);
   if(p.kind==="dish"){
    const last=document.createElement("small"),lastDate=p.usage&&p.usage[item.id];
-   last.textContent=p.usage===null?"A consultar histórico…":p.usage===false?"Histórico indisponível":lastDate?"Última vez: "+lastDate.split("-").reverse().join("/"):"Sem utilização registada";copy.append(last);
+   last.textContent=p.usage===null?"A carregar histórico…":p.usage===false?"Histórico indisponível":lastDate?"Última vez: "+lastDate.split("-").reverse().join("/"):"Sem utilização registada";copy.append(last);
    const repeated=menuEffective(p.editor).filter(m=>m.kind==="dish"&&m.dish_id===item.id&&menuKey(m.menu_date,m.meal)!==menuKey(p.date,p.meal));
    if(repeated.length){const note=document.createElement("small");note.className="tm-menu-repeat-note";note.textContent="Também selecionado · "+repeated.map(m=>new Date(m.menu_date+"T12:00:00").toLocaleDateString("pt-PT",{weekday:"short",day:"numeric"})+", "+names[m.meal].toLowerCase()).join(" · ");copy.append(note);}
   }

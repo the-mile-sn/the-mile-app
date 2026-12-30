@@ -293,7 +293,7 @@
   function appAccessSection(id, client) {
     const section = el("section", "tm-cc-section tm-cc-app");
     const head = el("div", "tm-cc-section-head"); head.append(el("h4", "", "App")); section.append(head);
-    const body = el("div", "tm-cc-app-body"); body.append(el("p", "tm-cc-muted", "A carregar…")); section.append(body);
+    const body = el("div", "tm-cc-app-body"); body.append(el("p", "tm-cc-muted tm-loading", "A carregar…")); section.append(body);
     const archived = client.status === "archived";
     const render = data => {
       body.replaceChildren();

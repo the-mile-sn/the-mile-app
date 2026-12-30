@@ -307,7 +307,7 @@
     refunded: "Reembolsada no Shopify", order_cancelled: "Encomenda cancelada no Shopify", confirmed: "Presença confirmada",
     no_show: "Faltou", renamed: "Nome na agenda", visit_kind: "Tipo de consulta"};
   async function loadHistory(bk, host) {
-    host.dataset.loaded = "1"; host.replaceChildren(el("p", "tm-pf-empty", "A carregar…"));
+    host.dataset.loaded = "1"; host.replaceChildren(el("p", "tm-pf-empty tm-loading", "A carregar…"));
     try {
       const data = await api(`/api/v2/admin/appointments/bookings/${encodeURIComponent(bk.id)}/history?source=${bk.kind === "shopify" ? "shopify" : "manual"}`);
       host.replaceChildren();

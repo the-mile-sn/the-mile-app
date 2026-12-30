@@ -226,7 +226,7 @@ function renderPlanReference(){
  const note=$("plan-weight-reference");
  const label=valid?"Ref. "+fmt(w)+" kg · "+tmShortDate(planRefDate()):
    !plan.athlete_id?"":
-   planRef.error?"Não foi possível obter o Peso de referência.":"A consultar Peso de referência…";
+   planRef.error?"Não foi possível obter o Peso de referência.":"A carregar Peso de referência…";
  if(note){note.textContent=label;if(valid)note.dataset.tmMobileWeight=fmt(w)+" kg";else delete note.dataset.tmMobileWeight;}
  const previewNote=$("plan-preview-weight");if(previewNote){const en=!!previewEnglish;const previewDate=valid?new Date(planRefDate()+"T12:00:00Z").toLocaleDateString(en?"en-GB":"pt-PT",{day:"numeric",month:"long",year:"numeric",timeZone:"UTC"}):"";previewNote.textContent=valid?(en?"Reference: ":"Referência: ")+fmt(w)+" kg · "+previewDate:en?(planRef.error?"Reference weight unavailable.":"Loading reference weight…"):label;}
  queryAll("[data-plan-preview-kg]").forEach(el=>{

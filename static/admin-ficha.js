@@ -229,7 +229,7 @@
 
   async function load(athleteId) {
     const body = layer.querySelector(".tm-fx-body");
-    if (!current) body.replaceChildren(el("p", "tm-fx-muted tm-fx-loading", "A carregar…"));
+    if (!current) body.replaceChildren(el("p", "tm-fx-muted tm-fx-loading tm-loading", "A carregar ficha…"));
     try { render(await api(base(athleteId))); }
     catch (_) { body.replaceChildren(el("p", "tm-fx-muted tm-fx-loading", "Não foi possível abrir a ficha.")); }
   }

@@ -162,9 +162,9 @@
   const back = S.reportFor ? ["Voltar a " + tabName, () => { S.reportFor = null; renderTeam(); popScroll(); }] : ["Voltar a Equipas", () => showList().then(popScroll).catch(e => say(message(e), true))];
   root.append(topBar(back[0], back[1], badge, teamTitle(), tabs, () => teamDialog(d.team)), head);
   const body = el("div", "tr-body");
-  const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted", "A carregar a hidratação…")); };
-  const meals = b => { if (window.TmTeamMeals) window.TmTeamMeals.render(b); else b.append(el("p", "tr-muted", "A carregar os menus e refeições…")); };
-  const orders = b => { if (window.TmTeamOrders) window.TmTeamOrders.render(b); else b.append(el("p", "tr-muted", "A carregar os pedidos…")); };
+  const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted tm-loading", "A carregar a hidratação…")); };
+  const meals = b => { if (window.TmTeamMeals) window.TmTeamMeals.render(b); else b.append(el("p", "tr-muted tm-loading", "A carregar os menus e refeições…")); };
+  const orders = b => { if (window.TmTeamOrders) window.TmTeamOrders.render(b); else b.append(el("p", "tr-muted tm-loading", "A carregar os pedidos…")); };
   if (S.reportFor) renderReports(body);
   else ({overview: renderAgenda, roster: renderRoster, moments: renderAnthro, hydration, meals, orders})[S.tab](body);
   root.append(body, toast);
@@ -223,7 +223,7 @@
   // + como no Início: jogo ou treino para todo o plantel (é daqui que os estágios vão buscar os jogos).
   const tools = el("div", "tr-ag-tools"); tools.append(nav, addMenu(day));
   head.append(title, tools);
-  const list = el("div", "tr-ag-list"); list.setAttribute("aria-live", "polite"); list.append(el("p", "tr-muted", "A consultar a agenda…"));
+  const list = el("div", "tr-ag-list"); list.setAttribute("aria-live", "polite"); list.append(el("p", "tr-muted tm-loading", "A carregar a agenda…"));
   main.append(head, list);
   const side = el("section", "tr-card tr-ag-side"); side.setAttribute("aria-label", "Próximos dias");
   const sh = el("div", "tr-card-head"); sh.append(el("h3", "", "Próximos dias"), el("span", "tr-muted", "14 dias")); side.append(sh);
@@ -731,7 +731,7 @@
   }
   const m = d.moments.find(x => x.id === S.selMoment) || d.moments.at(-1);
   const detail = el("section", "tr-card tr-moment-detail");
-  if (m.id !== d.current) { detail.append(el("p", "tr-muted", "A carregar…")); S.moment = m.id; reload().catch(e => say(message(e), true)); layout.append(list, detail); body.append(layout); return; }
+  if (m.id !== d.current) { detail.append(el("p", "tr-muted tm-loading", "A carregar…")); S.moment = m.id; reload().catch(e => say(message(e), true)); layout.append(list, detail); body.append(layout); return; }
   const players = d.players, pending = players.filter(p => p.status === "pending").length, drafts = players.filter(p => p.status === "draft");
   const head = el("div", "tr-card-head tr-moment-head");
   const pub = players.filter(p => p.status === "published").length;

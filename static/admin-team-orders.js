@@ -101,7 +101,7 @@
  }
  function render(body) {
   if (O.team !== K().S.team || !O.list) {
-   body.append(el("p", "tr-muted", "A carregar os pedidos…"));
+   body.append(el("p", "tr-muted tm-loading", "A carregar os pedidos…"));
    if (!loading) loading = load().then(() => { loading = null; rerender(); }).catch(e => { loading = null; fail(e); });
    return;
   }

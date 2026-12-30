@@ -265,7 +265,18 @@
   const params=new URLSearchParams(range);
   if($("tm-appt-bookings-professional").value)params.set("professional_id",$("tm-appt-bookings-professional").value);
   if($("tm-appt-bookings-service").value)params.set("service_id",$("tm-appt-bookings-service").value);
-  const result=await api("/bookings?"+params);
+  let result;
+  try{result=await api("/bookings?"+params);}
+  catch(e){
+   // 30/12/2026: se a lista ainda está a carregar e falha, o erro comum com «Tentar de novo».
+   const list=$("tm-appt-bookings-list");
+   if(sequence===state.rangeSequence&&list&&list.querySelector(":scope>.tm-loading")){
+    const box=make("div","tm-load-error"),retry=make("button","tm-load-retry","Tentar de novo");retry.type="button";
+    retry.addEventListener("click",()=>{list.replaceChildren(make("p","tm-appt-placeholder tm-loading","A carregar marcações…"));loadList().catch(()=>{});});
+    box.append(make("span","","Não foi possível carregar as marcações."),retry);list.replaceChildren(box);
+   }
+   throw e;
+  }
   if(sequence!==state.rangeSequence)return;
   state.bookings=listState.items=result.bookings||[];
   renderList();
@@ -1033,7 +1044,7 @@
   state.monthDays=new Map();
   updateMonthControls();
   const days=$("tm-appt-cal-days");days.setAttribute("aria-busy","true");
-  days.replaceChildren(make("p","tm-appt-cal-loading","A consultar disponibilidades…"));
+  days.replaceChildren(make("p","tm-appt-cal-loading tm-loading","A carregar disponibilidades…"));
   $("tm-appt-cal-feedback").textContent="";
   clearTime();
   const params=paramsForAvailability();
@@ -1107,7 +1118,7 @@
   const host=$("tm-appt-time-options");host.replaceChildren();
   host.setAttribute("aria-busy","true");
   $("tm-appt-times-title").textContent=agendaDateLabel(date);
-  $("tm-appt-times-description").textContent="A consultar horários…";
+  $("tm-appt-times-description").textContent="A carregar horários…";
   state.visibleSlots=[];state.selectedStart="";
   $("tm-appt-booking-start").value="";
   try{
@@ -1560,7 +1571,7 @@
   const list=make("div","tm-appt-history-list");box.append(list);
   box.addEventListener("toggle",async()=>{
    if(!box.open||box.dataset.loaded)return;
-   box.dataset.loaded="1";list.replaceChildren(make("p","tm-appt-muted","A carregar…"));
+   box.dataset.loaded="1";list.replaceChildren(make("p","tm-appt-muted tm-loading","A carregar…"));
    try{
     const data=await api("/bookings/"+encodeURIComponent(item.id)+"/history?source="+(item.source==="shopify"?"shopify":"manual"));
     list.replaceChildren();

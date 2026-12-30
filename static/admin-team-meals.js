@@ -102,7 +102,7 @@
  let loading = null;
  function ready(body) {
   if (M.team === K().S.team && M.wk && M.templates && M.rules && M.models && M.lib && M.camps && M.dishes && M.games) return true;
-  body.append(el("p", "tr-muted", "A carregar os menus e refeições…"));
+  body.append(el("p", "tr-muted tm-loading", "A carregar os menus e refeições…"));
   if (!loading) loading = ensure().then(() => { loading = null; if (K().S.tab === "meals") K().renderTeam(); }).catch(e => { loading = null; K().say(msg(e), true); });
   return false;
  }
