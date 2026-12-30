@@ -662,3 +662,9 @@ body.tmf{background:#F5F5F7;color:#141416;font-family:Inter Tight,-apple-system,
 .tmf-btn-arrow svg{width:18px;height:18px}
 .tmf .tmf-nav .tmf-btn-ghost .tmf-btn-arrow{margin-left:-4px}
 .tmf .tmf-nav .tmf-btn-primary .tmf-btn-arrow{margin-right:-4px}
+/* Caixas de uma linha (texto, número, data) em pill, como as opções; as de várias linhas mantêm os cantos. */
+.tmf input.tmf-input,.tmf select.tmf-input{border-radius:999px;padding-left:20px;padding-right:20px}
+.tmf .tmf-dob select.tmf-input{padding-left:16px;padding-right:12px}
+.tmf .tmf-textarea{border-radius:20px;padding:14px 20px}
+/* Opções com texto em 2 linhas: lista a toda a largura em vez de 2 a 2. */
+.tmf .tmf-choices.is-list{grid-template-columns:1fr}
