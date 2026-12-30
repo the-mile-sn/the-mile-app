@@ -15492,3 +15492,17 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #admin-workspace
 /* A opção ativa das pesquisas (teclado) usa o mesmo realce suave — só no backoffice. */
 html[data-admin-theme] body #admin-workspace{--tm-search-active:transparent}
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4) #admin-workspace .tm-search-active{background-color:transparent!important;background-image:linear-gradient(var(--tm-hover),var(--tm-hover))!important}
+
+/* 30/12/2026: Consulta › Avaliação, os quatro cartões como os de Avaliações (opção A): sem linha à esquerda,
+   fundo neutro e a evolução numa etiqueta com a cor do sentido. */
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7) .tm-cq-tiles .tm-cq-tile{border:0!important;border-radius:20px!important;background:var(--tm-ui-card)!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7) .tm-cq-tiles .tm-cq-tile:is(.is-favourable,.is-unfavourable) .tm-cq-tile-trend{align-self:flex-start;display:inline-flex;align-items:center;padding:5px 10px;border-radius:999px;font-weight:500;line-height:1}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7) .tm-cq-tiles .tm-cq-tile.is-favourable .tm-cq-tile-trend{background:#1f3326;color:#9ed9b6}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7) .tm-cq-tiles .tm-cq-tile.is-unfavourable .tm-cq-tile-trend{background:#3a2820;color:#e3aa85}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7) .tm-cq-tiles .tm-cq-tile.is-favourable .tm-cq-tile-trend{background:#e3f2e7;color:#28724e}
+html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7) .tm-cq-tiles .tm-cq-tile.is-unfavourable .tm-cq-tile-trend{background:#fde6da;color:#9e542e}
+
+/* 30/12/2026: blocos do Início (jogos, marcações, eventos) sem a linha à esquerda; fica o fundo suave da cor. */
+html[data-admin-theme] #tm-dashboard .tm-db-activity-row.tm-db-tone:not(#z1){box-shadow:none!important;border-color:transparent!important;border-radius:14px!important}
+/* 30/12/2026: aviso de gravação do plano sem a linha à esquerda (o estado continua no fundo e no ícone). */
+html[data-admin-theme] body:not(#z1) #tm-plan-page #plan-editor .plan-save-feedback{border-left-width:0!important;border-radius:20px!important}

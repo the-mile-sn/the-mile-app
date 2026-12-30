@@ -276,6 +276,7 @@
   top.append(embed ? button("tm-as-back", "‹ " + embed.backLabel, () => leaveEmbed()) : el("span"),
    button("tm-action-new tm-as-new", "+ Nova avaliação", () => openForm(null, current.key)));
   body.append(top);
+  placeTitleNew();
   const header = el("section", "tm-as-person");
   const who = el("div", "tm-as-person-who");
   const avatar = el("span", "tm-as-avatar", initials(p.name));
@@ -351,7 +352,8 @@
   if (interactive) { card.type = "button"; card.dataset.series = key; card.classList.add("is-primary"); }
   if (key === "sum_8" && p.skinfold_colors) {
    const cat = skinfoldCategory(cur, p.cutoffs);
-   if (cat) { card.classList.add("is-solid"); card.classList.remove("tm-as-trend-" + trend); card.style.setProperty("--tm-skinfold-color", cat.fill); card.title = cat.label; }
+   // 30/12/2026: a categoria passa a etiqueta escrita (com a cor do ponto de corte) em vez de pintar o cartão todo.
+   if (cat) { card.classList.add("has-cat"); card.style.setProperty("--tm-skinfold-color", cat.color); card.title = cat.label; }
   }
   card.append(el("small", "", meta[1]));
   card.append(el("strong", "", cur == null ? "—" : fmt(cur) + (unit ? " " + unit : "")));
@@ -359,7 +361,10 @@
   if (old == null) diff = cur == null ? "Sem medições" : "Primeira medição";
   else if (cur == null) diff = "Sem medição nesta avaliação"; // não comparar um valor em falta com o anterior
   else { const delta = cur - old, arrow = Math.abs(delta) < 0.0005 ? "→" : delta > 0 ? "↑" : "↓"; diff = arrow + " " + (delta > 0 ? "+" : delta < 0 ? "−" : "") + fmt(Math.abs(delta)) + (unit ? " " + unit : "") + " vs. anterior"; }
-  card.append(el("em", "", diff));
+  const foot = el("span", "tm-as-metric-foot");
+  foot.append(el("em", "", diff));
+  if (card.classList.contains("has-cat")) { const c = el("span", "tm-as-cat", card.title.split(" · ")[0]); c.prepend(el("i")); foot.append(c); }
+  card.append(foot);
   if (trend === "favourable") card.querySelector("em").title = "Evolução favorável segundo o sentido definido pela equipa";
   if (trend === "unfavourable") card.querySelector("em").title = "Evolução desfavorável segundo o sentido definido pela equipa";
   return card;
@@ -988,6 +993,15 @@
   const home=dialog.parentNode;opts.mount.append(dialog);
   dialog.addEventListener("close",()=>home.append(dialog),{once:true});
   try{await openForm(record,"a:"+opts.athleteId,opts);}catch(e){if(dialog.open)dialog.close();else home.append(dialog);throw e;}
+ }
+ // 30/12/2026: na ficha, o «+ Nova avaliação» fica na linha do título da página (computador);
+ // o CSS só o mostra enquanto a ficha de Avaliações está aberta e fora das Equipas.
+ function placeTitleNew() {
+  let b = document.getElementById("tm-as-title-new");
+  const nav = [...document.querySelectorAll(".tm-subpage-nav")].find(n => n.offsetParent && n.querySelector("h1"));
+  if (!nav || embed) { if (b) b.remove(); return; }
+  if (!b) { b = button("tm-action-new tm-as-new tm-as-title-new", "+ Nova avaliação", () => { if (current) openForm(null, current.key); }); b.id = "tm-as-title-new"; }
+  if (b.parentElement !== nav) nav.append(b);
  }
  function leaveEmbed() {
   const done = embed; embed = null; current = null;
