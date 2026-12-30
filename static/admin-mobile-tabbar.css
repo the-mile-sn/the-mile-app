@@ -323,3 +323,16 @@ html.tm-staff :is(.food-delete-icon,.recipe-delete,.recipe-category-delete-icon,
 @media(max-width:830px){
  html.tm-tabbar-on[data-admin-theme] body label.tm-cq-search #tm-cq-search:not(#z1){--tm-search-pill-bg:var(--tm-ui-card)!important}
 }
+/* 30/12/2026 (canvas «Páginas · títulos uniformes», opção A): título em todas as páginas.
+   Nutrição: título por cima dos separadores, com o «+» da área à direita. Agenda: separadores em pill, iguais aos da Nutrição. */
+.tm-tabbar-nutri-head{display:none}
+@media(max-width:830px){
+ html.tm-tabbar-on .tm-tabbar-nutri-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;margin:0 4px 14px}
+ html.tm-tabbar-on .tm-tabbar-nutri-head .tm-tabbar-actions:empty{display:none}
+ html.tm-tabbar-on body main.tm-appointments-shell:not(#z1):not(#z2):has(>.tm-appointments-tabs){padding-top:4px}
+ html.tm-tabbar-on body .tm-appointments-tabs:not(#z1):not(#z2){gap:2px;margin:0 0 18px;padding:4px;border:0;border-radius:999px;background:var(--tm-ui-card,#fff)}
+ html.tm-tabbar-on body .tm-appointments-tabs:not(#z1):not(#z2) button{flex:1 0 auto;padding:9px 12px;border-radius:999px;font-weight:500}
+ html.tm-tabbar-on body .tm-appointments-tabs:not(#z1):not(#z2) button.is-active{background:var(--tm-ui-subcard,#ececf0);color:var(--tm-ui-text);font-weight:500}
+}
+/* Menu de áreas do Planeamento: traço antes da Ficha (30/12/2026). */
+.tm-tabbar-sheet .tm-tabbar-sheet-sep{border:0;border-top:1px solid var(--tm-ui-divider,rgba(127,127,127,.25));margin:4px 10px;height:0}
