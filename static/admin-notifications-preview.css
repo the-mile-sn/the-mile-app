@@ -116,3 +116,10 @@ html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog .tm-work-
 #tm-notify-preview-dialog .tm-chat-empty{margin:0}
 @media(hover:hover) and (pointer:fine){#tm-notify-preview-dialog #tm-notify-preview-list label.tm-chat-inbox-row:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}#tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-menu-group label.tm-chat-inbox-row:hover{background:transparent}#tm-notify-preview-dialog #tm-notify-preview-list .tm-notify-menu-group label.tm-chat-inbox-row:hover .tm-chat-inbox-details{color:var(--tm-ui-text)}}
 @media(max-width:550px){#tm-notify-preview-dialog{width:calc(100vw - 22px);padding:18px}#tm-notify-preview-dialog .tm-work-task-segments{gap:3px}#tm-notify-preview-dialog .tm-work-task-segments button{padding-inline:8px}html[data-admin-theme] body #admin-workspace #tm-notify-preview-dialog .tm-work-field .tm-select-shell>.tm-select-trigger{font-size:16px!important}}
+/* Início (30/12/2026): Notificações separadas por uma linha, como Tarefas/Formulários (sem cantos de cartão).
+   O raio fica a 0 também quando a secção está escondida: os cantos aninhados guardam o raio da primeira vez que a veem. */
+html[data-admin-theme] #tm-dashboard .tm-db-side-cards>#tm-notify-preview-card{border-radius:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-dashboard .tm-db-side-cards>#tm-notify-preview-card:not([hidden]){border:0!important;border-top:1px solid var(--tm-ui-divider)!important;border-radius:0!important;padding:16px 0!important;overflow:visible!important;background:none!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-dashboard .tm-db-side-cards>#tm-notify-preview-card .tm-notify-header{padding:0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-dashboard .tm-db-side-cards>#tm-notify-preview-card #tm-notify-recent{margin:10px 0 0!important}
+html[data-admin-theme] body:not(#z1):not(#z2):not(#z3) #tm-dashboard .tm-db-side-cards>#tm-notify-preview-card #tm-notify-recent-more{margin-top:5px!important;margin-bottom:0!important}
