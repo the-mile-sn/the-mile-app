@@ -672,3 +672,14 @@ html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5)
 html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page .ppv-option.is-current{background:#f3f6fb!important}
 html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-tabs>button[data-option]{background:#fafafb!important}
 html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor #meals#meals#meals#meals .option-tabs>button[data-option].current{background:#f3f6fb!important}
+/* 30/12/2026: no telemóvel, o resumo da vista volta a ocupar a largura toda (igual aos cartões das refeições).
+   O respiro do resumo lateral de 29/12 é só para o computador. */
+@media(max-width:830px){
+ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-plan-page#tm-plan-page .ppv-summary.plan-summary-rail{padding:0!important;gap:0!important;border-radius:0!important}
+}
+/* 30/12/2026: no editor (telemóvel) não há a barra Planeamento/Consultas/Planos por cima, por isso o nome do
+   cliente ficava encostado ao topo, debaixo do desfoque da barra de estado do iPhone. Desce para a mesma
+   zona da vista do plano. */
+@media(max-width:830px){
+ html.tm-tabbar-on[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6) #tm-plan-page#tm-plan-page #plan-editor#plan-editor#plan-editor#plan-editor{margin-top:44px!important}
+}

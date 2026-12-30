@@ -154,3 +154,7 @@ html[data-admin-theme] body #admin-workspace dialog.tm-db-home-drawer[open]{
 @media(max-width:650px){#tm-dashboard .tm-db-side-cards{gap:10px}}
 
 #tm-dashboard #tm-db-chat-title:focus,.tm-chat-dialog #tm-chat-dialog-title:focus{outline:none}
+/* Início (30/12/2026): Todos/Meus com as cores dos separadores da Nutrição (fundo de cartão, escolhido um tom acima, sem sombra).
+   Antes o fundo era mais claro do que o escolhido e, no modo escuro, parecia desfocado. */
+html[data-admin-theme] #tm-dashboard .tm-db-care-scope{background:var(--tm-ui-card)}
+html[data-admin-theme] #tm-dashboard .tm-db-care-scope button[aria-pressed="true"]{background:var(--tm-ui-subcard,#ececf0);color:var(--tm-ui-text);box-shadow:none}
