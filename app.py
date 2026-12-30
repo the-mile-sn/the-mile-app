@@ -964,7 +964,7 @@ def application(env, start_response):
                 page = ('<!doctype html><html lang="pt-PT"><head><meta charset="utf-8">'
                         '<meta name="viewport" content="width=device-width, initial-scale=1">'
                         '<meta name="robots" content="noindex, nofollow">' + refresh +
-                        '<title>Formulário pré-consulta · The Mile</title>'
+                        '<title>Formulário The Mile</title>'
                         '<link rel="stylesheet" href="../formulario.css?v=10"></head>'
                         '<body class="tmf"><div class="tmf-wrap"><section class="tmf-hero">'
                         '<h1>' + title + '</h1><p>' + text + '</p></section></div></body></html>')
