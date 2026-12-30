@@ -221,7 +221,9 @@ window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cach
      item.internal_only?element("span","tm-appt-status tm-appt-where is-internal","Só interno"):
      element("span","tm-appt-status tm-appt-where is-site","No site"));
    const button=element("button","tm-appt-edit","Editar");button.type="button";button.dataset.editService=item.id;
-   const cells=[element("strong","",item.name),element("span","",item.duration_minutes+" min"),element("span","",price(item.formats,"presencial")),element("span","",price(item.formats,"online")),element("span","tm-appt-svc-who",who),state,button];
+   // Telemóvel (30/12/2026): duração e preços numa linha, com o nome de cada formato (no computador há cabeçalho).
+   const sum=element("span","tm-appt-svc-sum",item.duration_minutes+" min · Presencial "+price(item.formats,"presencial")+" · Online "+price(item.formats,"online"));
+   const cells=[element("strong","",item.name),sum,element("span","tm-appt-svc-dur",item.duration_minutes+" min"),element("span","tm-appt-svc-price",price(item.formats,"presencial")),element("span","tm-appt-svc-price",price(item.formats,"online")),element("span","tm-appt-svc-who",who),state,button];
    for(const c of cells){c.setAttribute("role","cell");row.append(c);}
    table.append(row);
   }
@@ -482,7 +484,7 @@ window.tmApptMe=window.tmApptMe||fetch("/api/me",{credentials:"same-origin",cach
    const title=document.createElement("h1");
    title.textContent="Acesso reservado";
    const explanation=document.createElement("p");
-   explanation.textContent="É necessário iniciar sessão como administrador para aceder a Agendamentos.";
+   explanation.textContent="É necessário iniciar sessão como administrador para aceder à Agenda.";
    const back=document.createElement("a");
    back.href="/";back.textContent="Entrar no backoffice";
    auth.replaceChildren(title,explanation,back);

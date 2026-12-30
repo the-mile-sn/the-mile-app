@@ -13,7 +13,7 @@ class AppointmentsBackofficeShellTests(unittest.TestCase):
             client = fixtures.Client()
             page = client.request("/admin-appointments")
             self.assertEqual(page["status"], 200)
-            self.assertIn(b"Agendamentos", page["body"])
+            self.assertIn(b"<h1>Agenda</h1>", page["body"])
             # O Sesami já não é usado (04/12/2026): nenhuma referência no backoffice.
             self.assertNotIn(b"Sesami", page["body"])
             self.assertIn(b"/api/me", client.request("/admin-appointments.js")["body"])

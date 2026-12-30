@@ -1515,3 +1515,44 @@ html[data-admin-theme="light"] .tm-appt-review-info .tm-appt-review-reason{color
 }
 /* «+ Nova marcação» azul como os outros «+ Novo» (19/12/2026). */
 html[data-admin-theme] body #tm-appointments-root #tm-appt-new-booking{background:var(--tm-action-main-bg,#3d4b63)!important;color:var(--tm-action-main-fg,#fff)!important;border:0!important;box-shadow:none!important}
+
+/* ——— Agenda (30/12/2026, canvas «Agenda · calendário, marcações e configuração») ——— */
+/* Mês/Semana/Dia dentro do card do calendário; Mês/Semana/Dia e ‹ Hoje › com a mesma altura (40). */
+.tm-appointments-body .tm-appointments-calendar-toolbar .tm-appointments-view-switch{display:inline-flex;align-items:stretch;height:40px;box-sizing:border-box;padding:4px;gap:2px;border-radius:999px!important;background:var(--tm-appt-fill-strong,#ececf0)!important}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-toolbar .tm-appointments-view-switch{background:#2a2a2f!important}
+.tm-appointments-body .tm-appointments-calendar-toolbar .tm-appointments-view-switch button{display:inline-flex;align-items:center;height:auto!important;min-height:0!important;padding:0 14px!important;border-radius:999px!important}
+.tm-appointments-body .tm-appointments-calendar-toolbar .tm-appointments-view-switch button.is-active{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)}
+html[data-admin-theme="dark"] .tm-appointments-body .tm-appointments-calendar-toolbar .tm-appointments-view-switch button.is-active{background:#3a3a40!important}
+.tm-appointments-body .tm-appointments-calendar-actions:not(#z1){height:40px;box-sizing:border-box}
+.tm-appointments-body .tm-appointments-calendar-actions:not(#z1)>button{height:32px!important;min-height:32px!important;min-width:32px!important}
+.tm-appointments-body .tm-appointments-calendar-toolbar{align-items:center}
+.tm-appointments-body .tm-appointments-calendar-toolbar .tm-appt-people-filter{margin-right:0}
+@media (max-width:900px){
+ .tm-appointments-body .tm-appointments-calendar-toolbar:not(#z1){display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px}
+ .tm-appointments-body .tm-appointments-calendar-toolbar>h3{flex:1 0 100%;order:0}
+ .tm-appointments-body .tm-appointments-calendar-toolbar>.tm-appointments-view-switch{order:1}
+ .tm-appointments-body .tm-appointments-calendar-toolbar>.tm-appointments-calendar-actions{order:2;margin-left:auto}
+ .tm-appointments-body .tm-appointments-calendar-toolbar>.tm-appt-people-filter{order:3;flex:1 0 100%;margin:0}
+ .tm-appointments-body .tm-appointments-calendar-toolbar>.tm-appt-panel-reopen{order:4}
+}
+/* Marcações no telemóvel: Profissional e Serviço lado a lado, com a seta encostada à direita. */
+@media (max-width:900px){
+ .tm-appointments-body .tm-appt-bookings-toolbar .tm-appt-bookings-selects:not(#z1){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .tm-appointments-body .tm-appt-bookings-selects>.tm-appt-bookings-range{grid-column:1/-1}
+ .tm-appointments-body .tm-appt-bookings-selects .tm-appt-pill-select{padding:0 10px 0 14px;gap:4px;overflow:hidden}
+ .tm-appointments-body .tm-appt-bookings-selects .tm-appt-pill-select>span:first-child{flex:none;white-space:nowrap}
+ .tm-appointments-body .tm-appt-bookings-selects .tm-appt-pill-select>.tm-select-shell{flex:1 1 auto;min-width:0}
+ .tm-appointments-body .tm-appt-bookings-selects .tm-appt-pill-select>.tm-select-shell>.tm-select-trigger{width:100%;max-width:none;padding:0 0 0 4px}
+ /* Sem traço antes da primeira marcação (o cabeçalho da tabela está escondido). */
+ .tm-appointments-body .tm-appt-mrow-head+.tm-appt-mrow,.tm-appointments-body .tm-appt-bookings-list>.tm-appt-mrow:first-child{border-top:0;padding-top:4px}
+}
+/* Configuração: + redondo à direita do título, como o + do topo. */
+.tm-appointments-body .tm-appt-catalog-header:has(>.tm-appt-add-round){flex-wrap:nowrap;align-items:flex-start}
+.tm-appointments-body .tm-appt-create.tm-appt-add-round{width:40px;height:40px;min-height:40px;padding:0;border-radius:50%;gap:0}
+.tm-appointments-body .tm-appt-create.tm-appt-add-round span{font-size:22px;line-height:1}
+/* Serviços no telemóvel: duração e preços numa linha, com Presencial e Online. */
+.tm-appt-svc-row>.tm-appt-svc-sum{display:none}
+@media (max-width:900px){
+ .tm-appt-svc-row>.tm-appt-svc-sum{display:block;color:var(--tm-ui-muted)}
+ .tm-appt-svc-row>:is(.tm-appt-svc-dur,.tm-appt-svc-price){display:none}
+}
