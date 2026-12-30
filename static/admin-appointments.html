@@ -5,7 +5,7 @@
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="/admin-manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Backoffice"><link rel="apple-touch-icon" href="/admin-apple-touch-icon.png">
  <meta name="robots" content="noindex,nofollow">
- <title>Agendamentos · The Mile</title>
+ <title>Agenda · The Mile</title>
  
  
  
@@ -13,7 +13,7 @@
  <link rel="stylesheet" href="/tm-design-system.css?v=17">
  <link rel="stylesheet" href="/nutrition-nav.css?v=19">
  <link rel="stylesheet" href="/admin-surface-palette.css?v=306">
- <link rel="stylesheet" href="/admin-appointments.css?v=64">
+ <link rel="stylesheet" href="/admin-appointments.css?v=65">
  <link rel="stylesheet" href="/admin-work.css?v=14">
 <link rel="stylesheet" href="/tm-search.css?v=9">
 <link rel="stylesheet" href="/tm-buttons.css?v=2">
@@ -28,31 +28,29 @@
   <main class="shell tm-appointments-shell" id="tm-appointments-main">
    <header class="tm-appointments-heading">
     <div>
-     <h1>Agendamentos</h1>
+     <h1>Agenda</h1>
     </div>
     <div class="tm-appointments-heading-actions tm-work-create-actions">
      <button type="button" class="tm-work-subtle-button" id="tm-work-new-event">+ Evento</button>
      <button type="button" class="tm-appt-create" id="tm-appt-new-booking">+ Nova marcação</button>
     </div>
    </header>
-   <div class="tm-appointments-tabs" role="tablist" aria-label="Áreas de agendamentos">
-    <button id="tm-appointments-tab-agenda" role="tab" type="button" aria-selected="true" aria-controls="tm-appointments-panel-agenda" class="is-active" data-appointments-tab="agenda">Agenda</button>
+   <div class="tm-appointments-tabs" role="tablist" aria-label="Áreas da agenda">
+    <button id="tm-appointments-tab-agenda" role="tab" type="button" aria-selected="true" aria-controls="tm-appointments-panel-agenda" class="is-active" data-appointments-tab="agenda">Calendário</button>
     <button id="tm-appointments-tab-reservas" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-reservas" tabindex="-1" data-appointments-tab="reservas">Marcações</button>
     <button id="tm-appointments-tab-disponibilidades" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-disponibilidades" tabindex="-1" data-appointments-tab="disponibilidades">Disponibilidades</button>
     <button id="tm-appointments-tab-configuracao" role="tab" type="button" aria-selected="false" aria-controls="tm-appointments-panel-configuracao" tabindex="-1" data-appointments-tab="configuracao">Configuração</button>
    </div>
    <section id="tm-appointments-panel-agenda" class="tm-appointments-panel" role="tabpanel" aria-labelledby="tm-appointments-tab-agenda" tabindex="0">
-    <div class="tm-appointments-panel-heading is-switch-only">
-     <div class="tm-appointments-view-switch" role="group" aria-label="Vista da agenda">
-      <button type="button" data-appointments-view="month" class="is-active" aria-pressed="true">Mês</button>
-       <button type="button" data-appointments-view="week" aria-pressed="false">Semana</button>
-      <button type="button" data-appointments-view="day" aria-pressed="false">Dia</button>
-     </div>
-    </div>
     <div class="tm-appointments-calendar">
      <div class="tm-appointments-calendar-toolbar">
       <h3 id="tm-appointments-range" aria-live="polite"></h3>
       <div id="tm-appt-agenda-people" class="tm-appt-people-filter" role="group" aria-label="Mostrar a agenda de"></div>
+      <div class="tm-appointments-view-switch" role="group" aria-label="Vista da agenda">
+       <button type="button" data-appointments-view="month" class="is-active" aria-pressed="true">Mês</button>
+        <button type="button" data-appointments-view="week" aria-pressed="false">Semana</button>
+       <button type="button" data-appointments-view="day" aria-pressed="false">Dia</button>
+      </div>
       <div class="tm-appointments-calendar-actions">
        <button type="button" id="tm-appointments-previous" aria-label="Período anterior"><svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg></button>
        <button type="button" id="tm-appointments-today">Hoje</button>
@@ -124,14 +122,14 @@
      <section class="tm-appt-catalog-section" aria-labelledby="tm-appt-services-title">
       <header class="tm-appt-catalog-header">
        <div><h3 id="tm-appt-services-title">Serviços</h3><p>Consultas, durações, formatos e preços de referência.</p></div>
-       <button type="button" class="tm-appt-create" id="tm-appt-create-service"><span aria-hidden="true">+</span> Novo serviço</button>
+       <button type="button" class="tm-appt-create tm-appt-add-round" id="tm-appt-create-service" aria-label="Novo serviço" title="Novo serviço"><span aria-hidden="true">+</span></button>
       </header>
       <div id="tm-appt-services-list" class="tm-appt-catalog-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar serviços…</p></div>
      </section>
      <section class="tm-appt-catalog-section" aria-labelledby="tm-appt-professionals-title">
       <header class="tm-appt-catalog-header">
        <div><h3 id="tm-appt-professionals-title">Profissionais</h3></div>
-       <button type="button" class="tm-appt-create" id="tm-appt-create-professional"><span aria-hidden="true">+</span> Novo profissional</button>
+       <button type="button" class="tm-appt-create tm-appt-add-round" id="tm-appt-create-professional" aria-label="Novo profissional" title="Novo profissional"><span aria-hidden="true">+</span></button>
       </header>
       <div id="tm-appt-professionals-list" class="tm-appt-catalog-list" aria-live="polite"><p class="tm-appt-placeholder">A carregar profissionais…</p></div>
      </section>
@@ -451,11 +449,11 @@
     </dialog>
   </main>
  </div>
- <script src="/admin-nav-shell.js?v=34" defer></script>
+ <script src="/admin-nav-shell.js?v=35" defer></script>
  <script src="/admin-pro-colors.js?v=1" defer></script>
- <script src="/admin-appointments.js?v=21" defer></script>
+ <script src="/admin-appointments.js?v=22" defer></script>
  <script src="/admin-appointments-schedule.js?v=6" defer></script>
- <script src="/admin-appointments-bookings.js?v=53" defer></script>
+ <script src="/admin-appointments-bookings.js?v=54" defer></script>
  <script src="/admin-appointments-google.js?v=2" defer></script>
  <script src="/admin-work.js?v=19" defer></script>
  <script src="/admin-mobile-nav.js?v=15" defer></script><script src="/admin-mobile-tabbar.js?v=15" defer></script>

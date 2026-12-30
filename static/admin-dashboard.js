@@ -2296,7 +2296,7 @@ function ensurePlanningOnlyView(){
   let bookings=[],activity={games:[],events:[],birthdays:[]};
   if(responses[0].status==="fulfilled"&&Array.isArray(responses[0].value?.bookings)){
    bookings=responses[0].value.bookings;
-  }else failures.push("Agendamentos");
+  }else failures.push("Agenda");
   if(responses[1].status==="fulfilled"&&Array.isArray(responses[1].value?.games)){
    activity=responses[1].value;
   }else failures.push("Planeamento");

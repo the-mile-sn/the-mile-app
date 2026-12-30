@@ -654,6 +654,7 @@
    const t=wkLisbonNow(),on=dates.includes(isoToday())&&t>=first&&t<=last;
    const line=grid.querySelector(".tm-appt-wk-now");
    label.hidden=!on;if(line)line.hidden=!on;
+   nearNow(gutter,on,t);
    if(!on)return;
    const y=(t-first)/60*WK_PX;
    if(line)line.style.top=y+"px";
@@ -806,7 +807,7 @@
   scroll.append(body);grid.append(head,scroll);
   const paintNow=()=>{
    const t=wkLisbonNow(),on=date===isoToday()&&t>=first&&t<=last;
-   label.hidden=!on;grid.querySelectorAll(".tm-appt-wk-now").forEach(l=>{l.hidden=!on;if(on)l.style.top=y(t)+"px";});
+   label.hidden=!on;nearNow(gutter,on,t);grid.querySelectorAll(".tm-appt-wk-now").forEach(l=>{l.hidden=!on;if(on)l.style.top=y(t)+"px";});
    if(on){label.style.top=(y(t)-8)+"px";label.textContent=String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");}
   };
   paintNow();
@@ -817,6 +818,10 @@
    const node=grid.querySelector(".tm-appt-wk-item.is-open");
    if(it&&node&&it.status!=="cancelled")openWeekPop(it,node);else closeWeekPop();
   }
+ }
+ // A hora cheia perto da hora atual esconde-se a cada minuto, e não só ao desenhar (30/12/2026).
+ function nearNow(gutter,on,t){
+  gutter.querySelectorAll(".tm-appt-wk-hour").forEach(h=>{const m=parseInt(h.textContent,10)*60;h.classList.toggle("is-near-now",on&&Math.abs(m-t)<18);});
  }
  async function loadAgenda(){
   const cards=[...document.querySelectorAll("#tm-appointments-days .tm-appointments-day")];
@@ -1218,7 +1223,7 @@
      const connected=googleReadiness.professionals_blocking_google;
      if(!googleReadiness.google_configured){
        googleStatus.textContent=paid.manual_calendar_mode_enabled?
-         "Modo manual ativo: Google Calendar por ligar. Os compromissos que estão apenas no Google têm de ser bloqueados manualmente em Agendamentos.":
+         "Modo manual ativo: Google Calendar por ligar. Os compromissos que estão apenas no Google têm de ser bloqueados manualmente na Agenda.":
          "Google Calendar: ligação não configurada no servidor. As marcações existentes no Google ainda não bloqueiam as vagas.";
      }else if(!total){
        googleStatus.textContent="Google Calendar: não há profissionais ativos associados a serviços para validar.";
