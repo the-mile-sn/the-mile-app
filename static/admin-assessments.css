@@ -345,7 +345,7 @@ html[data-admin-theme] body .tm-as-filter-pop .tm-as-filter-seg{background:rgba(
 /* Uma só seta nas listas: a seta desenhada aqui ficava por cima da seta da lista. */
 .tm-as-evo-select:has(.tm-select-shell)::after{content:none;display:none}
 /* Listas, botões e lixo em pill; cards com os cantos dos outros. */
-.tm-as .tm-as-evo-select .tm-select-shell>.tm-select-trigger:not(#z1){border-radius:999px!important}
+.tm-as .tm-as-evo-select .tm-select-shell>.tm-select-trigger:not(#z1){border-radius:999px!important;border:0!important;box-shadow:none!important}
 .tm-as .tm-as-ghost,.tm-as-dialog .tm-as-ghost{border-radius:999px}
 .tm-as .tm-as-ghost.tm-as-icon-btn{width:38px;min-width:38px;padding:0;border-radius:50%}
 .tm-as-card{border-radius:22px}
