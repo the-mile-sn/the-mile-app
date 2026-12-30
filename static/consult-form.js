@@ -134,6 +134,18 @@
     if (rerender) renderStep();
   }
 
+  // Se alguma opção partir em 2 linhas, o grupo passa a lista (uma por linha) em vez de 2 a 2 (30/12/2026).
+  function fitChoices() {
+    document.querySelectorAll('.tmf-choices[data-fit="1"]').forEach(function (w) {
+      w.classList.remove("is-list");
+      var hs = Array.prototype.map.call(w.children, function (b) { return b.getBoundingClientRect().height; });
+      if (!hs.length || !hs[0]) return;
+      var min = Math.min.apply(null, hs), max = Math.max.apply(null, hs);
+      if (max > min * 1.25) w.classList.add("is-list");
+    });
+  }
+  window.addEventListener("resize", function () { requestAnimationFrame(fitChoices); });
+
   function choiceGroup(options, value, onPick, label, opts) {
     opts = opts || {};
     var multi = !!opts.multi;
@@ -160,6 +172,10 @@
       });
       wrap.append(b);
     });
+    if (!opts.compact && !yesNo && options.length > 1) {
+      wrap.dataset.fit = "1";
+      requestAnimationFrame(fitChoices);
+    }
     if (opts.ends) {
       var ends = el("div", "tmf-ends");
       ends.append(el("span", "", opts.ends[0]), el("span", "", opts.ends[1]));
@@ -595,7 +611,9 @@
   // ---------- ecrãs ----------
   function bookingTop() {
     var b = data.booking;
-    topInfo.textContent = (acomp() ? T("Anamnese") : T("Formulário pré-consulta")) + (b ? " · " + b.service + " · " + niceDate(b.date, b.start) : "");
+    // Acompanhamento (30/12/2026): só o logótipo, sem «Anamnese» ao lado.
+    if (acomp()) { topInfo.textContent = ""; return; }
+    topInfo.textContent = T("Formulário pré-consulta") + (b ? " · " + b.service + " · " + niceDate(b.date, b.start) : "");
   }
 
   function renderWelcome() {
