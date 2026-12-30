@@ -965,7 +965,7 @@ def application(env, start_response):
                         '<meta name="viewport" content="width=device-width, initial-scale=1">'
                         '<meta name="robots" content="noindex, nofollow">' + refresh +
                         '<title>Formulário The Mile</title>'
-                        '<link rel="stylesheet" href="../formulario.css?v=10"></head>'
+                        '<link rel="stylesheet" href="../formulario.css?v=17"></head>'
                         '<body class="tmf"><div class="tmf-wrap"><section class="tmf-hero">'
                         '<h1>' + title + '</h1><p>' + text + '</p></section></div></body></html>')
                 return respond(200, page.encode('utf-8'), 'text/html; charset=utf-8')
