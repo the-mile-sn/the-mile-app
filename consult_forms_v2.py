@@ -35,7 +35,7 @@ F_DAY5 = F_BASE + [["x1", "Todos os dias (1×/dia)"], ["x2_3", "Todos os dias (2
                    ["x3_5", "Todos os dias (3–5×/dia)"], ["x5", "Todos os dias (>5×/dia)"]]
 F_DAILY = F_BASE + [["daily", "Todos os dias"]]
 WHO = [["me", "Eu"], ["partner", "A/o companheira/o"], ["family", "Outros familiares"], OTHER]
-GAME_FOOD = [["maria", "Bolacha tipo Maria"], ["redbull", "Redbull"], ["sports_drink", "Bebida desportiva"],
+GAME_FOOD = [["maria", "Bolacha tipo Maria"], ["redbull", "Red Bull"], ["sports_drink", "Bebida desportiva"],
              ["banana", "Banana"], ["gel", "Gel desportivo"], ["bar", "Barra desportiva"], ["nothing", "Nada"], OTHER]
 
 
@@ -59,7 +59,7 @@ STEPS = [
          "placeholder": "Ex.: mãe, pai, treinador", "when": {"for_whom": "other"}, "max": 80},
         {"id": "birth_date", "type": "date", "label": "Data de nascimento", "required": True,
          "hint_other": "Da pessoa que vai à consulta."},
-        {"id": "nif", "short": "NIF", "type": "text", "label": "NIF (Número de Identificação Fiscal)", "max": 20},
+        {"id": "nif", "short": "NIF", "type": "text", "label": "NIF (número de identificação fiscal)", "max": 20},
         {"id": "occupation", "short": "Profissão", "type": "text", "label": "Profissão", "max": 120},
         {"id": "city", "short": "Onde vive", "type": "text", "label": "Onde vives? Cidade e país",
          "placeholder": "Ex.: Porto, Portugal", "max": 120},
@@ -69,7 +69,7 @@ STEPS = [
         {"id": "heard_from", "short": "Conheceu-nos por", "type": "choice", "label": "Onde ouviste falar sobre nós?", "other": True,
          "options": [["friend", "Um amigo ou colega"], ["health_pro", "Outro profissional de saúde"],
                      ["club", "Clube / Equipa"], ["instagram", "Instagram"], ["facebook", "Facebook"], ["web", "Web"],
-                     ["partner", "Parceiro"], ["gym", "Ginásio / Estúdio de treino / Personal Trainer"], OTHER]},
+                     ["partner", "Parceiro"], ["gym", "Ginásio / Estúdio de treino / Personal trainer"], OTHER]},
     ]},
     {"id": "health", "title": "Dados antropométricos, clínicos e de saúde", "fields": [
         {"id": "sex", "type": "choice", "label": "Sexo", "required": True,
@@ -150,7 +150,7 @@ STEPS = [
          "options": [["watch", "Apple Watch, Garmin, Fitbit (ou semelhantes)"], ["whoop", "WHOOP"], ["oura", "Oura"],
                      ["none", "Não uso"], OTHER]},
         {"id": "recovery", "short": "Estratégias de recuperação", "type": "choice", "options": YES_NO,
-         "label": "Fazes alguma estratégia de recuperação?",
+         "label": "Usas alguma estratégia de recuperação?",
          "hint": "Ex.: banhos de gelo, pressoterapia, foam roller, massagem desportiva."},
     ]},
     {"id": "habits", "title": "Hábitos e preferências alimentares", "fields": [
@@ -241,7 +241,7 @@ STEPS = [
                      ["protein_yogurt", "Iogurte proteico com bolachas de arroz e fruta"], OTHER]},
     ]},
     {"id": "supplements", "title": "Suplementação", "fields": [
-        {"id": "supplements", "short": "Suplementos", "type": "multi", "label": "Que suplementos fazes?",
+        {"id": "supplements", "short": "Suplementos", "type": "multi", "label": "Que suplementos tomas?",
          "required": True, "other": True,
          "options": [["none", "Não faço"], ["creatine", "Creatina"], ["beta_alanine", "Beta-alanina"],
                      ["omega3", "Ómega-3"], ["tart_cherry", "Tart cherry"], ["multivitamin", "Multivitamínico"],
