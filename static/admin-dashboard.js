@@ -704,7 +704,7 @@ function ensurePlanningOnlyView(){
   const heading=el("div","tm-player-permissions-heading");
   heading.append(el("h4","tm-player-permissions-title","Equipa da cliente"));
   const body=el("div","tm-player-language-default-body");
-  const feedback=el("p","tm-player-settings-feedback","A consultar…");feedback.setAttribute("role","status");
+  const feedback=el("p","tm-player-settings-feedback","A carregar…");feedback.setAttribute("role","status");
   section.append(heading,body,feedback);slot.append(section);
   const path="/api/v2/athletes/"+encodeURIComponent(athleteId)+"/care-team";
   const current=()=>token===profileLoadToken&&section.isConnected&&playerProfile?.id===athleteId;
@@ -1714,7 +1714,7 @@ function ensurePlanningOnlyView(){
   paintRows();
   host.append(chips,tools,list);
  }
- async function load(){const id=++seq;if(!weekMonday)weekMonday=monday(dateParts(new Date()));$("tm-db-error").textContent="";$("tm-db-recent").textContent="A consultar…";const res=await request("/api/v2/admin/dashboard?week="+encodeURIComponent(weekMonday)+"&scope="+window.tmDashboardClientScope());if(id!==seq)return;cache=res;renderTable(res);paintEvents(res);}
+ async function load(){const id=++seq;if(!weekMonday)weekMonday=monday(dateParts(new Date()));$("tm-db-error").textContent="";$("tm-db-recent").replaceChildren(el("p","tm-loading","A carregar respostas…"));const res=await request("/api/v2/admin/dashboard?week="+encodeURIComponent(weekMonday)+"&scope="+window.tmDashboardClientScope());if(id!==seq)return;cache=res;renderTable(res);paintEvents(res);}
  $("tm-db-prev").addEventListener("click",()=>{weekMonday=shifted(weekMonday,-7);load().catch(showError);});
  $("tm-db-next").addEventListener("click",()=>{weekMonday=shifted(weekMonday,7);load().catch(showError);});
  $("tm-db-go-today").addEventListener("click",()=>{weekMonday=monday(dateParts(new Date()));load().catch(showError);});
@@ -2237,7 +2237,7 @@ function ensurePlanningOnlyView(){
   holder.setAttribute("aria-busy",String(loading));
   holder.classList.remove("tm-db-timeline-host");
   if(loading){
-   holder.append(el("p","tm-db-activity-message","A consultar acontecimentos…"));
+   holder.append(el("p","tm-db-activity-message tm-loading","A carregar acontecimentos…"));
    return;
   }
   if(failures.length){

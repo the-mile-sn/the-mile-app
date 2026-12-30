@@ -311,7 +311,7 @@
  }
  async function load(){
   const token=++generation,type=tab==="history"?"history":kind.value;
-  resetSelection();recipientDetails.clear();list.replaceChildren();status.textContent="A consultar…";
+  resetSelection();recipientDetails.clear();list.replaceChildren();status.textContent="A carregar…";
   controls.hidden=tab!=="new";confirmation.hidden=tab!=="new";
   list.classList.toggle("is-template-editor",tab==="texts");
   customFields.hidden=true;$("tm-notify-menu-change-field").hidden=true;

@@ -342,7 +342,7 @@
   if(panel.hidden||!athlete.value){root.replaceChildren();return;}
   const day=date.value;
   if(!day){root.textContent="Seleciona uma data.";return;}
-  root.innerHTML='<p class="tm-record-loading">A carregar registos…</p>';
+  root.innerHTML='<p class="tm-record-loading tm-loading">A carregar registos…</p>';
   try{
    const url="/api/v2/athletes/"+encodeURIComponent(athlete.value)+"/consumption-records?start="+encodeURIComponent(day)+"&end="+encodeURIComponent(day);
    const plannedUrl="/api/v2/athletes/"+encodeURIComponent(athlete.value)+"/calendar?start="+encodeURIComponent(day)+"&end="+encodeURIComponent(day)+"&include_food_plans=1";

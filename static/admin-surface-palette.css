@@ -15506,3 +15506,15 @@ html[data-admin-theme="light"] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5)
 html[data-admin-theme] #tm-dashboard .tm-db-activity-row.tm-db-tone:not(#z1){box-shadow:none!important;border-color:transparent!important;border-radius:14px!important}
 /* 30/12/2026: aviso de gravação do plano sem a linha à esquerda (o estado continua no fundo e no ícone). */
 html[data-admin-theme] body:not(#z1) #tm-plan-page #plan-editor .plan-save-feedback{border-left-width:0!important;border-radius:20px!important}
+
+/* 30/12/2026 (canvas «Planos (topo e estado vazio) e carregamento», opção A): carregamento igual em todo o backoffice.
+   Uma roda pequena e «A carregar…», ao centro do sítio onde a informação vai aparecer; só aparece se demorar
+   mais de meio segundo (para não piscar). Se falhar, a mensagem com «Tentar de novo». */
+@keyframes tmLoadIn{from{opacity:0}to{opacity:1}}
+@keyframes tmLoadSpin{to{transform:rotate(360deg)}}
+html body .tm-loading:not(#z1):not(#z2){display:flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;min-height:96px;margin:0!important;padding:20px 12px!important;box-sizing:border-box;color:var(--tm-ui-muted)!important;font:500 13px/1.4 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif!important;text-align:center!important;background:none!important;border:0!important;animation:tmLoadIn .2s ease .5s both}
+html body .tm-loading:not(#z1):not(#z2)::before{content:"";flex:none;box-sizing:border-box;width:16px;height:16px;border-radius:50%;border:2px solid var(--tm-ui-subcard,rgba(127,127,127,.25));border-top-color:var(--tm-ui-muted,#939397);animation:tmLoadSpin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){html body .tm-loading:not(#z1):not(#z2)::before{animation-duration:2.4s}}
+html body .tm-load-error:not(#z1){display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;min-height:96px;padding:20px 12px;box-sizing:border-box;color:var(--tm-ui-muted);font:500 13px/1.4 "Inter Tight",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;text-align:center}
+html body .tm-load-error .tm-load-retry:not(#z1){height:34px;padding:0 14px;border:0;border-radius:999px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:inherit;font-weight:500;cursor:pointer}
+html body .tm-load-error .tm-load-retry:not(#z1):hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}

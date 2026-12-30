@@ -251,7 +251,7 @@
     const token=++chefActivityToken;
     if(b.changesList.dataset.for!==item.athlete_id){
       b.changesList.dataset.for=item.athlete_id;
-      b.changesList.replaceChildren(node("p","tm-cf-empty","A carregar…"));
+      b.changesList.replaceChildren(node("p","tm-cf-empty tm-loading","A carregar…"));
       api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(item.athlete_id)+"&chef_only=1").then(data=>{
         if(token!==chefActivityToken)return;
         const items=(data.activity||[]).slice(0,8);
@@ -709,7 +709,7 @@
       activityPending.hidden=true;
       return;
     }
-    activityHost.replaceChildren(node("p","tm-chef-muted","A carregar registos…"));
+    activityHost.replaceChildren(node("p","tm-chef-muted tm-loading","A carregar registos…"));
     // Só as alterações feitas pelo chef (as da equipa não entram nesta lista).
     const data=await api("/api/v2/admin/chef-activity?athlete_id="+encodeURIComponent(athleteId)+"&chef_only=1");
     if(revision!==activityRevision||$("athlete")?.value!==athleteId)return;

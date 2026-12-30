@@ -297,7 +297,7 @@
   if(!dates.length)return;
   const token=++eventRequest;
   const list=$("tm-work-agenda-list");
-  list.replaceChildren(make("p","tm-work-empty","A consultar eventos internos…"));
+  list.replaceChildren(make("p","tm-work-empty tm-loading","A carregar eventos internos…"));
   try{
    const data=await api("/events?"+new URLSearchParams({from:dates[0],to:dates[dates.length-1]}));
    if(token!==eventRequest)return;
@@ -328,7 +328,7 @@
   const token=++taskRequest;
   const filter=taskFilter;
   const list=$("tm-work-task-list");
-  list.replaceChildren(make("p","tm-work-empty","A consultar tarefas…"));
+  list.replaceChildren(make("p","tm-work-empty tm-loading","A carregar tarefas…"));
   try{
    const data=await api("/tasks?status="+encodeURIComponent(filter));
    if(token!==taskRequest)return;
@@ -348,7 +348,7 @@
   const token=++dashRequest,list=$("tm-db-tasks-list");
   if(!list)return;
   if(taskExpiryTimer!==null){clearTimeout(taskExpiryTimer);taskExpiryTimer=null;}
-  list.replaceChildren(make("p","tm-db-task-empty","A consultar tarefas…"));
+  list.replaceChildren(make("p","tm-db-task-empty tm-loading","A carregar tarefas…"));
   try{
    const data=await api("/tasks?status=all");
    if(token!==dashRequest)return;

@@ -61,7 +61,15 @@
  async function showList(p = listPage) {
   current = null; listPage = p; say(""); root.classList.remove("is-person");
   document.dispatchEvent(new Event("tm:assessment-view-changed"));
-  const data = await api("?page=" + p + "&q=" + encodeURIComponent(query) + filterQuery());
+  // 30/12/2026: enquanto a lista não chega, o aviso de carregamento comum; se falhar, «Tentar de novo».
+  if (!body.firstChild || body.querySelector(":scope>.tm-load-error")) body.replaceChildren(el("p", "tm-loading", "A carregar avaliações…"));
+  let data;
+  try { data = await api("?page=" + p + "&q=" + encodeURIComponent(query) + filterQuery()); }
+  catch (e) {
+   if (!body.querySelector(":scope>.tm-loading")) throw e;
+   const box = el("div", "tm-load-error"); box.append(el("span", "", "Não foi possível carregar as avaliações."), button("tm-load-retry", "Tentar de novo", () => showList(p).catch(err => say(message(err), true))));
+   body.replaceChildren(box); return;
+  }
   knownPeople = data.people || knownPeople;
   body.replaceChildren();
   const card = el("section", "tm-as-card");

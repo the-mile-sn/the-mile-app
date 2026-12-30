@@ -142,7 +142,17 @@
  }
 
  async function loadWorkspace() {
-  data = await api(API);
+  // 30/12/2026: se a primeira carga falhar, a lista mostra o erro comum com «Tentar de novo».
+  try { data = await api(API); }
+  catch (e) {
+   const list = $("tm-cq-list");
+   if (!data && list) {
+    const box = el("div", "tm-load-error"), retry = el("button", "tm-load-retry", "Tentar de novo"); retry.type = "button";
+    retry.addEventListener("click", () => { list.replaceChildren(el("p", "tm-cq-empty tm-loading", "A carregar consultas…")); loadWorkspace().catch(() => {}); });
+    box.append(el("span", "", "Não foi possível carregar as consultas."), retry); list.replaceChildren(box);
+   }
+   throw e;
+  }
   renderList();
  }
 
@@ -158,7 +168,7 @@
   openClient = id;
   if (push && new URLSearchParams(location.search).get("client") !== id) history.pushState({client: id}, "", "?client=" + encodeURIComponent(id));
   $("tm-cd-directory").hidden = true;
-  const host = $("tm-cq-detail"); host.hidden = false; host.replaceChildren(el("p", "tm-cq-empty", "A carregar…"));
+  const host = $("tm-cq-detail"); host.hidden = false; host.replaceChildren(el("p", "tm-cq-empty tm-loading", "A carregar…"));
   window.scrollTo(0, 0);
   try { renderDetail(await api(API + "/clients/" + encodeURIComponent(id))); }
   catch (e) { host.replaceChildren(el("p", "tm-cq-empty", e.message)); }
@@ -691,7 +701,7 @@
  }
  async function loadPastNotes(host) {
   const b = focus && focus.booking; if (!b) return;
-  host.replaceChildren(el("p", "tm-cq-muted", "A carregar consultas anteriores…"));
+  host.replaceChildren(el("p", "tm-cq-muted tm-loading", "A carregar consultas anteriores…"));
   try {
    const data = await api(`${API}/clients/${encodeURIComponent(b.client_id)}/past-notes?exclude=${encodeURIComponent(focus.session.id)}`);
    host.replaceChildren(el("p", "tm-cq-past-title", "Consultas anteriores"));

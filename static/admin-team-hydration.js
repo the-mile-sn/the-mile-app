@@ -57,7 +57,7 @@
  const reload = () => load();
  function ready(body) {
   if (H.team === K().S.team && H.data) return true;
-  body.append(K().el("p", "tr-muted", "A carregar a hidratação…"));
+  body.append(K().el("p", "tr-muted tm-loading", "A carregar a hidratação…"));
   if (!H.loading) load();
   return false;
  }
@@ -322,7 +322,7 @@
   }
   const t = testOf(H.sel) || testOf(d.current);
   const detail = el("section", "tr-card tr-moment-detail");
-  if (t.id !== d.current) { detail.append(el("p", "tr-muted", "A carregar…")); H.test = t.id; H.compare = null; reload(); layout.append(list, detail); body.append(layout); return; }
+  if (t.id !== d.current) { detail.append(el("p", "tr-muted tm-loading", "A carregar…")); H.test = t.id; H.compare = null; reload(); layout.append(list, detail); body.append(layout); return; }
   const pending = d.players.filter(p => !p.values || p.values.usg == null).length;
   const head = el("div", "tr-card-head tr-moment-head"), copy = el("div");
   copy.append(el("h3", "", tlabel(t)), el("p", "tr-muted", t.session_minutes ? "Densidade, cor e pesagens antes e depois da sessão" : "Densidade urinária e cor da urina"));
