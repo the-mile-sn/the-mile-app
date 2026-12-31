@@ -12,10 +12,13 @@ import copy
 import hashlib
 import os
 
+# Línguas com traduções aprovadas; o português é sempre a base.
+TRANSLATED = ("en", "es")
+
 
 def enabled(language):
     return (os.environ.get("MILE_APP_TRANSLATIONS_ENABLED") == "1"
-            and language == "en")
+            and language in TRANSLATED)
 
 
 def translation_store_available(c):
@@ -50,11 +53,13 @@ def _sha(value):
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
-def _approved_rows(c, kind, entity_id=None):
+def _approved_rows(c, kind, entity_id=None, language="en"):
+    if language not in TRANSLATED:
+        language = "en"
     sql = """SELECT entity_id,field_path,source_hash,translated_text
          FROM v2_content_translations
-         WHERE entity_kind=? AND language='en' AND status='approved'"""
-    params = (kind,)
+         WHERE entity_kind=? AND language=? AND status='approved'"""
+    params = (kind, language)
     if entity_id is not None:
         sql += " AND entity_id=?"
         params += (entity_id,)
@@ -74,7 +79,7 @@ def _current_english(row, original, *, trim_source=False):
     return row["translated_text"]
 
 
-def search_approved_food_names(c, search, columns):
+def search_approved_food_names(c, search, columns, language="en"):
     """Search by PT or approved EN name; return existing food attributes only.
 
     The caller must authorise the player before calling this function.
@@ -93,9 +98,10 @@ def search_approved_food_names(c, search, columns):
     joined=""" FROM v2_food_library f
         LEFT JOIN v2_content_translations t
           ON t.entity_kind='food' AND t.entity_id=f.id
-         AND t.field_path='display_name' AND t.language='en'
+         AND t.field_path='display_name' AND t.language='__LANG__'
          AND t.status='approved'
         WHERE f.active=1 AND """
+    joined=joined.replace("__LANG__", language if language in TRANSLATED else "en")
     term="%"+search.lower()+"%"
     # Portuguese matches retain the old 30-record limit and search behaviour.
     portuguese=c.execute(
@@ -137,7 +143,7 @@ def localise_published_plans(c, plans, library, *, language="pt"):
     if not enabled(language) or not plans or not translation_store_available(c):
         return plans, library
 
-    food_rows = {row["entity_id"]: row for row in _approved_rows(c, "food")
+    food_rows = {row["entity_id"]: row for row in _approved_rows(c, "food", language=language)
                  if row["field_path"] == "display_name"}
     pt_names = {str(food_id): (food.get("display_name") or "")
                 for food_id, food in library.items()}
@@ -153,7 +159,7 @@ def localise_published_plans(c, plans, library, *, language="pt"):
             localised[plan_type] = plan
             continue
         ident = "pub:" + _sha(str(plan["draft_id"]) + "\0" + raw)
-        rows = {row["field_path"]: row for row in _approved_rows(c, "plan", ident)}
+        rows = {row["field_path"]: row for row in _approved_rows(c, "plan", ident, language=language)}
         copied = dict(plan)
         snapshot = copy.deepcopy(plan["content"])
         # The option identity is a SHA256 of the *raw Portuguese option*.
@@ -216,7 +222,7 @@ def localise_published_plans(c, plans, library, *, language="pt"):
         localised[plan_type] = copied
     return localised, en_library
 
-def search_approved_dishes(c, search):
+def search_approved_dishes(c, search, language="en"):
     """Search PT/approved EN Chef dish names without changing canonical IDs.
 
     Chef access is verified by the calling API. Unapproved and outdated names
@@ -229,9 +235,10 @@ def search_approved_dishes(c, search):
     joined=""" FROM v2_dish_library d
        LEFT JOIN v2_content_translations t
          ON t.entity_kind='dish' AND t.entity_id=d.id
-        AND t.field_path='name_pt' AND t.language='en'
+        AND t.field_path='name_pt' AND t.language='__LANG__'
         AND t.status='approved'
        WHERE d.active=1 AND """
+    joined=joined.replace("__LANG__", language if language in TRANSLATED else "en")
     pt=c.execute("SELECT "+columns+joined+
         "lower(d.name_pt) LIKE ? ORDER BY d.name_pt LIMIT 100",
         (query,)).fetchall()
@@ -271,7 +278,7 @@ def localise_dish_menus(c, menus, *, language="pt"):
     canonical={str(row["id"]):row["name_pt"] for row in c.execute(
         "SELECT id,name_pt FROM v2_dish_library WHERE active=1 AND id IN ("+
         placeholders+")",tuple(ids)).fetchall()}
-    approved={row["entity_id"]:row for row in _approved_rows(c,"dish")
+    approved={row["entity_id"]:row for row in _approved_rows(c,"dish",language=language)
               if row["field_path"]=="name_pt"}
     result=[]
     for menu in menus:
@@ -282,17 +289,17 @@ def localise_dish_menus(c, menus, *, language="pt"):
         result.append(display)
     return result
 
-def _translation_map(c, kind):
+def _translation_map(c, kind, language="en"):
     return {(row["entity_id"],row["field_path"]):row
-            for row in _approved_rows(c,kind)}
+            for row in _approved_rows(c,kind,language=language)}
 
 
 def localise_recipe_summaries(c, items, *, language="pt"):
     """Display-only names and category names in already-authorised recipe lists."""
     if not enabled(language) or not items or not translation_store_available(c):
         return items
-    recipes=_translation_map(c,"recipe")
-    categories=_translation_map(c,"recipe_category")
+    recipes=_translation_map(c,"recipe",language)
+    categories=_translation_map(c,"recipe_category",language)
     results=[]
     for item in items:
         record=dict(item)
@@ -316,8 +323,8 @@ def localise_recipe_detail(c, item, *, language="pt"):
     if not enabled(language) or not item or not translation_store_available(c):
         return item
     result=copy.deepcopy(item)
-    translated=_translation_map(c,"recipe")
-    categories=_translation_map(c,"recipe_category")
+    translated=_translation_map(c,"recipe",language)
+    categories=_translation_map(c,"recipe_category",language)
     recipe_id=str(item.get("id") or "")
     category_id=str(item.get("category_id") or "")
     def field(path, text):
@@ -348,7 +355,7 @@ def localise_dish_summaries(c, dishes, *, language="pt"):
     """Translate only the existing name_pt property, retaining IDs and access."""
     if not enabled(language) or not dishes or not translation_store_available(c):
         return dishes
-    translated=_translation_map(c,"dish")
+    translated=_translation_map(c,"dish",language)
     result=[]
     for dish in dishes:
         display=dict(dish)
@@ -376,7 +383,7 @@ def localise_supplement_days(c, by_day, *, language="pt"):
     library={str(row["id"]):dict(row) for row in c.execute(
         "SELECT id,name,dose,timing_text,note FROM v2_supplement_library "
         "WHERE id IN ("+placeholders+")",tuple(ids)).fetchall()}
-    approved=_translation_map(c,"supplement")
+    approved=_translation_map(c,"supplement",language)
     output={}
     for day,items in by_day.items():
         result=[]

@@ -3,7 +3,7 @@
 window.tmNotificationActivation=(()=>{
  let ctx=null,state=null,loading=null,dialog=null,profile=null,busy=false,promptedHere=false,generation=0;
  const path="/api/v2/notifications/activation";
- const t=(pt,en)=>ctx?.language()==="en"?en:pt;
+ const t=(pt,en)=>ctx?.language()==="en"?en:ctx?.language()==="es"?(window.TM_ES&&Object.prototype.hasOwnProperty.call(window.TM_ES,pt)?window.TM_ES[pt]:pt):pt;
  function make(tag,cls,text){
   const e=document.createElement(tag);if(cls)e.className=cls;
   if(text!==undefined)e.textContent=text;return e;

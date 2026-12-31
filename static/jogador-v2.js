@@ -4,11 +4,13 @@ const $=id=>document.getElementById(id),names={breakfast:"Pequeno-almoço",lunch
 let playerUiLanguage="pt";
 const playerMealLanguages={
   pt:{breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",supper:"Ceia"},
+  es:{breakfast:"Desayuno",lunch:"Comida",snack:"Merienda",dinner:"Cena",supper:"Recena"},
   en:{breakfast:"Breakfast",lunch:"Lunch",snack:"Snack",dinner:"Dinner",supper:"Supper"}
 };
 const playerColourLanguages={
   pt:{red:"Vermelho",orange:"Laranja",yellow:"Amarelo",blue:"Azul",green:"Verde",vp:"Verde preparação",general:"Geral",free:"Livre"},
-  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green",general:"General",free:"Flexible"}
+  en:{red:"Red",orange:"Orange",yellow:"Yellow",blue:"Blue",green:"Green",vp:"Preparation green",general:"General",free:"Flexible"},
+  es:{red:"Rojo",orange:"Naranja",yellow:"Amarillo",blue:"Azul",green:"Verde",vp:"Verde preparación",general:"General",free:"Libre"}
 };
 const playerTextBindings=[
   ["#tabs [data-tab='overview'] > span:last-child","Início","Home"],
@@ -16,6 +18,8 @@ const playerTextBindings=[
   ["#tabs [data-tab='menus'] > span:last-child","Menus","Menus"],
   ["#tabs [data-tab='profile'] > span:last-child","Perfil","Profile"],
   ["#menus-recipe-switch [data-menu-mode='recipes']","Receitas","Recipes"],
+  ["#menus-recipe-switch [data-menu-mode='menus']","Menus","Menus"],
+  ["#menus .menus-title","Menus","Menus"],
   ["#menus-today","Hoje","Today"],
   ["#player-panel .welcome p","Planeamento nutricional","Nutrition planning"],
   ["#profile-main .profile-plan-detail:first-child > span","Plano de acompanhamento","Support plan"],
@@ -38,18 +42,29 @@ const playerTextBindings=[
   ["#plans-assessments [data-assessment-tab='perimetros']","Perímetros","Circumferences"],
   ["#plans-assessments > .progress-heading .progress-title","Progresso","Progress"]
 ];
-function playerText(pt,en){return playerUiLanguage==="en"?en:pt;}
+function playerEs(pt){
+ const table=typeof window!=="undefined"?window.TM_ES:null;
+ return (table&&Object.prototype.hasOwnProperty.call(table,pt))?table[pt]:pt;
+}
+function playerText(pt,en){return playerUiLanguage==="en"?en:playerUiLanguage==="es"?playerEs(pt):pt;}
+function playerPeriTiming(timing){
+ const label=periTimingLabels[timing];
+ if(playerUiLanguage==="en")return periTimingEnglish[timing]||label;
+ return label&&playerUiLanguage==="es"?playerEs(label):label;
+}
 function playerMacroLabel(key){
  const pt={protein_g:"Proteína",carbs_g:"Hidratos",fat_g:"Gordura"};
  const en={protein_g:"Protein",carbs_g:"Carbohydrates",fat_g:"Fat"};
- return (playerUiLanguage==="en"?en:pt)[key]||key;
+ const es={protein_g:"Proteína",carbs_g:"Hidratos",fat_g:"Grasa"};
+ return (playerUiLanguage==="en"?en:playerUiLanguage==="es"?es:pt)[key]||key;
 }
 function playerMacroAbbreviation(key){
  const pt={protein_g:"P",carbs_g:"HC",fat_g:"G"};
  const en={protein_g:"P",carbs_g:"C",fat_g:"F"};
- return (playerUiLanguage==="en"?en:pt)[key]||key;
+ const es={protein_g:"P",carbs_g:"HC",fat_g:"G"};
+ return (playerUiLanguage==="en"?en:playerUiLanguage==="es"?es:pt)[key]||key;
 }
-function playerDateLocale(){return playerUiLanguage==="en"?"en-GB":"pt-PT";}
+function playerDateLocale(){return playerUiLanguage==="en"?"en-GB":playerUiLanguage==="es"?"es-ES":"pt-PT";}
 function playerClassification(name){
  return name==="Geral"?playerText("Geral","General"):name;
 }
@@ -67,10 +82,26 @@ const playerAssessmentEnglish={
  avg_skinfolds:"Average sum of skinfolds",avg_weight:"Average weight",
  avg_body_fat:"Average body fat"
 };
+const playerAssessmentSpanish={
+ sum_8:"Suma de 8 pliegues",weight:"Peso corporal",body_fat:"Grasa corporal",
+ bmi:"IMC",muscle_index:"Índice de masa muscular",arm_muscle:"Músculo del brazo",
+ thigh_muscle:"Músculo del muslo",calf_muscle:"Músculo del gemelo",
+ sum_perimeters:"Suma de perímetros",
+ back:"Espalda",triceps:"Tríceps",biceps:"Bíceps",suprailiac:"Suprailíaco",
+ supraspinal:"Supraespinal",abdominal_skin:"Abdomen",
+ thigh_skin:"Muslo",calf_skin:"Gemelo",
+ arm_right_relaxed:"Brazo derecho (relajado)",chest:"Pecho",waist:"Cintura",
+ abdominal_perimeter:"Abdomen",thigh_right:"Muslo derecho",thigh_left:"Muslo izquierdo",
+ calf_right:"Gemelo derecho",calf_left:"Gemelo izquierdo",
+ avg_skinfolds:"Media de la suma de pliegues",avg_weight:"Peso medio",
+ avg_body_fat:"Grasa corporal media"
+};
 function playerAssessmentLabel(key,canonical){
+ if(playerUiLanguage==="es")return playerAssessmentSpanish[key]||canonical;
  return playerUiLanguage==="en"?(playerAssessmentEnglish[key]||canonical):canonical;
 }
 function playerSupplementMomentLabel(value){
+ if(playerUiLanguage==="es")return playerEs(value);
  if(playerUiLanguage!=="en")return value;
  return {"Pequeno-almoço":"Breakfast","Almoço":"Lunch","Lanche":"Snack",
          "Jantar":"Dinner","Ceia":"Supper","Treino":"Training",
@@ -86,6 +117,11 @@ const playerMenuCategoriesEnglish={
 };
 function playerMenuCategoryLabel(menu){
  const value=menu?.value||"";
+ if(playerUiLanguage==="es"){
+  if(menu?.kind==="category")return playerEs(value);
+  if(menu?.kind==="text"&&value.trim()==="Estágio")return playerEs("Estágio");
+  return value;
+ }
  if(playerUiLanguage!=="en")return value;
  if(menu?.kind==="category")return playerMenuCategoriesEnglish[value]||value;
  // "Estágio" is a controlled menu preset saved historically as kind="text".
@@ -101,20 +137,21 @@ function playerEventTitle(event){
  return event?.title||"";
 }
 function playerPhaseLabel(value){
+ if(playerUiLanguage==="es")return playerEs(value);
  if(playerUiLanguage!=="en")return value;
  return {"Pré-treino":"Pre-training","Pós-treino":"Post-training",
          "Pré-jogo":"Pre-match","Intra-jogo":"During match",
          "Pós-jogo":"Post-match"}[value]||value;
 }
 function applyPlayerNativeLanguage(language){
- playerUiLanguage=language==="en"?"en":"pt";
+ playerUiLanguage=language==="en"||language==="es"?language:"pt";
  if(typeof window!=="undefined")window.tmAdminPreview?.refresh();
  Object.assign(names,playerMealLanguages[playerUiLanguage]);
  Object.assign(colorNames,playerColourLanguages[playerUiLanguage]);
- document.documentElement.lang=playerUiLanguage==="en"?"en-GB":"pt-PT";
+ document.documentElement.lang=playerDateLocale();
  for(const [selector,pt,en] of playerTextBindings){
   const element=document.querySelector(selector);
-  if(element)element.textContent=playerUiLanguage==="en"?en:pt;
+  if(element)element.textContent=playerText(pt,en);
  }
  const assessments=document.querySelector("#tabs [data-tab='assessments']");
  if(assessments){
@@ -129,7 +166,10 @@ let playerSessionEpoch=0;
 let playerAdminPreview=false;
 const PLAYER_PREVIEW_SILENT_POSTS=new Set(['/api/v2/player/consumption-preview']);
 let playerLanguageSaving=false;
+let playerLanguagesAvailable=["pt","en"];
 function syncPlayerLanguageSelector(preferences){
+ if(Array.isArray(preferences?.languages))
+  playerLanguagesAvailable=preferences.languages.filter(code=>["pt","en","es"].includes(code));
  const card=$("profile-language-card");
  if(!card)return;
  const ready=preferences?.enabled===true;
@@ -138,6 +178,7 @@ function syncPlayerLanguageSelector(preferences){
  card.setAttribute("aria-label",label);
  $("profile-language-selector").setAttribute("aria-label",label);
  for(const button of card.querySelectorAll("button[data-language]")){
+  button.hidden=!playerLanguagesAvailable.includes(button.dataset.language);
   const selected=button.dataset.language===playerUiLanguage;
   button.classList.toggle("active",selected);
   button.setAttribute("aria-pressed",String(selected));
@@ -146,7 +187,7 @@ function syncPlayerLanguageSelector(preferences){
  if(!ready)$("profile-language-feedback").textContent="";
 }
 async function updatePlayerLanguageChoice(code){
- if(!["pt","en"].includes(code)||playerLanguageSaving||!me||
+ if(!playerLanguagesAvailable.includes(code)||playerLanguageSaving||!me||
     $("profile-language-card").hidden||code===playerUiLanguage)return;
  const epoch=playerSessionEpoch;
  const feedback=$("profile-language-feedback");
@@ -372,7 +413,7 @@ function appendGroupedPeriItems(host,items,order=[]){
  for(const {timing,foods} of groupPeriItemsByTiming(items,order)){
   const group=document.createElement("div");group.className="peri-timing-group";group.dataset.timing=timing;
   const label=periTimingLabels[timing];
-  if(label){const heading=document.createElement("div");heading.className="peri-timing-heading";heading.textContent=playerUiLanguage==="en"?(periTimingEnglish[timing]||label):label;group.append(heading);}
+  if(label){const heading=document.createElement("div");heading.className="peri-timing-heading";heading.textContent=playerPeriTiming(timing)||label;group.append(heading);}
   const lines=document.createElement("div");lines.className="peri-timing-lines";
   for(const food of foods){
    const line=document.createElement("div");line.className="peri-timing-line";
@@ -382,7 +423,7 @@ function appendGroupedPeriItems(host,items,order=[]){
   group.append(lines);host.append(group);
  }
 }
-function periFoodText(food){const content=food.kind==="food"?[food.quantity,food.name].filter(Boolean).join(" · "):food.text||"";const timing=playerUiLanguage==='en'?periTimingEnglish[food.timing]:periTimingLabels[food.timing];return (timing?timing+" — ":"")+content;}
+function periFoodText(food){const content=food.kind==="food"?[food.quantity,food.name].filter(Boolean).join(" · "):food.text||"";const timing=playerPeriTiming(food.timing);return (timing?timing+" — ":"")+content;}
 function mealNoteCard(food){
  const note=document.createElement("details");note.className="meal-collapsible-note";
  const head=document.createElement("summary");head.textContent=food.title?.trim()||"Nota";note.append(head);
@@ -613,7 +654,7 @@ function makeRecordedConsumptionTags({host,date,meal,eventId='',optionIndex=null
  if(consumedColor){
   const names={green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'};
   const note=document.createElement('span');note.className='consumption-color-note';
-  note.textContent=playerText('Consumido: ','Consumed: ')+(playerUiLanguage==='en'?(playerColourLanguages.en[consumedColor]||consumedColor):(consumedColor==="free"?"Livre":consumedColor==="general"?"Geral":names[consumedColor]||consumedColor));actions.append(note);
+  note.textContent=playerText('Consumido: ','Consumed: ')+(playerUiLanguage==='en'||playerUiLanguage==='es'?(playerColourLanguages[playerUiLanguage][consumedColor]||consumedColor):(consumedColor==="free"?"Livre":consumedColor==="general"?"Geral":names[consumedColor]||consumedColor));actions.append(note);
  }
  actions.append(feedback);
  return actions;
@@ -974,11 +1015,17 @@ async function renderSupplementPlan(target){
   const box=document.createElement("div");box.className="supplement-entry";
   if(item.library_id){const img=document.createElement("img");img.className="supplement-product-image";img.src="/api/v2/supplement-library/"+encodeURIComponent(item.library_id)+"/image";img.alt=item.name;img.loading="lazy";img.onerror=()=>img.remove();box.append(img);}
   const title=document.createElement("strong");title.textContent=item.name+" · "+item.dose;
-  const ruleLabel=playerUiLanguage==="en"?
+  const ruleLabel=playerUiLanguage==="es"?
+   ({daily:"Todos los días",training:"Días de entrenamiento",match:"Día de partido",
+      "md-1":"MD-1","md+1":"MD+1"}[item.rule]||item.rule):
+   playerUiLanguage==="en"?
    ({daily:"Every day",training:"Training days",match:"Match day",
       "md-1":"MD-1","md+1":"MD+1"}[item.rule]||item.rule):
    (labels[item.rule]||item.rule);
-  const momentLabels=playerUiLanguage==="en"?
+  const momentLabels=playerUiLanguage==="es"?
+   ({breakfast:"Desayuno",lunch:"Comida",snack:"Merienda",dinner:"Cena",supper:"Recena",
+     training:"Entrenamiento",match:"Partido",lunch_or_dinner:"Comida o cena"}):
+   playerUiLanguage==="en"?
    ({breakfast:"Breakfast",lunch:"Lunch",snack:"Snack",dinner:"Dinner",supper:"Supper",
      training:"Training",match:"Match",lunch_or_dinner:"Lunch or dinner"}):
    ({breakfast:"Pequeno-almoço",lunch:"Almoço",snack:"Lanche",dinner:"Jantar",
@@ -1500,7 +1547,7 @@ function appendIntraTimingConsumption(card,item,previous,date,meal,eventId){
   const optionRef=options[index].option_ref;
   const saved=current.find(row=>row.timing===timing&&row.option_ref===optionRef);
   if(saved){
-   group.append(makeRecordedConsumptionTags({host:group,date,meal,eventId,optionIndex:index,optionRef,timing,description:playerText('consumo de ','consumption at ')+((playerUiLanguage==='en'?periTimingEnglish[timing]:periTimingLabels[timing])||timing)}));
+   group.append(makeRecordedConsumptionTags({host:group,date,meal,eventId,optionIndex:index,optionRef,timing,description:playerText('consumo de ','consumption at ')+(playerPeriTiming(timing)||timing)}));
    continue;
   }
   const actions=document.createElement('div');actions.className='consumption-actions consumption-actions--pending consumption-quick-actions';
@@ -1530,7 +1577,7 @@ function appendIntraTimingConsumption(card,item,previous,date,meal,eventId){
   const group=document.createElement('div');group.className='peri-timing-group intra-added-timing';
   group.dataset.timing=saved.timing;
   const heading=document.createElement('div');heading.className='peri-timing-heading';
-  heading.textContent=(playerUiLanguage==='en'?periTimingEnglish[saved.timing]:periTimingLabels[saved.timing])||saved.timing;
+  heading.textContent=playerPeriTiming(saved.timing)||saved.timing;
   const origin=document.createElement('small');origin.className='intra-added-origin';origin.textContent=playerText('Adicionado pelo jogador','Added by player');
   heading.append(origin);group.append(heading);
   for(const food of saved.consumed_foods||[]){
@@ -1540,7 +1587,7 @@ function appendIntraTimingConsumption(card,item,previous,date,meal,eventId){
    group.append(line);
   }
   group.append(makeRecordedConsumptionTags({host:group,date,meal,eventId,timing:saved.timing,
-   optionRef:saved.option_ref,extraTiming:true,description:playerText('consumo adicional de ','additional consumption at ')+((playerUiLanguage==='en'?periTimingEnglish[saved.timing]:periTimingLabels[saved.timing])||saved.timing)}));
+   optionRef:saved.option_ref,extraTiming:true,description:playerText('consumo adicional de ','additional consumption at ')+(playerPeriTiming(saved.timing)||saved.timing)}));
   card.append(group);
  }
  const reserved=new Set();
@@ -1552,7 +1599,7 @@ function appendIntraTimingConsumption(card,item,previous,date,meal,eventId){
   for(const timing of option.timing_groups||[])reserved.add(timing);
  }
  for(const record of current)reserved.add(record.timing);
- const choices=Object.entries(periTimingLabels).filter(([timing])=>!reserved.has(timing)).map(([timing,label])=>[timing,playerUiLanguage==='en'?(periTimingEnglish[timing]||label):label]);
+ const choices=Object.entries(periTimingLabels).filter(([timing])=>!reserved.has(timing)).map(([timing,label])=>[timing,playerPeriTiming(timing)||label]);
  if(choices.length){
   // Keep moment selection and the existing food editor in one inline flow.
   const group=document.createElement('div');group.className='peri-timing-group intra-add-moment-group';
@@ -2046,7 +2093,7 @@ function renderTrainingWidget(row,date,calendar){
  card.append(days);
  const foot=document.createElement("small");foot.className="day-widget-foot";
  const session=today[0]?.session==="morning"?playerText("Manhã","Morning"):today[0]?.session==="afternoon"?playerText("Tarde","Afternoon"):"";
- foot.textContent=today.length?session+(today.length>1?playerText(" · +"+(today.length-1)+" treino"," · +"+(today.length-1)+" training"):""):playerText("Não altera o teu plano","Doesn't change your plan");
+ foot.textContent=today.length?session+(today.length>1?(playerUiLanguage==="es"?" · +"+(today.length-1)+" entrenamiento":playerText(" · +"+(today.length-1)+" treino"," · +"+(today.length-1)+" training")):""):playerText("Não altera o teu plano","Doesn't change your plan");
  card.append(foot);row.append(card);
 }
 // Peso em jejum screen (from the Peso widget): Semana / Mês chart, average, min, max, change and recent entries.
@@ -2625,7 +2672,7 @@ function consumptionCircleButton(kind,label,onClick){
  b.innerHTML=kind==='back'?'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>':'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
  b.onclick=onClick;return b;
 }
-function consumptionColourName(color){if(color==="free")return playerText("Livre","Flexible");if(color==="general")return playerText("Geral","General");return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
+function consumptionColourName(color){if(color==="free")return playerText("Livre","Flexible");if(color==="general")return playerText("Geral","General");if(playerUiLanguage==='es')return playerColourLanguages.es[color]||color;return playerUiLanguage==='en'?({green:'Green',yellow:'Yellow',orange:'Orange',blue:'Blue',red:'Red',vp:'Preparation green'})[color]||color:({green:'Verde',yellow:'Amarelo',orange:'Laranja',blue:'Azul',red:'Vermelho',vp:'Verde preparação'})[color]||color;}
 /* Native iOS-style header for the consumption pickers (29/11): ‹ in a grey circle on the left
    (when there is a step to go back to), title + subtitle, × in a grey circle on the right. */
 function consumptionNativeHeader(panel,{title,subtitle='',onBack=null,align='center'}){
@@ -3739,7 +3786,7 @@ async function menusView(){
   toggle.setAttribute("aria-controls","menu-past-days");toggle.setAttribute("aria-expanded",String(pastOpen));
   const label=document.createElement("span");
   const range=pastCount===1?dayName(first):dayName(first)+playerText(" a "," to ")+dayName(last).toLocaleLowerCase(playerDateLocale());
-  label.textContent=range+" · "+(pastCount===1?playerText("1 dia anterior","1 earlier day"):playerText(pastCount+" dias anteriores",pastCount+" earlier days"));
+  label.textContent=range+" · "+(pastCount===1?playerText("1 dia anterior","1 earlier day"):(playerUiLanguage==="es"?pastCount+" días anteriores":playerText(pastCount+" dias anteriores",pastCount+" earlier days")));
   const chevron=document.createElement("span");chevron.className="menu-past-chevron";chevron.setAttribute("aria-hidden","true");
   chevron.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>';
   toggle.append(label,chevron);
@@ -3790,7 +3837,7 @@ async function menusView(){
    const recipes=Number(dish?.recipe_count||0);
    if(recipes>0){
     const tag=document.createElement("span");tag.className="menu-week-recipe";
-    tag.append(menuBookIcon(),document.createTextNode(recipes>1?playerText(recipes+" receitas",recipes+" recipes"):playerText("Receita","Recipe")));
+    tag.append(menuBookIcon(),document.createTextNode(recipes>1?(playerUiLanguage==="es"?recipes+" recetas":playerText(recipes+" receitas",recipes+" recipes")):playerText("Receita","Recipe")));
     text.append(tag);
    }
    if(menu?.changed_by_player){

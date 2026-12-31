@@ -9,7 +9,7 @@ const css=fs.readFileSync("static/jogador-v2.css","utf8");
 const chef=fs.readFileSync("static/chef.css","utf8");
 const js=fs.readFileSync("static/jogador-v2.js","utf8");
 
-const inserted='<section id="profile-language-card" class="profile-language-card" aria-label="Idioma" hidden><span id="profile-language-label" class="profile-language-label">Idioma</span><div id="profile-language-selector" class="profile-language-selector" role="group" aria-label="Idioma"><button type="button" data-language="pt" class="active" aria-pressed="true">PT</button><button type="button" data-language="en" aria-pressed="false">EN</button></div><p id="profile-language-feedback" class="profile-language-feedback" role="status" aria-live="polite"></p></section>';
+const inserted='<section id="profile-language-card" class="profile-language-card" aria-label="Idioma" hidden><span id="profile-language-label" class="profile-language-label">Idioma</span><div id="profile-language-selector" class="profile-language-selector" role="group" aria-label="Idioma"><button type="button" data-language="pt" class="active" aria-pressed="true">PT</button><button type="button" data-language="en" aria-pressed="false">EN</button><button type="button" data-language="es" aria-pressed="false" hidden>ES</button></div><p id="profile-language-feedback" class="profile-language-feedback" role="status" aria-live="polite"></p></section>';
 
 test("exactly one approved Chef-pattern language card follows Notifications",()=>{
   assert.equal(html.split(inserted).length-1,1);

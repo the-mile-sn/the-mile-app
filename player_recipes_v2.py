@@ -203,7 +203,7 @@ def plan_recipe_for_athlete(c, athlete_id, draft_id, option_ref_value, recipe_id
     if recipe["recipe_type"]=="adaptable":
         mi,oi,link=match
         library=_library(c)
-        if language=="en":
+        if language in ("en","es"):
             plans,library=app_content_i18n_v2.localise_published_plans(c,plans,library,language=language)
         display=next(p for p in plans.values() if p["draft_id"]==draft_id)
         option=display["content"]["meals"][mi]["options"][oi]
@@ -218,7 +218,7 @@ def plan_recipe_for_athlete(c, athlete_id, draft_id, option_ref_value, recipe_id
                 return None
             name=food.get("display_name") or reference.get("display_name") or ""
             if food.get("alternative_to") is not None:
-                name=("or " if language=="en" else "ou ")+name
+                name={"en":"or ","es":"o "}.get(language,"ou ")+name
             amount=food.get("display_quantity") or _format_grams(food["grams"])
             ingredients.append({"name":name,"quantity":amount,"unit":""})
         if not ingredients:return None

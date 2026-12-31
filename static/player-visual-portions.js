@@ -3,9 +3,13 @@
    Only photos of the selected, currently published meal option are shown. */
 (()=>{
  // Existing visual-portion panels are unchanged: only text is localised.
- const tr=(pt,en)=>document.documentElement.lang==="en-GB"?en:pt;
- const portionLocale=()=>document.documentElement.lang==="en-GB"?"en-GB":"pt-PT";
- const categoryText=pt=>document.documentElement.lang!=="en-GB"?pt:({
+ const tr=(pt,en)=>{const lang=document.documentElement.lang;return lang==="en-GB"?en:lang==="es-ES"?(window.TM_ES&&Object.prototype.hasOwnProperty.call(window.TM_ES,pt)?window.TM_ES[pt]:pt):pt;};
+ const portionLocale=()=>["en-GB","es-ES"].includes(document.documentElement.lang)?document.documentElement.lang:"pt-PT";
+ const categoryText=pt=>document.documentElement.lang==="es-ES"?({
+  "Arroz":"Arroz","Arroz com leguminosas":"Arroz con legumbres","Massa":"Pasta",
+  "Batata":"Patata","Arroz + Batata":"Arroz + patata","Carne / Peixe":"Carne / pescado",
+  "Acompanhamentos":"Acompañamientos","Carne branca":"Carne blanca"
+ })[pt]||pt:document.documentElement.lang!=="en-GB"?pt:({
   "Arroz":"Rice","Arroz com leguminosas":"Rice with pulses","Massa":"Pasta",
   "Batata":"Potato","Arroz + Batata":"Rice + potato","Carne / Peixe":"Meat / fish",
   "Acompanhamentos":"Side dishes","Carne branca":"White meat"
