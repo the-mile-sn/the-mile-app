@@ -7,7 +7,7 @@
  const API="/api/v2/admin/i18n/auto";
  const NAMES={en:"Inglês",es:"Espanhol"};
  const REASON_CLASS={numbers:"is-risk",personal:"is-risk",error:"is-risk",review:"is-review",source_typo:"is-risk"};
- let csrf="",language="en",view=null,poll=0,settingsCache=null;
+ let csrf="",language="en",view=null,poll=0,settingsCache=null,mode="texts",legacy=false,area="",query="",page=1,reasonFilter="";
  const $=id=>document.getElementById(id);
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
  const btn=(cls,text,fn)=>{const b=el("button",cls,text);b.type="button";if(fn)b.addEventListener("click",fn);return b;};
@@ -64,64 +64,119 @@
   const app=$("i18n-app");
   const langs=(view.settings.languages||[]);
   if(!langs.includes(language)&&langs.length){language=langs[0];}
-  app.classList.toggle("is-auto-lang",language!=="en");
+  // A vista antiga (importar, histórico) só aparece a pedido, e só em inglês.
+  if(language!=="en")legacy=false;
+  app.classList.toggle("is-auto-lang",!legacy);
   app.classList.add("has-auto");
-  // Cabeçalho: estado à esquerda; língua e mais opções à direita (como no canvas).
-  const head=el("div","i18n-auto-head");
   const job=view.job,rjob=view.review_job;
   const busy=(job&&job.state==="running")||(rjob&&rjob.state==="running");
-  const status=el("span","i18n-auto-status");
-  const dot=el("i","i18n-auto-dot");
-  let text;
-  if(job&&job.state==="running"){dot.classList.add("is-busy");text="A traduzir · "+fmt(job.done)+" de "+fmt(job.total);}
-  else if(rjob&&rjob.state==="running"){dot.classList.add("is-busy");text="A rever · "+fmt(rjob.done)+" de "+fmt(rjob.total);}
-  else if(!view.key_configured){dot.classList.add("is-off");text="Tradução automática por ligar";}
-  else if(!view.settings.auto){dot.classList.add("is-off");text="Tradução automática desligada";}
-  else text="Tradução automática ligada"+(job&&job.finished_at?" · última "+since(job.finished_at):"");
-  status.append(dot,el("span","",text));
-  head.append(status);
+  const name=(NAMES[language]||language).toLowerCase();
+  // Cabeçalho: língua e menu à direita.
+  const head=el("div","i18n-auto-head");
   const tools=el("div","i18n-auto-tools");
-  const missing=view.kpi.missing;
-  if(view.key_configured&&missing>0&&!busy){
-   const first=view.kpi.approved===0;
-   tools.append(btn("i18n-auto-run",first?"Traduzir tudo para "+(NAMES[language]||language).toLowerCase():"Traduzir o que falta",run));
-  }
   if(langs.length>1){
    const seg=el("div","i18n-auto-seg");seg.setAttribute("role","group");seg.setAttribute("aria-label","Língua");
-   for(const l of langs){const b=btn(l===language?"is-on":"",NAMES[l]||l,()=>{if(language===l)return;language=l;load();});b.setAttribute("aria-pressed",String(l===language));seg.append(b);}
+   for(const l of langs){const b=btn(l===language?"is-on":"",NAMES[l]||l,()=>{if(language===l)return;language=l;page=1;load();});b.setAttribute("aria-pressed",String(l===language));seg.append(b);}
    tools.append(seg);
   }
   tools.append(moreMenu(busy));
-  head.append(tools);
-  box.append(head);
-  const feedback=el("p","i18n-auto-feedback");feedback.setAttribute("role","status");box.append(feedback);
+  head.append(tools);box.append(head);
+  const feedback=el("p","i18n-auto-feedback");feedback.setAttribute("role","status");
   box._feedback=feedback;
+  if(mode==="glossary"){box.append(feedback);glossaryCard(box,feedback);return;}
+  // Linha de estado.
+  const k=view.kpi;
+  const strip=el("div","i18n-auto-strip");const ring=el("span","i18n-auto-ring");
+  const words=el("div","i18n-auto-strip-text");let title,meta,action=null;
+  const checked=view.settings.auto&&view.key_configured?(job&&job.finished_at?" · verificado "+since(job.finished_at):""):"";
+  if(job&&job.state==="running"){ring.classList.add("is-busy");title="A traduzir · "+fmt(job.done)+" de "+fmt(job.total);meta="Podes continuar a trabalhar.";}
+  else if(rjob&&rjob.state==="running"){ring.classList.add("is-busy");title="A rever · "+fmt(rjob.done)+" de "+fmt(rjob.total);meta="O que tiver problemas aparece em «Para confirmar».";}
+  else if(k.flagged>0){ring.classList.add("is-warn");title=fmt(k.flagged)+" para confirmar";meta=fmt(k.approved)+" textos traduzidos"+checked;}
+  else if(k.missing>0){ring.classList.add("is-warn");title=fmt(k.missing)+" por traduzir";meta=fmt(k.approved)+" textos traduzidos"+checked;
+   if(view.key_configured)action=btn("i18n-auto-run",k.approved===0?"Traduzir tudo para "+name:"Traduzir o que falta",run);}
+  else{title="Tudo traduzido";meta=fmt(k.approved)+" textos em "+name+checked;}
+  if(!view.key_configured)meta+=" · tradução automática por ligar";
+  else if(!view.settings.auto)meta+=" · tradução automática desligada";
+  words.append(el("strong","",title),el("span","",meta));
+  strip.append(ring,words);if(action)strip.append(action);
+  box.append(strip,feedback);
   if(job&&job.state==="failed"&&job.error)say(feedback,errorText(job.error),true);
   else if(rjob&&rjob.state==="failed"&&rjob.error)say(feedback,errorText(rjob.error),true);
-  // Contadores: nas línguas novas; o inglês mantém os seus (por rever, desatualizadas).
-  if(language!=="en"){
-   const k=el("div","i18n-auto-kpis");
-   for(const [n,l,c] of [[view.kpi.approved,"Traduzidas"],[view.kpi.automatic,"Automáticas"],[view.kpi.flagged,"Para confirmar",view.kpi.flagged?"is-warn":""],[missing,"Por traduzir"]]){
-    const card=el("div","i18n-auto-kpi "+(c||""));card.append(el("strong","",fmt(n)),el("span","",l));k.append(card);
-   }
-   box.append(k);
-  }
   if(view.confirm.length)box.append(confirmCard(feedback));
-  if(language!=="en"){
-   const card=el("section","i18n-auto-card");card.append(el("h3","","Áreas"));
-   const grid=el("div","i18n-auto-areas");
-   for(const a of view.areas){
-    if(!a.total)continue;
-    const item=el("div","i18n-auto-area");const pct=a.total?Math.round(a.approved*100/a.total):0;
-    const bar=el("div","i18n-auto-bar");const fill=el("i");fill.style.width=pct+"%";bar.append(fill);
-    item.append(el("strong","",a.label),el("small","",fmt(a.total)+(a.kind==="plan"?" textos de planos":" textos")),bar,
-     el("small","",a.flagged?fmt(a.flagged)+" para confirmar":pct+"% traduzido"));
-    grid.append(item);
-   }
-   card.append(grid);box.append(card);
-  }
+  box.append(textsCard(feedback));
   clearTimeout(poll);
   if(busy)poll=setTimeout(load,3000);
+ }
+ /* Textos: procurar e corrigir, por área. */
+ function textsCard(feedback){
+  const card=el("section","i18n-auto-card i18n-auto-texts");
+  card.append(el("h3","","Textos"));
+  const chips=el("div","i18n-auto-chips");chips.setAttribute("role","group");chips.setAttribute("aria-label","Área");
+  const search=el("label","i18n-auto-search");const q=el("input");q.type="search";q.placeholder="Pesquisar em português ou "+(NAMES[language]||"").toLowerCase();q.value=query;q.setAttribute("aria-label","Pesquisar textos");
+  search.append(el("span","i18n-auto-search-icon"),q);
+  const list=el("div","i18n-auto-tlist");const more=el("div","i18n-auto-pager");
+  card.append(chips,search,list,more);
+  let timer=0;
+  q.addEventListener("input",()=>{clearTimeout(timer);timer=setTimeout(()=>{query=q.value;page=1;fill();},250);});
+  async function fill(){
+   list.replaceChildren(el("p","tm-loading","A carregar…"));
+   let data;
+   try{data=await send(API+"/texts?language="+language+"&area="+encodeURIComponent(area)+(query?"&query="+encodeURIComponent(query):"")+"&page="+page);}
+   catch(e){list.replaceChildren(el("p","tm-load-error",errorText(e)));return;}
+   if(!area&&data.areas.length){area=data.areas[0].kind;return fill();}
+   chips.replaceChildren(...data.areas.map(a=>{const b=btn(a.kind===area?"is-on":"","",()=>{if(area===a.kind)return;area=a.kind;page=1;fill();});b.append(el("span","",a.label),el("i","",fmt(a.total)));b.setAttribute("aria-pressed",String(a.kind===area));return b;}));
+   list.replaceChildren();
+   if(!data.items.length){list.append(el("p","i18n-auto-empty",query?"Nada encontrado.":"Sem textos nesta área."));}
+   else{
+    const head=el("div","i18n-auto-trow is-head");head.append(el("span","","Português"),el("span","",NAMES[language]||language),el("span"));list.append(head);
+    for(const it of data.items)list.append(textRow(it,feedback));
+   }
+   more.replaceChildren();
+   const pages=Math.ceil(data.total/data.page_size);
+   if(pages>1){
+    const prev=btn("i18n-auto-ghost","Anterior",()=>{page--;fill();card.scrollIntoView({block:"start",behavior:"smooth"});});prev.disabled=page<=1;
+    const next=btn("i18n-auto-ghost","Seguinte",()=>{page++;fill();card.scrollIntoView({block:"start",behavior:"smooth"});});next.disabled=page>=pages;
+    more.append(prev,el("span","",fmt(page)+" de "+fmt(pages)),next);
+   }
+  }
+  fill();
+  return card;
+ }
+ function textRow(it,feedback){
+  const row=el("div","i18n-auto-trow");
+  const pt=el("div","i18n-auto-tpt");pt.append(el("span","",it.source_text),el("small","",[it.label,it.context].filter(Boolean).join(" · ")));
+  const tr=el("div","i18n-auto-ttr");
+  const show=()=>{tr.replaceChildren(el("span","",it.text||"—"));
+   if(it.state==="flagged")tr.append(el("span","i18n-auto-tag","Para confirmar"));
+   else if(it.state==="missing")tr.append(el("span","i18n-auto-tag","Por traduzir"));};
+  show();
+  const pen=btn("i18n-auto-pen","",()=>{
+   const input=el("textarea","i18n-auto-input is-editing");input.rows=1;input.value=it.text;input.setAttribute("aria-label","Tradução");
+   const fit=()=>{input.style.height="auto";input.style.height=input.scrollHeight+"px";};input.addEventListener("input",fit);
+   const cancel=btn("i18n-auto-ghost","Cancelar",()=>{show();pen.hidden=false;});
+   const save=btn("i18n-auto-ok","Guardar",async()=>{
+    const value=input.value.trim();if(!value){input.focus();return;}
+    save.disabled=true;
+    try{await send(API+"/confirm",{entity_kind:it.entity_kind,entity_id:it.entity_id,field_path:it.field_path,language,expected_source_hash:it.source_hash,translated_text:value});
+     it.text=value;it.state="approved";show();pen.hidden=false;say(feedback,"Guardada.");}
+    catch(err){say(feedback,errorText(err),true);save.disabled=false;}
+   });
+   input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();save.click();}if(e.key==="Escape")cancel.click();});
+   const acts=el("div","i18n-auto-acts");acts.append(cancel,save);
+   tr.replaceChildren(input,acts);pen.hidden=true;requestAnimationFrame(()=>{fit();input.focus();});
+  });
+  pen.setAttribute("aria-label","Editar tradução");
+  pen.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
+  row.append(pt,tr,pen);return row;
+ }
+ /* Glossário: termos que ficam sempre iguais. */
+ async function glossaryCard(box,feedback){
+  const card=el("section","i18n-auto-card");box.append(card);
+  card.append(el("p","tm-loading","A carregar…"));
+  try{settingsCache=await send(API+"/settings");}
+  catch(e){card.replaceChildren(el("p","tm-load-error",errorText(e)));return;}
+  const draw=()=>{card.replaceChildren(glossaryBlock(feedback,draw));};
+  draw();
  }
  function moreMenu(busy){
   const wrap=el("div","i18n-auto-more");
@@ -129,10 +184,11 @@
   trigger.setAttribute("aria-label","Mais opções");trigger.setAttribute("aria-haspopup","menu");trigger.setAttribute("aria-expanded","false");
   trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
   const list=el("div","i18n-auto-menu");list.setAttribute("role","menu");list.hidden=true;
-  const item=(label,fn,disabled)=>{const b=btn("",label,()=>{list.hidden=true;fn();});b.setAttribute("role","menuitem");b.disabled=!!disabled;list.append(b);};
-  if(view.key_configured)item("Rever traduções em "+(NAMES[language]||language).toLowerCase(),startReview,busy);
-  if($("tm-admin-nav-settings"))item("Definições das traduções",openSettings);
-  if(!list.children.length)return el("span");
+  const item=(label,sub,fn,disabled)=>{const b=btn("",null,()=>{list.hidden=true;fn();});b.append(el("span","",label));if(sub)b.append(el("small","",sub));b.setAttribute("role","menuitem");b.disabled=!!disabled;list.append(b);};
+  if(view.key_configured)item("Rever traduções em "+(NAMES[language]||language).toLowerCase(),busy?"Já está a correr":"Procura erros nas traduções já feitas",startReview,busy);
+  item(mode==="glossary"?"Voltar aos textos":"Glossário",mode==="glossary"?"":"Termos que ficam sempre iguais",()=>{mode=mode==="glossary"?"texts":"glossary";render();});
+  if($("tm-admin-nav-settings"))item("Definições","Línguas e tradução automática",openSettings);
+  if(language==="en")item(legacy?"Esconder a vista antiga":"Vista antiga",legacy?"":"Importar e histórico",()=>{legacy=!legacy;render();});
   document.addEventListener("click",e=>{if(!wrap.contains(e.target)){list.hidden=true;trigger.setAttribute("aria-expanded","false");}});
   list.addEventListener("keydown",e=>{if(e.key==="Escape"){list.hidden=true;trigger.focus();}});
   wrap.append(trigger,list);return wrap;
@@ -157,8 +213,16 @@
     catch(err){say(feedback,errorText(err),true);e.currentTarget.disabled=false;}
    }));
   card.append(head);
+  const groups=[["","Todos",()=>true],["doubt","Dúvidas",x=>x.reason==="doubt"],["numbers","Números",x=>x.reason==="numbers"],["review","Revisão",x=>x.reason==="review"],["source_typo","Gralhas",x=>x.reason==="source_typo"],["other","Outros",x=>!["doubt","numbers","review","source_typo"].includes(x.reason)]];
+  const present=groups.filter(([k,,f])=>!k||view.confirm.some(f));
+  if(present.length>2){
+   const chips=el("div","i18n-auto-chips");
+   for(const [k,label,f] of present){const b=btn(k===reasonFilter?"is-on":"","",()=>{reasonFilter=k;render();});b.append(el("span","",label),el("i","",fmt(view.confirm.filter(f).length)));b.setAttribute("aria-pressed",String(k===reasonFilter));chips.append(b);}
+   card.append(chips);
+  }
+  const keep=(present.find(([k])=>k===reasonFilter)||groups[0])[2];
   const list=el("div","i18n-auto-list");
-  for(const item of view.confirm){
+  for(const item of view.confirm.filter(keep)){
    const row=el("div","i18n-auto-row");
    const where=el("div","i18n-auto-where");where.append(el("strong","",item.area_label),el("small","",item.label+(item.context?" · "+item.context:"")));
    const pt=el("div","i18n-auto-pt",item.source_text);
@@ -236,27 +300,27 @@
   const feedback=el("p","tm-lang-feedback");feedback.setAttribute("role","status");
   const rows=el("div","tm-lang-list");
   const row=(title,sub,control)=>{const r=el("div","tm-appearance-row tm-lang-row");const t=el("span","tm-lang-name");t.append(el("span","",title));if(sub)t.append(el("small","",sub));r.append(t,control);return r;};
-  rows.append(row("Português","Língua base",sw(true,"Português",null,true)));
+  rows.append(row("Português","Língua base da app",el("span","tm-lang-base","Base")));
   for(const code of Object.keys(settingsCache.supported||NAMES)){
-   rows.append(row(NAMES[code]||code,null,sw(st.languages.includes(code),NAMES[code]||code,on=>{
+   rows.append(row(NAMES[code]||code,st.languages.includes(code)?"Aparece na app":"Não aparece na app",sw(st.languages.includes(code),NAMES[code]||code,on=>{
     const langs=on?[...st.languages,code]:st.languages.filter(l=>l!==code);saveSettings({languages:langs},feedback);
    })));
   }
   s.append(rows);
   const auto=el("div","tm-lang-block");
-  auto.append(row("Tradução automática",settingsCache.key_configured?"Ligação ao Claude configurada":"Ligação ao Claude por configurar",sw(st.auto,"Tradução automática",on=>saveSettings({auto:on},feedback))));
-  const conf=el("div","tm-lang-confirm");conf.append(el("span","tm-lang-label","Pedir sempre confirmação em"));
-  for(const [k,label] of [["supplement_doses","Doses e instruções de suplementos"],["plan_notes","Notas escritas nos planos"],["recipes","Receitas"]]){
-   const lab=el("label","tm-lang-check");const box=el("input");box.type="checkbox";box.checked=!!st.confirm[k];
-   box.addEventListener("change",()=>saveSettings({confirm:{...st.confirm,[k]:box.checked}},feedback));
-   lab.append(box,el("span","",label));conf.append(lab);
-  }
-  auto.append(conf);s.append(auto);
-  s.append(glossaryBlock(feedback),feedback);
+  auto.append(row("Tradução automática",(settingsCache.key_configured?"Traduz sozinha o que é novo ou mudou":"Ligação ao Claude por configurar")+" · pede confirmação só quando há dúvidas",sw(st.auto,"Tradução automática",on=>saveSettings({auto:on},feedback))));
+  const gl=btn("tm-lang-link","",()=>{const go=window.tmOpenAdminTranslations;mode="glossary";if(typeof go==="function")go();else render();});
+  const t=el("span","tm-lang-name");t.append(el("span","","Glossário"),el("small","",fmt(settingsCache.glossary.length)+" termos · nas Traduções"));
+  gl.append(t,el("span","tm-lang-chev","›"));
+  auto.append(gl);s.append(auto,feedback);
  }
- function glossaryBlock(feedback){
-  const block=el("div","tm-lang-block tm-lang-glossary");
-  const head=el("div","tm-lang-glossary-head");head.append(el("span","tm-lang-label","Glossário · "+fmt(settingsCache.glossary.length)+" termos"));
+ function glossaryBlock(feedback,redraw){
+  redraw=redraw||renderSettings;
+  const block=el("div","tm-lang-glossary");
+  const head=el("div","tm-lang-glossary-head");
+  const back=btn("i18n-auto-ghost","‹ Textos",()=>{mode="texts";render();});
+  const title=el("div","tm-lang-glossary-title");title.append(el("h3","","Glossário · "+fmt(settingsCache.glossary.length)),el("small","","Termos da casa que a tradução usa sempre da mesma forma. Os nomes de marca ficam sempre como estão."));
+  head.append(back,title);
   const langs=Object.keys(settingsCache.supported||NAMES);
   const table=el("div","tm-lang-table");
   const header=el("div","tm-lang-trow is-head");header.append(el("span","","Português"),...langs.map(l=>el("span","",NAMES[l]||l)),el("span"));table.append(header);
@@ -269,13 +333,13 @@
     const body={source_text:src.value.trim(),translations:Object.fromEntries(outs.map(([l,i])=>[l,i.value.trim()]))};
     if(term&&term.id)body.id=term.id;
     if(term&&term.source_text===body.source_text&&langs.every(l=>(term.translations[l]||"")===body.translations[l]))return;
-    try{const saved=await send(API+"/glossary",body);if(term){Object.assign(term,saved);}else{settingsCache.glossary.push(saved);renderSettings();}}
+    try{const saved=await send(API+"/glossary",body);if(term){Object.assign(term,saved);}else{settingsCache.glossary.push(saved);redraw();}}
     catch(e){say(feedback,errorText(e),true);}
    };
    for(const i of [src,...outs.map(x=>x[1])]){i.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();i.blur();}if(e.key==="Escape"){i.blur();}});i.addEventListener("change",save);}
    const del=btn("tm-lang-del","×",async()=>{
     if(!term){r.remove();return;}
-    try{await send(API+"/glossary/delete",{id:term.id});settingsCache.glossary=settingsCache.glossary.filter(t=>t.id!==term.id);renderSettings();}
+    try{await send(API+"/glossary/delete",{id:term.id});settingsCache.glossary=settingsCache.glossary.filter(t=>t.id!==term.id);redraw();}
     catch(e){say(feedback,errorText(e),true);}
    });del.setAttribute("aria-label","Remover termo");
    r.append(src,...outs.map(x=>x[1]),del);return r;

@@ -281,3 +281,29 @@ class BadAnswerTests(unittest.TestCase):
             raise RuntimeError("translation_credits")
         with self.assertRaises(RuntimeError):
             auto._ask(broken, [{"i": 0, "pt": "x"}], "es", [])
+
+
+class TextsTests(unittest.TestCase):
+    def setUp(self):
+        self.c = db()
+        auto.save_settings(self.c, ADMIN, {"languages": ["en", "es"], "auto": True,
+                                            "confirm": {"supplement_doses": False, "plan_notes": False, "recipes": False}})
+        auto.translate_batch = lambda items, language, terms: {i["i"]: ("ES " + i["pt"], "") for i in items}
+        auto.run(self.c, "es", "admin1")
+
+    def test_lists_by_area_with_search_and_pages(self):
+        got = auto.texts(self.c, ADMIN, "es", "food")
+        self.assertTrue(got["items"] and all(i["entity_kind"] == "food" for i in got["items"]))
+        self.assertTrue(all(i["text"].startswith("ES ") and i["state"] == "approved" for i in got["items"]))
+        self.assertIn("food", [a["kind"] for a in got["areas"]])
+        found = auto.texts(self.c, ADMIN, "es", "", "centeio")
+        self.assertEqual([i["source_text"] for i in found["items"]], ["Pão de centeio"])
+        none = auto.texts(self.c, ADMIN, "en", "food")
+        self.assertTrue(all(i["state"] == "missing" and i["text"] == "" for i in none["items"]))
+        with self.assertRaises(ValueError):
+            auto.texts(self.c, ADMIN, "fr")
+        with self.assertRaises(ValueError):
+            auto.texts(self.c, ADMIN, "es", "nope")
+
+    def test_default_settings_only_ask_on_doubts(self):
+        self.assertFalse(any(auto.DEFAULT_SETTINGS["confirm"].values()))

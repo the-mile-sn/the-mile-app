@@ -15521,3 +15521,7 @@ html body .tm-load-error .tm-load-retry:not(#z1):hover{background-image:linear-g
 
 /* 30/12/2026 · Microciclo semanal: o dia de hoje fica só com o fundo suave, sem linha no topo. */
 html[data-admin-theme] #tm-dashboard .tm-db-table th.tm-db-today:not(#z1){box-shadow:none!important;border:0!important;outline:0!important}
+
+/* 31/12/2026 · Interruptores ligados a verde em todo o backoffice. */
+html[data-admin-theme] body .tm-switch[aria-checked="true"]:not(#z1){background:#2f8a5b!important}
+html[data-admin-theme="dark"] body .tm-switch[aria-checked="true"]:not(#z1){background:#3f9d6c!important}

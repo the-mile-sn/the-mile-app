@@ -33,7 +33,8 @@ MEMORY_ACTOR = "auto:memory"
 DEFAULT_SETTINGS = {
     "languages": ["en"],
     "auto": True,
-    "confirm": {"supplement_doses": True, "plan_notes": True, "recipes": False},
+    # Só se pede confirmação nas dúvidas (números, dados pessoais, termos ambíguos).
+    "confirm": {"supplement_doses": False, "plan_notes": False, "recipes": False},
 }
 AREAS = (("food", "Alimentos"), ("dish", "Pratos"), ("recipe", "Receitas"),
          ("recipe_category", "Categorias de receitas"),
@@ -567,6 +568,47 @@ def review(c, language, actor_id, job_id=None):
     c.commit()
     return {"id": job_id, "state": state, "error": error, "total": len(todo), "done": done,
             "flagged": flagged}
+
+
+def texts(c, actor, language, area="", query="", page=1, size=40):
+    """Lista de textos de uma língua para procurar e corrigir (vista «Textos»)."""
+    admin._admin(c, actor)
+    if language not in SUPPORTED:
+        raise ValueError("invalid_translation_language")
+    labels = dict(AREAS)
+    if area and area not in labels:
+        raise ValueError("invalid_translation_area")
+    page = max(1, int(page or 1))
+    size = min(100, max(10, int(size or 40)))
+    rows, flags = _rows(c, language), _flags(c, language)
+    needle = (query or "").strip().lower()
+    counts, items = {}, []
+    for f in fields(c):
+        counts[f["area"]] = counts.get(f["area"], 0) + 1
+        if area and f["area"] != area:
+            continue
+        key = (f["entity_kind"], f["entity_id"], f["field_path"])
+        h = _hash(f["source_text"])
+        row = rows.get(key)
+        current = row is not None and row["source_hash"] == h
+        text = row["translated_text"] if current else ""
+        state = "approved" if current and row["status"] == "approved" else "missing"
+        flag = flags.get(key)
+        if flag and flag["source_hash"] == h:
+            state = "flagged"
+        if needle and needle not in f["source_text"].lower() and needle not in text.lower() \
+                and needle not in (f.get("context") or "").lower():
+            continue
+        items.append({"entity_kind": f["entity_kind"], "entity_id": f["entity_id"],
+                      "field_path": f["field_path"], "label": f["label"],
+                      "context": f.get("context") or "", "source_text": f["source_text"],
+                      "source_hash": h, "text": text, "state": state})
+    total = len(items)
+    start = (page - 1) * size
+    return {"language": language, "area": area, "query": query or "", "page": page,
+            "page_size": size, "total": total, "items": items[start:start + size],
+            "areas": [{"kind": k, "label": labels[k], "total": counts.get(k, 0)}
+                      for k, _ in AREAS if counts.get(k)]}
 
 
 def dismiss(c, actor, body):
