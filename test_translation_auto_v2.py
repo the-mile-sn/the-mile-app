@@ -307,3 +307,13 @@ class TextsTests(unittest.TestCase):
 
     def test_default_settings_only_ask_on_doubts(self):
         self.assertFalse(any(auto.DEFAULT_SETTINGS["confirm"].values()))
+
+
+class CheckedAtTests(unittest.TestCase):
+    def test_overview_reports_last_automatic_check(self):
+        c = db()
+        auto._last_check = 1234
+        try:
+            self.assertEqual(auto.overview(c, ADMIN, "en")["checked_at"], 1234)
+        finally:
+            auto._last_check = None
