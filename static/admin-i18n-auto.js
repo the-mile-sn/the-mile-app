@@ -65,7 +65,7 @@
   const langs=(view.settings.languages||[]);
   if(!langs.includes(language)&&langs.length){language=langs[0];}
   // A vista antiga (importar, histórico) só aparece a pedido, e só em inglês.
-  if(language!=="en")legacy=false;
+  legacy=false;
   app.classList.toggle("is-auto-lang",!legacy);
   app.classList.add("has-auto");
   const job=view.job,rjob=view.review_job;
@@ -180,19 +180,35 @@
   draw();
  }
  function moreMenu(busy){
-  const wrap=el("div","i18n-auto-more");
-  const trigger=btn("i18n-auto-more-btn","",()=>{const open=list.hidden;list.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
+  // Mesmo menu ⋯ do resto do backoffice (tm-row-menu).
+  const trigger=btn("i18n-auto-more-btn","",()=>{if(document.querySelector(".i18n-auto-menu")){closeMenu();return;}openMenu();});
   trigger.setAttribute("aria-label","Mais opções");trigger.setAttribute("aria-haspopup","menu");trigger.setAttribute("aria-expanded","false");
   trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
-  const list=el("div","i18n-auto-menu");list.setAttribute("role","menu");list.hidden=true;
-  const item=(label,sub,fn,disabled)=>{const b=btn("",null,()=>{list.hidden=true;fn();});b.append(el("span","",label));if(sub)b.append(el("small","",sub));b.setAttribute("role","menuitem");b.disabled=!!disabled;list.append(b);};
-  if(view.key_configured)item("Rever traduções em "+(NAMES[language]||language).toLowerCase(),busy?"Já está a correr":"Procura erros nas traduções já feitas",startReview,busy);
-  item(mode==="glossary"?"Voltar aos textos":"Glossário",mode==="glossary"?"":"Termos que ficam sempre iguais",()=>{mode=mode==="glossary"?"texts":"glossary";render();});
-  if($("tm-admin-nav-settings"))item("Definições","Línguas e tradução automática",openSettings);
-  if(language==="en")item(legacy?"Esconder a vista antiga":"Vista antiga",legacy?"":"Importar e histórico",()=>{legacy=!legacy;render();});
-  document.addEventListener("click",e=>{if(!wrap.contains(e.target)){list.hidden=true;trigger.setAttribute("aria-expanded","false");}});
-  list.addEventListener("keydown",e=>{if(e.key==="Escape"){list.hidden=true;trigger.focus();}});
-  wrap.append(trigger,list);return wrap;
+  const ICONS={
+   review:'<path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/>',
+   glossary:'<path d="M5 4.5h10.5a2.5 2.5 0 0 1 2.5 2.5v12.5H7.5A2.5 2.5 0 0 1 5 17V4.5zM5 17a2.5 2.5 0 0 1 2.5-2.5H18"/>',
+   back:'<path d="M15 5l-7 7 7 7"/>',
+   settings:'<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'};
+  function closeMenu(){document.querySelector(".i18n-auto-menu")?.remove();trigger.setAttribute("aria-expanded","false");}
+  function openMenu(){
+   const menu=el("div","tm-row-menu i18n-auto-menu");menu.setAttribute("role","menu");
+   const item=(icon,label,fn,disabled)=>{const b=btn("tm-row-menu-item",null,()=>{closeMenu();fn();});b.setAttribute("role","menuitem");b.disabled=!!disabled;
+    b.innerHTML='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[icon]+'</svg>';
+    b.append(el("span","",label));menu.append(b);};
+   if(view.key_configured)item("review",busy?"A rever…":"Rever traduções",startReview,busy);
+   if(mode==="glossary")item("back","Voltar aos textos",()=>{mode="texts";render();});
+   else item("glossary","Glossário",()=>{mode="glossary";render();});
+   if($("tm-admin-nav-settings"))item("settings","Definições",openSettings);
+   document.body.append(menu);
+   const r=trigger.getBoundingClientRect();menu.style.top=(r.bottom+6)+"px";menu.style.left=Math.max(8,r.right-menu.offsetWidth)+"px";
+   trigger.setAttribute("aria-expanded","true");menu.querySelector("button:not(:disabled)")?.focus();
+  }
+  if(!window.__i18nMenuWired){window.__i18nMenuWired=true;
+   document.addEventListener("click",e=>{if(!e.target.closest?.(".i18n-auto-menu,.i18n-auto-more-btn"))document.querySelector(".i18n-auto-menu")?.remove();});
+   document.addEventListener("keydown",e=>{if(e.key==="Escape")document.querySelector(".i18n-auto-menu")?.remove();});
+   window.addEventListener("scroll",()=>document.querySelector(".i18n-auto-menu")?.remove(),{passive:true,capture:true});
+  }
+  return trigger;
  }
  async function startReview(){
   const fb=host()?._feedback;
@@ -272,7 +288,7 @@
   const page=$("tm-admin-settings");if(!page)return null;
   let s=$("tm-settings-languages");
   if(!s){
-   s=el("section","calendar-panel tm-settings-languages");s.id="tm-settings-languages";s.setAttribute("aria-labelledby","tm-settings-languages-title");
+   s=el("section","calendar-panel tm-settings-appearance tm-settings-languages");s.id="tm-settings-languages";s.setAttribute("aria-labelledby","tm-settings-languages-title");
    const after=$("tm-settings-appearance");if(after)after.after(s);else page.append(s);
   }
   return s;
