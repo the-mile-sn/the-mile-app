@@ -5,7 +5,7 @@
 (() => {
  const K = () => window.TmTeamKit;
  const el = (...a) => K().el(...a), btn = (...a) => K().btn(...a);
- const ERR = {invalid_supply_packages: "Quantidade inválida (embalagens inteiras, de 1 a 1000).", invalid_supply_size: "Indica a quantidade de cada embalagem.", invalid_supply_dose: "Dose inválida.",
+ const ERR = {invalid_supply_packages: "Quantidade inválida (embalagens inteiras, de 1 a 1000).", invalid_supply_size: "Indica a quantidade de cada embalagem.", invalid_package_size: "Quantidade por embalagem inválida.", invalid_supply_dose: "Dose inválida.",
   invalid_supply_price: "Preço inválido (ex.: 24,50).", incomplete_supply_product: "Preenche a embalagem e o preço de cada produto.", invalid_supply_expiry: "Validade inválida (ex.: 03/2028).", invalid_supply_lot: "O lote é demasiado comprido.",
   invalid_supply_supplier: "O nome do fornecedor é demasiado comprido.", supply_not_enough: "Não há tantas embalagens em stock.", supply_undo_used: "Não dá para anular: parte destas embalagens já saiu do stock.",
   supply_expected_before: "A entrega não pode ser antes da encomenda.", empty_supply_order: "Escolhe pelo menos um produto.", supply_order_received: "Esta encomenda já tem embalagens recebidas. Anula primeiro as entradas nos movimentos.",
@@ -28,6 +28,7 @@
 
  /* ---------- texto ---------- */
  const MANY = {embalagem: "embalagens", saco: "sacos", frasco: "frascos", caixa: "caixas", tubo: "tubos", garrafa: "garrafas"};
+ const UNITS = [["g", "Gramas (g)"], ["mg", "Miligramas (mg)"], ["ml", "Mililitros (ml)"], ["cáps.", "Cápsulas"], ["comp.", "Comprimidos"], ["saquetas", "Saquetas"], ["gotas", "Gotas"], ["pastilhas", "Pastilhas"], ["un.", "Unidades"]];
  const packs = (n, p) => n + " " + (Math.abs(n) === 1 ? p.package_kind : MANY[p.package_kind]);
  const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
  const num = v => Number(v).toLocaleString("pt-PT", {maximumFractionDigits: 2});
@@ -39,8 +40,8 @@
  const product = id => Y.data.products.find(p => p.id === id);
  const bySupp = sid => Y.data.products.find(p => p.supplement_id === sid);
  const lib = sid => Y.data.library.find(l => l.id === sid);
- // Um suplemento da base geral visto pela equipa: com a embalagem e o preço, se já os tiver.
- const card = sid => bySupp(sid) || {supplement_id: sid, name: lib(sid).name, package_kind: "embalagem", package_size: null, unit: lib(sid).unit || "g", dose: lib(sid).dose, price_cents: null, stock: 0, incoming: 0, used: false};
+ // Um suplemento da base geral visto pela equipa: com a embalagem e o preço dela ou, à falta, a embalagem da base geral.
+ const card = sid => bySupp(sid) || {supplement_id: sid, name: lib(sid).name, package_kind: lib(sid).package_kind, package_size: lib(sid).package_size, unit: lib(sid).unit || "g", dose: lib(sid).dose, price_cents: null, stock: 0, incoming: 0, used: false};
  const doses = p => p.dose && p.package_size ? Math.floor(p.stock * p.package_size / p.dose) : null;
  const state = p => p.stock <= 0 ? ["Sem stock", "warn"] : p.stock === 1 ? ["Última embalagem", "warn"] : ["Em stock", ""];
  const team = () => Y.data.products.filter(p => p.used);
@@ -80,25 +81,26 @@
  function newSupplement(name, then) {
   const ui = K().dialog("Novo suplemento"), f = ui.fields;
   const n = field(f, "Nome", K().input("text", name || "", {maxLength: 80, required: true})), b = field(f, "Marca", K().input("text", "", {maxLength: 39, required: true}));
-  const r1 = row(), dose = field(r1, "Dose habitual", K().input("text", "", {inputMode: "decimal", required: true})), unit = field(r1, "Unidade", K().select([["g", "Gramas (g)"], ["ml", "Mililitros (ml)"], ["cáps.", "Cápsulas"], ["un.", "Unidades"]], "g"));
+  const r1 = row(), dose = field(r1, "Dose habitual", K().input("text", "", {inputMode: "decimal", required: true})), unit = field(r1, "Unidade", K().select(UNITS, "g"));
   const r2 = row(), moment = field(r2, "Momento", K().select([["", "Sem associação"], ["breakfast", "Pequeno-almoço"], ["lunch_or_dinner", "Almoço ou jantar"], ["lunch", "Almoço"], ["dinner", "Jantar"], ["training", "Treino"], ["match", "Jogo"]], "")),
    rule = field(r2, "Frequência", K().select([["daily", "Todos os dias"], ["training", "Dias de treino"], ["match", "MD"], ["md-1", "MD-1"], ["md+1", "MD+1"]], "daily"));
-  f.append(r1, r2);
+  const pk = row(), r3 = row(), kind = field(pk, "Tipo de embalagem", K().select(Object.keys(MANY).map(k => [k, k[0].toUpperCase() + k.slice(1)]), "embalagem")), pack = field(r3, "Quantidade por embalagem", K().input("text", "", {inputMode: "decimal", placeholder: "Opcional"})), packUnit = field(r3, "Unidade", K().select(UNITS, "g"));
+  f.append(r1, pk, r3, r2);
   const timing = field(f, "Momento ou condição (opcional)", K().input("text", "", {maxLength: 240, placeholder: "Ex.: 2 h antes do jogo"}));
   f.append(el("p", "tr-muted tsy-hint", "Fica na base de dados geral, disponível para todas as equipas."));
   K().submitWith(ui, "Guardar suplemento", plain(async () => {
    const full = (n.value.trim() + " " + b.value.trim()).trim(), amount = parse(dose.value);
    if (!n.value.trim() || !b.value.trim() || amount <= 0) throw Error("Preenche o nome, a marca e a dose habitual.");
    if (Y.data.library.some(l => fold(l.name) === fold(full))) throw Error("Este suplemento já existe na base de dados.");
-   const units = {"cáps.": amount === 1 ? "cápsula" : "cápsulas", "un.": amount === 1 ? "unidade" : "unidades"};
-   const made = await request("/api/v2/supplement-library", {method: "POST", body: JSON.stringify({name: full, dose: num(amount) + " " + (units[unit.value] || unit.value), moment: moment.value, rule: rule.value, timing_text: timing.value.trim(), note: ""})});
+   const one = amount === 1, units = {"cáps.": one ? "cápsula" : "cápsulas", "comp.": one ? "comprimido" : "comprimidos", saquetas: one ? "saqueta" : "saquetas", gotas: one ? "gota" : "gotas", pastilhas: one ? "pastilha" : "pastilhas", "un.": one ? "unidade" : "unidades"};
+   const made = await request("/api/v2/supplement-library", {method: "POST", body: JSON.stringify({name: full, dose: num(amount) + " " + (units[unit.value] || unit.value), moment: moment.value, rule: rule.value, timing_text: timing.value.trim(), note: "", package_kind: kind.value, package_size: pack.value.trim(), package_unit: packUnit.value})});
    await call(""); then(made.id);
   }));
  }
  function packDialog(sid, then, {price = true} = {}) {
   const p = card(sid), ui = K().dialog("Embalagem" + (price ? " e preço" : "")), f = ui.fields;
   f.append(el("p", "tr-muted tsy-hint", p.name));
-  const r1 = row(), kind = field(r1, "Embalagem", K().select(Object.keys(MANY).map(k => [k, k[0].toUpperCase() + k.slice(1)]), p.package_kind)), unit = field(r1, "Unidade", K().select([["g", "Gramas (g)"], ["ml", "Mililitros (ml)"], ["cáps.", "Cápsulas"], ["un.", "Unidades"]], p.unit));
+  const r1 = row(), kind = field(r1, "Embalagem", K().select(Object.keys(MANY).map(k => [k, k[0].toUpperCase() + k.slice(1)]), p.package_kind)), unit = field(r1, "Unidade", K().select(UNITS, p.unit));
   const r2 = row(), amount = field(r2, "Quantidade por embalagem", K().input("text", p.package_size ? num(p.package_size).replace(/\s/g, "") : "", {inputMode: "decimal", required: true})), dose = field(r2, "Dose habitual", K().input("text", p.dose ? num(p.dose) : "", {inputMode: "decimal"}));
   f.append(r1, r2);
   const cost = price ? field(f, "Preço por embalagem, com IVA (€)", K().input("text", p.price_cents ? num(p.price_cents / 100).replace(/\s/g, "") : "", {inputMode: "decimal", required: true})) : null;
@@ -191,14 +193,14 @@
   const make = btn("tr-ghost", "Novo suplemento", () => newSupplement(a.find, sid => { Y.adding = {find: "", sid}; rerender(); }));
   if (!a.sid) {
    const q = el("input", "tr-search tsy-find"), list = el("div", "tsy-hits"); q.type = "search"; q.placeholder = "Pesquisar por suplemento ou marca"; q.setAttribute("aria-label", q.placeholder); q.value = a.find;
-   const draw = () => results(list, a.find, sid => { Y.adding = {find: a.find, sid}; rerender(); }, l => l.dose_text);
+   const draw = () => results(list, a.find, sid => { Y.adding = {find: a.find, sid}; rerender(); }, l => [size(card(l.id)), l.dose_text].filter(Boolean).join(" · "));
    q.addEventListener("input", () => { a.find = q.value; draw(); }); draw(); acts.append(cancel, make); c.append(q, list, acts); return c;
   }
   const p = card(a.sid), grid = el("div", "tsy-grid"); let n = a.n || 1;
   const pick = btn("tr-input tsy-picked", p.name, () => { Y.adding = {find: a.find}; rerender(); }); pick.title = "Escolher outro"; field(grid, "Suplemento", pick);
   const q = el("div", "tr-field"); q.append(el("span", "tr-muted", "Embalagens"), stepper(n, v => { n = a.n = v; }, "Embalagens", {min: 1})); grid.append(q);
   const need = !p.package_size; let kind, amount, unit;
-  if (need) { kind = field(grid, "Tipo de embalagem", K().select(Object.keys(MANY).map(k => [k, k[0].toUpperCase() + k.slice(1)]), p.package_kind)); amount = field(grid, "Quantidade por embalagem", K().input("text", "", {inputMode: "decimal"})); unit = field(grid, "Unidade", K().select([["g", "Gramas (g)"], ["ml", "Mililitros (ml)"], ["cáps.", "Cápsulas"], ["un.", "Unidades"]], p.unit)); }
+  if (need) { kind = field(grid, "Tipo de embalagem", K().select(Object.keys(MANY).map(k => [k, k[0].toUpperCase() + k.slice(1)]), p.package_kind)); amount = field(grid, "Quantidade por embalagem", K().input("text", "", {inputMode: "decimal"})); unit = field(grid, "Unidade", K().select(UNITS, p.unit)); }
   const exp = field(grid, "Validade", K().input("text", "", {placeholder: "mm/aaaa", inputMode: "numeric"})), why = field(grid, "Origem", K().select(["Já tínhamos", "Oferta ou amostra", "Compra sem encomenda", "Acerto de contagem"].map(x => [x, x]), "Já tínhamos"));
   const err = el("p", "tr-error"); err.setAttribute("role", "status");
   const ok = btn("tr-primary", "Adicionar ao stock", async () => {

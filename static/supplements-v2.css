@@ -151,3 +151,6 @@ html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6
 html[data-admin-theme] body:not(#z1):not(#z2):not(#z3):not(#z4):not(#z5):not(#z6):not(#z7):not(#z8) #supplements-panel .supp-associated-row.is-dragging .supp-drag-handle{cursor:grabbing}
 .supp-more-menu button{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 12px;border:0;border-radius:10px;background:transparent;color:var(--tm-ui-text,#f5f5f7);font:500 13.5px/1.2 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;cursor:pointer}
 .supp-more-menu button:hover,.supp-more-menu button:focus-visible{background:var(--tm-hover,rgba(255,255,255,.06));outline:0}
+
+/* Biblioteca › Suplementos: embalagem por baixo da dose (31/12/2026). */
+html[data-admin-theme] #tm-supplement-library-page .tm-supp-table-pack{display:block;margin-top:2px;font:400 13px/1.35 Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif;color:var(--tm-ui-muted)}
