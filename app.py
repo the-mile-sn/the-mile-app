@@ -3604,7 +3604,7 @@ def application(env, start_response):
                 if method=='GET':
                     return respond(200,{'language':player_language_defaults_v2.get(c,link['id'])})
                 body=read_json(env)
-                if not isinstance(body,dict) or set(body)!={'language'} or type(body['language']) is not str or body['language'] not in ('pt','en'):
+                if not isinstance(body,dict) or set(body)!={'language'} or type(body['language']) is not str or body['language'] not in player_language_defaults_v2.LANGUAGES:
                     raise Problem(400,'invalid_initial_language')
                 player_language_defaults_v2.set_initial(c,link['id'],body['language'])
                 c.commit()
