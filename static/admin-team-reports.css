@@ -1191,5 +1191,7 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 #team-report-panel .tor-mail-row>span{display:flex;flex-direction:column;min-width:0}
 #team-report-panel .tor-mail-row .tr-muted{font-size:13px;line-height:18px}
 #team-report-panel .tor-mail-row strong{font-size:16px;line-height:22px;font-weight:500;overflow-wrap:anywhere}
-#team-report-panel .tor-mail-row .tr-link{min-height:44px;color:var(--tr-brand)!important}
-#team-report-panel .tor-mail-text{margin:0;padding:14px 16px;max-height:min(320px,38vh);overflow:auto;white-space:pre-line;font-size:15px;line-height:22px;border-top:1px solid var(--tm-ui-divider);border-bottom:1px solid var(--tm-ui-divider)}
+#team-report-panel .tor-copybtn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin-right:-12px;padding:0;border:0;border-radius:12px;background:none;color:var(--tr-brand)}
+#team-report-panel .tor-copybtn:active{background:var(--tm-hover)}
+#team-report-panel .tor-mail-row.is-text{padding-bottom:0;padding-top:4px;border-top:1px solid var(--tm-ui-divider)}
+#team-report-panel .tor-mail-text{margin:0;padding:0 16px 16px;max-height:min(360px,42vh);overflow:auto;white-space:pre-line;font-size:15px;line-height:22px;color:var(--tm-ui-text)}
