@@ -60,6 +60,7 @@ import team_reports_v2
 import team_hydration_v2
 import team_meals_v2
 import team_orders_v2
+import team_supply_v2
 import monitoring_v2
 import prescription_effective_v2
 import effective_nutrition_v2
@@ -456,6 +457,7 @@ def initialize():
             team_hydration_v2.initialize(c)
             team_meals_v2.initialize(c)
             team_orders_v2.initialize(c)
+            team_supply_v2.initialize(c)
             # Fichas juntadas antes de 18/12/2026: registos, avaliações e formulário passam para a ficha que ficou.
             try:
                 repaired = consult_clients_v2.repair_merged(c)
@@ -868,7 +870,7 @@ def application(env, start_response):
             '/admin-i18n-auto.css': ('admin-i18n-auto.css','text/css; charset=utf-8'),
         }
         static_files = {
-            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-orders.js': 'admin-team-orders.js', '/admin-team-reports.css': 'admin-team-reports.css',
+            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-orders.js': 'admin-team-orders.js', '/admin-team-supply.js': 'admin-team-supply.js', '/admin-team-reports.css': 'admin-team-reports.css',
             '/': 'admin-microcycles.html' if SITE_ROLE == 'admin' and not env.get('QUERY_STRING','').startswith('activate=') else 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/logo.png': 'logo.png',
             '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/admin-apple-touch-icon.png': 'admin-apple-touch-icon.png', '/admin-icon-192.png': 'admin-icon-192.png', '/admin-icon-512.png': 'admin-icon-512.png', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
@@ -4635,6 +4637,29 @@ def application(env, start_response):
                     except ValueError as exc:
                         raise Problem(400, str(exc))
                     raise Problem(404, 'not_found')
+                if len(parts) >= 5 and parts[4] == 'supply':
+                    # Equipas · Suplementação (31/12/2026): stock em embalagens e encomendas.
+                    tid, sub = parts[3], parts[5:]
+                    Y = team_supply_v2
+                    try:
+                        new = None
+                        if not sub and method == 'GET': pass
+                        elif len(sub) == 2 and sub[0] == 'products' and method == 'PUT': new = Y.save_product(c, tid, sub[1], read_json(env))
+                        elif sub == ['stock'] and method == 'POST': new = Y.add_stock(c, tid, read_json(env))
+                        elif sub == ['exits'] and method == 'POST': new = Y.take_out(c, tid, read_json(env))
+                        elif len(sub) == 2 and sub[0] == 'moves' and method == 'DELETE': Y.undo_move(c, tid, sub[1])
+                        elif sub == ['orders'] and method == 'POST': new = Y.create_order(c, tid, read_json(env))
+                        elif len(sub) == 2 and sub[0] == 'orders' and method == 'PUT': Y.update_order(c, tid, sub[1], read_json(env))
+                        elif len(sub) == 2 and sub[0] == 'orders' and method == 'DELETE': Y.delete_order(c, tid, sub[1])
+                        elif len(sub) == 3 and sub[0] == 'orders' and sub[2] == 'receive' and method == 'POST': Y.receive(c, tid, sub[1], read_json(env))
+                        else: raise Problem(404, 'not_found')
+                        result = {'id': new, **Y.overview(c, tid)}
+                        c.commit()
+                        return respond(200, result)
+                    except LookupError as exc:
+                        raise Problem(404, str(exc))
+                    except ValueError as exc:
+                        raise Problem(400, str(exc))
                 if len(parts) == 5 and parts[4] == 'moments':
                     if method == 'GET':
                         return respond(200, {'moments': team_reports_v2.moments(c, parts[3])})
