@@ -486,6 +486,27 @@ def _call_review(items, language, terms):
 review_batch = _call_review
 
 
+def _ask(call, items, language, terms):
+    """Pede um lote; se a resposta vier incompleta ou ilegível, divide-o e tenta de novo.
+    Um bocado pequeno que continue a falhar fica sem resposta (e não faz parar o resto)."""
+    try:
+        return call(items, language, terms)
+    except RuntimeError as e:
+        if str(e) != "translation_bad_answer":
+            raise
+        if len(items) <= 3:
+            return {}
+    half = len(items) // 2
+    out = {}
+    for part in (items[:half], items[half:]):
+        local = [dict(x, i=n) for n, x in enumerate(part)]
+        got = _ask(call, local, language, terms)
+        for n, x in enumerate(part):
+            if n in got:
+                out[x["i"]] = got[n]
+    return out
+
+
 def review(c, language, actor_id, job_id=None):
     """Revê as traduções aprovadas de uma língua; o que tiver problemas vai para «Para confirmar»
     com uma sugestão. A tradução atual continua visível até alguém confirmar."""
@@ -518,7 +539,7 @@ def review(c, language, actor_id, job_id=None):
                 if f.get("context"):
                     item["context"] = f["context"]
                 items.append(item)
-            answer = review_batch(items, language, terms)
+            answer = _ask(review_batch, items, language, terms)
             for i, f in enumerate(chunk):
                 got = answer.get(i)
                 if not got:
@@ -675,7 +696,7 @@ def run(c, language, actor_id, job_id=None):
                 if ref is not None and ref["status"] == "approved" and ref["source_hash"] == _hash(f["source_text"]):
                     item["en"] = ref["translated_text"]
                 items.append(item)
-            answer = translate_batch(items, language, terms)
+            answer = _ask(translate_batch, items, language, terms)
             for i, f in enumerate(chunk):
                 got = answer.get(i)
                 if not got or not got[0]:
