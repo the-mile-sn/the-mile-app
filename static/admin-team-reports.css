@@ -1185,3 +1185,11 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 @media (prefers-reduced-motion:reduce){#team-report-panel :is(.tsy-in,.tsy-undo){animation:none}#team-report-panel .tsy-order{transition:none}}
 #team-report-panel .tsy-line>.tr-field{align-self:start}
 #team-report-panel .tr .tsy-picked{font-size:15px;font-weight:500}
+/* Encomendas · email para o catering (31/12/2026). */
+#team-report-panel .tor-mail{border-radius:14px;background:var(--tm-ui-subcard);overflow:hidden}
+#team-report-panel .tor-mail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:11px 16px}
+#team-report-panel .tor-mail-row>span{display:flex;flex-direction:column;min-width:0}
+#team-report-panel .tor-mail-row .tr-muted{font-size:13px;line-height:18px}
+#team-report-panel .tor-mail-row strong{font-size:16px;line-height:22px;font-weight:500;overflow-wrap:anywhere}
+#team-report-panel .tor-mail-row .tr-link{min-height:44px;color:var(--tr-brand)!important}
+#team-report-panel .tor-mail-text{margin:0;padding:14px 16px;max-height:min(320px,38vh);overflow:auto;white-space:pre-line;font-size:15px;line-height:22px;border-top:1px solid var(--tm-ui-divider);border-bottom:1px solid var(--tm-ui-divider)}

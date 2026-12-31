@@ -60,6 +60,7 @@ import team_reports_v2
 import team_hydration_v2
 import team_meals_v2
 import team_orders_v2
+import team_orders_email_v2
 import team_supply_v2
 import monitoring_v2
 import prescription_effective_v2
@@ -4619,6 +4620,24 @@ def application(env, start_response):
                             return respond(200, O.image(c, tid, sub[1]), 'image/jpeg')
                         if sub and re.fullmatch(r'[0-9a-f]{32}', sub[0]):
                             fid, rest = sub[0], sub[1:]
+                            if rest in (['email'], ['pdf'], ['eml']) and method == 'GET':
+                                # PDF como ficheiro e rascunho de email para o catering (31/12/2026).
+                                E = team_orders_email_v2
+                                order = E.data(c, tid, fid)
+                                c.commit()
+                                info = E.draft(order)
+                                if rest == ['email']: return respond(200, info)
+                                def order_photo(o):
+                                    if o.get('image_id'):
+                                        try: return O.image(c, tid, o['image_id'])
+                                        except LookupError: return None
+                                    dish = c.execute('SELECT image_filename FROM v2_dish_library WHERE id=?', (o['dish_id'],)).fetchone() if o.get('dish_id') else None
+                                    return read_dish_image(c, dish['image_filename']) if dish else None
+                                raw = E.pdf(order, order_photo)
+                                name = info['filename']
+                                if rest == ['eml']: raw, name = E.eml(order, raw), name[:-4] + '.eml'
+                                headers.append(('Content-Disposition', 'attachment; filename="%s"' % name))
+                                return respond(200, raw, 'application/pdf' if rest == ['pdf'] else 'message/rfc822')
                             if not rest and method == 'DELETE':
                                 O.delete_form(c, tid, fid)
                                 c.commit()

@@ -9,13 +9,13 @@
   invalid_order_time: "Hora inválida (ex.: 12:00).", invalid_order_title: "Dá um título ao formulário.", invalid_order_option: "Dá um nome a cada prato.", order_text_too_long: "Texto demasiado comprido (máximo de 300 caracteres).", invalid_order_meals: "Cada refeição precisa de um nome diferente.",
   invalid_order_image: "Não foi possível ler a fotografia. Usa PNG, JPG ou WebP.", duplicate_order_division: "Já existe uma divisão com esse nome.", invalid_order_division: "Dá um nome à divisão.",
   order_division_not_empty: "Retira primeiro as pessoas desta divisão.", order_squad_division: "Os jogadores vêm do Plantel.", duplicate_order_person: "Essa pessoa já está nesta divisão.", invalid_order_person: "Escreve o nome da pessoa.",
-  incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida.", invalid_order_nutrition: "Há um valor nutricional inválido. Usa só números.", incomplete_order_nutrition: "Preenche os quatro valores ou deixa-os todos vazios.", duplicate_order_library: "Já existe uma refeição com esse nome.", order_library_not_found: "Esta refeição já não está na biblioteca.", too_many_order_library: "A biblioteca chegou ao limite de 300 refeições.", invalid_order_game: "Não foi possível ler o jogo. Escolhe-o de novo."};
+  incomplete_order: "Escolhe pelo menos uma refeição.", invalid_order_qty: "Quantidade inválida (de 1 a 50).", order_no_divisions: "Tem de haver pelo menos uma divisão a receber o formulário.", order_form_not_found: "Este formulário já não existe.", invalid_date: "Data inválida.", empty_order: "Esta encomenda ainda não tem pedidos.", invalid_order_nutrition: "Há um valor nutricional inválido. Usa só números.", incomplete_order_nutrition: "Preenche os quatro valores ou deixa-os todos vazios.", duplicate_order_library: "Já existe uma refeição com esse nome.", order_library_not_found: "Esta refeição já não está na biblioteca.", too_many_order_library: "A biblioteca chegou ao limite de 300 refeições.", invalid_order_game: "Não foi possível ler o jogo. Escolhe-o de novo."};
  const msg = e => ERR[e.message] || K().message(e);
  const fail = e => K().say(msg(e), true);
  const O = {team: null, sub: "dash", list: null, id: null, view: null, meal: null, pick: null, div: null, kind: "marmita", find: "", saved: ""};
  const base = () => "/" + encodeURIComponent(K().S.team) + "/orders";
  const api = (p, m, b) => K().api(base() + p, m, b);
- // Vive em Menus e refeições › Pedidos (31/12/2026).
+ // Vive em Menus e refeições › Encomendas (31/12/2026).
  const here = () => K().S.tab === "meals" && window.TmTeamMeals?.sub() === "orders";
  const rerender = () => { if (here()) K().renderTeam(); };
  const WD = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
@@ -86,7 +86,7 @@
   if (O.team !== K().S.team || !O.list) return [];
   if (O.sub === "lib") return [K().actBtn("primary", "plus", "Nova refeição", () => libraryDialog(null, {kind: O.kind}))];
   const acts = [];
-  if (O.view && meals().some(m => m.options.length)) acts.push(K().actBtn("secondary", "report", "Gerar relatório", reportFlow), K().actBtn("secondary", "plus", "Pedido extra", extraDialog));
+  if (O.view && meals().some(m => m.options.length)) acts.push(K().actBtn("secondary", "report", "Gerar PDF", () => reportFlow(preview)), K().actBtn("secondary", "mail", "Gerar email", () => reportFlow(mailDialog)), K().actBtn("secondary", "plus", "Pedido extra", extraDialog));
   acts.push(K().actBtn("primary", "plus", "Novo formulário", formDialog));
   return acts;
  }
@@ -103,11 +103,11 @@
  }
  function render(body) {
   if (O.team !== K().S.team || !O.list) {
-   body.append(el("p", "tr-muted tm-loading", "A carregar os pedidos…"));
+   body.append(el("p", "tr-muted tm-loading", "A carregar as encomendas…"));
    if (!loading) loading = load().then(() => { loading = null; rerender(); }).catch(e => { loading = null; fail(e); });
    return;
   }
-  const bar = el("div", "tr-toolbar tor-bar"), nav = el("div", "tor-nav"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Pedidos");
+  const bar = el("div", "tr-toolbar tor-bar"), nav = el("div", "tor-nav"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Encomendas");
   for (const [v, l] of [["dash", "Dashboard"], ["form", "Formulário"], ["lib", "Refeições"], ["divs", "Divisões"]]) { const b = btn("tr-chip", l, async () => { await settled(); O.sub = v; if (v === "dash" && O.id && !dirty) open(O.id); else rerender(); }); b.setAttribute("aria-pressed", String(O.sub === v)); nav.append(b); }
   bar.append(nav);
   if (O.view && O.sub !== "divs" && O.sub !== "lib") {
@@ -147,7 +147,7 @@
   const foot = el("div", "tor-missing-foot");
   if (!miss.length) foot.append(el("p", "tor-okay", v.roster.length ? "Todos responderam." : "Ainda não há pessoas nas divisões que recebem este formulário."));
   else {
-   foot.append(el("p", "tr-muted", f.random ? (f.closed ? plural(miss.length, "refeição extra ao acaso, sem nome, já está no pedido.", "refeições extra ao acaso, sem nome, já estão no pedido.") : "No fecho " + (miss.length === 1 ? "entra 1 refeição extra" : "entram " + miss.length + " refeições extra") + " ao acaso, sem nome.") : "Quem não responder fica fora do pedido."));
+   foot.append(el("p", "tr-muted", f.random ? (f.closed ? plural(miss.length, "refeição extra ao acaso, sem nome, já está no pedido.", "refeições extra ao acaso, sem nome, já estão no pedido.") : "No fecho " + (miss.length === 1 ? "entra 1 refeição extra" : "entram " + miss.length + " refeições extra") + " ao acaso, sem nome.") : "Quem não responder fica fora da encomenda."));
    if (!f.closed) foot.append(btn("tr-ghost", "Copiar lembrete para enviar", () => copy("Falta a tua escolha de refeições (" + f.title + "). Responde até " + wday(f.closes_on) + ", " + dmy(f.closes_on).slice(0, 5) + ", às " + f.closes_time + ": " + f.url, "Lembrete copiado.")));
   }
   right.append(foot); grid.append(left, right); body.append(grid);
@@ -402,16 +402,41 @@
  }
 
  /* ---------- relatório para o catering e etiquetas (A4) ---------- */
- async function reportFlow() {
+ async function reportFlow(next) {
   try { const v = await api("/" + O.id); O.view = v; rerender(); } catch (e) { return fail(e); }
   const n = missing().length; if (!O.view.form.closed && n) {
    const ui = K().dialog(n === 1 ? "Falta 1 resposta" : "Faltam " + n + " respostas");
-   ui.fields.append(el("p", "tr-muted", O.view.form.random ? "Se fechares agora, o link deixa de aceitar respostas e entra uma refeição extra ao acaso por cada pessoa em falta." : "Se fechares agora, o link deixa de aceitar respostas e quem falta fica fora do pedido."));
-   ui.actions.append(btn("tr-ghost", "Gerar só com as respostas", () => { ui.dlg.close(); preview(); }), btn("tr-primary", "Fechar e gerar", async () => { try { const v = await api("/" + O.id + "/close", "POST"); ui.dlg.close(); setView(v); preview(); } catch (e) { ui.error.textContent = msg(e); } }));
+   ui.fields.append(el("p", "tr-muted", O.view.form.random ? "Se fechares agora, o link deixa de aceitar respostas e entra uma refeição extra ao acaso por cada pessoa em falta." : "Se fechares agora, o link deixa de aceitar respostas e quem falta fica fora da encomenda."));
+   ui.actions.append(btn("tr-ghost", "Gerar só com as respostas", () => { ui.dlg.close(); next(); }), btn("tr-primary", "Fechar e gerar", async () => { try { const v = await api("/" + O.id + "/close", "POST"); ui.dlg.close(); setView(v); next(); } catch (e) { ui.error.textContent = msg(e); } }));
    ui.dlg.showModal(); return;
   }
-  if (!O.view.rows.length) return K().say("Ainda não há pedidos para o relatório.", true);
-  preview();
+  if (!O.view.rows.length) return K().say("Esta encomenda ainda não tem pedidos.", true);
+  next();
+ }
+ // Email para o catering (31/12/2026). Um link de email não leva anexos: no telemóvel e no Mac usa-se a
+ // folha de partilha; no resto, um rascunho (.eml) que abre na aplicação de email do computador.
+ async function mailDialog() {
+  const id = O.id, path = "/api/v2/team-reports/" + encodeURIComponent(K().S.team) + "/orders/" + id;
+  let info; try { info = await api("/" + id + "/email"); } catch (e) { return fail(e); }
+  const ui = K().dialog("Gerar email"), box = el("div", "tor-mail"), subj = el("div", "tor-mail-row"), text = el("p", "tor-mail-text", info.body), att = el("div", "tor-mail-row"), hint = el("p", "tr-muted tor-hint");
+  const say = el("span"); say.append(el("span", "tr-muted", "Assunto"), el("strong", "", info.subject)); subj.append(say, btn("tr-link", "Copiar", () => copy(info.subject, "Assunto copiado.")));
+  const file = el("span"); file.append(el("span", "tr-muted", "Anexo"), el("strong", "", info.filename)); att.append(file); box.append(subj, text, att); hint.setAttribute("role", "status"); ui.fields.append(box, hint);
+  const go = btn("tr-primary", "Abrir no email", () => {}), plain = btn("tr-ghost", "Abrir sem anexo", () => { location.href = "mailto:?subject=" + encodeURIComponent(info.subject) + "&body=" + encodeURIComponent(info.body.replace(/\n/g, "\r\n")); });
+  const sheetOk = /iPhone|iPad|Android|Macintosh/.test(navigator.userAgent) && !!navigator.canShare;
+  const get = async kind => { const r = await fetch(path + "/" + kind, {credentials: "same-origin"}); if (!r.ok) throw Error("load"); return r.blob(); };
+  const save = (blob, name) => { const a = el("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
+  go.disabled = true; hint.textContent = "A preparar o PDF…"; ui.actions.append(plain, go); ui.dlg.showModal();
+  try {
+   let pdf = null; if (sheetOk) { pdf = new File([await get("pdf")], info.filename, {type: "application/pdf"}); if (!navigator.canShare({files: [pdf]})) pdf = null; }
+   if (pdf) {
+    hint.textContent = "Escolhe a tua aplicação de email na lista. O PDF já vai anexado.";
+    go.onclick = async () => { try { await navigator.share({files: [pdf], title: info.subject, text: info.body}); } catch (e) { if (e.name !== "AbortError") ui.error.textContent = "Não foi possível abrir a partilha. Tenta outra vez."; } };
+   } else {
+    const mail = await get("eml"); hint.textContent = "Descarrega um rascunho com o PDF anexado. Abre esse ficheiro e ele aparece na tua aplicação de email, pronto a enviar.";
+    go.onclick = () => { save(mail, info.filename.replace(/pdf$/, "eml")); hint.textContent = "Rascunho descarregado. Abre o ficheiro para o veres na tua aplicação de email."; };
+   }
+   go.disabled = false;
+  } catch (e) { hint.textContent = ""; ui.error.textContent = "Não foi possível preparar o PDF. Fecha e tenta outra vez."; }
  }
  const usedMeals = () => meals().filter(m => O.view.rows.some(r => r.choices[m.id]));
  const sorted = name => O.view.rows.filter(r => r.division === name).sort((a, b) => a.unnamed - b.unnamed || (a.unnamed ? 0 : a.name.localeCompare(b.name, "pt-PT")));
@@ -430,7 +455,7 @@
   // O rodapé entra logo ao criar a página: a altura livre para as linhas já o desconta.
   const add = () => { const p = sheet(), ft = el("div", "tor-pfoot"); ft.append(el("span", "", teamLine() + " · Nutrição · " + f.title), el("span", "tor-pno", "1 de 1")); p.append(ft); probe.append(p); pages.push(p); return p; }, over = p => p.body.scrollHeight > p.body.clientHeight + 1; let p = add();
   const push = n => { p.body.append(n); if (over(p) && p.body.children.length > 1) { n.remove(); p = add(); p.body.append(n); } };
-  const top = el("div", "tor-ptop"), a = el("div"), b = el("div", "tor-pwhen"); a.append(el("h3", "", "Pedido de refeições"), el("p", "", teamLine() + " · " + f.title)); b.append(el("strong", "", "Entrega " + dayShort(f.deliver_on) + ", " + f.deliver_time), el("p", "", f.place)); top.append(a, b); p.body.append(top);
+  const top = el("div", "tor-ptop"), a = el("div"), b = el("div", "tor-pwhen"); a.append(el("h3", "", "Encomenda de refeições"), el("p", "", teamLine() + " · " + f.title)); b.append(el("strong", "", "Entrega " + dayShort(f.deliver_on) + ", " + f.deliver_time), el("p", "", f.place)); top.append(a, b); p.body.append(top);
   for (const m of ms) push(matrix(m, divs));
   const notes = v.rows.filter(r => r.note), draws = v.rows.filter(r => r.source === "draw").length, tail = el("div", "tor-ptail");
   if (notes.length) { const n = el("div", "tor-pnotes"); n.append(el("strong", "", "Atenção na cozinha. ")); notes.forEach((r, i) => n.append(i ? "; " : "", el("strong", "", r.name), " (" + r.division + "): " + r.note)); tail.append(n); }
@@ -462,12 +487,12 @@
   return pages;
  }
  function preview() {
-  const names = {report: "Pedido_refeicoes", labels: "Etiquetas"}, make = {report: reportPages, labels: labelPages}, ov = el("div", "tml-preview"); let kind = "report";
+  const names = {report: "Encomenda_refeicoes", labels: "Etiquetas"}, make = {report: reportPages, labels: labelPages}, ov = el("div", "tml-preview"); let kind = "report";
   const file = () => names[kind] + "_" + (O.view.form.title + "_" + O.view.form.deliver_on).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w-]+/g, "_");
-  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Pré-visualização do pedido");
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Pré-visualização da encomenda");
   const bar = el("div", "tml-preview-bar"), seg = el("div", "tor-pseg"), title = el("strong", "", ""), host = el("div", "tml-preview-pages"), close = () => { ov.remove(); document.removeEventListener("keydown", esc); }, esc = e => { if (e.key === "Escape") close(); };
   const paint = () => { host.replaceChildren(...make[kind]()); host.scrollTop = 0; title.textContent = file() + ".pdf"; for (const b of seg.children) b.setAttribute("aria-pressed", String(b.dataset.k === kind)); };
-  for (const [k, l] of [["report", "Relatório"], ["labels", "Etiquetas"]]) { const b = btn("", l, () => { kind = k; paint(); }); b.dataset.k = k; seg.append(b); }
+  for (const [k, l] of [["report", "Encomenda"], ["labels", "Etiquetas"]]) { const b = btn("", l, () => { kind = k; paint(); }); b.dataset.k = k; seg.append(b); }
   bar.append(seg, title, btn("tr-ghost", "Fechar", close), btn("tr-primary", "Gerar PDF", () => print([...host.children], file()))); ov.append(bar, host); document.body.append(ov); document.addEventListener("keydown", esc); paint(); seg.firstChild.focus();
  }
  function print(pages, name) {

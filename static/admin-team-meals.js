@@ -230,7 +230,7 @@
  function render(body) {
   if (!ready(body)) return;
   const nav = el("div", "tr-segment th-sub tml-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Menus e refeições");
-  for (const [v, l] of [["week", "Semanal"], ["camps", "Estágios"], ["orders", "Pedidos"], ["info", "Modelos"]]) {
+  for (const [v, l] of [["week", "Semanal"], ["camps", "Estágios"], ["orders", "Encomendas"], ["info", "Modelos"]]) {
    const b = btn("tr-chip", l, () => { M.sub = v; if (v !== "camps") M.camp = null; rerender(); }); b.setAttribute("aria-pressed", String(M.sub === v)); nav.append(b);
   }
   body.append(nav);

@@ -15,6 +15,7 @@ from PIL import Image
 import test_app as fixtures
 import app
 import appointments_shopify_bridge_v2 as bridge
+import team_orders_email_v2 as orders_email
 import team_orders_v2 as orders
 
 SECRET = "synthetic-team-orders-secret-2026-never-live"
@@ -226,6 +227,35 @@ class TeamOrdersTests(unittest.TestCase):
         self.assertEqual(old()["name"], "Frango com arroz")
         self.assertEqual(self.ok(self.admin.request(lib + "/import", "POST", {}))["id"], 3)
         self.assertEqual(fixtures.Client().request(lib, "POST", {"kind": "snack", "name": "Y"})["status"], 401)
+
+    def test_email_draft_carries_the_pdf(self):
+        import email
+        import email.policy
+        from pypdf import PdfReader
+        meals = [{"name": "Marmita", "options": [{"name": "Frango com arroz"}, {"name": "Salmão no forno"}, {"name": "Massa"}]}]
+        view = self.make(meals=meals)
+        url, meal = self.base + "/" + self.fid, view["form"]["meals"][0]
+        ids = [o["id"] for o in meal["options"]]
+        self.assertEqual((self.admin.request(url + "/email")["status"], self.admin.request(url + "/pdf")["status"]), (400, 400))
+        self.ok(self.admin.request(url + "/extras", "POST", {"name": "Zé Convidado", "qty": 1, "choices": {meal["id"]: ids[1]}, "note": "sem sal"}))
+        self.ok(self.admin.request(url + "/extras", "POST", {"qty": 50, "choices": {meal["id"]: ids[0]}}))
+        info = self.ok(self.admin.request(url + "/email"))
+        y, m, d = self.when["deliver_on"].split("-")
+        self.assertRegex(info["subject"], "^Encomenda .+ - %s/%s/%s$" % (d, m, y))
+        self.assertIn("- Frango com arroz: 50\n- Salmão no forno: 1\nTotal: 51", info["body"])
+        self.assertNotIn("Massa", info["body"])
+        with app.connect() as c:
+            order = orders_email.data(c, self.tid, self.fid)
+            raw = orders_email.eml(order, orders_email.pdf(order, lambda o: None))
+        self.assertTrue(raw.isascii() and raw.startswith(b"X-Unsent: 1") and b"\r\n" not in raw)
+        mail = email.message_from_bytes(raw, policy=email.policy.default)
+        self.assertEqual(mail["Subject"], info["subject"])
+        att = next(mail.iter_attachments())
+        self.assertEqual(att.get_filename(), info["filename"])
+        text = "\n".join(p.extract_text() for p in PdfReader(io.BytesIO(att.get_content())).pages)
+        for want in ("Encomenda de refeições", "Zé Convidado", "sem sal", "Extra 50", "51 marmitas"):
+            self.assertIn(want, text)
+        self.assertEqual(fixtures.Client().request(url + "/pdf")["status"], 401)
 
     def test_validation_copy_and_photo(self):
         bad = {**self.when, "closes_on": (datetime.fromisoformat(self.when["deliver_on"]) + timedelta(days=1)).date().isoformat()}
