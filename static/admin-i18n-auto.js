@@ -88,7 +88,8 @@
   const k=view.kpi;
   const strip=el("div","i18n-auto-strip");const ring=el("span","i18n-auto-ring");
   const words=el("div","i18n-auto-strip-text");let title,meta,action=null;
-  const checked=view.settings.auto&&view.key_configured?(job&&job.finished_at?" · verificado "+since(job.finished_at):""):"";
+  const last=Math.max(view.checked_at||0,job&&job.finished_at||0);
+  const checked=view.settings.auto&&view.key_configured&&last?" · verificado "+since(last):"";
   if(job&&job.state==="running"){ring.classList.add("is-busy");title="A traduzir · "+fmt(job.done)+" de "+fmt(job.total);meta="Podes continuar a trabalhar.";}
   else if(rjob&&rjob.state==="running"){ring.classList.add("is-busy");title="A rever · "+fmt(rjob.done)+" de "+fmt(rjob.total);meta="O que tiver problemas aparece em «Para confirmar».";}
   else if(k.flagged>0){ring.classList.add("is-warn");title=fmt(k.flagged)+" para confirmar";meta=fmt(k.approved)+" textos traduzidos"+checked;}
@@ -144,7 +145,7 @@
  }
  function textRow(it,feedback){
   const row=el("div","i18n-auto-trow");
-  const pt=el("div","i18n-auto-tpt");pt.append(el("span","",it.source_text),el("small","",[it.label,it.context].filter(Boolean).join(" · ")));
+  const pt=el("div","i18n-auto-tpt");pt.append(el("span","",it.source_text),el("small","",[it.label,it.context!==it.source_text?it.context:""].filter(Boolean).join(" · ")));
   const tr=el("div","i18n-auto-ttr");
   const show=()=>{tr.replaceChildren(el("span","",it.text||"—"));
    if(it.state==="flagged")tr.append(el("span","i18n-auto-tag","Para confirmar"));

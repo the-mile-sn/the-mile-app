@@ -55,6 +55,7 @@ REVIEWABLE = ("review", "source_typo")
 LOW_RISK = ("dose", "plan_note", "recipe")
 BATCH = 40
 WATCH_EVERY = 15 * 60
+_last_check = None  # última verificação automática (mesmo sem nada para traduzir)
 API_URL = "https://api.anthropic.com/v1/messages"
 
 
@@ -296,7 +297,8 @@ def overview(c, actor, language):
     return {"language": language, "label": LABELS[language], "kpi": kpi,
             "areas": [areas[k] for k, _ in AREAS], "confirm": confirm,
             "settings": settings(c), "key_configured": key_configured(),
-            "job": last_job(c, language), "review_job": last_job(c, language + ":review")}
+            "job": last_job(c, language), "review_job": last_job(c, language + ":review"),
+            "checked_at": _last_check}
 
 
 # ---------- checks ----------
@@ -821,9 +823,11 @@ def ensure_watcher(connect):
         return
 
     def loop():
+        global _last_check
+        time.sleep(60)  # primeira verificação pouco depois de arrancar
         while True:
-            time.sleep(WATCH_EVERY)
             if not key_configured() or not _lock.acquire(blocking=False):
+                time.sleep(WATCH_EVERY)
                 continue
             conn = None
             try:
@@ -835,6 +839,7 @@ def ensure_watcher(connect):
                     for language in conf["languages"]:
                         if targets(conn, language):
                             run(conn, language, AUTO_ACTOR)
+                    _last_check = int(time.time())
             except Exception:
                 pass
             finally:
@@ -843,6 +848,7 @@ def ensure_watcher(connect):
                 except Exception:
                     pass
                 _lock.release()
+            time.sleep(WATCH_EVERY)
 
     _watcher = threading.Thread(target=loop, name="i18n-auto-watch", daemon=True)
     _watcher.start()
