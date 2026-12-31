@@ -191,3 +191,13 @@ class WatcherStartTests(unittest.TestCase):
             with patch.dict(os.environ, {"MILE_BACKOFFICE_TRANSLATIONS_ENABLED": "1", "ANTHROPIC_API_KEY": "x"}):
                 app_module._start_translation_watcher()
             self.assertEqual(calls, [app_module.connect])
+
+
+class PgConnectionCloseTests(unittest.TestCase):
+    def test_pg_connection_can_be_closed(self):
+        import app as app_module
+        closed = []
+        class Raw:
+            def close(self): closed.append(True)
+        app_module.PgConnection(Raw()).close()
+        self.assertEqual(closed, [True])

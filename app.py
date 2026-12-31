@@ -191,7 +191,9 @@ def connect():
     if DATABASE_URL:
         if psycopg is None:
             raise RuntimeError('DATABASE_URL is set but psycopg is not installed')
-        return PgConnection(psycopg.connect(DATABASE_URL, row_factory=dict_row))
+        # Uma transação esquecida aberta não pode bloquear a base de dados para sempre.
+        return PgConnection(psycopg.connect(DATABASE_URL, row_factory=dict_row,
+                                            options='-c idle_in_transaction_session_timeout=600000'))
     c = sqlite3.connect(DATA / 'mile.sqlite3', timeout=20, factory=ClosingSQLiteConnection)
     c.row_factory = sqlite3.Row
     c.execute('PRAGMA foreign_keys = ON')
@@ -244,9 +246,31 @@ class PgConnection:
     def rollback(self):
         self.conn.rollback()
 
+    def close(self):
+        self.conn.close()
+
+
+def _release_stale_transactions():
+    """Antes de preparar as tabelas, termina transações deste utilizador paradas há mais de 2 min.
+
+    Ligações esquecidas abertas seguravam bloqueios e impediam o arranque de uma nova versão
+    (e, em fila, todos os pedidos). Nenhum pedido normal fica 2 minutos parado numa transação.
+    """
+    if not DATABASE_URL:
+        return
+    try:
+        with connect() as c:
+            c.execute("""SELECT pg_terminate_backend(pid) FROM pg_stat_activity
+                WHERE datname=current_database() AND usename=current_user AND pid<>pg_backend_pid()
+                  AND state IN ('idle in transaction','idle in transaction (aborted)')
+                  AND state_change < now() - interval '2 minutes'""").fetchall()
+    except Exception:
+        pass
+
 
 def initialize():
     DATA.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _release_stale_transactions()
     with connect() as c:
         c.execute('CREATE TABLE IF NOT EXISTS v2_shared_images (image_key TEXT PRIMARY KEY, image_data ' + ('BYTEA' if DATABASE_URL else 'BLOB') + ' NOT NULL)')
         c.execute("CREATE TABLE IF NOT EXISTS v2_admin_preview_tickets (token TEXT PRIMARY KEY, admin_id TEXT NOT NULL, player_id TEXT NOT NULL, expires BIGINT NOT NULL)")
