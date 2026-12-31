@@ -126,7 +126,7 @@
  }
  // Separadores da equipa (20/12/2026: sai «Relatórios» — cada separador gera o seu relatório).
  // 21/12/2026: Visão geral = agenda da equipa; o dashboard antropométrico passa para a Antropometria.
- const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["meals", "Menus e refeições"]];
+ const TABS = [["overview", "Visão geral"], ["roster", "Plantel"], ["moments", "Antropometria"], ["hydration", "Hidratação"], ["meals", "Menus e refeições"], ["supply", "Suplementação"]];
  const REPORT_TAB = {anthropometry: "moments", hydration: "hydration"};
  function renderTeam() {
   const d = S.data, root = el("div", "tr is-team");
@@ -142,7 +142,7 @@
   const head = el("section", "tr-page-head");
   const copy = el("div", "tr-page-head-copy");
   const tabName = TABS.find(t => t[0] === S.tab)[1];
-  copy.append(el("h2", "", S.reportFor ? "Relatório · " + tabName : tabName), el("p", "tr-muted", (S.tab === "meals" && window.TmTeamMeals?.summary?.()) || d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
+  copy.append(el("h2", "", S.reportFor ? "Relatório · " + tabName : tabName), el("p", "tr-muted", (S.tab === "meals" && window.TmTeamMeals?.summary?.()) || (S.tab === "supply" && window.TmTeamSupply?.summary()) || d.squad + (d.squad === 1 ? " jogador" : " jogadores") + " no plantel"));
   const acts = el("div", "tr-actions");
   const H = window.TmTeamHydration;
   // Ações só onde fazem sentido: Visão geral e Plantel ficam limpos; cada separador gera o seu relatório.
@@ -154,6 +154,7 @@
    }
    if (S.tab === "hydration" && H) acts.append(...H.headActions(() => { pushScroll(); S.reportFor = "hydration"; renderTeam(); }));
    if (S.tab === "meals" && window.TmTeamMeals) acts.append(...window.TmTeamMeals.headActions());
+   if (S.tab === "supply" && window.TmTeamSupply) acts.append(...window.TmTeamSupply.headActions());
    if (S.tab === "moments") acts.append(actBtn("secondary", "report", "Gerar relatório", () => { pushScroll(); S.reportFor = "anthropometry"; renderTeam(); }), actBtn("primary", "plus", "Avaliação coletiva", () => momentDialog(null)));
   }
   head.append(copy); if (acts.childNodes.length) head.append(acts);
@@ -163,8 +164,9 @@
   const body = el("div", "tr-body");
   const hydration = b => { if (H) H.render(b); else b.append(el("p", "tr-muted tm-loading", "A carregar a hidratação…")); };
   const meals = b => { if (window.TmTeamMeals) window.TmTeamMeals.render(b); else b.append(el("p", "tr-muted tm-loading", "A carregar os menus e refeições…")); };
+  const supply = b => { if (window.TmTeamSupply) window.TmTeamSupply.render(b); else b.append(el("p", "tr-muted tm-loading", "A carregar a suplementação…")); };
   if (S.reportFor) renderReports(body);
-  else ({overview: renderAgenda, roster: renderRoster, moments: renderAnthro, hydration, meals})[S.tab](body);
+  else ({overview: renderAgenda, roster: renderRoster, moments: renderAnthro, hydration, meals, supply})[S.tab](body);
   root.append(body, toast);
   app.replaceChildren(root);
   // No telemóvel os separadores deslizam: o ativo fica sempre à vista.
