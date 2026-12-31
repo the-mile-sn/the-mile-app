@@ -413,30 +413,25 @@
   if (!O.view.rows.length) return K().say("Esta encomenda ainda não tem pedidos.", true);
   next();
  }
- // Email para o catering (31/12/2026). Um link de email não leva anexos: no telemóvel e no Mac usa-se a
- // folha de partilha; no resto, um rascunho (.eml) que abre na aplicação de email do computador.
+ // Email para o catering (31/12/2026): abre um email novo na aplicação predefinida, já com assunto e texto.
+ const COPY_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M15 5.500A1.500 1.500 0 0 0 13.500 4h-8A1.500 1.500 0 0 0 4 5.500v8A1.500 1.500 0 0 0 5.500 15"/></svg>';
+ const DONE_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>';
+ function copyIcon(label, text, done) {
+  const b = btn("tor-copybtn", "", async () => { await copy(text, done); b.innerHTML = DONE_SVG; clearTimeout(b.t); b.t = setTimeout(() => { b.innerHTML = COPY_SVG; }, 1600); });
+  b.innerHTML = COPY_SVG; b.setAttribute("aria-label", label); b.title = label; return b;
+ }
  async function mailDialog() {
-  const id = O.id, path = "/api/v2/team-reports/" + encodeURIComponent(K().S.team) + "/orders/" + id;
-  let info; try { info = await api("/" + id + "/email"); } catch (e) { return fail(e); }
-  const ui = K().dialog("Gerar email"), box = el("div", "tor-mail"), subj = el("div", "tor-mail-row"), text = el("p", "tor-mail-text", info.body), att = el("div", "tor-mail-row"), hint = el("p", "tr-muted tor-hint");
-  const say = el("span"); say.append(el("span", "tr-muted", "Assunto"), el("strong", "", info.subject)); subj.append(say, btn("tr-link", "Copiar", () => copy(info.subject, "Assunto copiado.")));
-  const file = el("span"); file.append(el("span", "tr-muted", "Anexo"), el("strong", "", info.filename)); att.append(file); box.append(subj, text, att); hint.setAttribute("role", "status"); ui.fields.append(box, hint);
-  const go = btn("tr-primary", "Abrir no email", () => {}), plain = btn("tr-ghost", "Abrir sem anexo", () => { location.href = "mailto:?subject=" + encodeURIComponent(info.subject) + "&body=" + encodeURIComponent(info.body.replace(/\n/g, "\r\n")); });
-  const sheetOk = /iPhone|iPad|Android|Macintosh/.test(navigator.userAgent) && !!navigator.canShare;
-  const get = async kind => { const r = await fetch(path + "/" + kind, {credentials: "same-origin"}); if (!r.ok) throw Error("load"); return r.blob(); };
-  const save = (blob, name) => { const a = el("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); };
-  go.disabled = true; hint.textContent = "A preparar o PDF…"; ui.actions.append(plain, go); ui.dlg.showModal();
-  try {
-   let pdf = null; if (sheetOk) { pdf = new File([await get("pdf")], info.filename, {type: "application/pdf"}); if (!navigator.canShare({files: [pdf]})) pdf = null; }
-   if (pdf) {
-    hint.textContent = "Escolhe a tua aplicação de email na lista. O PDF já vai anexado.";
-    go.onclick = async () => { try { await navigator.share({files: [pdf], title: info.subject, text: info.body}); } catch (e) { if (e.name !== "AbortError") ui.error.textContent = "Não foi possível abrir a partilha. Tenta outra vez."; } };
-   } else {
-    const mail = await get("eml"); hint.textContent = "Descarrega um rascunho com o PDF anexado. Abre esse ficheiro e ele aparece na tua aplicação de email, pronto a enviar.";
-    go.onclick = () => { save(mail, info.filename.replace(/pdf$/, "eml")); hint.textContent = "Rascunho descarregado. Abre o ficheiro para o veres na tua aplicação de email."; };
-   }
-   go.disabled = false;
-  } catch (e) { hint.textContent = ""; ui.error.textContent = "Não foi possível preparar o PDF. Fecha e tenta outra vez."; }
+  let info; try { info = await api("/" + O.id + "/email"); } catch (e) { return fail(e); }
+  const ui = K().dialog("Gerar email"), box = el("div", "tor-mail"), subj = el("div", "tor-mail-row"), msgRow = el("div", "tor-mail-row is-text"), s = el("span"), t = el("span"), hint = el("p", "tr-muted tor-hint");
+  s.append(el("span", "tr-muted", "Assunto"), el("strong", "", info.subject)); subj.append(s, copyIcon("Copiar assunto", info.subject, "Assunto copiado."));
+  t.append(el("span", "tr-muted", "Texto")); msgRow.append(t, copyIcon("Copiar texto", info.body, "Texto copiado."));
+  const text = el("p", "tor-mail-text", info.body); text.tabIndex = 0; text.setAttribute("aria-label", "Texto do email");
+  box.append(subj, msgRow, text); hint.setAttribute("role", "status"); ui.fields.append(box, hint);
+  const link = body => "mailto:?subject=" + encodeURIComponent(info.subject) + (body ? "&body=" + encodeURIComponent(body.replace(/\n/g, "\r\n")) : "");
+  // O Windows não abre links com mais de cerca de 2000 caracteres: aí o texto segue copiado, para colar.
+  const long = /Windows/.test(navigator.userAgent) && link(info.body).length > 2000;
+  if (long) hint.textContent = "O texto é comprido demais para o Windows o passar sozinho. Ao abrir, fica copiado: basta colar no email.";
+  ui.actions.append(btn("tr-primary", "Abrir no email", async () => { if (long) await copy(info.body, "Texto copiado. Cola-o no email."); location.href = link(long ? "" : info.body); })); ui.dlg.showModal();
  }
  const usedMeals = () => meals().filter(m => O.view.rows.some(r => r.choices[m.id]));
  const sorted = name => O.view.rows.filter(r => r.division === name).sort((a, b) => a.unnamed - b.unnamed || (a.unnamed ? 0 : a.name.localeCompare(b.name, "pt-PT")));
