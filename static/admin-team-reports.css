@@ -1105,3 +1105,7 @@ html[data-admin-theme] body #team-report-panel .tor-bar .tm-select-shell{display
 #team-report-panel .tor-hint.is-bad{color:var(--tm-state-error-fg)}
 @media (max-width:640px){#team-report-panel .tor-meal-top{grid-template-columns:minmax(0,1fr)}#team-report-panel .tor-meal-photo .tor-photo{aspect-ratio:auto;height:150px}#team-report-panel .tor-facts4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){#team-report-panel .tor-item{transition:none}}
+/* Pedidos dentro de Menus e refeições (31/12/2026): segundo nível, mais leve do que o primeiro. */
+#team-report-panel .tor-nav{display:flex;flex-wrap:wrap;gap:4px;margin-left:-14px}
+#team-report-panel .tor-nav .tr-chip{min-height:40px;padding:0 14px;border-radius:12px;background:none;color:var(--tm-ui-muted);transition:color .18s,background .18s}
+#team-report-panel .tor-nav .tr-chip[aria-pressed="true"]{background:none;color:var(--tr-brand);font-weight:600}

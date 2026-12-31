@@ -15,7 +15,9 @@
  const O = {team: null, sub: "dash", list: null, id: null, view: null, meal: null, pick: null, div: null, kind: "marmita", find: "", saved: ""};
  const base = () => "/" + encodeURIComponent(K().S.team) + "/orders";
  const api = (p, m, b) => K().api(base() + p, m, b);
- const rerender = () => { if (K().S.tab === "orders") K().renderTeam(); };
+ // Vive em Menus e refeições › Pedidos (31/12/2026).
+ const here = () => K().S.tab === "meals" && window.TmTeamMeals?.sub() === "orders";
+ const rerender = () => { if (here()) K().renderTeam(); };
  const WD = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
  const p2 = n => String(n).padStart(2, "0");
  const wday = iso => WD[new Date(iso + "T12:00:00Z").getUTCDay()];
@@ -50,7 +52,7 @@
  const setView = v => { O.view = v; rerender(); };
  // Enquanto o Dashboard está aberto, vai buscar respostas novas de 30 em 30 segundos.
  setInterval(async () => {
-  if (!window.TmTeamKit || K().S.tab !== "orders" || O.sub !== "dash" || !O.view || O.view.form.closed || document.hidden || K().S.team !== O.team || !K().panel.offsetParent || K().panel.querySelector("dialog[open],.tr-colmenu,.tr-more-menu:not([hidden])") || document.querySelector(".tr-colmenu,.tml-preview")) return;
+  if (!window.TmTeamKit || !here() || O.sub !== "dash" || !O.view || O.view.form.closed || document.hidden || K().S.team !== O.team || !K().panel.offsetParent || K().panel.querySelector("dialog[open],.tr-colmenu,.tr-more-menu:not([hidden])") || document.querySelector(".tr-colmenu,.tml-preview")) return;
   const id = O.id;
   try { const v = await api("/" + id); if (O.id === id && O.sub === "dash" && JSON.stringify([v.rows, v.roster, v.form]) !== JSON.stringify([O.view.rows, O.view.roster, O.view.form])) setView(v); } catch (e) { /* tenta na próxima */ }
  }, 30000);
@@ -105,7 +107,7 @@
    if (!loading) loading = load().then(() => { loading = null; rerender(); }).catch(e => { loading = null; fail(e); });
    return;
   }
-  const bar = el("div", "tr-toolbar tor-bar"), nav = el("div", "tr-segment th-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Pedidos");
+  const bar = el("div", "tr-toolbar tor-bar"), nav = el("div", "tor-nav"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Pedidos");
   for (const [v, l] of [["dash", "Dashboard"], ["form", "Formulário"], ["lib", "Refeições"], ["divs", "Divisões"]]) { const b = btn("tr-chip", l, async () => { await settled(); O.sub = v; if (v === "dash" && O.id && !dirty) open(O.id); else rerender(); }); b.setAttribute("aria-pressed", String(O.sub === v)); nav.append(b); }
   bar.append(nav);
   if (O.view && O.sub !== "divs" && O.sub !== "lib") {

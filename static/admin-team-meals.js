@@ -219,6 +219,7 @@
  /* ---------- cabeçalho ---------- */
  function headActions() {
   const {actBtn} = K();
+  if (M.sub === "orders") return window.TmTeamOrders ? window.TmTeamOrders.headActions() : [];
   if (M.sub === "week") return [actBtn("secondary", "report", "Gerar PDF", () => weekPdf()), actBtn("secondary", "plus", "Copiar semana anterior", () => copyPrevWeek())];
   if (M.sub === "camps" && !M.camp) return [actBtn("primary", "plus", "Novo estágio", () => newCampDialog())];
   if (M.sub === "info" && M.info === "template") return [actBtn("primary", "plus", "Novas indicações gerais", () => newTemplate())];
@@ -229,11 +230,13 @@
  function render(body) {
   if (!ready(body)) return;
   const nav = el("div", "tr-segment th-sub tml-sub"); nav.setAttribute("role", "group"); nav.setAttribute("aria-label", "Menus e refeições");
-  for (const [v, l] of [["week", "Semanal"], ["camps", "Estágios"], ["info", "Modelos"]]) {
+  for (const [v, l] of [["week", "Semanal"], ["camps", "Estágios"], ["orders", "Pedidos"], ["info", "Modelos"]]) {
    const b = btn("tr-chip", l, () => { M.sub = v; if (v !== "camps") M.camp = null; rerender(); }); b.setAttribute("aria-pressed", String(M.sub === v)); nav.append(b);
   }
   body.append(nav);
-  if (M.sub === "week") renderWeek(body);
+  // Pedidos (31/12/2026): deixam de ter separador próprio na equipa; tudo o que é refeição fica aqui.
+  if (M.sub === "orders") { if (window.TmTeamOrders) window.TmTeamOrders.render(body); else body.append(el("p", "tr-muted tm-loading", "A carregar os pedidos…")); }
+  else if (M.sub === "week") renderWeek(body);
   else if (M.sub === "camps") { if (M.camp) renderCamp(body); else renderCamps(body); }
   else renderInfo(body);
  }
@@ -1076,5 +1079,5 @@
   card.append(list, ex, acts); main.append(card);
  }
 
- window.TmTeamMeals = {render, headActions, reset: () => { M.team = null; M.games = null; }};
+ window.TmTeamMeals = {render, headActions, sub: () => M.sub, summary: () => M.sub === "orders" && window.TmTeamOrders ? window.TmTeamOrders.summary() : "", reset: () => { M.team = null; M.games = null; }};
 })();
