@@ -28,6 +28,7 @@ PATHS = frozenset((
     ROOT + "/auto/glossary/delete", ROOT + "/auto/run", ROOT + "/auto/confirm",
     ROOT + "/auto/confirm-low-risk",
     ROOT + "/auto/review",
+    ROOT + "/auto/texts",
     ROOT + "/auto/dismiss",
 ))
 
@@ -188,6 +189,13 @@ def _auto(c, user, path, method, query, body, connect):
             if path == ROOT + "/auto":
                 q = _query(query or {}, ("language",))
                 return 200, auto.overview(c, user, q.get("language", "en"))
+            if path == ROOT + "/auto/texts":
+                q = _query(query or {}, ("language", "area", "query", "page"))
+                try:
+                    return 200, auto.texts(c, user, q.get("language", "en"), q.get("area", ""),
+                                           q.get("query", ""), int(q.get("page", "1") or 1))
+                except (TypeError, ValueError) as e:
+                    raise APIError(400, str(e) if str(e).startswith("invalid_") else "invalid_translation_query") from None
             if path == ROOT + "/auto/settings":
                 review._admin(c, user)
                 return 200, {"settings": auto.settings(c), "glossary": auto.glossary(c),

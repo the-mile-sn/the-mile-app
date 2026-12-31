@@ -1199,6 +1199,7 @@ def application(env, start_response):
                 '/api/v2/admin/i18n/auto/confirm',
                 '/api/v2/admin/i18n/auto/confirm-low-risk',
                 '/api/v2/admin/i18n/auto/review',
+                '/api/v2/admin/i18n/auto/texts',
                 '/api/v2/admin/i18n/auto/dismiss',
             ):
                 if (SITE_ROLE not in ('admin','both') or

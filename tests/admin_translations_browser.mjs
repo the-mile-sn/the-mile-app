@@ -97,16 +97,9 @@ async function mockApi(route) {
     snap.writes.push("approve");
     snap.status = "approved";
     response = { status: "approved" };
-  } else if (path === "/api/v2/admin/i18n/auto/settings") {
-    response = { settings: { languages: ["en"], auto: true,
-      confirm: { supplement_doses: true, plan_notes: true, recipes: false } },
-      glossary: [], supported: { en: "Inglês", es: "Espanhol" }, key_configured: false };
-  } else if (path === "/api/v2/admin/i18n/auto") {
-    response = { language: "en", label: "Inglês",
-      kpi: { approved: 0, automatic: 0, flagged: 0, missing: 0 }, areas: [], confirm: [],
-      settings: { languages: ["en"], auto: true,
-        confirm: { supplement_doses: true, plan_notes: true, recipes: false } },
-      key_configured: false, job: null };
+  } else if (path.startsWith("/api/v2/admin/i18n/auto")) {
+    // A central nova tem testes próprios; aqui testa-se a vista antiga.
+    return route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"not_found"}' });
   } else {
     throw Error("Unexpected URL: " + req.url());
   }
