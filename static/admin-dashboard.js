@@ -422,7 +422,7 @@ function ensurePlanningOnlyView(){
  function loadAutoTranslationAssets(){
   if(autoAssetLoad)return autoAssetLoad;
   const css=document.createElement("link");css.rel="stylesheet";css.href="/admin-i18n-auto.css?v=3";
-  const script=document.createElement("script");script.src="/admin-i18n-auto.js?v=4";script.async=false;
+  const script=document.createElement("script");script.src="/admin-i18n-auto.js?v=5";script.async=false;
   autoAssetLoad=Promise.all([css,script].map(element=>new Promise(resolve=>{
    element.addEventListener("load",resolve,{once:true});
    element.addEventListener("error",()=>{element.remove();resolve();},{once:true});

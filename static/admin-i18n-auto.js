@@ -145,7 +145,7 @@
  }
  function textRow(it,feedback){
   const row=el("div","i18n-auto-trow");
-  const pt=el("div","i18n-auto-tpt");pt.append(el("span","",it.source_text),el("small","",[it.label,it.context].filter(Boolean).join(" · ")));
+  const pt=el("div","i18n-auto-tpt");pt.append(el("span","",it.source_text),el("small","",[it.label,it.context!==it.source_text?it.context:""].filter(Boolean).join(" · ")));
   const tr=el("div","i18n-auto-ttr");
   const show=()=>{tr.replaceChildren(el("span","",it.text||"—"));
    if(it.state==="flagged")tr.append(el("span","i18n-auto-tag","Para confirmar"));
