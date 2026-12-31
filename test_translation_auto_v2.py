@@ -173,3 +173,21 @@ class AutoTranslationRoutesTests(unittest.TestCase):
                                {"languages": ["en"], "auto": True, "confirm": {"supplement_doses": True, "plan_notes": True, "recipes": False}},
                                csrf=False)
         self.assertEqual(r["status"], 403)
+
+
+class WatcherStartTests(unittest.TestCase):
+    def test_watcher_starts_with_first_request_only_when_enabled_and_keyed(self):
+        import os
+        from unittest.mock import patch
+        import app as app_module
+        calls = []
+        with patch.object(auto, "ensure_watcher", lambda connect: calls.append(connect)):
+            with patch.dict(os.environ, {"MILE_BACKOFFICE_TRANSLATIONS_ENABLED": "1", "ANTHROPIC_API_KEY": ""}):
+                app_module._start_translation_watcher()
+            self.assertEqual(calls, [])
+            with patch.dict(os.environ, {"MILE_BACKOFFICE_TRANSLATIONS_ENABLED": "0", "ANTHROPIC_API_KEY": "x"}):
+                app_module._start_translation_watcher()
+            self.assertEqual(calls, [])
+            with patch.dict(os.environ, {"MILE_BACKOFFICE_TRANSLATIONS_ENABLED": "1", "ANTHROPIC_API_KEY": "x"}):
+                app_module._start_translation_watcher()
+            self.assertEqual(calls, [app_module.connect])

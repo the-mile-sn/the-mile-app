@@ -755,7 +755,24 @@ class Problem(Exception):
         self.status, self.code = status, code
 
 
+def _start_translation_watcher():
+    """Arranca a verificação de traduções novas logo após cada arranque do servidor.
+
+    Antes só arrancava quando alguém abria Traduções ou Definições. Não envia nada
+    sem a chave e sem idiomas ativos; quando não há textos novos, não faz pedidos.
+    """
+    if os.environ.get('MILE_BACKOFFICE_TRANSLATIONS_ENABLED', '0') != '1':
+        return
+    try:
+        import app_translation_auto_v2 as translation_auto
+        if translation_auto.key_configured():
+            translation_auto.ensure_watcher(connect)
+    except Exception:
+        pass
+
+
 def application(env, start_response):
+    _start_translation_watcher()
     headers = [('Cache-Control', 'no-store'), ('X-Content-Type-Options', 'nosniff'), ('X-Frame-Options', 'DENY'), ('Referrer-Policy', 'no-referrer'), ('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'")]
     if SECURE:
         headers.append(('Strict-Transport-Security', 'max-age=31536000'))
