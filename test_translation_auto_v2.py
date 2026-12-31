@@ -259,3 +259,25 @@ class ReviewAndBatchTests(unittest.TestCase):
         seen.clear()
         auto.review(self.c, "es", "admin1")
         self.assertNotIn("Pão de centeio", [i["pt"] for i in seen])
+
+
+class BadAnswerTests(unittest.TestCase):
+    def test_bad_answer_splits_the_batch_and_keeps_going(self):
+        calls = []
+
+        def flaky(items, language, terms):
+            calls.append(len(items))
+            if len(items) > 4:
+                raise RuntimeError("translation_bad_answer")
+            return {x["i"]: ("T" + x["pt"], "") for x in items}
+        items = [{"i": n, "pt": str(n)} for n in range(10)]
+        got = auto._ask(flaky, items, "es", [])
+        self.assertEqual(sorted(got), list(range(10)))
+        self.assertEqual(got[7][0], "T7")
+        self.assertGreater(len(calls), 1)
+
+    def test_other_errors_still_stop(self):
+        def broken(items, language, terms):
+            raise RuntimeError("translation_credits")
+        with self.assertRaises(RuntimeError):
+            auto._ask(broken, [{"i": 0, "pt": "x"}], "es", [])
