@@ -1198,6 +1198,8 @@ def application(env, start_response):
                 '/api/v2/admin/i18n/auto/run',
                 '/api/v2/admin/i18n/auto/confirm',
                 '/api/v2/admin/i18n/auto/confirm-low-risk',
+                '/api/v2/admin/i18n/auto/review',
+                '/api/v2/admin/i18n/auto/dismiss',
             ):
                 if (SITE_ROLE not in ('admin','both') or
                         os.environ.get('MILE_BACKOFFICE_TRANSLATIONS_ENABLED','0') != '1'):

@@ -201,3 +201,61 @@ class PgConnectionCloseTests(unittest.TestCase):
             def close(self): closed.append(True)
         app_module.PgConnection(Raw()).close()
         self.assertEqual(closed, [True])
+
+
+class ReviewAndBatchTests(unittest.TestCase):
+    def setUp(self):
+        self.c = db()
+        auto.save_settings(self.c, ADMIN, {"languages": ["en", "es"], "auto": True,
+                                            "confirm": {"supplement_doses": False, "plan_notes": False, "recipes": False}})
+        auto.translate_batch = lambda items, language, terms: {i["i"]: ("ES " + i["pt"], "") for i in items}
+        auto.run(self.c, "es", "admin1")
+
+    def test_batches_keep_entities_together(self):
+        items = [{"entity_kind": "recipe", "entity_id": k, "n": n} for k, size in (("a", 3), ("b", 4), ("c", 9))
+                 for n in range(size)]
+        got = auto._batches(items, 5)
+        self.assertEqual([[x["entity_id"] for x in b] for b in got],
+                         [["a"] * 3, ["b"] * 4, ["c"] * 5, ["c"] * 4])
+        self.assertTrue(all(len({x["entity_id"] for x in b}) == 1 for b in got))
+
+    def test_context_is_the_entity_title(self):
+        f = [x for x in auto.fields(self.c) if x["entity_kind"] == "supplement"]
+        self.assertTrue(f and all(x["context"] == "Creatina" for x in f))
+
+    def test_review_flags_suggestions_and_typos_and_keeps_current_until_confirmed(self):
+        seen = []
+
+        def fake(items, language, terms):
+            seen.extend(items)
+            out = {}
+            for i in items:
+                if i["pt"] == "Pão de centeio":
+                    out[i["i"]] = ("Pan de centeno", "Tradução literal do original", "")
+                if i["pt"] == "Arroz basmati cozido":
+                    out[i["i"]] = ("", "", "Arroz basmati cozido.")
+                if i["pt"] == "Iogurte grego 150 g":
+                    out[i["i"]] = ("Yogur griego 15 g", "Números", "")  # numbers differ: ignored
+            return out
+        auto.review_batch = fake
+        result = auto.review(self.c, "es", "admin1")
+        self.assertEqual(result["state"], "done")
+        self.assertTrue(all("current" in i for i in seen))
+        view = auto.overview(self.c, ADMIN, "es")
+        reasons = {(x["entity_id"], x["reason"]) for x in view["confirm"]}
+        self.assertIn(("f4", "review"), reasons)
+        self.assertIn(("f1", "source_typo"), reasons)
+        self.assertNotIn("f3", {x["entity_id"] for x in view["confirm"]})
+        self.assertEqual(view["review_job"]["state"], "done")
+        # Current translation stays live until someone confirms.
+        live = store.resolve(self.c, entity_kind="food", entity_id="f4", field_path="display_name",
+                             source_text="Pão de centeio", language="es")
+        self.assertEqual(live["text"], "ES Pão de centeio")
+        # «Manter» closes the suggestion only.
+        auto.dismiss(self.c, ADMIN, {"entity_kind": "food", "entity_id": "f1", "field_path": "display_name", "language": "es"})
+        with self.assertRaises(LookupError):
+            auto.dismiss(self.c, ADMIN, {"entity_kind": "food", "entity_id": "f1", "field_path": "display_name", "language": "es"})
+        # A second review does not resend items already waiting.
+        seen.clear()
+        auto.review(self.c, "es", "admin1")
+        self.assertNotIn("Pão de centeio", [i["pt"] for i in seen])

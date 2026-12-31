@@ -27,6 +27,8 @@ PATHS = frozenset((
     ROOT + "/auto", ROOT + "/auto/settings", ROOT + "/auto/glossary",
     ROOT + "/auto/glossary/delete", ROOT + "/auto/run", ROOT + "/auto/confirm",
     ROOT + "/auto/confirm-low-risk",
+    ROOT + "/auto/review",
+    ROOT + "/auto/dismiss",
 ))
 
 
@@ -201,6 +203,17 @@ def _auto(c, user, path, method, query, body, connect):
             return 200, auto.confirm(c, user, body)
         if path == ROOT + "/auto/confirm-low-risk":
             return 200, auto.confirm_low_risk(c, user, body)
+        if path == ROOT + "/auto/dismiss":
+            return 200, auto.dismiss(c, user, body)
+        if path == ROOT + "/auto/review":
+            actor = review._admin(c, user)
+            if not isinstance(body, dict) or set(body) != {"language"} or body["language"] not in auto.SUPPORTED:
+                raise ValueError("invalid_translation_language")
+            if body["language"] not in auto.settings(c)["languages"]:
+                raise ValueError("translation_language_inactive")
+            if connect is None:
+                raise ValueError("translation_unavailable")
+            return 200, auto.start(connect, body["language"], actor, auto.review)
         if path == ROOT + "/auto/run":
             actor = review._admin(c, user)
             if not isinstance(body, dict) or set(body) != {"language"} or body["language"] not in auto.SUPPORTED:

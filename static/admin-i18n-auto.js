@@ -6,7 +6,7 @@
 (()=>{
  const API="/api/v2/admin/i18n/auto";
  const NAMES={en:"Inglês",es:"Espanhol"};
- const REASON_CLASS={numbers:"is-risk",personal:"is-risk",error:"is-risk"};
+ const REASON_CLASS={numbers:"is-risk",personal:"is-risk",error:"is-risk",review:"is-review",source_typo:"is-risk"};
  let csrf="",language="en",view=null,poll=0,settingsCache=null;
  const $=id=>document.getElementById(id);
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=String(text);return n;};
@@ -18,7 +18,8 @@
   translation_credits:"Acabaram os créditos do Claude.",
   translation_rate_limited:"O Claude pediu para esperar. Tenta daqui a pouco.",
   translation_api_unreachable:"Não foi possível falar com o Claude.",
-  translation_already_running:"Já está a traduzir.",
+  translation_already_running:"Já está a traduzir ou a rever. Espera que termine.",
+  translation_flag_not_found:"Já foi tratada entretanto.",
   translation_numbers_changed:"Os números ou as unidades não batem certo com o português.",
   translation_source_changed:"O português mudou entretanto. Atualiza a página.",
   glossary_term_exists:"Esse termo já está no glossário."
@@ -64,32 +65,40 @@
   const langs=(view.settings.languages||[]);
   if(!langs.includes(language)&&langs.length){language=langs[0];}
   app.classList.toggle("is-auto-lang",language!=="en");
-  // Cabeçalho: línguas ativas e estado da ligação.
+  app.classList.add("has-auto");
+  // Cabeçalho: estado à esquerda; língua e mais opções à direita (como no canvas).
   const head=el("div","i18n-auto-head");
-  if(langs.length>1){
-   const seg=el("div","i18n-auto-seg");seg.setAttribute("role","group");seg.setAttribute("aria-label","Língua");
-   for(const l of langs){const b=btn(l===language?"is-on":"",NAMES[l]||l,()=>{if(language===l)return;language=l;load();});b.setAttribute("aria-pressed",String(l===language));seg.append(b);}
-   head.append(seg);
-  }
-  const job=view.job;
+  const job=view.job,rjob=view.review_job;
+  const busy=(job&&job.state==="running")||(rjob&&rjob.state==="running");
   const status=el("span","i18n-auto-status");
   const dot=el("i","i18n-auto-dot");
   let text;
   if(job&&job.state==="running"){dot.classList.add("is-busy");text="A traduzir · "+fmt(job.done)+" de "+fmt(job.total);}
+  else if(rjob&&rjob.state==="running"){dot.classList.add("is-busy");text="A rever · "+fmt(rjob.done)+" de "+fmt(rjob.total);}
   else if(!view.key_configured){dot.classList.add("is-off");text="Tradução automática por ligar";}
   else if(!view.settings.auto){dot.classList.add("is-off");text="Tradução automática desligada";}
   else text="Tradução automática ligada"+(job&&job.finished_at?" · última "+since(job.finished_at):"");
   status.append(dot,el("span","",text));
   head.append(status);
+  const tools=el("div","i18n-auto-tools");
   const missing=view.kpi.missing;
-  if(view.key_configured&&missing>0&&!(job&&job.state==="running")){
+  if(view.key_configured&&missing>0&&!busy){
    const first=view.kpi.approved===0;
-   head.append(btn("i18n-auto-run",first?"Traduzir tudo para "+(NAMES[language]||language).toLowerCase():"Traduzir o que falta",run));
+   tools.append(btn("i18n-auto-run",first?"Traduzir tudo para "+(NAMES[language]||language).toLowerCase():"Traduzir o que falta",run));
   }
+  if(langs.length>1){
+   const seg=el("div","i18n-auto-seg");seg.setAttribute("role","group");seg.setAttribute("aria-label","Língua");
+   for(const l of langs){const b=btn(l===language?"is-on":"",NAMES[l]||l,()=>{if(language===l)return;language=l;load();});b.setAttribute("aria-pressed",String(l===language));seg.append(b);}
+   tools.append(seg);
+  }
+  tools.append(moreMenu(busy));
+  head.append(tools);
   box.append(head);
   const feedback=el("p","i18n-auto-feedback");feedback.setAttribute("role","status");box.append(feedback);
+  box._feedback=feedback;
   if(job&&job.state==="failed"&&job.error)say(feedback,errorText(job.error),true);
-  // Contadores (só nas línguas novas; o inglês mantém os seus).
+  else if(rjob&&rjob.state==="failed"&&rjob.error)say(feedback,errorText(rjob.error),true);
+  // Contadores: nas línguas novas; o inglês mantém os seus (por rever, desatualizadas).
   if(language!=="en"){
    const k=el("div","i18n-auto-kpis");
    for(const [n,l,c] of [[view.kpi.approved,"Traduzidas"],[view.kpi.automatic,"Automáticas"],[view.kpi.flagged,"Para confirmar",view.kpi.flagged?"is-warn":""],[missing,"Por traduzir"]]){
@@ -112,7 +121,31 @@
    card.append(grid);box.append(card);
   }
   clearTimeout(poll);
-  if(job&&job.state==="running")poll=setTimeout(load,3000);
+  if(busy)poll=setTimeout(load,3000);
+ }
+ function moreMenu(busy){
+  const wrap=el("div","i18n-auto-more");
+  const trigger=btn("i18n-auto-more-btn","",()=>{const open=list.hidden;list.hidden=!open;trigger.setAttribute("aria-expanded",String(open));});
+  trigger.setAttribute("aria-label","Mais opções");trigger.setAttribute("aria-haspopup","menu");trigger.setAttribute("aria-expanded","false");
+  trigger.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>';
+  const list=el("div","i18n-auto-menu");list.setAttribute("role","menu");list.hidden=true;
+  const item=(label,fn,disabled)=>{const b=btn("",label,()=>{list.hidden=true;fn();});b.setAttribute("role","menuitem");b.disabled=!!disabled;list.append(b);};
+  if(view.key_configured)item("Rever traduções em "+(NAMES[language]||language).toLowerCase(),startReview,busy);
+  if($("tm-admin-nav-settings"))item("Definições das traduções",openSettings);
+  if(!list.children.length)return el("span");
+  document.addEventListener("click",e=>{if(!wrap.contains(e.target)){list.hidden=true;trigger.setAttribute("aria-expanded","false");}});
+  list.addEventListener("keydown",e=>{if(e.key==="Escape"){list.hidden=true;trigger.focus();}});
+  wrap.append(trigger,list);return wrap;
+ }
+ async function startReview(){
+  const fb=host()?._feedback;
+  try{await send(API+"/review",{language});say(fb,"A rever as traduções. Podes continuar a trabalhar.");await load();}
+  catch(e){say(fb,errorText(e),true);}
+ }
+ function openSettings(){
+  $("tm-admin-nav-settings")?.click();
+  const go=()=>{const s=$("tm-settings-languages");if(s){s.scrollIntoView({behavior:"smooth",block:"start"});return true;}return false;};
+  if(!go()){let n=0;const t=setInterval(()=>{if(go()||++n>20)clearInterval(t);},150);}
  }
  function confirmCard(feedback){
   const card=el("section","i18n-auto-card");
@@ -134,7 +167,11 @@
    const fit=()=>{input.style.height="auto";input.style.height=input.scrollHeight+"px";};
    input.addEventListener("input",fit);requestAnimationFrame(fit);
    const chip=el("span","i18n-auto-reason "+(REASON_CLASS[item.reason]||""),item.reason_label);
-   tr.append(input,chip);if(item.detail)tr.append(el("small","i18n-auto-detail",item.detail));
+   tr.append(input,chip);
+   if(item.reason==="source_typo")tr.append(el("small","i18n-auto-detail","Corrigir no original: «"+item.detail+"»"));
+   else if(item.detail)tr.append(el("small","i18n-auto-detail",item.detail));
+   if(item.reason==="review"&&item.current)tr.append(el("small","i18n-auto-detail","Atual: "+item.current));
+   if(item.reason==="source_typo")input.readOnly=true;
    const ok=btn("i18n-auto-ok","Confirmar",async()=>{
     const value=input.value.trim();if(!value){input.focus();return;}
     ok.disabled=true;
@@ -143,7 +180,18 @@
     catch(err){say(feedback,errorText(err),true);ok.disabled=false;}
    });
    input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.altKey){e.preventDefault();ok.click();}if(e.key==="Escape"){input.value=item.candidate||"";input.blur();}});
-   const acts=el("div","i18n-auto-acts");acts.append(ok);
+   const acts=el("div","i18n-auto-acts");
+   const reviewing=item.reason==="review"||item.reason==="source_typo";
+   if(reviewing){
+    const keep=btn("i18n-auto-ghost","Manter",async()=>{
+     keep.disabled=true;
+     try{await send(API+"/dismiss",{entity_kind:item.entity_kind,entity_id:item.entity_id,field_path:item.field_path,language});row.remove();view.kpi.flagged--;say(feedback,"Mantida a tradução atual.");}
+     catch(err){say(feedback,errorText(err),true);keep.disabled=false;}
+    });
+    keep.title=item.reason==="source_typo"?"Fechar depois de corrigir o português":"Manter a tradução atual";
+    acts.append(keep);
+   }else acts.append(btn("i18n-auto-ghost","Editar",()=>{input.focus();input.select();}));
+   if(item.reason!=="source_typo")acts.append(ok);
    row.append(where,pt,tr,acts);list.append(row);
   }
   card.append(list);return card;

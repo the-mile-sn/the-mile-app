@@ -47,7 +47,10 @@ REASONS = {
     "plan_note": "Nota do plano · confirmação pedida",
     "recipe": "Receita · confirmação pedida",
     "error": "Não foi possível traduzir",
+    "review": "Revisão · sugestão de melhoria",
+    "source_typo": "Gralha no português",
 }
+REVIEWABLE = ("review", "source_typo")
 LOW_RISK = ("dose", "plan_note", "recipe")
 BATCH = 40
 WATCH_EVERY = 15 * 60
@@ -92,7 +95,7 @@ def key_configured():
 
 
 def model():
-    return os.environ.get("MILE_TRANSLATION_MODEL", "").strip() or "claude-haiku-5-5"
+    return os.environ.get("MILE_TRANSLATION_MODEL", "").strip() or "claude-sonnet-5-5"
 
 
 def settings(c):
@@ -194,11 +197,15 @@ def fields(c):
         except Exception:
             continue
         for row in rows:
-            for f in sources.fields_for(kind, row):
+            got = sources.fields_for(kind, row)
+            # Título da entidade (receita, prato, suplemento…) como contexto de cada campo.
+            title = next((f["source_text"] for f in got
+                          if f["field_path"] in ("name", "display_name", "title")), "")
+            for f in got:
                 out.append({"entity_kind": kind, "entity_id": str(row["id"]),
                             "field_path": f["field_path"], "source_text": f["source_text"],
                             "area": kind, "field_kind": kind + ":" + f["field_path"].split("/")[0],
-                            "label": f["field_label"], "context": "", "personal": []})
+                            "label": f["field_label"], "context": title, "personal": []})
     try:
         pub_rows = plans._rows(c)
     except Exception:
@@ -258,7 +265,14 @@ def overview(c, actor, language):
         a = areas[f["area"]]
         a["total"] += 1
         flag = flags.get(key)
-        if flag and flag["source_hash"] == _hash(f["source_text"]) and st != "approved":
+        live = flag and flag["source_hash"] == _hash(f["source_text"])
+        reviewing = live and st == "approved" and flag["reason"] in REVIEWABLE
+        if reviewing:  # continua aprovada e visível; a sugestão espera por alguém
+            a["approved"] += 1
+            kpi["approved"] += 1
+            if str(row["approved_by"] or "").startswith("auto:"):
+                kpi["automatic"] += 1
+        if live and (st != "approved" or reviewing):
             a["flagged"] += 1
             kpi["flagged"] += 1
             if len(confirm) < 300:
@@ -269,7 +283,8 @@ def overview(c, actor, language):
                                 "source_hash": _hash(f["source_text"]),
                                 "candidate": flag["candidate"], "reason": flag["reason"],
                                 "reason_label": REASONS.get(flag["reason"], flag["reason"]),
-                                "detail": flag["detail"]})
+                                "detail": flag["detail"],
+                                "current": row["translated_text"] if row is not None and st == "approved" else ""})
         elif st == "approved":
             a["approved"] += 1
             kpi["approved"] += 1
@@ -280,7 +295,7 @@ def overview(c, actor, language):
     return {"language": language, "label": LABELS[language], "kpi": kpi,
             "areas": [areas[k] for k, _ in AREAS], "confirm": confirm,
             "settings": settings(c), "key_configured": key_configured(),
-            "job": last_job(c, language)}
+            "job": last_job(c, language), "review_job": last_job(c, language + ":review")}
 
 
 # ---------- checks ----------
@@ -353,9 +368,14 @@ _SYSTEM = (
     "Rules: keep every number, unit (g, mg, ml, kcal, %, kg), brand name and emoji exactly as "
     "written; translate naturally and briefly, as a nutritionist would write for a player; never "
     "add, remove or explain information; always use the house glossary when a term appears; "
-    "keep capitalisation style. If a text is ambiguous or you are not sure of its meaning, still "
-    "give your best translation and explain the doubt in Portuguese (pt-PT, max 12 words) in "
-    "\"doubt\"; otherwise \"doubt\" is null.\n"
+    "keep capitalisation style. Each text comes with \"where\" (the kind of field) and usually "
+    "\"context\" (the recipe, dish, supplement or plan it belongs to): texts of the same context "
+    "belong together, so keep their terminology consistent. Use the vocabulary of Spain for "
+    "Spanish and of the UK for English (e.g. batata = patata/potato, batata-doce = boniato/sweet "
+    "potato). If the Portuguese has an obvious typo, translate what was meant and mention the "
+    "typo in \"doubt\". If a text is ambiguous or you are not sure of its meaning, still give "
+    "your best translation and explain the doubt in \"doubt\", ALWAYS written in European "
+    "Portuguese (pt-PT), max 14 words; otherwise \"doubt\" is null.\n"
     "Answer ONLY with a JSON array, one object per input: {{\"i\": <index>, \"text\": "
     "\"<translation>\", \"doubt\": null or \"<reason>\"}}."
 )
@@ -410,6 +430,138 @@ def _call_claude(items, language, terms):
 translate_batch = _call_claude
 
 
+_REVIEW_SYSTEM = (
+    "You review existing translations of a sports-nutrition app from European Portuguese (pt-PT) "
+    "into {target}. Each item has the Portuguese (\"pt\"), the current translation (\"current\"), "
+    "the kind of field (\"where\") and often its \"context\" (recipe, dish, supplement or plan).\n"
+    "Report ONLY real problems: wrong meaning, wrong food or cut (e.g. batata-doce vs batata), "
+    "missing or added information, numbers or units that differ, unnatural wording a native "
+    "speaker would not use, wrong regional vocabulary ({target}), inconsistency with the house "
+    "glossary or with other items of the same context. Do not report matters of taste. "
+    "Also report obvious typos in the Portuguese itself.\n"
+    "Answer ONLY with a JSON array (empty if all is fine). For each problem: {{\"i\": <index>, "
+    "\"text\": \"<better translation, or null if the translation is fine>\", \"why\": \"<reason "
+    "in pt-PT, max 14 words>\", \"pt_fix\": \"<the Portuguese with the typo corrected, or null>\"}}. "
+    "Keep every number, unit, brand and emoji exactly."
+)
+
+
+def _call_review(items, language, terms):
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("translation_key_missing")
+    body = json.dumps({
+        "model": model(), "max_tokens": 8000,
+        "system": _REVIEW_SYSTEM.format(target=SUPPORTED[language]),
+        "messages": [{"role": "user", "content": json.dumps({"glossary": terms, "items": items},
+                                                             ensure_ascii=False)}],
+    }).encode("utf-8")
+    req = urllib.request.Request(API_URL, data=body, method="POST", headers={
+        "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        raise RuntimeError({401: "translation_key_invalid", 402: "translation_credits",
+                            429: "translation_rate_limited"}.get(e.code, "translation_api_error")) from None
+    except (urllib.error.URLError, TimeoutError):
+        raise RuntimeError("translation_api_unreachable") from None
+    text = "".join(b.get("text", "") for b in data.get("content", []) if b.get("type") == "text")
+    start, end = text.find("["), text.rfind("]")
+    if start < 0 or end < start:
+        raise RuntimeError("translation_bad_answer")
+    try:
+        answer = json.loads(text[start:end + 1])
+    except ValueError:
+        raise RuntimeError("translation_bad_answer") from None
+    out = {}
+    for a in answer if isinstance(answer, list) else []:
+        if not isinstance(a, dict) or not isinstance(a.get("i"), int):
+            continue
+        clean = lambda v: v.strip() if isinstance(v, str) and v.strip() else ""
+        out[a["i"]] = (clean(a.get("text")), clean(a.get("why")), clean(a.get("pt_fix")))
+    return out
+
+
+review_batch = _call_review
+
+
+def review(c, language, actor_id, job_id=None):
+    """Revê as traduções aprovadas de uma língua; o que tiver problemas vai para «Para confirmar»
+    com uma sugestão. A tradução atual continua visível até alguém confirmar."""
+    if language not in SUPPORTED:
+        raise ValueError("invalid_translation_language")
+    rows, flags = _rows(c, language), _flags(c, language)
+    todo = []
+    for f in fields(c):
+        key = (f["entity_kind"], f["entity_id"], f["field_path"])
+        row = rows.get(key)
+        if (row is None or row["status"] != "approved" or row["source_hash"] != _hash(f["source_text"])
+                or key in flags or _looks_personal(f)):
+            continue
+        f = dict(f, current=row["translated_text"])
+        todo.append(f)
+    job_id = job_id or secrets.token_hex(8)
+    c.execute("""INSERT INTO v2_i18n_auto_jobs(id,language,state,total,done,translated,flagged,
+        error,started_at,finished_at,actor) VALUES(?,?,'running',?,0,0,0,'',?,NULL,?)""",
+              (job_id, language + ":review", len(todo), _now(), actor_id))
+    c.commit()
+    terms = [{"pt": g["source_text"], language: g["translations"].get(language, "")}
+             for g in glossary(c) if g["translations"].get(language)]
+    done = flagged = 0
+    state, error = "done", ""
+    try:
+        for chunk in _batches(todo):
+            items = []
+            for i, f in enumerate(chunk):
+                item = {"i": i, "pt": f["source_text"], "current": f["current"], "where": f["label"]}
+                if f.get("context"):
+                    item["context"] = f["context"]
+                items.append(item)
+            answer = review_batch(items, language, terms)
+            for i, f in enumerate(chunk):
+                got = answer.get(i)
+                if not got:
+                    continue
+                text, why, pt_fix = got
+                better = text and text != f["current"] and _numbers_ok(f["source_text"], text)
+                if better:
+                    detail = why + (" · Gralha no português: «" + pt_fix + "»" if pt_fix else "")
+                    _flag(c, f, language, "review", detail, text)
+                    flagged += 1
+                elif pt_fix and pt_fix != f["source_text"]:
+                    _flag(c, f, language, "source_typo", pt_fix, f["current"])
+                    flagged += 1
+            done += len(chunk)
+            c.execute("UPDATE v2_i18n_auto_jobs SET done=?,flagged=? WHERE id=?", (done, flagged, job_id))
+            c.commit()
+    except Exception as e:
+        try:
+            c.rollback()
+        except Exception:
+            pass
+        state, error = "failed", (str(e) if str(e).startswith("translation_") else "translation_failed")
+    c.execute("UPDATE v2_i18n_auto_jobs SET state=?,error=?,finished_at=?,done=?,flagged=? WHERE id=?",
+              (state, error, _now(), done, flagged, job_id))
+    c.commit()
+    return {"id": job_id, "state": state, "error": error, "total": len(todo), "done": done,
+            "flagged": flagged}
+
+
+def dismiss(c, actor, body):
+    """«Manter»: fecha uma sugestão da revisão sem mudar a tradução atual."""
+    admin._admin(c, actor)
+    need = {"entity_kind", "entity_id", "field_path", "language"}
+    if not isinstance(body, dict) or set(body) != need or any(not isinstance(body[k], str) for k in need):
+        raise ValueError("invalid_translation_field")
+    cur = c.execute("""DELETE FROM v2_i18n_auto_flags WHERE entity_kind=? AND entity_id=? AND field_path=?
+        AND language=? AND reason IN ('review','source_typo')""",
+                    (body["entity_kind"], body["entity_id"], body["field_path"], body["language"]))
+    if not cur.rowcount:
+        raise LookupError("translation_flag_not_found")
+    return {"status": "kept"}
+
+
 # ---------- jobs ----------
 
 _lock = threading.Lock()
@@ -433,6 +585,35 @@ def targets(c, language):
         if flag and flag["source_hash"] == _hash(f["source_text"]):
             continue  # already waiting for a person
         out.append(f)
+    return out
+
+
+def _batches(items, size=None):
+    """Lotes de até `size` textos sem partir uma entidade (receita, prato, plano) entre lotes,
+    a não ser que ela sozinha seja maior do que um lote."""
+    size = size or BATCH
+    groups, order = {}, []
+    for f in items:
+        key = (f["entity_kind"], f["entity_id"])
+        if key not in groups:
+            groups[key] = []
+            order.append(key)
+        groups[key].append(f)
+    out, cur = [], []
+    for key in order:
+        g = groups[key]
+        if len(g) > size:
+            if cur:
+                out.append(cur)
+                cur = []
+            out.extend(g[i:i + size] for i in range(0, len(g), size))
+            continue
+        if len(cur) + len(g) > size:
+            out.append(cur)
+            cur = []
+        cur.extend(g)
+    if cur:
+        out.append(cur)
     return out
 
 
@@ -483,12 +664,13 @@ def run(c, language, actor_id, job_id=None):
         c.execute("UPDATE v2_i18n_auto_jobs SET done=?,translated=?,flagged=? WHERE id=?",
                   (done, translated, flagged, job_id))
         c.commit()
-        # 2) Claude, in batches.
-        for start in range(0, len(send), BATCH):
-            chunk = send[start:start + BATCH]
+        # 2) Claude, in batches that keep each recipe/dish/plan together.
+        for chunk in _batches(send):
             items = []
             for i, f in enumerate(chunk):
                 item = {"i": i, "pt": f["source_text"], "where": f["label"]}
+                if f.get("context"):
+                    item["context"] = f["context"]
                 ref = reference.get((f["entity_kind"], f["entity_id"], f["field_path"]))
                 if ref is not None and ref["status"] == "approved" and ref["source_hash"] == _hash(f["source_text"]):
                     item["en"] = ref["translated_text"]
@@ -539,8 +721,9 @@ _connect = None
 _watcher = None
 
 
-def start(connect, language, actor_id):
-    """Start a background run; only one at a time."""
+def start(connect, language, actor_id, task=None):
+    """Start a background run (translate, or review); only one at a time."""
+    task = task or run
     if not key_configured():
         raise ValueError("translation_key_missing")
     if not _lock.acquire(blocking=False):
@@ -553,7 +736,7 @@ def start(connect, language, actor_id):
             conn = connect()
             initialize(conn)
             conn.commit()
-            run(conn, language, actor_id, job_id)
+            task(conn, language, actor_id, job_id)
         except Exception:
             pass
         finally:

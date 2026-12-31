@@ -3,6 +3,7 @@
 .i18n-auto{display:flex;flex-direction:column;gap:14px;margin:4px 0 22px}
 .i18n-auto[hidden]{display:none}
 .i18n-auto-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.i18n-auto-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
 .i18n-auto-seg{display:inline-flex;gap:2px;padding:4px;border-radius:999px;background:var(--tm-ui-card)}
 .i18n-auto-seg button{height:34px;padding:0 16px;border:0;border-radius:999px;background:transparent;color:var(--tm-ui-muted);font:500 13.5px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}
 .i18n-auto-seg button.is-on{background:var(--tm-ui-subcard);color:var(--tm-ui-text)}
@@ -11,7 +12,7 @@
 .i18n-auto-dot.is-off{background:var(--tm-ui-muted);opacity:.6}
 .i18n-auto-dot.is-busy{background:#e1c779;animation:i18nAutoPulse 1.2s ease-in-out infinite}
 @keyframes i18nAutoPulse{50%{opacity:.35}}
-.i18n-auto-run{margin-left:auto;height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--tm-action-main-bg,#55709a);color:#fff;font:600 13.5px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}
+.i18n-auto-run{height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--tm-action-main-bg,#55709a);color:#fff;font:600 13.5px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;cursor:pointer}
 .i18n-auto-run:disabled,.i18n-auto-ok:disabled,.i18n-auto-ghost:disabled{opacity:.5;cursor:default}
 .i18n-auto-feedback{margin:0;font-size:12.5px;color:var(--tm-ui-muted);min-height:0}
 .i18n-auto-feedback:empty{display:none}
@@ -34,7 +35,7 @@ html[data-admin-theme="dark"] .i18n-auto-kpi.is-warn strong{color:#ead494}
 .i18n-auto-where small,.i18n-auto-detail{display:block;font-size:11.5px;color:var(--tm-ui-muted);margin-top:3px;line-height:1.35}
 .i18n-auto-pt{font-size:13.5px;line-height:1.45;padding-top:9px}
 .i18n-auto-tr{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
-.i18n-auto-input{width:100%;box-sizing:border-box;min-height:38px;padding:9px 12px;border:0;border-radius:14px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 13.5px/1.45 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;resize:none;overflow:hidden;outline:none}
+.i18n-auto-input{width:100%;box-sizing:border-box;min-height:38px;padding:9px 12px;border:0;border-radius:14px;background:transparent;transition:background-color .15s;color:var(--tm-ui-text);font:400 13.5px/1.45 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;resize:none;overflow:hidden;outline:none}
 .i18n-auto-reason{display:inline-flex;padding:4px 9px;border-radius:999px;font-size:11.5px;background:#fbf0d6;color:#866624}
 .i18n-auto-reason.is-risk{background:#fde6da;color:#9e542e}
 html[data-admin-theme="dark"] .i18n-auto-reason{background:#332d1b;color:#ead494}
@@ -51,7 +52,7 @@ html[data-admin-theme="dark"] .i18n-auto-reason.is-risk{background:#3a2820;color
  .i18n-auto-kpis,.i18n-auto-areas{grid-template-columns:repeat(2,minmax(0,1fr))}
  .i18n-auto-row{grid-template-columns:1fr;gap:8px}
  .i18n-auto-pt{padding-top:0}
- .i18n-auto-run{margin-left:0}
+ .i18n-auto-tools{margin-left:0;width:100%}
 }
 
 /* Definições › Idiomas */
@@ -76,3 +77,34 @@ html[data-admin-theme="dark"] .i18n-auto-reason.is-risk{background:#3a2820;color
 .tm-lang-feedback:empty{display:none}
 .tm-lang-feedback[data-error="1"]{color:var(--tm-state-error-fg,#e5a0aa)}
 @media (max-width:900px){.tm-lang-trow{grid-template-columns:1fr 1fr 34px}.tm-lang-trow>:first-child{grid-column:1/-1}.tm-lang-trow.is-head{display:none}}
+
+/* 31/12/2026 · Mais opções, edição discreta, revisão e alinhamento com o canvas. */
+.i18n-auto-input:hover,.i18n-auto-input:focus{background:var(--tm-ui-subcard)}
+.i18n-auto-input[readonly]{cursor:default}
+.i18n-auto-input[readonly]:hover{background:transparent}
+.i18n-auto-acts{display:flex;gap:8px;align-items:center}
+.i18n-auto-more{position:relative}
+.i18n-auto-more-btn{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--tm-ui-card);color:var(--tm-ui-text);display:grid;place-items:center;cursor:pointer}
+.i18n-auto-more-btn svg{width:20px;height:20px;fill:currentColor}
+.i18n-auto-more-btn:hover{background-image:linear-gradient(var(--tm-hover),var(--tm-hover))}
+.i18n-auto-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:240px;padding:6px;border-radius:18px;background:var(--tm-ui-subcard);box-shadow:0 12px 32px rgba(0,0,0,.28);display:flex;flex-direction:column}
+.i18n-auto-menu[hidden]{display:none}
+.i18n-auto-menu button{height:40px;padding:0 14px;border:0;border-radius:12px;background:transparent;color:var(--tm-ui-text);font:500 13.5px/1 "Inter Tight",-apple-system,BlinkMacSystemFont,sans-serif;text-align:left;cursor:pointer}
+.i18n-auto-menu button:hover:not(:disabled){background:var(--tm-ui-card)}
+.i18n-auto-menu button:disabled{opacity:.5;cursor:default}
+html[data-admin-theme="light"] .i18n-auto-menu{box-shadow:0 12px 32px rgba(20,24,32,.14)}
+.i18n-auto-reason.is-review{background:#e3ecf6;color:#33506f}
+html[data-admin-theme="dark"] .i18n-auto-reason.is-review{background:#22303d;color:#a9c4de}
+/* A vista antiga do inglês: sem cartão dentro de cartão e sem contornos. */
+#i18n-app .i18n-stats:not(#z1){background:transparent!important;padding:0!important;box-shadow:none!important;border:0!important}
+#i18n-app .i18n-status-pill{border:0!important}
+@media (max-width:900px){.i18n-auto-acts{justify-content:flex-end}}
+.i18n-auto-row{grid-template-columns:minmax(120px,170px) minmax(0,1fr) minmax(0,1fr) 200px}
+.i18n-auto-acts{justify-content:flex-end}
+.i18n-auto-tr>:not(textarea){margin-left:12px}
+@media (max-width:900px){.i18n-auto-row{grid-template-columns:1fr}.i18n-auto-tr>:not(textarea){margin-left:0}}
+@media (max-width:900px){
+ .i18n-auto-input{margin-left:-12px;width:calc(100% + 12px)}
+ .i18n-auto-card-head{flex-wrap:wrap}
+ .i18n-auto-more .i18n-auto-menu{left:auto;right:0}
+}
