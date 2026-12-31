@@ -870,7 +870,7 @@ def application(env, start_response):
             '/admin-i18n-auto.css': ('admin-i18n-auto.css','text/css; charset=utf-8'),
         }
         static_files = {
-            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-orders.js': 'admin-team-orders.js', '/admin-team-supply.js': 'admin-team-supply.js', '/admin-team-reports.css': 'admin-team-reports.css',
+            '/admin-team-reports.js': 'admin-team-reports.js', '/admin-team-hydration.js': 'admin-team-hydration.js', '/admin-team-meals.js': 'admin-team-meals.js', '/admin-team-orders.js': 'admin-team-orders.js', '/admin-team-supply.js': 'admin-team-supply.js', '/admin-supplement-package.js': 'admin-supplement-package.js', '/admin-team-reports.css': 'admin-team-reports.css',
             '/': 'admin-microcycles.html' if SITE_ROLE == 'admin' and not env.get('QUERY_STRING','').startswith('activate=') else 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/logo.png': 'logo.png',
             '/manifest.webmanifest': 'manifest.webmanifest', '/admin-manifest.webmanifest': 'admin-manifest.webmanifest', '/admin-apple-touch-icon.png': 'admin-apple-touch-icon.png', '/admin-icon-192.png': 'admin-icon-192.png', '/admin-icon-512.png': 'admin-icon-512.png', '/sw.js': 'sw.js', '/icon-192.png': 'icon-192.png',
             '/icon-512.png': 'icon-512.png', '/apple-touch-icon.png': 'apple-touch-icon.png', '/pdf-open.html': 'pdf-open.html',
@@ -2197,7 +2197,7 @@ def application(env, start_response):
             if path == '/api/v2/supplement-library/transfer' and method == 'GET':
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
-                rows=c.execute("SELECT id,name,dose,moment,rule,note,timing_text,image_data,prescriptions_json FROM v2_supplement_library ORDER BY name").fetchall()
+                rows=c.execute("SELECT id,name,dose,moment,rule,note,timing_text,image_data,prescriptions_json,package_kind,package_size,package_unit FROM v2_supplement_library ORDER BY name").fetchall()
                 data=json.dumps({'format':'the-mile-supplements-v1','items':[dict(r) for r in rows]},ensure_ascii=False).encode()
                 if len(data)>5*1024*1024: raise Problem(413,'library_too_large')
                 headers.append(('Content-Disposition','attachment; filename="the-mile-suplementos.json"'))
@@ -2217,7 +2217,7 @@ def application(env, start_response):
                         name=str(item['name']).strip()
                         if not name: raise ValueError()
                         if name.casefold() in existing: continue
-                        supplements_v2.library_save(c,{'name':name,'dose':item['dose'],'moment':item['moment'],'rule':item['rule'],'note':item['note'],'timing_text':item['timing_text'],'image_data':item['image_data'],**({'prescriptions':json.loads(item['prescriptions_json'])} if json.loads(item['prescriptions_json']) else {})})
+                        supplements_v2.library_save(c,{'name':name,'dose':item['dose'],'moment':item['moment'],'rule':item['rule'],'note':item['note'],'timing_text':item['timing_text'],'image_data':item['image_data'],**{k:item[k] for k in ('package_kind','package_size','package_unit') if k in item},**({'prescriptions':json.loads(item['prescriptions_json'])} if json.loads(item['prescriptions_json']) else {})})
                         existing.add(name.casefold())
                         added+=1
                     c.commit()
@@ -2535,7 +2535,7 @@ def application(env, start_response):
                 admin(user)
                 if method=='GET':return respond(200,{'items':supplements_v2.library_list(c)})
                 try:ident=supplements_v2.library_save(c,read_json(env))
-                except ValueError:raise Problem(400,'invalid_supplement_catalogue')
+                except ValueError as exc:raise Problem(400,'invalid_package_size' if str(exc)=='invalid_package_size' else 'invalid_supplement_catalogue')
                 return respond(200,{'id':ident})
             if path.startswith('/api/v2/supplement-library/') and method=='DELETE':
                 if not user:raise Problem(401,'unauthorized')

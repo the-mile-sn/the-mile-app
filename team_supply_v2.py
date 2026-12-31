@@ -8,7 +8,7 @@ Regras decididas:
   a embalagem é deitada fora; batidos e tomas nunca mexem no stock.
 * Uma encomenda pode chegar por partes: o que falta continua «a chegar» na mesma encomenda.
 * O que chega a zero continua na lista, para voltar a encomendar e manter o histórico.
-* Embalagem, dose e preço são de cada equipa. Preços em cêntimos, com IVA.
+* A embalagem começa pela da base geral, quando existe; depois, embalagem, dose e preço são de cada equipa. Preços em cêntimos, com IVA.
 
 Nada aqui altera a base geral nem a suplementação individual dos clientes.
 """
@@ -18,13 +18,14 @@ import time
 from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
+import supplement_packages_v2
+
 LISBON = ZoneInfo("Europe/Lisbon")
-PACKAGES = ("embalagem", "saco", "frasco", "caixa", "tubo", "garrafa")
-UNITS = ("g", "ml", "cáps.", "un.")
+PACKAGES, UNITS = supplement_packages_v2.KINDS, supplement_packages_v2.UNITS
 REASONS_IN = ("Já tínhamos", "Oferta ou amostra", "Compra sem encomenda", "Acerto de contagem")
 REASONS_OUT = ("Embalagem vazia", "Fora de validade", "Entregue a jogador", "Acerto de contagem")
 MAX_PACKAGES, MAX_LINES, MOVES_SHOWN = 1000, 60, 200
-_DOSE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(mg|g|ml|c[aá]ps\w*|comprimidos?|unidades?|un\b|pastilhas?|saquetas?|g[eé]is|gel)\b", re.I)
+_DOSE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(mg|g|ml|c[aá]ps\w*|comprimidos?|unidades?|un\b|pastilhas?|saquetas?|gotas?|shots?|chicletes?|g[eé]is|gel)\b", re.I)
 
 
 def initialize(c):
@@ -143,12 +144,21 @@ def parse_dose(text):
 
 
 # ---------- leitura ----------
+def _starting(row):
+    """Embalagem da base geral e dose habitual; a dose só entra se der para dividir uma pela outra."""
+    dose, unit = parse_dose(row["dose"])
+    if row["package_size"]:
+        if dose and not supplement_packages_v2.same_measure(unit, row["package_unit"]):
+            dose = None
+        unit = row["package_unit"]
+    return {"package_kind": row["package_kind"] or "embalagem", "package_size": row["package_size"], "unit": unit, "dose": dose}
+
+
 def catalogue(c):
     """Base geral, com a dose habitual já separada quando o texto o permite."""
     out = []
-    for r in c.execute("SELECT id,name,dose,timing_text FROM v2_supplement_library ORDER BY name").fetchall():
-        amount, unit = parse_dose(r["dose"])
-        out.append({"id": r["id"], "name": r["name"], "dose_text": r["dose"], "dose": amount, "unit": unit})
+    for r in c.execute("SELECT id,name,dose,package_kind,package_size,package_unit FROM v2_supplement_library ORDER BY name").fetchall():
+        out.append({"id": r["id"], "name": r["name"], "dose_text": r["dose"], **_starting(r)})
     return out
 
 
@@ -215,15 +225,15 @@ def _product(c, team_id, payload, complete=False):
 
     Com os campos da embalagem no pedido, guarda-os. ``complete`` exige embalagem e preço."""
     sid = str(payload.get("supplement_id") or "")
-    lib = c.execute("SELECT id,name,dose FROM v2_supplement_library WHERE id=?", (sid,)).fetchone()
+    lib = c.execute("SELECT id,name,dose,package_kind,package_size,package_unit FROM v2_supplement_library WHERE id=?", (sid,)).fetchone()
     row = c.execute("SELECT * FROM v2_team_supply_products WHERE team_id=? AND supplement_id=?", (team_id, sid)).fetchone()
     if not lib and not row:
         raise LookupError("unknown_supplement")
     if row:
         cur = {k: row[k] for k in ("package_kind", "package_size", "unit", "dose", "price_cents")}
     else:
-        dose, unit = parse_dose(lib["dose"])
-        cur = {"package_kind": "embalagem", "package_size": None, "unit": unit or "g", "dose": dose, "price_cents": None}
+        cur = {**_starting(lib), "price_cents": None}
+        cur["unit"] = cur["unit"] or "g"
     if "package_kind" in payload:
         if payload["package_kind"] not in PACKAGES:
             raise ValueError("invalid_supply_package")
