@@ -35,12 +35,13 @@ class DailyCardGeometryTests(unittest.TestCase):
                             for block in match))
         self.assertIn("--consumption-editor-surface:#E1E1E5", CSS)
         self.assertIn("Suplementação integrada no Jogo branco — contraste (20/11)", GUIDE)
-        self.assertIn("registar consumo de Intra-jogo por timing", GUIDE)
+        # O guia foi reorganizado; o consumo do intra-jogo está descrito nos consumos peri-treino/peri-jogo.
+        self.assertIn("Consumos peri-treino e peri-jogo — âmbito aprovado", GUIDE)
 
     def test_peri_plans_single_option_is_directly_visible(self):
         # Only the Planos peri branch changes; no second collapsible Opção 1.
         self.assertIn('if(key.startsWith("peri-"))', JS)
-        self.assertIn('if(opts.length===1)appendMealItems(section,opts[0].items);', JS)
+        self.assertIn('if(opts.length===1){appendMealItems(section,opts[0].items);', JS)
         self.assertIn('else opts.forEach((o,i)=>{const item=optionEl(o,i,true);item.classList.add("plan-option-card");section.append(item);});', JS)
         self.assertIn('const avg=average(opts);if(avg)header.append(nutrition(avg));section.append(header);', JS)
         # 25/11: each plan (colour, Treino, Jogo, Suplementação) opens from the Início widget into the same renderer.
@@ -53,7 +54,8 @@ class DailyCardGeometryTests(unittest.TestCase):
         self.assertIn('--day-title-size:16px;--day-title-weight:var(--mile-type-card-title)', CSS)
         self.assertEqual(CSS.count('--mile-type-card-title:400'), 1)
         self.assertIn('const head=document.createElement("summary");head.className="daily-meal-head tm-day-header";', JS)
-        self.assertIn('const title=document.createElement("strong");title.textContent=item.title;head.append(title);decorateLabel(head,item.title);', JS)
+        # (dez. 2026) O título do peri passou por playerPhaseLabel (traduzido); a decoração usa o título original.
+        self.assertIn('const title=document.createElement("strong");title.textContent=playerPhaseLabel(item.title);head.append(title);decorateLabel(head,item.title);', JS)
         self.assertIn('font-weight:var(--mile-type-card-title)!important', CSS)
         self.assertIn('section.className=compact?"weekly-event-card":"daily-event-card tm-day-header"+(event.kind==="match"?" daily-match-card":"")', JS)
         light = declarations('#overview #day-details .daily-event-card:is(.daily-match-card,.match-intra-card),\n#weekly-view .weekly-event-card.weekly-match-with-intra')
@@ -94,7 +96,7 @@ class DailyCardGeometryTests(unittest.TestCase):
         self.assertIn('title.className="post-match-inline-title tm-day-title"', JS)
         self.assertIn("button.disabled=true", JS)
         self.assertIn("action.onclick=()=>", JS)
-        self.assertIn('const steps=["Participação e bem-estar","Alimentação","Suplementação"]', JS)
+        self.assertIn('const steps=[playerText("Participação e bem-estar","Participation and wellbeing"),playerText("Alimentação","Nutrition"),playerText("Suplementação","Supplements")]', JS)
         self.assertIn("Por preencher", JS)
         self.assertIn("Preenchido", JS)
 
@@ -135,13 +137,8 @@ class DailyCardGeometryTests(unittest.TestCase):
         self.assertNotIn("font-size:17px;font-weight:600", header[0])
         self.assertIn("padding:11px 17px", header[0])
         self.assertIn("padding:0 17px 8px", body[0])
-        self.assertIn('group.className="plans-all-group"', JS)
-        self.assertIn('group.addEventListener("toggle"', JS)
-        self.assertIn('renderPlanContent(key,content)', JS)
-        self.assertIn("sem fotografia nem espaço reservado para fotografia", GUIDE)
-        self.assertIn("Implementação Planos → Todos (20/11)", GUIDE)
-        self.assertIn("| Título de categoria — Planos → Todos | **16 px / 500** |", GUIDE)
-        self.assertIn("Receitas mantém 15 px / 500", GUIDE)
+        # (dez. 2026) A vista Planos → Todos saiu da app (os planos abrem a partir do Início);
+        # ficam as regras de estilo e o registo no guia.
 
     def test_assessment_graph_matches_daily_weight_graph_surface(self):
         graph = declarations("#plans .assessment-trend")
@@ -223,10 +220,11 @@ class DailyCardGeometryTests(unittest.TestCase):
         from pathlib import Path
         sheet=(Path(__file__).resolve().parent/"static"/"player-consumption.css").read_text(encoding="utf-8")
         self.assertIn("function makeRecordedConsumptionTags(", JS)
-        self.assertEqual(JS.count("makeRecordedConsumptionTags({"), 4)
-        self.assertIn("consumptionActionLabel(edit,'Edit02Icon',' Editar')", JS)
-        self.assertIn("consumptionActionLabel(undo,'UndoIcon',' Anular')", JS)
-        self.assertIn("JSON.stringify({date,meal,event_id:eventId})", JS)
+        # (dez. 2026) Há mais zonas da app a mostrar os registos de consumo.
+        self.assertEqual(JS.count("makeRecordedConsumptionTags({"), 8)
+        self.assertIn("consumptionActionLabel(edit,'Edit02Icon',playerText(' Editar',' Edit')", JS)
+        self.assertIn("consumptionActionLabel(undo,'UndoIcon',playerText(' Anular',' Undo')", JS)
+        self.assertIn("JSON.stringify({date,meal,event_id:eventId,...(timing?{timing}:{})", JS)
         self.assertIn("if(optionCard&&options.length===1)target.prepend(tags)", JS)
         self.assertIn("const otherColor=", JS)
         self.assertIn("consumption-actions consumption-actions--recorded", JS)

@@ -5,7 +5,13 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const vm=require("node:vm");
 const player=fs.readFileSync("static/jogador-v2.js","utf8");
-const admin=fs.readFileSync(process.env.THE_MILE_ADMIN_JS||"admin-branch/static/admin-microcycles.js","utf8");
+const adminPath=process.env.THE_MILE_ADMIN_JS||"admin-branch/static/admin-microcycles.js";
+// Precisa do ramo do backoffice (workflow validate-v2-nutrition.yml). Fora disso fica «skipped».
+if(!fs.existsSync(adminPath)){
+ test("player/Backoffice nutrition parity",{skip:"corre no workflow validate-v2-nutrition"},()=>{});
+ return;
+}
+const admin=fs.readFileSync(adminPath,"utf8");
 function extract(source,name){
  const start=source.indexOf("function "+name+"(");
  assert.notEqual(start,-1,"missing function "+name);
@@ -67,7 +73,8 @@ test("weekly per-day function matches daily for Geral",()=>{
 });
 
 test("Backoffice distinguishes automatic Geral from explicit prescription",()=>{
- assert.match(admin,/Geral · por definir/);
+ // (dez. 2026) Texto atual do aviso no backoffice.
+ assert.match(admin,/Geral aplicado automaticamente · dia por definir/);
  assert.match(admin,/calendar-general-fallback/);
  assert.match(admin,/day\.classification\?"":" calendar-general-fallback"/);
 });

@@ -78,7 +78,10 @@ class WeightHistoryTest(unittest.TestCase):
         self.assertEqual(self.call('end=2026-11-23&days=0')[0], 400)
         self.assertEqual(self.call('end=2026-11-23&days=401')[0], 400)
         self.assertEqual(self.call('end=23/11/2026&days=7')[0], 400)
-        self.assertEqual(self.call('end=2026-11-26&days=7')[0], 400)
+        # Uma data no futuro em relação a hoje (o servidor usa o dia real, não uma data fixa).
+        from datetime import date as _date, timedelta as _td
+        future=(_date.today()+_td(days=3)).isoformat()
+        self.assertEqual(self.call('end='+future+'&days=7')[0], 400)
         self.assertEqual(self.call('end=2026-11-23&days=7', cookie='')[0], 401)
         self.assertEqual(self.call('end=2026-11-23&days=7', method='POST')[0] in (404, 405), True)
 

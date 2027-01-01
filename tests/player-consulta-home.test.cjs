@@ -34,11 +34,12 @@ test("login explains when a consulta client has no upcoming consultation",()=>{
 });
 
 test("consulta clients see one neutral «Plano Geral» and no colour switching",()=>{
- assert.match(js,/const neutralMeal=isConsultaClient\(\);/);
+ // (dez. 2026) O plano Livre mantém a sua cor também nas clientes de consulta.
+ assert.match(js,/const neutralMeal=isConsultaClient\(\)&&color!=="free";/);
  assert.match(js,/\(color&&!neutralMeal\?" tone-"\+color:""\)/);
- assert.match(js,/if\(color&&!neutralMeal\)\{const indicator=/);
- assert.match(js,/if\(isConsultaClient\(\)\)for\(const entry of entries\)if\(entry\.tone\)\{entry\.label=playerText\("Plano Geral","General plan"\)/);
- assert.match(js,/if\(isConsultaClient\(\)\)other\.hidden=true;/);
+ assert.match(js,/else if\(color&&!neutralMeal\)\{const indicator=/);
+ assert.match(js,/if\(isConsultaClient\(\)\)for\(const entry of entries\)if\(entry\.tone&&entry\.key!=="general"&&entry\.key!=="free"\)\{entry\.label=playerText\("Plano Geral","General plan"\)/);
+ assert.match(js,/if\(isConsultaClient\(\)&&!dateFree\[mealKey\]\?\.color_switch_enabled\)other\.hidden=true;/);
 });
 
 test("profile shows client type and next consultation for consulta clients",()=>{

@@ -43,7 +43,9 @@ test("the actual event editor saves a morning/afternoon change before refreshing
   document:{createElement:element},decorateLabel(){},iso(){return "2026-11-19";},
   playerCsrf:"test",api,overview:async()=>{refreshes.push("overview");},
   invalidatePlayerEventCalendarCache(){invalidations.push("cache");},
-  error(){},confirm(){return true}
+  error(){},confirm(){return true},
+  // (dez. 2026) O título do evento passou a vir de playerEventTitle (traduzido).
+  playerEventTitle(event){return event.title;},playerText(pt){return pt;}
  });
  const card=make({id:"training-1",title:"Treino",kind:"training",event_date:"2026-11-23",session:"afternoon"});
  const editor=card.children.find(c=>c.className==="daily-event-editor");

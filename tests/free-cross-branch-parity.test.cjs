@@ -1,5 +1,11 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm");
+// Precisa do ramo do backoffice em admin-free-parity/ e da fixture gerada pelo workflow
+// (validate-general-plan-reader.yml). Fora disso fica «skipped» em vez de falhar.
+if(!process.env.FREE_PARITY_FIXTURE||!fs.existsSync("admin-free-parity/static/admin-microcycles.js")){
+ test("Free/General cross-branch parity",{skip:"corre no workflow validate-general-plan-reader"},()=>{});
+ return;
+}
 const fixture=JSON.parse(fs.readFileSync(process.env.FREE_PARITY_FIXTURE,"utf8"));
 const p=fs.readFileSync("static/jogador-v2.js","utf8"),a=fs.readFileSync("admin-free-parity/static/admin-microcycles.js","utf8");
 const get=(s,start,end)=>{let i=s.indexOf(start),j=s.indexOf(end,i);assert.ok(i>=0&&j>i,start);return s.slice(i,j)};
