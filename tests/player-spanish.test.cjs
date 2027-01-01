@@ -60,3 +60,9 @@ test("ES button exists but stays hidden unless the server offers Spanish",()=>{
   assert.match(js,/if\(!playerLanguagesAvailable\.includes\(code\)/);
   assert.match(js,/playerUiLanguage=language==="en"\|\|language==="es"\?language:"pt"/);
 });
+
+test("push without a template text falls back to the recipient's language, Spanish included",()=>{
+  const sw=fs.readFileSync("static/sw.js","utf8");
+  assert.match(sw,/payload\.language === 'es-ES' \? 'Tienes una nueva notificación\.'/);
+  assert.match(fs.readFileSync("notification_store_v2.py","utf8"),/CHECK\(language IN \('pt-PT','en-GB','es-ES'\)\)/);
+});
