@@ -38,6 +38,35 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
                 self.assertEqual(self.players[0].request(path)["status"],404)
                 self.assertEqual(fixtures.Client().request(path)["status"],401)
 
+    def test_spanish_pilot_is_per_user_and_falls_back_to_portuguese(self):
+        first,second=self.players
+        env={"MILE_PLAYER_LANGUAGE_SELECTION_ENABLED":"1",
+             "MILE_APP_TRANSLATIONS_ENABLED":"1",
+             "MILE_PLAYER_ES_USERNAMES":"languageone"}
+        with patch.dict(app.os.environ,env), \
+             patch("app_content_i18n_v2.translation_store_available",
+                   return_value=True):
+            app.os.environ.pop("MILE_PLAYER_I18N_PILOT_USERNAMES",None)
+            self.assertEqual(first.request("/api/v2/player/preferences")["body"]["languages"],
+                             ["pt","en","es"])
+            self.assertEqual(second.request("/api/v2/player/preferences")["body"]["languages"],
+                             ["pt","en"])
+            self.assertEqual(second.request("/api/v2/player/preferences",
+                "PUT",{"language":"es"})["status"],400)
+            self.assertEqual(first.request("/api/v2/player/preferences",
+                "PUT",{"language":"es"})["status"],200)
+            self.assertEqual(first.request("/api/v2/player/me")["body"]
+                             ["player"]["language"],"es")
+        # Pilot closed again: the saved Spanish choice shows Portuguese, never a mix.
+        env.pop("MILE_PLAYER_ES_USERNAMES")
+        with patch.dict(app.os.environ,env), \
+             patch("app_content_i18n_v2.translation_store_available",
+                   return_value=True):
+            app.os.environ.pop("MILE_PLAYER_ES_USERNAMES",None)
+            self.assertEqual(first.request("/api/v2/player/me")["body"]
+                             ["player"]["language"],"pt")
+            self.assertEqual(first.request("/api/v2/player/preferences")["body"]["language"],"pt")
+
     def test_pilot_username_gate_keeps_other_players_in_portuguese(self):
         first,second=self.players
         with patch.dict(app.os.environ,{
@@ -47,9 +76,9 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
              patch("app_content_i18n_v2.translation_store_available",
                    return_value=True):
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":True})
+                             {"language":"pt","enabled":True,"languages":["pt","en"]})
             self.assertEqual(second.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":False})
+                             {"language":"pt","enabled":False,"languages":["pt","en"]})
             self.assertEqual(second.request("/api/v2/player/preferences",
                 "PUT",{"language":"en"})["status"],404)
             self.assertEqual(first.request("/api/v2/player/preferences",
@@ -69,9 +98,9 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
             self.assertEqual(first.request("/api/v2/player/me")["body"]
                              ["player"]["language"],"pt")
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":False})
+                             {"language":"pt","enabled":False,"languages":["pt","en"]})
             self.assertEqual(second.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":True})
+                             {"language":"pt","enabled":True,"languages":["pt","en"]})
         with patch.dict(app.os.environ,{
                 "MILE_PLAYER_LANGUAGE_SELECTION_ENABLED":"1",
                 "MILE_APP_TRANSLATIONS_ENABLED":"1",
@@ -80,7 +109,7 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
                    return_value=True):
             for client in (first,second):
                 self.assertEqual(client.request("/api/v2/player/preferences")["body"],
-                                 {"language":"pt","enabled":False})
+                                 {"language":"pt","enabled":False,"languages":["pt","en"]})
                 self.assertEqual(client.request("/api/v2/player/me")["body"]
                                  ["player"]["language"],"pt")
 
@@ -102,9 +131,9 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
              patch("app_content_i18n_v2.translation_store_available",
                    return_value=True):
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                {"language":"en","enabled":True})
+                {"language":"en","enabled":True,"languages":["pt","en"]})
             self.assertEqual(second.request("/api/v2/player/preferences")["body"],
-                {"language":"pt","enabled":True})
+                {"language":"pt","enabled":True,"languages":["pt","en"]})
             self.assertEqual(first.request("/api/v2/player/me")["body"]["player"]["language"],"en")
             # Explicit player choice of PT overrides the admin EN default.
             self.assertEqual(first.request("/api/v2/player/preferences","PUT",{"language":"pt"})["status"],200)
@@ -154,7 +183,7 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
         with patch.dict(app.os.environ,
                         {"MILE_PLAYER_LANGUAGE_SELECTION_ENABLED":"0"}):
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":False})
+                             {"language":"pt","enabled":False,"languages":["pt","en"]})
             self.assertEqual(first.request("/api/v2/player/preferences",
                 "PUT",{"language":"en"})["status"],404)
             self.assertEqual(first.request("/api/v2/player/me")["body"]
@@ -163,7 +192,7 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
                         {"MILE_PLAYER_LANGUAGE_SELECTION_ENABLED":"1",
                          "MILE_APP_TRANSLATIONS_ENABLED":"0"}):
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":False})
+                             {"language":"pt","enabled":False,"languages":["pt","en"]})
             self.assertEqual(first.request("/api/v2/player/preferences",
                 "PUT",{"language":"en"})["status"],404)
         with patch.dict(app.os.environ,
@@ -172,7 +201,7 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
              patch("app_content_i18n_v2.translation_store_available",
                    return_value=False):
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":False})
+                             {"language":"pt","enabled":False,"languages":["pt","en"]})
             self.assertEqual(first.request("/api/v2/player/preferences",
                 "PUT",{"language":"en"})["status"],404)
         with patch.dict(app.os.environ,
@@ -181,7 +210,7 @@ class PlayerLanguageSecurityTests(unittest.TestCase):
              patch("app_content_i18n_v2.translation_store_available",
                    return_value=True):
             self.assertEqual(first.request("/api/v2/player/preferences")["body"],
-                             {"language":"pt","enabled":True})
+                             {"language":"pt","enabled":True,"languages":["pt","en"]})
             self.assertEqual(first.request("/api/v2/player/preferences",
                 "PUT",{"language":"en"},csrf=False)["status"],403)
             self.assertEqual(first.request("/api/v2/player/preferences",

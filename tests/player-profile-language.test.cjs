@@ -4,12 +4,30 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {execFileSync}=require("node:child_process");
 
-const html=fs.readFileSync("static/jogador-v2.html","utf8");
+const currentHtml=fs.readFileSync("static/jogador-v2.html","utf8");
+// Spanish pilot (01/01/2027): one hidden ES button, the ES dictionary script and
+// version bumps of the scripts that learned Spanish. Everything else stays strict.
+const spanishButton='<button type="button" data-language="es" aria-pressed="false" hidden>ES</button>';
+const spanishScript='<script src="/player-i18n-es.js?v=1" defer></script>';
+const html=currentHtml.includes(spanishScript)
+  ?currentHtml.replace(spanishButton,"").replace(spanishScript,"")
+    .replace('-plan-for-the-day-v1-es-v1"','-plan-for-the-day-v1"')
+    .replace("/player-recipes.js?v=20","/player-recipes.js?v=19")
+    .replace("/player-visual-portions.js?v=8","/player-visual-portions.js?v=7")
+    .replace("/notification-inbox-v2.js?v=6","/notification-inbox-v2.js?v=5")
+    .replace("/notification-activation-v2.js?v=12","/notification-activation-v2.js?v=11")
+  :currentHtml;
 const css=fs.readFileSync("static/jogador-v2.css","utf8");
 const chef=fs.readFileSync("static/chef.css","utf8");
 const js=fs.readFileSync("static/jogador-v2.js","utf8");
 
 const inserted='<section id="profile-language-card" class="profile-language-card" aria-label="Idioma" hidden><span id="profile-language-label" class="profile-language-label">Idioma</span><div id="profile-language-selector" class="profile-language-selector" role="group" aria-label="Idioma"><button type="button" data-language="pt" class="active" aria-pressed="true">PT</button><button type="button" data-language="en" aria-pressed="false">EN</button></div><p id="profile-language-feedback" class="profile-language-feedback" role="status" aria-live="polite"></p></section>';
+
+test("the Spanish button is the only addition to the approved card and stays hidden",()=>{
+  if(!currentHtml.includes(spanishScript))return;
+  assert.equal(currentHtml.split(spanishButton).length-1,1);
+  assert.ok(currentHtml.includes(inserted.replace('aria-pressed="false">EN</button>','aria-pressed="false">EN</button>'+spanishButton)));
+});
 
 test("exactly one approved Chef-pattern language card follows Notifications",()=>{
   assert.equal(html.split(inserted).length-1,1);
@@ -130,7 +148,10 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
         .replace(/<script src="\/tm-admin-preview\.js\?v=\d+" defer><\/script>/,'')
         .replace('-free-empty-v2-admin-preview-v1"','-free-empty-v2"');
     // 28/12/2026: «Plan for the day» (só o texto inglês do título) acrescenta apenas um sufixo à versão do script.
-    assert.equal(htmlWithoutAdminPreview.replace('-plan-for-the-day-v1"','"'),expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
+    // Once «Plan for the day» is on main, later PRs keep its suffix unchanged.
+    const htmlWithoutPlanForTheDay=priorHtml.includes('-plan-for-the-day-v1"')
+      ?htmlWithoutAdminPreview:htmlWithoutAdminPreview.replace('-plan-for-the-day-v1"','"');
+    assert.equal(htmlWithoutPlanForTheDay,expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),

@@ -4,17 +4,17 @@ window.tmNotificationInbox = (() => {
  let context=null,count=0,generation=0,revision=0;
  function paint(){
   const n=context&&context.active()?count:0;
-  const en=context?.language()==="en";
+  const en=context?.language()==="en",es=context?.language()==="es";
   for(const card of document.querySelectorAll(".profile-notifications-card")){
    let badge=card.querySelector(".tm-notification-count");
    if(!badge){badge=make("span","tm-notification-count");card.querySelector(".profile-action-chevron")?.before(badge);}
    badge.hidden=!n;badge.textContent=n>99?"99+":String(n);
-   badge.setAttribute("aria-label",n+(en?" unread notifications":" notificações por ler"));
+   badge.setAttribute("aria-label",n+(en?" unread notifications":es?" notificaciones sin leer":" notificações por ler"));
   }
   for(const avatar of document.querySelectorAll("#tabs [data-tab='profile'] .profile-tab-avatar,#chef-nav [data-tab='profile'] .chef-profile-tab-avatar")){
    avatar.classList.toggle("tm-notification-has-unread",n>0);
    const button=avatar.closest("button");
-   if(button){if(n)button.setAttribute("aria-label",(en?"Profile":"Perfil")+", "+n+(en?" unread notifications":" notificações por ler"));else button.removeAttribute("aria-label");}
+   if(button){if(n)button.setAttribute("aria-label",(en?"Profile":"Perfil")+", "+n+(en?" unread notifications":es?" notificaciones sin leer":" notificações por ler"));else button.removeAttribute("aria-label");}
   }
  }
  function accept(data){if(Number.isInteger(data?.unread_count)&&data.unread_count>=0){revision++;count=data.unread_count;paint();}}
@@ -40,7 +40,7 @@ window.tmNotificationInbox = (() => {
   const root=make("div","tm-notification-inbox");
   container.append(root);
   const valid=()=>root.isConnected&&active();
-  const t=(pt,en)=>language()==="en"?en:pt;
+  const t=(pt,en)=>language()==="en"?en:language()==="es"?(window.TM_ES&&Object.prototype.hasOwnProperty.call(window.TM_ES,pt)?window.TM_ES[pt]:pt):pt;
   const fail=()=>t("Não foi possível carregar as notificações.","Unable to load notifications.");
   let data;const rev=revision;
   try{data=await request("/api/v2/notifications/inbox","GET");}
@@ -94,7 +94,7 @@ window.tmNotificationInbox = (() => {
    button.type="button";button.setAttribute("aria-expanded","false");button.setAttribute("aria-keyshortcuts","ArrowLeft");
    const copy=make("span","tm-notification-copy");
    card.classList.toggle("is-unread",!item.read_at);
-   copy.append(make("strong","",item.title),make("span","tm-notification-body",item.body),make("small","",new Date(item.created_at*1000).toLocaleDateString(language()==="en"?"en-GB":"pt-PT")));
+   copy.append(make("strong","",item.title),make("span","tm-notification-body",item.body),make("small","",new Date(item.created_at*1000).toLocaleDateString(language()==="en"?"en-GB":language()==="es"?"es-ES":"pt-PT")));
    const dot=make("span","tm-notification-unread");
    dot.hidden=!!item.read_at;dot.setAttribute("aria-label",t("Por ler","Unread"));
    const arrow=make("span","tm-notification-arrow","›");arrow.setAttribute("aria-hidden","true");

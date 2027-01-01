@@ -728,7 +728,7 @@ def application(env, start_response):
             '/player-plan-recipes.css': 'player-plan-recipes.css',
             '/tm-nested-corners.js': 'tm-nested-corners.js',
             '/tm-symbols.js': 'tm-symbols.js', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2',
-            '/player-motion.js': 'player-motion.js',
+            '/player-motion.js': 'player-motion.js', '/player-i18n-es.js': 'player-i18n-es.js',
         }
         if method == 'GET' and path == '/ios-launch-1320x2868.png':
             return respond(200, shift_native_splash_down(base64.b64decode('iVBORw0KGgoAAAANSUhEUgAABSgAAAs0AQAAAACjwb+YAAAFX0lEQVR42u3aP27bZhwG4JeyEKtAgGjokCFohZ6gY4cCUW/iI3Tslq83yBFyFHbrmCOoQIeOSpHBKWSzA21HIh07kGhTQZ5nUGRGoV5+//j7GCcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwGN72Vw5z6vNbR/4vtncvDtv3zTrQ75x8jAXcn3axbCneyDLJHl1fqQpq4fpmqGVnT+OvMePvC2Xg3b8192Wi0HP/rBtOT2GlHesg/PRr/aPKmku7v6Xs63XL2P2/D471pTTQfv9616JJkOWRA/dls1Rp6yrrfvkEbdlSZJyeTQpX9ZJkpNm9fHY9dvOhuPl5SErxiFO64skyc/5rlsUdUuikzqrxTht+VNOkqSqU9U3B9fb99DrHVpeJC9G6vG6HYNPkvy4dYdf3HLys7RX9PgpT9pvz/MkT3t/u7O/rUp7USOknF7dCM92TrbJvD/oJ3sv9AennG2tPFXZPT7LavujT3PV5o+fct4m6qzilx8HbafmnI6SctF+c+e+3dyMhO4uYzJKymV7kmlSlX6lVnY/+m6237by4JTlr2k7DN/l9VZtXib9mVIy/7Dfg4RDU1Z5c9GOubd5f19JdLFv/XFoyklTUqp2olxsTY26SrK83L2gTfJ2r5wH9/hlO5EXTbnq5q0hWTpf9c/1TenRU26uCqDL3XVndVtJtOodeayU5227LZNkVW3dGpfd6TxtL2Y+Rsr1ViW5vuexQr3vFuPglKs2XDnv5ltkshu7XabKbIyU9U60cuczmLL3SjLMxqS6ZVJlultsjLnvKZ9aoGbdp0Tzfv3xePueK8+aW7a29S23oosR2rL55PFp5kM9/P/KnxOlTLJojiXl5edP+2Nsy7pbEh1lylVK2Qx1ssFWonefUUVUo7fluvfzL91iozm+Hh90Pg2Wct4r2n7oV3JH15abIU/2gD3+backWo+esun9N9llZr36p3wJs2f8Hi/TpH08uLXslM58WqZ9GjteW06S5PXd3btI8s2YKesqycnsrlW8ffI6L6OOy5JMpzvlRq/YmCU5W46YcpWz5Pnk7iLvSVKVxYgp13menFU7uTfd1aoqeTLOs42bCXya03LfmPg1v41buSXN7nxZ936to86zZr9b0FBt+V9vf3Hey7Paeh0nZduK7z+jBK1HTNku4uud5XHVG7tJmlHXyzc3L3ePir12bMPuKMrO8tjt26bcOygeOuW/ST7sjtRyW3u/HjVlU5I/7/nM33sOywGdNvdvIl41dQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACO0/8MV9LumUcAZAAAAABJRU5ErkJggg==')), 'image/png')
@@ -1573,15 +1573,17 @@ def application(env, start_response):
                                  (user['id'],)).fetchone()
                 if not linked:raise Problem(404,'player_not_linked')
                 allowed=player_language_v2.selection_available(c,user['id'])
+                spanish=player_language_v2.spanish_available(c,user['id'])
                 if method=='GET':
                     return respond(200,{'language':
-                        player_language_v2.get(c,user['id']) if allowed else 'pt',
-                        'enabled':allowed})
+                        player_language_v2.presentation_language(c,user['id']) if allowed else 'pt',
+                        'enabled':allowed,
+                        'languages':['pt','en']+(['es'] if spanish else [])})
                 if not allowed:raise Problem(404,'not_found')
                 body=read_json(env)
                 if not isinstance(body,dict) or set(body)!={'language'} or (
                         type(body['language'])!=str or
-                        body['language'] not in ('pt','en')):
+                        body['language'] not in ('pt','en')+(('es',) if spanish else ())):
                     raise Problem(400,'invalid_language')
                 value=player_language_v2.set_language(c,user['id'],body['language'])
                 c.commit()
@@ -1967,12 +1969,13 @@ def application(env, start_response):
                     except ValueError as exc:
                         raise Problem(400, str(exc))
                     if not source['options']: raise Problem(404, 'published_timing_unavailable')
-                if display_language=='en':
+                added_label={'en':'Added by player','es':'Añadido por el jugador'}.get(display_language)
+                if added_label:
                     for option in source['options']:
                         if (str(option.get('option_ref') or '').startswith(
                                 'player-added:') and
                                 option.get('title')=='Adicionado pelo jogador'):
-                            option['title']='Added by player'
+                            option['title']=added_label
                 return respond(200, {'date': meal_date, 'meal': meal_key,
                     'event_id': event_id, 'options': source['options'],
                     'color': source['color'], 'planned_color': source['planned_color'],
@@ -2189,11 +2192,12 @@ def application(env, start_response):
                     columns={row['name'] for row in c.execute("PRAGMA table_info(v2_food_library)").fetchall()}
                 note_column=next((name for name in ('note','notes','observation','observations','description','preparation_notes') if name in columns), None)
                 selected="id, display_name, variant, kcal, protein_g, carbs_g, fat_g"+((", "+note_column) if note_column else "")
-                if player_language_v2.presentation_language(c,user['id'])=='en':
+                search_language=player_language_v2.presentation_language(c,user['id'])
+                if search_language in app_content_i18n_v2.TRANSLATED:
                     matches=app_content_i18n_v2.search_approved_food_names(
                         c,search,['id','display_name','variant','kcal',
                                   'protein_g','carbs_g','fat_g']+
-                        ([note_column] if note_column else []))
+                        ([note_column] if note_column else []),language=search_language)
                 else:
                     matches=c.execute("SELECT "+selected+" FROM v2_food_library WHERE active=1 AND lower(display_name) LIKE ? ORDER BY display_name LIMIT 30", ('%'+search.lower()+'%',)).fetchall()
                 return respond(200, {'foods': [{**{k: f[k] for k in ('id','display_name','variant','kcal','protein_g','carbs_g','fat_g')}, 'note': (f[note_column] or '') if note_column else ''} for f in matches]})

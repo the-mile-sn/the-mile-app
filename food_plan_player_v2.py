@@ -192,7 +192,7 @@ def _split_display_quantity(quantity, food, share, language="pt"):
         return formatted + " " + simple.group(2).strip()
     if value:
         return ("%g" % round(share*100,2)).replace(".",",") + (
-            "% of " if language=="en" else "% de ") + value
+            {"en":"% of ","es":"% de "}.get(language,"% de ")) + value
     if food.get("grams") is not None:
         return ("%g" % round(float(food["grams"])*share,2)).replace(".",",") + " g"
     return ("%g" % round(share*100,2)).replace(".",",") + "%"
@@ -233,7 +233,7 @@ def _option_items(option,library,language="pt",item_positions=None):
         ref=library.get(food.get("id"))
         if not ref:raise ValueError("incomplete_published_food")
         name=food.get("display_name") or ref.get("display_name") or (
-            "Food" if language=="en" else "Alimento")
+            {"en":"Food","es":"Alimento"}.get(language,"Alimento"))
         quantity=food.get("display_quantity") or _format_grams(food["grams"])
         for timing,portion in _display_timing_parts(food,quantity,fallback,language):
             if item_positions is not None:
@@ -241,7 +241,7 @@ def _option_items(option,library,language="pt",item_positions=None):
                 item_positions.setdefault(root,[]).append(len(items))
             if alternative is not None:
                 items.append({"kind":"note","text":(
-                    "or " if language=="en" else "ou ")+portion+" · "+name,
+                    {"en":"or ","es":"o "}.get(language,"ou "))+portion+" · "+name,
                     "timing":timing})
             else:
                 items.append({"kind":"food","quantity":portion,"name":name,"timing":timing})
@@ -252,7 +252,7 @@ def _options(meal,library,language="pt",recipes=None):
     result=[]
     for index,option in enumerate(meal.get("options") or [],1):
         canonical=(option.get("__tm_canonical_option_ref")
-                   if language=="en" else None)
+                   if language in ("en","es") else None)
         links=[]
         if recipes and option.get("recipe_links"):
             from plan_recipe_links_v2 import public_links
@@ -309,7 +309,7 @@ def general_plan(c,athlete_id,language="pt",*,day=None):
         return None
     library=_library(c)
     plans={"Plano geral":entry}
-    if language=="en":
+    if language in ("en","es"):
         import app_content_i18n_v2
         plans,library=app_content_i18n_v2.localise_published_plans(
             c,plans,library,language=language)
@@ -344,7 +344,7 @@ def free_plan(c,athlete_id,language="pt",*,day=None):
         return None
     library = _library(c)
     plans = {"Plano livre":entry}
-    if language == "en":
+    if language in ("en","es"):
         import app_content_i18n_v2
         plans,library = app_content_i18n_v2.localise_published_plans(c,plans,library,language=language)
         entry = plans["Plano livre"]
@@ -391,7 +391,7 @@ def _peri_plans(plans,library,language="pt",recipes=None):
 def _plan_recipe_catalog(c,plans,language):
     from plan_recipe_links_v2 import recipe_catalog
     catalog=recipe_catalog(c,[entry["content"] for entry in plans.values()])
-    if language=="en" and catalog:
+    if language in ("en","es") and catalog:
         import app_content_i18n_v2
         translated=app_content_i18n_v2.localise_recipe_summaries(c,list(catalog.values()),language=language)
         catalog={row["id"]:row for row in translated}
@@ -403,7 +403,7 @@ def player_plans(c,athlete_id,language="pt"):
     library=_library(c)
     # Presentation-only translations are off by default; sources and nutrition
     # remain exactly as published, with no writes and no new API scope.
-    if language=="en":
+    if language in ("en","es"):
         import app_content_i18n_v2
         plans,library=app_content_i18n_v2.localise_published_plans(
             c,plans,library,language=language)
@@ -502,7 +502,7 @@ def player_peri_days(c,athlete_id,first,last,events=None,matches=None,language="
     # Calendar event meals use the SAME published Planos as the Plans view.
     # Localise display-only copies before deriving event options; the canonical
     # option_ref, nutrients, timings and published snapshots remain unchanged.
-    if language=="en":
+    if language in ("en","es"):
         import app_content_i18n_v2
         plans,library=app_content_i18n_v2.localise_published_plans(
             c,plans,library,language=language)

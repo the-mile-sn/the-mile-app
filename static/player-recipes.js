@@ -2,7 +2,7 @@
 /* Recipe interface is deliberately isolated from the existing player UI. */
 (function(){
  // Language follows the player's authenticated locale; no new DOM or style.
- const tr=(pt,en)=>document.documentElement.lang==="en-GB"?en:pt;
+ const tr=(pt,en)=>{const lang=document.documentElement.lang;return lang==="en-GB"?en:lang==="es-ES"?(window.TM_ES&&Object.prototype.hasOwnProperty.call(window.TM_ES,pt)?window.TM_ES[pt]:pt):pt;};
  const area=document.getElementById("player-recipes-area");
  const menuContent=document.getElementById("menu-content");
  const switcher=document.getElementById("menus-recipe-switch");

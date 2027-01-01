@@ -16,8 +16,9 @@ test("Recorded consumption controls retain Portuguese and display approved Engli
   ])assert.ok(js.includes("playerText('"+pt+"','"+en+"')")||js.includes('playerText("'+pt+'","'+en+'")'),pt+" / "+en);
   assert.match(js,/consumptionActionLabel\(registered,'CheckmarkCircle02Icon',playerText\(/);
   assert.match(js,/consumptionActionLabel\(undo,'UndoIcon',playerText\(/);
-  assert.match(js,/playerUiLanguage==='en'\?\(periTimingEnglish\[timing\]\|\|label\):label/);
-  assert.match(js,/const timing=playerUiLanguage==='en'\?periTimingEnglish\[food.timing\]:periTimingLabels\[food.timing\]/);
+  assert.match(js,/\[timing,playerPeriTiming\(timing\)\|\|label\]/);
+  assert.match(js,/const timing=playerPeriTiming\(food.timing\)/);
+  assert.match(js,/function playerPeriTiming\(timing\)\{[\s\S]*?periTimingEnglish\[timing\]\|\|label[\s\S]*?playerEs\(label\)/);
 });
 
 test("Event-edit labels use existing language preference and preserve event API keys",()=>{
