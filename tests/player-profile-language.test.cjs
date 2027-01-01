@@ -23,7 +23,7 @@ function toOriginalCard(source){
   let out=source;
   if(languageRow.test(out)){
     out=out.replace(languageRow,inserted.replace('aria-pressed="false">EN</button>','aria-pressed="false">EN</button>'+spanishButton))
-      .replace(sheetLink,"").replace('-language-sheet-v1"','"');
+      .replace(sheetLink,"").replace(/-language-sheet-v\d+"/,'"');
   }
   if(out.includes(spanishScript)){
     out=out.replace(spanishButton,"").replace(spanishScript,"")
@@ -68,7 +68,10 @@ test("the sheet reuses the Menus sheet and changes only the authenticated prefer
   assert.match(js,/list\.setAttribute\("role","radiogroup"\)/);
   assert.match(js,/for\(const code of playerLanguagesAvailable\)/);
   assert.match(js,/option\.setAttribute\("aria-checked",String\(on\)\)/);
-  assert.match(js,/save\.disabled=playerLanguageSaving\|\|selected===playerUiLanguage/);
+  assert.doesNotMatch(js.slice(js.indexOf("function openPlayerLanguageSheet"),js.indexOf("function openPlayerLanguageSheet")+4000),/consumption-sheet-(save|cancel)/,"tap applies; no Save/Cancel");
+  assert.match(js,/option\.onclick=async\(\)=>\{/);
+  assert.match(js,/const done=await updatePlayerLanguageChoice\(code,error\)/);
+  assert.match(js,/if\(done\)\{closePlayerLanguageSheet\(\);return;\}/);
   assert.match(js,/async function updatePlayerLanguageChoice\(code,feedback=\$\("profile-language-feedback"\)\)/);
   assert.match(js,/await api\("\/api\/v2\/player\/preferences",\{/);
   assert.match(js,/"X-CSRF-Token":playerCsrf/);

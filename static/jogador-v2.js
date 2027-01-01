@@ -214,7 +214,8 @@ async function updatePlayerLanguageChoice(code,feedback=$("profile-language-feed
    syncPlayerLanguageSelector({enabled:!$("profile-language-card").hidden});
  }
 }
-// Perfil › Idioma: a mesma folha de baixo dos Menus (Cancelar · título · Guardar).
+// Perfil › Idioma: a mesma folha de baixo dos Menus. Uma só escolha: tocar aplica e fecha
+// (sem Guardar nem Cancelar); tocar fora, arrastar ou Esc fecha sem mudar.
 let playerLanguageSheet=null;
 function closePlayerLanguageSheet(){
  const st=playerLanguageSheet;if(!st)return;playerLanguageSheet=null;
@@ -234,11 +235,9 @@ function openPlayerLanguageSheet(){
  sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label",titleText);
  const grabber=document.createElement("div");grabber.className="consumption-sheet-grabber";grabber.setAttribute("aria-hidden","true");
  const head=document.createElement("div");head.className="consumption-sheet-head";
- const cancel=document.createElement("button");cancel.type="button";cancel.className="consumption-sheet-cancel";cancel.textContent=playerText("Cancelar","Cancel");
  const titles=document.createElement("div");titles.className="consumption-sheet-titles";
  const title=document.createElement("strong");title.textContent=titleText;titles.append(title);
- const save=document.createElement("button");save.type="button";save.className="consumption-sheet-save";save.textContent=playerText("Guardar","Save");save.disabled=true;
- head.append(cancel,titles,save);
+ head.append(document.createElement("span"),titles,document.createElement("span"));
  const body=document.createElement("div");body.className="consumption-sheet-body";
  const list=document.createElement("div");list.id="profile-language-selector";list.className="menu-change-list";
  list.setAttribute("role","radiogroup");list.setAttribute("aria-label",titleText);
@@ -250,8 +249,7 @@ function openPlayerLanguageSheet(){
    option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);
    option.disabled=playerLanguageSaving;
   }
-  save.disabled=playerLanguageSaving||selected===playerUiLanguage;
-  cancel.disabled=playerLanguageSaving;
+  list.setAttribute("aria-busy",String(playerLanguageSaving));
  };
  for(const code of playerLanguagesAvailable){
   const option=document.createElement("button");option.type="button";option.className="menu-change-option";
@@ -261,23 +259,31 @@ function openPlayerLanguageSheet(){
   const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
   check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
   option.append(check);
-  option.onclick=()=>{selected=code;error.textContent="";paint();};
+  option.onclick=async()=>{
+   if(playerLanguageSaving)return;
+   if(code===playerUiLanguage){closePlayerLanguageSheet();return;}
+   selected=code;error.textContent="";paint();
+   const done=await updatePlayerLanguageChoice(code,error);
+   if(playerLanguageSheet?.sheet!==sheet)return;
+   if(done){closePlayerLanguageSheet();return;}
+   selected=playerUiLanguage;paint();
+  };
   list.append(option);
  }
  body.append(list,error);
  sheet.append(grabber,head,body);
  const onKey=e=>{if(e.key==="Escape"&&!playerLanguageSaving)closePlayerLanguageSheet();};
  document.addEventListener("keydown",onKey);
- cancel.onclick=closePlayerLanguageSheet;
  backdrop.onclick=()=>{if(!playerLanguageSaving)closePlayerLanguageSheet();};
- save.onclick=async()=>{
-  if(save.disabled)return;
-  save.textContent=playerText("A guardar…","Saving…");paint();
-  const done=await updatePlayerLanguageChoice(selected,error);
-  if(playerLanguageSheet?.sheet!==sheet)return;
-  if(done){closePlayerLanguageSheet();return;}
-  save.textContent=playerText("Guardar","Save");paint();
- };
+ // Arrastar a pega ou o topo para baixo fecha, como nas outras folhas.
+ let dragStart=null;
+ for(const handle of [grabber,head]){
+  handle.addEventListener("touchstart",e=>{dragStart=e.touches[0].clientY;},{passive:true});
+  handle.addEventListener("touchend",e=>{
+   if(dragStart!==null&&e.changedTouches[0].clientY-dragStart>60&&!playerLanguageSaving)closePlayerLanguageSheet();
+   dragStart=null;
+  },{passive:true});
+ }
  playerLanguageSheet={sheet,backdrop,onKey,previous};
  document.body.append(backdrop,sheet);
  document.body.classList.add("consumption-sheet-open");
