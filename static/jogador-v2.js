@@ -167,6 +167,7 @@ let playerAdminPreview=false;
 const PLAYER_PREVIEW_SILENT_POSTS=new Set(['/api/v2/player/consumption-preview']);
 let playerLanguageSaving=false;
 let playerLanguagesAvailable=["pt","en"];
+const PLAYER_LANGUAGE_NAMES={pt:"Português",en:"English",es:"Español"};
 function syncPlayerLanguageSelector(preferences){
  if(Array.isArray(preferences?.languages))
   playerLanguagesAvailable=preferences.languages.filter(code=>["pt","en","es"].includes(code));
@@ -174,23 +175,15 @@ function syncPlayerLanguageSelector(preferences){
  if(!card)return;
  const ready=preferences?.enabled===true;
  card.hidden=!ready;
- const label=playerText("Idioma","Language");
- card.setAttribute("aria-label",label);
- $("profile-language-selector").setAttribute("aria-label",label);
- for(const button of card.querySelectorAll("button[data-language]")){
-  button.hidden=!playerLanguagesAvailable.includes(button.dataset.language);
-  const selected=button.dataset.language===playerUiLanguage;
-  button.classList.toggle("active",selected);
-  button.setAttribute("aria-pressed",String(selected));
-  button.disabled=playerLanguageSaving;
- }
- if(!ready)$("profile-language-feedback").textContent="";
+ card.setAttribute("aria-label",playerText("Idioma","Language")+": "+PLAYER_LANGUAGE_NAMES[playerUiLanguage]);
+ $("profile-language-current").textContent=PLAYER_LANGUAGE_NAMES[playerUiLanguage];
+ card.disabled=playerLanguageSaving;
+ if(!ready){$("profile-language-feedback").textContent="";closePlayerLanguageSheet();}
 }
-async function updatePlayerLanguageChoice(code){
+async function updatePlayerLanguageChoice(code,feedback=$("profile-language-feedback")){
  if(!playerLanguagesAvailable.includes(code)||playerLanguageSaving||!me||
-    $("profile-language-card").hidden||code===playerUiLanguage)return;
+    $("profile-language-card").hidden||code===playerUiLanguage)return false;
  const epoch=playerSessionEpoch;
- const feedback=$("profile-language-feedback");
  playerLanguageSaving=true;
  syncPlayerLanguageSelector({enabled:true});
  feedback.textContent="";
@@ -200,24 +193,97 @@ async function updatePlayerLanguageChoice(code){
    headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},
    body:JSON.stringify({language:code})
   });
-  if(epoch!==playerSessionEpoch)return;
+  if(epoch!==playerSessionEpoch)return false;
   // Reload the authenticated data through the normal existing session path:
   // this also refreshes cached Planos, menus, daily supplements and recipes.
   overviewReadCache.clear();overviewSnapshot=null;
   lastOverviewPresentation=null;lastMenuPresentationWeek=null;
   window.themileRecipes?.reset();
   await session();
+  return true;
  }catch(err){
   if(epoch===playerSessionEpoch&&!err.stale){
    feedback.textContent=playerText(
     "Não foi possível alterar o idioma. Tenta novamente.",
     "Could not change language. Please try again.");
   }
+  return false;
  }finally{
   playerLanguageSaving=false;
   if(epoch===playerSessionEpoch)
    syncPlayerLanguageSelector({enabled:!$("profile-language-card").hidden});
  }
+}
+// Perfil › Idioma: a mesma folha de baixo dos Menus (Cancelar · título · Guardar).
+let playerLanguageSheet=null;
+function closePlayerLanguageSheet(){
+ const st=playerLanguageSheet;if(!st)return;playerLanguageSheet=null;
+ document.removeEventListener("keydown",st.onKey);
+ document.body.classList.remove("consumption-sheet-open");
+ st.sheet.classList.remove("is-open");st.backdrop.classList.remove("is-open");
+ setTimeout(()=>{st.sheet.remove();st.backdrop.remove();},270);
+ st.previous?.focus?.();
+}
+function openPlayerLanguageSheet(){
+ if(playerLanguageSaving||$("profile-language-card").hidden)return;
+ closePlayerLanguageSheet();
+ const previous=document.activeElement;
+ const titleText=playerText("Idioma","Language");
+ const backdrop=document.createElement("div");backdrop.className="consumption-sheet-backdrop";
+ const sheet=document.createElement("section");sheet.className="consumption-sheet menu-change-sheet player-language-sheet";
+ sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label",titleText);
+ const grabber=document.createElement("div");grabber.className="consumption-sheet-grabber";grabber.setAttribute("aria-hidden","true");
+ const head=document.createElement("div");head.className="consumption-sheet-head";
+ const cancel=document.createElement("button");cancel.type="button";cancel.className="consumption-sheet-cancel";cancel.textContent=playerText("Cancelar","Cancel");
+ const titles=document.createElement("div");titles.className="consumption-sheet-titles";
+ const title=document.createElement("strong");title.textContent=titleText;titles.append(title);
+ const save=document.createElement("button");save.type="button";save.className="consumption-sheet-save";save.textContent=playerText("Guardar","Save");save.disabled=true;
+ head.append(cancel,titles,save);
+ const body=document.createElement("div");body.className="consumption-sheet-body";
+ const list=document.createElement("div");list.id="profile-language-selector";list.className="menu-change-list";
+ list.setAttribute("role","radiogroup");list.setAttribute("aria-label",titleText);
+ const error=document.createElement("p");error.className="menu-change-error";error.setAttribute("role","alert");
+ let selected=playerUiLanguage;
+ const paint=()=>{
+  for(const option of list.children){
+   const on=option.dataset.language===selected;
+   option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);
+   option.disabled=playerLanguageSaving;
+  }
+  save.disabled=playerLanguageSaving||selected===playerUiLanguage;
+  cancel.disabled=playerLanguageSaving;
+ };
+ for(const code of playerLanguagesAvailable){
+  const option=document.createElement("button");option.type="button";option.className="menu-change-option";
+  option.dataset.language=code;option.setAttribute("role","radio");option.lang={pt:"pt-PT",en:"en-GB",es:"es-ES"}[code];
+  const label=document.createElement("span");label.className="menu-change-label";label.textContent=PLAYER_LANGUAGE_NAMES[code];
+  option.append(label);
+  const check=document.createElement("span");check.className="menu-change-check";check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
+  option.append(check);
+  option.onclick=()=>{selected=code;error.textContent="";paint();};
+  list.append(option);
+ }
+ body.append(list,error);
+ sheet.append(grabber,head,body);
+ const onKey=e=>{if(e.key==="Escape"&&!playerLanguageSaving)closePlayerLanguageSheet();};
+ document.addEventListener("keydown",onKey);
+ cancel.onclick=closePlayerLanguageSheet;
+ backdrop.onclick=()=>{if(!playerLanguageSaving)closePlayerLanguageSheet();};
+ save.onclick=async()=>{
+  if(save.disabled)return;
+  save.textContent=playerText("A guardar…","Saving…");paint();
+  const done=await updatePlayerLanguageChoice(selected,error);
+  if(playerLanguageSheet?.sheet!==sheet)return;
+  if(done){closePlayerLanguageSheet();return;}
+  save.textContent=playerText("Guardar","Save");paint();
+ };
+ playerLanguageSheet={sheet,backdrop,onKey,previous};
+ document.body.append(backdrop,sheet);
+ document.body.classList.add("consumption-sheet-open");
+ paint();
+ requestAnimationFrame(()=>{backdrop.classList.add("is-open");sheet.classList.add("is-open");});
+ list.querySelector(".is-selected")?.focus({preventScroll:true});
 }
 
 let visualPortionsByColor={};
@@ -4103,9 +4169,7 @@ function menuWeekKicker(start,end){
 }
 function error(e){if(e.stale||e.status===401)return;$("status").textContent=e.message||String(e);}
 $("login-form").onsubmit=async e=>{e.preventDefault();$("login-error").textContent="";try{const identifier=$("username").value.trim().toLowerCase(),password=$("password").value;revokePlayerView();$("status").textContent="";await api("/api/login",{method:"POST",body:JSON.stringify({identifier,password})});$("password").value="";await session();}catch(err){$("login-error").textContent=err.message==="consult_access_ended"?playerText("Não tens nenhuma consulta agendada. Marca a próxima consulta para voltares a ter acesso à app.","You have no upcoming consultation. Book your next one to access the app again."):"Não foi possível entrar. Verifica as credenciais e tenta novamente.";}};$("logout").onclick=async()=>{const button=$("logout");button.disabled=true;try{await api("/api/logout",{method:"POST",headers:{"Content-Type":"application/json","X-CSRF-Token":playerCsrf},body:"{}"});playerCsrf="";revokePlayerView();$("status").textContent="";$("login-error").textContent="";}catch(err){$("status").textContent="Não foi possível terminar a sessão. Tenta novamente.";}finally{button.disabled=false;}};for(const b of document.querySelectorAll("[data-tab]"))b.onclick=()=>show(b.dataset.tab).catch(error);enableWeekSwipe($("menu-days"),offset=>menusGoToWeek(offset<0?-1:1));$("menus-prev-week").onclick=()=>menusGoToWeek(-1);$("menus-next-week").onclick=()=>menusGoToWeek(1);$("menus-today").onclick=()=>menusGoToToday().catch(error);enableOverviewDaySwipe($("overview"));$("overview-back").onclick=()=>{window.tmMotion?.exit($("weekly-view"));const key=weekReturnDay||iso(new Date());day=new Date(key+"T12:00:00");weekReturnDay=null;overviewMode="day";weeklySelection=null;overview().catch(error);};$("overview-today").onclick=()=>{day=new Date();weeklySelection=null;overview().catch(error);};$("profile-logout").onclick=()=>$("logout").click();
-for(const button of document.querySelectorAll("#profile-language-selector button[data-language]")){
- button.onclick=()=>updatePlayerLanguageChoice(button.dataset.language);
-}
+$("profile-language-card").onclick=openPlayerLanguageSheet;
 function resetProfilePassword(){
  $("profile-password-form").reset();
  $("profile-password-feedback").textContent="";

@@ -5,63 +5,79 @@ const fs=require("node:fs");
 const {execFileSync}=require("node:child_process");
 
 const currentHtml=fs.readFileSync("static/jogador-v2.html","utf8");
-// Spanish pilot (01/01/2027): one hidden ES button, the ES dictionary script and
-// version bumps of the scripts that learned Spanish. Everything else stays strict.
-const spanishButton='<button type="button" data-language="es" aria-pressed="false" hidden>ES</button>';
-const spanishScript='<script src="/player-i18n-es.js?v=1" defer></script>';
-const html=currentHtml.includes(spanishScript)
-  ?currentHtml.replace(spanishButton,"").replace(spanishScript,"")
-    .replace('-plan-for-the-day-v1-es-v1"','-plan-for-the-day-v1"')
-    .replace("/player-recipes.js?v=20","/player-recipes.js?v=19")
-    .replace("/player-visual-portions.js?v=8","/player-visual-portions.js?v=7")
-    .replace("/notification-inbox-v2.js?v=6","/notification-inbox-v2.js?v=5")
-    .replace("/notification-activation-v2.js?v=12","/notification-activation-v2.js?v=11")
-  :currentHtml;
 const css=fs.readFileSync("static/jogador-v2.css","utf8");
 const chef=fs.readFileSync("static/chef.css","utf8");
 const js=fs.readFileSync("static/jogador-v2.js","utf8");
+const sheetCss=fs.readFileSync("static/player-language-sheet.css","utf8");
 
 const inserted='<section id="profile-language-card" class="profile-language-card" aria-label="Idioma" hidden><span id="profile-language-label" class="profile-language-label">Idioma</span><div id="profile-language-selector" class="profile-language-selector" role="group" aria-label="Idioma"><button type="button" data-language="pt" class="active" aria-pressed="true">PT</button><button type="button" data-language="en" aria-pressed="false">EN</button></div><p id="profile-language-feedback" class="profile-language-feedback" role="status" aria-live="polite"></p></section>';
+// Later approved changes to this card, mapped back to the original card so the
+// byte-for-byte comparison below keeps guarding everything else.
+// 1) Spanish pilot (01/01/2027): hidden ES button, ES dictionary, script versions.
+const spanishButton='<button type="button" data-language="es" aria-pressed="false" hidden>ES</button>';
+const spanishScript='<script src="/player-i18n-es.js?v=1" defer></script>';
+// 2) Language row + bottom sheet (01/01/2027): the row replaces the pill selector.
+const languageRow=/<button id="profile-language-card" type="button" class="profile-notifications-card profile-language-open"[\s\S]*?<p id="profile-language-feedback"[^>]*><\/p>/;
+const sheetLink='<link rel="stylesheet" href="/player-language-sheet.css?v=1">';
+function toOriginalCard(source){
+  let out=source;
+  if(languageRow.test(out)){
+    out=out.replace(languageRow,inserted.replace('aria-pressed="false">EN</button>','aria-pressed="false">EN</button>'+spanishButton))
+      .replace(sheetLink,"").replace('-language-sheet-v1"','"');
+  }
+  if(out.includes(spanishScript)){
+    out=out.replace(spanishButton,"").replace(spanishScript,"")
+      .replace('-plan-for-the-day-v1-es-v1"','-plan-for-the-day-v1"')
+      .replace("/player-recipes.js?v=20","/player-recipes.js?v=19")
+      .replace("/player-visual-portions.js?v=8","/player-visual-portions.js?v=7")
+      .replace("/notification-inbox-v2.js?v=6","/notification-inbox-v2.js?v=5")
+      .replace("/notification-activation-v2.js?v=12","/notification-activation-v2.js?v=11");
+  }
+  return out;
+}
+const html=toOriginalCard(currentHtml);
 
-test("the Spanish button is the only addition to the approved card and stays hidden",()=>{
-  if(!currentHtml.includes(spanishScript))return;
-  assert.equal(currentHtml.split(spanishButton).length-1,1);
-  assert.ok(currentHtml.includes(inserted.replace('aria-pressed="false">EN</button>','aria-pressed="false">EN</button>'+spanishButton)));
-});
-
-test("exactly one approved Chef-pattern language card follows Notifications",()=>{
-  assert.equal(html.split(inserted).length-1,1);
-  assert.match(html,/id="profile-notifications-open"[\s\S]*?id="profile-language-card"[\s\S]*?id="profile-password-open"/);
-  assert.match(html,/id="profile-language-card"[^>]*hidden/);
-  assert.match(html,/id="profile-language-selector"[^>]*role="group"/);
-  assert.equal((html.match(/data-language="pt"/g)||[]).length,1);
-  assert.equal((html.match(/data-language="en"/g)||[]).length,1);
-  assert.match(html,/id="profile-language-feedback"[^>]*role="status"[^>]*aria-live="polite"/);
+test("language row follows Notifications, shows the current language and stays hidden until enabled",()=>{
+  const row=currentHtml.match(languageRow);
+  assert.ok(row,"language row present");
+  assert.equal(currentHtml.split('id="profile-language-card"').length-1,1);
+  assert.match(currentHtml,/id="profile-notifications-open"[\s\S]*?id="profile-language-card"[\s\S]*?id="profile-password-open"/);
+  assert.match(row[0],/class="profile-notifications-card profile-language-open" aria-haspopup="dialog" hidden>/);
+  assert.match(row[0],/id="profile-language-label" class="profile-notification-label">Idioma</);
+  assert.match(row[0],/id="profile-language-current" class="profile-language-current">Português</);
+  assert.match(row[0],/class="profile-action-chevron" aria-hidden="true">›</);
+  assert.match(row[0],/id="profile-language-feedback"[^>]*role="status"[^>]*aria-live="polite"/);
+  assert.doesNotMatch(currentHtml,/data-language=/,"options are built only inside the sheet");
+  assert.ok(currentHtml.includes(sheetLink));
+  assert.match(sheetCss,/#profile button\.profile-language-open\[hidden\]\{display:none!important\}/);
+  assert.match(fs.readFileSync("app.py","utf8"),/'\/player-language-sheet\.css': 'player-language-sheet\.css'/);
+  // Chef keeps its own approved selector; the original Player rules stay untouched.
   assert.match(chef,/\.chef-profile \.chef-language-selector\{/);
   assert.match(chef,/\.chef-profile \.profile-language-card\{/);
   assert.match(css,/#profile \.profile-language-card\{[^}]*min-height:61px;[^}]*border-radius:13px;background:#242429/s);
-  assert.match(css,/#profile \.profile-language-selector button\.active\{background:#55555b\}/);
-  for(const part of [
-    ".profile-language-card",".profile-language-label",
-    ".profile-language-selector",".profile-language-selector button",
-    ".profile-language-selector button.active",".profile-language-feedback"
-  ])assert.equal(css.split("#profile "+part+"{").length-1,1,part);
 });
 
-test("profile selector changes only the authenticated preference and refreshes existing data",()=>{
+test("the sheet reuses the Menus sheet and changes only the authenticated preference",()=>{
   assert.match(js,/function syncPlayerLanguageSelector\(preferences\)/);
   assert.match(js,/const ready=preferences\?\.enabled===true/);
   assert.match(js,/card\.hidden=!ready/);
-  assert.match(js,/aria-pressed/);
-  assert.match(js,/async function updatePlayerLanguageChoice\(code\)/);
+  assert.match(js,/\$\("profile-language-current"\)\.textContent=PLAYER_LANGUAGE_NAMES\[playerUiLanguage\]/);
+  assert.match(js,/const PLAYER_LANGUAGE_NAMES=\{pt:"Português",en:"English",es:"Español"\}/);
+  assert.match(js,/\$\("profile-language-card"\)\.onclick=openPlayerLanguageSheet/);
+  assert.match(js,/sheet\.className="consumption-sheet menu-change-sheet player-language-sheet"/);
+  assert.match(js,/list\.setAttribute\("role","radiogroup"\)/);
+  assert.match(js,/for\(const code of playerLanguagesAvailable\)/);
+  assert.match(js,/option\.setAttribute\("aria-checked",String\(on\)\)/);
+  assert.match(js,/save\.disabled=playerLanguageSaving\|\|selected===playerUiLanguage/);
+  assert.match(js,/async function updatePlayerLanguageChoice\(code,feedback=\$\("profile-language-feedback"\)\)/);
   assert.match(js,/await api\("\/api\/v2\/player\/preferences",\{/);
   assert.match(js,/"X-CSRF-Token":playerCsrf/);
   assert.match(js,/body:JSON\.stringify\(\{language:code\}\)/);
   assert.match(js,/await session\(\)/);
   assert.match(js,/overviewReadCache\.clear\(\)/);
-  assert.match(js,/for\(const button of document\.querySelectorAll\("#profile-language-selector button\[data-language\]"\)\)/);
   assert.doesNotMatch(js,/updatePlayerLanguageChoice\([\s\S]{0,650}(?:localStorage|sessionStorage)/);
   assert.match(js,/syncPlayerLanguageSelector\(\{enabled:false\}\)/);
+  assert.match(js,/if\(!ready\)\{\$\("profile-language-feedback"\)\.textContent="";closePlayerLanguageSheet\(\);\}/);
 });
 
 test("existing Player HTML and CSS are byte-identical except for the authorised card",()=>{
@@ -69,7 +85,7 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
   if(!upstream)return;
   const ancestor=execFileSync("git",["merge-base","HEAD",upstream],{encoding:"utf8"}).trim();
   const priorCss=execFileSync("git",["show",ancestor+":static/jogador-v2.css"],{encoding:"utf8"});
-  const priorHtml=execFileSync("git",["show",ancestor+":static/jogador-v2.html"],{encoding:"utf8"});
+  const priorHtml=toOriginalCard(execFileSync("git",["show",ancestor+":static/jogador-v2.html"],{encoding:"utf8"}));
   // After the approved card is merged, subsequent translation-only PRs must
   // preserve the entire existing HTML/CSS byte for byte, not insert it again.
   if(priorHtml.includes(inserted)){

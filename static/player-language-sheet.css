@@ -1,0 +1,5 @@
+/* Perfil › Idioma (01/01/2027): linha igual à das Notificações que abre a lista de idiomas
+   na folha de baixo já usada nos Menus (.menu-change-sheet). Só regras novas. */
+#profile button.profile-language-open[hidden]{display:none!important}
+#profile .profile-language-current{flex:none;font-size:16px;color:#9f9fa7}
+#profile .profile-language-row-feedback{margin:-8px 4px 16px}
