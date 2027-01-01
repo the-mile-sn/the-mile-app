@@ -22,7 +22,7 @@ SCHEMA = (
         recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         sender_id TEXT NOT NULL REFERENCES users(id),
         kind TEXT NOT NULL CHECK(kind IN ('game','weight','document','assessment','menu','birthday','custom')),
-        language TEXT NOT NULL CHECK(language IN ('pt-PT','en-GB')),
+        language TEXT NOT NULL CHECK(language IN ('pt-PT','en-GB','es-ES')),
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         target_id TEXT,

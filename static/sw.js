@@ -56,7 +56,7 @@ self.addEventListener('push', event => {
       typeof payload.title === 'string' && payload.title.trim() && payload.title.length <= 120 &&
       typeof payload.body === 'string' && payload.body.trim() && payload.body.length <= 1000;
     const title = template ? payload.title : 'The Mile';
-    const body = template ? payload.body : (payload.language === 'en-GB' ? 'You have a new notification.' : 'Tens uma nova notificação.');
+    const body = template ? payload.body : (payload.language === 'en-GB' ? 'You have a new notification.' : payload.language === 'es-ES' ? 'Tienes una nueva notificación.' : 'Tens uma nova notificação.');
     event.waitUntil(self.registration.showNotification(title, {
       body, icon:'/icon-192.png', badge:'/icon-192.png',
       tag:'mile-v2-'+payload.id, data:{notificationId:payload.id}
