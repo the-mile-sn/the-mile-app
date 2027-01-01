@@ -23,7 +23,8 @@ def allow_languages(c, table):
     desiste sem bloquear o arranque e tenta de novo no arranque seguinte.
     """
     if not hasattr(c, "conn") or table not in (
-            "v2_player_language_defaults", "v2_player_language_preferences"):
+            "v2_player_language_defaults", "v2_player_language_preferences",
+            "v2_chef_links", "v2_chef_language_preferences"):
         return
     try:
         c.commit()

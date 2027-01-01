@@ -112,7 +112,7 @@
   const languageSelect=document.createElement("select");
   languageSelect.className="tm-player-language-default-select";
   languageSelect.setAttribute("aria-label","Idioma inicial da app");
-  for(const [value,label] of [["pt","Português"],["en","English"]])languageSelect.append(new Option(label,value));
+  for(const [value,label] of [["pt","Português"],["en","English"],["es","Español"]])languageSelect.append(new Option(label,value));
   languageOptions.replaceChildren(languageSelect);
   languageSave.hidden=true;
   function paintChefLanguage(){
@@ -123,7 +123,7 @@
   }
   languageSelect.addEventListener("change",async()=>{
     const item=selectedChef,token=chefProfileToken,language=languageSelect.value;
-    if(!item||savingChefLanguage||!["pt","en"].includes(language)||language===(item.initial_language||item.language))return;
+    if(!item||savingChefLanguage||!["pt","en","es"].includes(language)||language===(item.initial_language||item.language))return;
     savingChefLanguage=true;
     languageFeedback.textContent="";
     paintChefLanguage();

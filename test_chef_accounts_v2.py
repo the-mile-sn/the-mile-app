@@ -63,7 +63,7 @@ class ChefAccountApiTests(unittest.TestCase):
         self.assertEqual(chef.request("/api/v2/chef/me")["body"]["chef"]["language"],"en")
         self.assertEqual(self.admin.request(path,"PUT",{"language":"pt"},csrf=False)["status"],403)
         self.assertEqual(chef.request(path,"PUT",{"language":"pt"})["status"],403)
-        self.assertEqual(self.admin.request(path,"PUT",{"language":"es"})["status"],400)
+        self.assertEqual(self.admin.request(path,"PUT",{"language":"fr"})["status"],400)
         self.assertEqual(self.admin.request(path,"PUT",{"language":"pt"})["status"],200)
         self.assertEqual(chef.request("/api/v2/chef/me")["body"]["chef"]["language"],"pt")
         self.assertEqual(chef.request("/api/v2/chef/preferences","PUT",{"language":"en"})["status"],200)
@@ -134,7 +134,7 @@ class ChefAccountApiTests(unittest.TestCase):
         self.assertEqual(chef.request("/api/notifications")["status"], 403)
         self.assertEqual(chef.request("/api/v2/player/plans")["status"], 403)
         self.assertEqual(chef.request("/api/v2/chef/preferences", "PUT", {"language": "en"})["status"], 200)
-        self.assertEqual(chef.request("/api/v2/chef/preferences", "PUT", {"language": "es"})["status"], 400)
+        self.assertEqual(chef.request("/api/v2/chef/preferences", "PUT", {"language": "fr"})["status"], 400)
         self.assertEqual(chef.request("/api/v2/chef/me")["body"]["chef"]["language"], "en")
 
     def test_menu_edit_is_audited_and_cannot_change_another_player(self):

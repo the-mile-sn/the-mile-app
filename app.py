@@ -3937,7 +3937,7 @@ def application(env, start_response):
                     if (not isinstance(name,str) or not 2<=len(name.strip())<=120
                         or not isinstance(username,str) or not re.fullmatch(r'[a-z]{4,40}',username)
                         or not isinstance(password,str) or not 12<=len(password)<=256
-                        or language not in ('pt','en') or not isinstance(athlete_id,str)):
+                        or language not in ('pt','en','es') or not isinstance(athlete_id,str)):
                         raise Problem(400,'invalid_chef')
                     athlete=c.execute("SELECT id,service_mode FROM v2_athletes WHERE id=? AND archived_at IS NULL",(athlete_id,)).fetchone()
                     if not athlete: raise Problem(404,'athlete_not_found')
@@ -4051,7 +4051,7 @@ def application(env, start_response):
                 if method=='GET':
                     return respond(200,{'language':target['language']})
                 body=read_json(env)
-                if not isinstance(body,dict) or set(body)!={'language'} or type(body['language']) is not str or body['language'] not in ('pt','en'):
+                if not isinstance(body,dict) or set(body)!={'language'} or type(body['language']) is not str or body['language'] not in ('pt','en','es'):
                     raise Problem(400,'invalid_initial_language')
                 c.execute("UPDATE v2_chef_links SET language=? WHERE user_id=? AND archived_at IS NULL",
                           (body['language'],chef_id))
@@ -4929,7 +4929,7 @@ def application(env, start_response):
                 aid=athlete['id']
                 if path == '/api/v2/chef/preferences' and method == 'PUT':
                     body=read_json(env)
-                    if not isinstance(body,dict) or set(body) != {'language'} or body['language'] not in ('pt','en'):
+                    if not isinstance(body,dict) or set(body) != {'language'} or body['language'] not in ('pt','en','es'):
                         raise Problem(400,'invalid_language')
                     chef_accounts_v2.set_language_preference(c,user['id'],body['language'])
                     c.commit()
