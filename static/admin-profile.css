@@ -488,3 +488,30 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-ca
  html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-care-members{grid-area:list}
  html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-player-language-default-actions{grid-area:act}
 }
+
+/* 01/01/2027 (Raquel): «Idioma da app» em lista (cabe mais idiomas), com a altura dos outros botões do cartão. */
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options.is-select{padding:0!important;background:none!important;border-radius:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options.is-select .tm-select-trigger{
+ height:34px!important;min-height:34px!important;padding:0 12px 0 14px!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;
+}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options.is-select .tm-select-trigger:hover{filter:brightness(1.06)}
+
+/* 01/01/2027 (Raquel): «‹» à esquerda do cabeçalho do cliente, na mesma linha, como em Planos.
+   A barra partilhada com o perfil do chef fica escondida só enquanto o perfil do cliente está aberto. */
+html body #tm-players-page:has(>#tm-players-profile:not([hidden])) >#tm-players-profile-nav{display:none!important}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header .tm-pf-back{
+ flex:none;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;min-height:44px;
+ margin:0 -4px 0 -12px;padding:0;border:0;border-radius:999px;background:transparent;box-shadow:none;
+ color:var(--tm-control-ink,currentColor);cursor:pointer;
+}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header .tm-pf-back:hover{opacity:.72}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header .tm-pf-back svg{width:24px;height:24px}
+@media (max-width:900px){
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header{flex-wrap:nowrap}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-head-actions{width:auto}
+ html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-identity{gap:12px}
+ html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-photo{width:52px;height:52px}
+}
+@media (max-width:830px){
+ html.tm-tabbar-on[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-head-actions{position:static;height:auto}
+}

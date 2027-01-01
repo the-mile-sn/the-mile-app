@@ -24,6 +24,17 @@
     const actions = el("div", "tm-pf-head-actions");
     actions.append($("tm-players-profile-edit"));
     header.append(actions);
+    // 01/01/2027: «‹» no próprio cabeçalho, como em Planos. Usa o botão partilhado (mesmos handlers e guardas).
+    const shared = $("tm-players-profile-back");
+    if (shared) {
+      const back = el("button", "tm-pf-back");
+      back.type = "button";
+      back.setAttribute("aria-label", shared.getAttribute("aria-label") || "Voltar à lista de clientes");
+      back.title = back.getAttribute("aria-label");
+      back.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5 9 12l5.5 5.5"/></svg>';
+      back.addEventListener("click", () => shared.click());
+      header.prepend(back);
+    }
 
     const body = el("div", "tm-pf-body");
     const main = el("div", "tm-pf-main");

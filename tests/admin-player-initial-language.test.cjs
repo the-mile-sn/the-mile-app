@@ -15,7 +15,6 @@ test("Initial language is inside Clients > player Profile, not a separate page",
  assert.match(js,/Idioma inicial da app/);
  assert.match(js,/Português/);
  assert.match(js,/English/);
- assert.match(js,/\["es","Español"\]/);
  assert.match(js,/role","group"/);
  assert.match(js,/aria-pressed/);
  assert.match(js,/if\(!accountId\)/);
@@ -27,7 +26,11 @@ test("Only independent admin language endpoint is used and no clinical profile P
  assert.match(js,/\/initial-language/);
  assert.match(js,/method:"PUT",body:JSON\.stringify\(\{language\}\)/);
  assert.match(js,/token!==profileLoadToken\|\|playerProfile\?\.id!==athleteId/);
- assert.match(js,/A escolha do jogador mantém prioridade/);
+ assert.match(js,/Se escolher outro idioma na app, essa escolha prevalece/);
+ // 01/01/2027: lista (select) que guarda ao escolher e volta atrás se falhar.
+ assert.match(js,/const select=el\("select","tm-player-language-default-select"\)/);
+ assert.match(js,/for\(const \[value,label\] of \[\["pt","Português"\],\["en","English"\],\["es","Español"\]\]\)select\.append\(new Option\(label,value\)\)/);
+ assert.match(js,/select\.value=savedLanguage;feedback\.textContent="Não foi possível guardar: "/);
  assert.match(python,/path\.endswith\('\/initial-language'\)/);
  assert.match(python,/admin\(user\)/);
  assert.match(python,/player_language_defaults_v2\.set_initial\(c,link\['id'\],body\['language'\]\)/);
@@ -42,4 +45,14 @@ test("Profile language control retains approved depth, keyboard focus and mobile
  assert.match(css,/@media\(max-width:620px\)/);
  assert.match(html,/admin-dashboard\.js\?v=\d+/);
  assert.match(html,/admin-surface-palette\.css\?v=\d+/);
+});
+
+test("Client profile header carries the back arrow on the same line, as in Plans",()=>{
+ const profileJs=fs.readFileSync("static/admin-profile.js","utf8");
+ const profileCss=fs.readFileSync("static/admin-profile.css","utf8");
+ assert.match(profileJs,/const back = el\("button", "tm-pf-back"\)/);
+ assert.match(profileJs,/back\.addEventListener\("click", \(\) => shared\.click\(\)\)/);
+ assert.match(profileJs,/header\.prepend\(back\)/);
+ assert.match(profileCss,/#tm-players-page:has\(>#tm-players-profile:not\(\[hidden\]\)\) >#tm-players-profile-nav\{display:none!important\}/);
+ assert.match(profileCss,/\.tm-player-language-default-options\.is-select \.tm-select-trigger\{/);
 });
