@@ -1,0 +1,34 @@
+/* Chef › Perfil › Idioma (01/01/2027): a mesma linha e a mesma folha de baixo da app dos jogadores
+   (Perfil › Idioma). Regras copiadas da folha dos Menus e limitadas a .chef-language-sheet. */
+.chef-profile .profile-language-current{flex:none;font-size:16px;color:#9f9fa7}
+.chef-profile .profile-language-row-feedback{margin:-8px 4px 16px;color:#e8b48b;font-size:12px;line-height:1.45}
+.chef-profile .profile-language-row-feedback:empty{display:none}
+body.chef-language-sheet-open{overflow:hidden!important}
+body.chef-language-sheet-open #chef-nav,body.chef-language-sheet-open #chef-chat-trigger{visibility:hidden!important}
+.chef-language-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);opacity:0;transition:opacity .26s ease}
+.chef-language-backdrop.is-open{opacity:1}
+.chef-language-sheet{
+ position:fixed;left:0;right:0;bottom:0;z-index:1001;max-height:calc(100% - max(48px,calc(env(safe-area-inset-top,0px) + 12px)));
+ display:flex;flex-direction:column;box-sizing:border-box;margin:0;border-radius:24px 24px 0 0;
+ background:#1c1d20;color:#f1f1f4;box-shadow:0 -8px 30px rgba(0,0,0,.4);
+ transform:translate3d(0,100%,0);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+}
+.chef-language-sheet.is-open{transform:translate3d(0,0,0)}
+.chef-language-sheet .chef-language-grabber{flex:none;width:38px;height:5px;margin:7px auto 0;border-radius:3px;background:rgba(255,255,255,.28)}
+.chef-language-sheet .chef-language-head{flex:none;display:flex;justify-content:center;padding:6px 14px 10px;touch-action:none}
+.chef-language-sheet .chef-language-head strong{font-size:17px;font-weight:650;line-height:1.2}
+.chef-language-sheet .chef-language-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.chef-language-sheet .chef-language-list{display:flex;flex-direction:column;margin:6px 0 0;border-radius:16px;background:rgba(255,255,255,.045);overflow:hidden}
+.chef-language-sheet .chef-language-option{
+ appearance:none;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:0;padding:0 16px;
+ border:0;border-radius:0;background:transparent;box-shadow:none;color:#f4f4f7;font:inherit;font-size:16px;text-align:left;cursor:pointer;
+}
+.chef-language-sheet .chef-language-option+.chef-language-option{border-top:1px solid rgba(255,255,255,.08)}
+.chef-language-sheet .chef-language-option:active{background:rgba(255,255,255,.06)}
+.chef-language-sheet .chef-language-option:focus-visible{outline:2px solid #f4f4f7;outline-offset:-2px}
+.chef-language-sheet .chef-language-label{flex:1 1 auto;min-width:0}
+.chef-language-sheet .chef-language-check{flex:none;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#17171b;background:#f3f3f5;visibility:hidden}
+.chef-language-sheet .chef-language-check svg{width:15px;height:15px}
+.chef-language-sheet .chef-language-option.is-selected .chef-language-check{visibility:visible}
+.chef-language-sheet .chef-language-error{margin:12px 2px 0;font-size:14px;color:#ff9c97}
+.chef-language-sheet .chef-language-error:empty{display:none}

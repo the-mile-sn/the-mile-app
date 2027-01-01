@@ -168,8 +168,8 @@ test("Remaining Player and Chef UI labels use the selected language without visu
     "playerText('Momentos de consumo disponíveis','Available consumption times')",
     'periTimingEnglish[timing]'
   ])assert.ok(player.includes(phrase),phrase);
-  assert.ok(chef.includes('lang==="pt"?"Fechar fotografia":"Close photo"'));
-  assert.ok(chef.includes('lang==="pt"?"abrir detalhes":"open details"'));
+  assert.ok(chef.includes('lang!=="en"?"Fechar fotografia":"Close photo"'));
+  assert.ok(chef.includes('lang!=="en"?"abrir detalhes":"open details"'));
   assert.ok(chef.includes('function chefClassificationLabel(value){return lang==="en"&&value==="Geral"?"General":value;}'));
   assert.ok(player.includes('playerSupplementMomentLabel(x.display_moment||x.timing_text||'));
   assert.ok(portions.includes('tr("Reduzir painel","Collapse panel")'));

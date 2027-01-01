@@ -9,7 +9,7 @@ const html=fs.readFileSync("static/chef.html","utf8");
 test("weekly meals show approved icons without PA/AL/JA/CE abbreviations",()=>{
  assert.match(chef,/cell\.append\(iconForMeal\(meal\)\)/);
  assert.doesNotMatch(chef,/mealAbbrev/);
- assert.match(chef,/cell\.setAttribute\("aria-label",mealNames\[lang\]\[meal\]/);
+ assert.match(chef,/cell\.setAttribute\("aria-label",mealNames\[L\(\)\]\[meal\]/);
 });
 test("selected date uses one visual full-height lane without changing the meal tones",()=>{
  assert.match(chef,/chef-week-selected-column/);
@@ -61,7 +61,7 @@ test("weekly breakfast shows no duplicate card or heading",()=>{
  const from=chef.indexOf("function chefWeekDetailLabel(date){");
  const to=chef.indexOf("function sectionTitle(title,extra){",from);
  const source=chef.slice(from,to);
- assert.match(source,/title\.append\(node\("h2","chef-week-detail-meal",mealNames\[lang\]\[meal\]\)\)/);
+ assert.match(source,/title\.append\(node\("h2","chef-week-detail-meal",mealNames\[L\(\)\]\[meal\]\)\)/);
  assert.doesNotMatch(source,/node\("summary","chef-meal-head"\)/);
  assert.match(source,/if\(meal==="lunch"\|\|meal==="dinner"\)\{/);
  assert.match(source,/panel\.append\(body\)/);

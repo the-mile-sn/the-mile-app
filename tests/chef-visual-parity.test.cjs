@@ -19,7 +19,7 @@ test("Chef Day and Week selector follows the selected PT/EN language without cha
  }
  assert.match(js,/button\.textContent=chefViewModeCaption\(button\.dataset\.view\)/);
  assert.match(js,/button\.setAttribute\("aria-pressed",String\(button\.dataset\.view===chefViewMode\)\)/);
- assert.match(js,/setAttribute\("aria-label",lang==="pt"\?"Vista de planeamento":"Planning view"\)/);
+ assert.match(js,/setAttribute\("aria-label",lang!=="en"\?"Vista de planeamento":"Planning view"\)/);
  assert.match(html,/<nav id="chef-view-mode"[^>]*>/);
  assert.match(html,/data-view="day"[^>]*>Dia<\/button>/);
  assert.match(html,/data-view="week"[^>]*>Semana<\/button>/);
@@ -134,7 +134,7 @@ test("Chef chat demo stays accessible, ephemeral and disconnected from productio
  assert.match(guide,/Compositor de mensagens — ajuste de interação/);
 
  assert.match(js,/el\("chef-chat-trigger"\)\.hidden=view!=="chef"/);
- assert.match(js,/window\.themileChefChatDemo\?\.setLanguage\(lang\)/);
+ assert.match(js,/window\.themileChefChatDemo\?\.setLanguage\(L\(\)\)/);
  assert.match(js,/chefOfficialIconData\["Mail01Icon"\]=\[/);
  assert.match(js,/"mail-01":"Mail01Icon"/);
  assert.match(js,/icons\/mail-01\.svg/);
@@ -202,9 +202,10 @@ test("Chef Profile copies Player identity, account actions and password workflow
  assert.match(js,/chef\?\.username\?"@"\+chef\.username:""/);
  assert.doesNotMatch(js,/node\("section","profile-plan-card"\)|const assigned=node/);
  assert.doesNotMatch(css,/\.chef-profile \.profile-plan-card|\.chef-profile \.profile-plan-detail/);
- assert.match(js,/const languageCard=node\("section","profile-language-card"\)/);
- assert.match(js,/languageCard\.append\(node\("span","profile-language-label",txt\(\)\.language\),segment,languageFeedback\)/);
- assert.match(js,/page\.append\(notifications\);[\s\S]*?page\.append\(languageCard\);[\s\S]*?page\.append\(actions\)/);
+ // 01/01/2027: Idioma = linha igual às Notificações + folha de baixo (como nos jogadores).
+ assert.match(js,/const languageRow=node\("button","profile-notifications-card profile-language-open"\)/);
+ assert.match(js,/languageRow\.onclick=\(\)=>openChefLanguageSheet\(languageFeedback\)/);
+ assert.match(js,/page\.append\(notifications\);[\s\S]*?page\.append\(languageRow,languageFeedback\);[\s\S]*?page\.append\(actions\)/);
  assert.match(css,/\.chef-profile \.profile-language-card\{[\s\S]*?min-height:61px;[\s\S]*?border-radius:13px;background:#242429/);
  assert.match(js,/request\("\/api\/v2\/chef\/preferences","PUT",\{language:code\}\)/);
  assert.match(guide,/Mensagens Chef ↔ Backoffice — simulação visual autorizada/);
@@ -217,7 +218,7 @@ test("Chef Profile copies Player identity, account actions and password workflow
  assert.match(js,/form\.reset\(\)/);
  assert.match(js,/if\(next!==confirm\)/);
  assert.match(js,/save\.disabled=previewReadOnly/);
- assert.match(js,/button\.disabled=previewReadOnly/);
+ assert.match(js,/languageRow\.disabled=previewReadOnly/);
  assert.match(html,/id="chef-profile-tab-initials"/);
  assert.match(js,/button\.querySelector\(":scope > span:last-child"\)\.textContent=caption/);
  assert.doesNotMatch(html,/id="top-logout"|id="top-name"/);
@@ -287,8 +288,8 @@ test("Chef Planos reuses the Player Todos/Cores category family, without calenda
  assert.match(js,/prescriptions\[color\]\?\.\[meal\]/);
  assert.match(js,/chefPlanCategory="todos"/);
  assert.match(js,/node\("nav","plans-filters"\)/);
- assert.match(js,/\["todos",lang==="pt"\?"Todos":"All"\]/);
- assert.match(js,/\["cores",lang==="pt"\?"Cores":"Colours"\]/);
+ assert.match(js,/\["todos",lang!=="en"\?"Todos":"All"\]/);
+ assert.match(js,/\["cores",lang!=="en"\?"Cores":"Colours"\]/);
  assert.match(js,/node\("nav","plans-subfilters"\)/);
  assert.match(js,/node\("details","plans-all-group"\)/);
  assert.match(js,/node\("div","plans-all-body"\)/);
