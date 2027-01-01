@@ -57,10 +57,10 @@ test("Client profile header carries the back arrow on the same line, as in Plans
  assert.match(profileCss,/\.tm-player-language-default-options\.is-select \.tm-select-trigger\{/);
 });
 
-test("Chef profile language is the same list and saves on change (PT/EN only)",()=>{
+test("Chef profile language is the same list and saves on change",()=>{
  const chefs=fs.readFileSync("static/admin-chefs.js","utf8");
  assert.match(chefs,/languageSelect\.className="tm-player-language-default-select"/);
- assert.match(chefs,/for\(const \[value,label\] of \[\["pt","Português"\],\["en","English"\]\]\)languageSelect\.append/);
+ assert.match(chefs,/for\(const \[value,label\] of \[\["pt","Português"\],\["en","English"\],\["es","Español"\]\]\)languageSelect\.append/);
  assert.match(chefs,/languageSelect\.addEventListener\("change",async\(\)=>\{/);
  assert.match(chefs,/\/api\/v2\/admin\/chefs\/"\+encodeURIComponent\(item\.id\)\+"\/initial-language"/);
  assert.match(fs.readFileSync("static/admin-profile.css","utf8"),/#tm-chef-initial-language-options\.is-select \.tm-select-trigger\{/);

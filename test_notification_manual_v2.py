@@ -35,10 +35,12 @@ class ManualNotificationTests(unittest.TestCase):
         self.assertEqual(recipient_locale(self.c,"p"),"en-GB")
         self.assertEqual(recipient_locale(self.c,"chef"),"en-GB")
 
-    def test_spanish_player_gets_spanish_locale_and_chef_never(self):
+    def test_spanish_player_and_chef_get_spanish_locale(self):
         self.c.execute("UPDATE v2_player_language_preferences SET language='es' WHERE user_id='p'")
         self.assertEqual(recipient_locale(self.c,"p"),"es-ES")
         self.c.execute("UPDATE v2_chef_language_preferences SET language='es' WHERE user_id='chef'")
+        self.assertEqual(recipient_locale(self.c,"chef"),"es-ES")
+        self.c.execute("UPDATE v2_chef_language_preferences SET language='fr' WHERE user_id='chef'")
         with self.assertRaisesRegex(ValueError,"invalid_recipient_locale"):
             recipient_locale(self.c,"chef")
 
