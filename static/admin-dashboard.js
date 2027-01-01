@@ -955,13 +955,13 @@ function ensurePlanningOnlyView(){
    languageBody.append(el("p","tm-player-language-default-unlinked",
      "Disponível quando este cliente tiver uma conta de jogador associada."));
   }else{
-   const initialLanguage=athlete.initial_language==="en"?"en":"pt";
+   const initialLanguage=["en","es"].includes(athlete.initial_language)?athlete.initial_language:"pt";
    let selectedLanguage=initialLanguage,savedLanguage=initialLanguage,savingLanguage=false;
    const options=el("div","tm-player-language-default-options");
    options.setAttribute("role","group");
    options.setAttribute("aria-label","Escolher idioma inicial");
    const buttons=[];
-   for(const [value,label] of [["pt","Português"],["en","English"]]){
+   for(const [value,label] of [["pt","Português"],["en","English"],["es","Español"]]){
     const button=el("button","tm-player-language-default-choice",label);
     button.type="button";button.dataset.initialLanguage=value;
     button.addEventListener("click",()=>{if(savingLanguage||playerProfileEditing)return;

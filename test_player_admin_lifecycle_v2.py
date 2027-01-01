@@ -36,9 +36,12 @@ class PlayerLifecycleTests(unittest.TestCase):
         self.assertEqual(self.admin.request(route,'PUT',{'language':'en'})['status'],200)
         self.assertEqual(self.admin.request(profile)['body']['details']['initial_language'],'en')
         self.assertEqual(self.admin.request(route,'PUT',{'language':'EN'})['status'],400)
-        self.assertEqual(self.admin.request(route,'PUT',{'language':'es'})['status'],400)
+        self.assertEqual(self.admin.request(route,'PUT',{'language':'fr'})['status'],400)
         self.assertEqual(self.admin.request(route,'PUT',{'language':'pt'},csrf=False)['status'],403)
         self.assertEqual(self.admin.request(route)['body']['language'],'en')
+        self.assertEqual(self.admin.request(route,'PUT',{'language':'es'})['status'],200)
+        self.assertEqual(self.admin.request(profile)['body']['details']['initial_language'],'es')
+        self.assertEqual(self.admin.request(route,'PUT',{'language':'en'})['status'],200)
         with app.connect() as c:
             uid=c.execute('SELECT user_id FROM v2_player_links WHERE athlete_id=?',(aid,)).fetchone()['user_id']
             # Emulate a prior explicit player preference created by the player app.

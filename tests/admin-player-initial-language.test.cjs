@@ -15,6 +15,7 @@ test("Initial language is inside Clients > player Profile, not a separate page",
  assert.match(js,/Idioma inicial da app/);
  assert.match(js,/Português/);
  assert.match(js,/English/);
+ assert.match(js,/\["es","Español"\]/);
  assert.match(js,/role","group"/);
  assert.match(js,/aria-pressed/);
  assert.match(js,/if\(!accountId\)/);
