@@ -9,7 +9,9 @@ test("dish recipe coverage audit is admin-only and GET-only",()=>{
 test("dish recipe audit reports missing and multiple associations without mutations",()=>{
  const start=library.indexOf("def audit_dish_recipe_associations(c):");
  assert.ok(start>=0);
- const body=library.slice(start);
+ // Só o corpo da função (a seguir há outras funções que escrevem).
+ const next=library.indexOf("\ndef ",start+10);
+ const body=library.slice(start,next<0?undefined:next);
  for(const key of ["unlinked_dishes","unlinked_recipes","multiple_recipe_dishes","invalid_associations","associations_total","read_only"]){
   assert.ok(body.includes('"'+key+'"'),key);
  }

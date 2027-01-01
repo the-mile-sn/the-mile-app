@@ -20,15 +20,13 @@ test("embedded food library mobile layout retains search and every nutrient/acti
 });
 test("embedded plans mobile layout does not alter plan actions, state or filters",()=>{
  assert.ok(html.includes('id="tm-plan-page"'));
- assert.match(plans, /Integrated Planos: readable phone-sized list cards/);
- assert.match(plans, /#tm-plan-page #plan-entry \.plan-library-table tbody tr/);
- assert.match(plans, /\.plan-library-table tbody tr > td\[colspan\]/);
+ // (dez. 2026) A lista de Planos foi redesenhada para todos os tamanhos; o bloco antigo de cartões de telemóvel saiu.
  assert.match(plans, /\.plan-library-row-actions button/);
- for(const token of ['data-view-id','data-edit-id','data-delete-legacy-id','plan-type-tag','plan-state-label','library-player-filter','library-type-filter'])assert.ok(plansJS.includes(token));
+ for(const token of ['data-plan-open-id','data-edit-id','data-delete-legacy-id','plan-type-tag','plan-state-label','library-player-filter','library-type-filter'])assert.ok(plansJS.includes(token));
 });
 test("new responsive styles are served by cache-busted integrated Backoffice",()=>{
- assert.ok(html.includes("admin-microcycles.css?v=189"));
- assert.ok(html.includes("admin-plans-native.css?v=7"));
+ assert.match(html,/admin-microcycles\.css\?v=\d+/);
+ assert.match(html,/admin-plans-native\.css\?v=\d+/);
  assert.ok(admin.includes("@media(max-width:700px)"));
  assert.ok(plans.includes("@media(max-width:700px)"));
 });

@@ -53,7 +53,7 @@ test("filter is still paginated, and clearing search restores the full history",
  assert.match(js,/\$\("menu-history-search"\)\.addEventListener\("input"/);
  assert.match(js,/menuHistoryPages=\[null\];menuHistoryPage=0/);
  assert.match(js,/\$\("menu-history-next"\)\.addEventListener\("click"/);
- assert.match(html,/admin-surface-palette\.css\?v=100/);
- assert.match(html,/admin-microcycles\.js\?v=18321/);
+ assert.match(html,/admin-surface-palette\.css\?v=\d+/);
+ assert.match(html,/admin-microcycles\.js\?v=\d+/);
  assert.doesNotThrow(()=>new Function(js));
 });

@@ -12759,7 +12759,7 @@ html[data-admin-theme] #tm-players-page .tm-player-language-default-options{
 }
 html[data-admin-theme] #tm-players-page .tm-player-language-default-choice{
  box-sizing:border-box;min-height:42px;min-width:100px;padding:9px 17px;
- border:1px solid var(--tm-ui-divider);border-radius:12px;
+ border:0;border-radius:12px;
  background:var(--tm-ui-field-on-card);color:var(--tm-ui-text);
  font:600 13px Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;cursor:pointer;
 }

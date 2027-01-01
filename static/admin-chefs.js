@@ -92,7 +92,7 @@
   // The chef card opens a profile subpage, like a player card. Account actions
   // live only in that profile; the phone control opens a read-only admin preview.
   let selectedChef=null;
-  let pendingChefLanguage=null, savingChefLanguage=false, chefProfileToken=0;
+  let savingChefLanguage=false, chefProfileToken=0;
   const chefProfile=$("tm-clients-chef-profile");
   const profileFeedback=$("tm-chef-profile-feedback");
   const passwordForm=$("tm-chef-profile-password-form");
@@ -104,22 +104,17 @@
     passwordOpen.setAttribute("aria-expanded","false");
   }
   const languageOptions=$("tm-chef-initial-language-options");
-  const languageSave=$("tm-chef-initial-language-save");
   const languageFeedback=$("tm-chef-initial-language-feedback");
   // 01/01/2027 (Raquel): lista em vez de botões, igual ao perfil do cliente; guarda logo ao escolher.
-  languageOptions.classList.add("is-select");
-  languageOptions.removeAttribute("role");
   const languageSelect=document.createElement("select");
   languageSelect.className="tm-player-language-default-select";
   languageSelect.setAttribute("aria-label","Idioma inicial da app");
   for(const [value,label] of [["pt","Português"],["en","English"],["es","Español"]])languageSelect.append(new Option(label,value));
   languageOptions.replaceChildren(languageSelect);
-  languageSave.hidden=true;
   function paintChefLanguage(){
     const saved=selectedChef?.initial_language||selectedChef?.language||"pt";
     if(!savingChefLanguage&&languageSelect.value!==saved)languageSelect.value=saved;
     languageSelect.disabled=!selectedChef||savingChefLanguage;
-    languageSave.hidden=true;
   }
   languageSelect.addEventListener("change",async()=>{
     const item=selectedChef,token=chefProfileToken,language=languageSelect.value;
@@ -199,8 +194,7 @@
     const userValue=row("Utilizador");
     const langValue=row("Idioma da app");
     langValue.append($("tm-chef-initial-language-options"));
-    const langActions=chefProfile.querySelector(".tm-chef-profile-password-actions");
-    account.append(langActions,$("tm-chef-initial-language-feedback"));
+    account.append($("tm-chef-initial-language-feedback"));
     const pwValue=row("Password");
     pwValue.append($("tm-chef-profile-password-open"));
     account.append($("tm-chef-profile-password-form"));
@@ -263,7 +257,6 @@
   }
   function openChefProfile(item){
     chefProfileToken++;
-    pendingChefLanguage=null;
     savingChefLanguage=false;
     languageFeedback.textContent="";
     selectedChef=item;
@@ -277,7 +270,6 @@
   }
   function dismissChefProfile(){
     chefProfileToken++;
-    pendingChefLanguage=null;
     savingChefLanguage=false;
     selectedChef=null;
     resetChefPasswordEditor();

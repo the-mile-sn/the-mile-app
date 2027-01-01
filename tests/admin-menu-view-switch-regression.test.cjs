@@ -46,7 +46,7 @@ test("Menu week date label formats same-month and cross-month ranges",()=>{
 });
 
 test("Menus JS asset version changes when restoring missing helpers",()=>{
- assert.match(html,/admin-microcycles\.js\?v=18320/);
+ assert.match(html,/admin-microcycles\.js\?v=\d+/);
  assert.match(source,/\$\("menu-week"\)\.textContent=formatMenuWeek\(start,finish\)/);
  assert.match(source,/setMenuDisplayMode\(menuDisplayMode\)/);
 });

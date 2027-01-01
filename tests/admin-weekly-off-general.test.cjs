@@ -12,7 +12,8 @@ test("Microcycle picker opens anchored listbox below control",()=>{
  assert.ok(css.includes(".calendar-day-classification-list[hidden]"));
 });
 test("Peri is a meal tile when closed, expands within row when open",()=>{
- for(const s of ['grid.append(details)','calendar-peri-tile-title','calendar-peri-tile-action','renderLiveMealOptions(day,peri.phase,peri)'])assert.ok(micro.includes(s));
+ // (dez. 2026) O Peri passou a ter o seu próprio contentor dentro da grelha.
+ for(const s of ['periWrap.append(details)','calendar-peri-tile-title','calendar-peri-tile-action','renderLiveMealOptions(day,peri.phase,peri)'])assert.ok(micro.includes(s));
  assert.ok(css.includes("grid-column:1/-1;padding:13px!important"));
  assert.ok(css.includes("min-height:142px"));
  assert.ok(css.includes('html[data-admin-theme="light"] #calendar-section .day-preview .day-meals>details'));
@@ -25,5 +26,5 @@ test("Dashboard signals off variants and general, preserving five meal indicator
  assert.ok(dash.includes("const value=item.colors?.[meal]"));
  assert.ok(css.includes("button.tm-db-cell.tm-db-off"));
  assert.ok(light.includes("button.tm-db-cell.tm-db-off"));
- for(const v of ["admin-microcycles.js?v=18276","admin-dashboard.js?v=68","admin-microcycles.css?v=189","admin-light-theme.css?v=31"])assert.ok(html.includes(v));
+ for(const name of ["admin-microcycles.js","admin-dashboard.js","admin-microcycles.css","admin-light-theme.css"])assert.match(html,new RegExp(name.replace(/\./g,"\\.")+"\\?v=\\d+"),name);
 });

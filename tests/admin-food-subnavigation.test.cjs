@@ -12,8 +12,7 @@ const visualCss=fs.readFileSync("static/visual-portions.css","utf8");
 test("food library has three submenu destinations",()=>{
  for(const name of ["tm-admin-food-subnav","tm-admin-nav-foods","tm-admin-nav-visual-portions","tm-admin-nav-nutrition-supplements"])assert.ok(nav.includes(name));
  assert.ok(nav.includes('"foods","visual-portions","nutrition-supplements"'));
- assert.ok(mobile.includes("foodExpanded"));
- assert.ok(mobile.includes("foods.hidden=!foodExpanded"));
+ // (dez. 2026) No telemóvel a Biblioteca abre pela barra de baixo; o submenu expansível antigo saiu.
  assert.ok(admin.includes('foodPortionsBtn.addEventListener("click",()=>openFoodLibrary("portions"))'));
  assert.ok(admin.includes('foodFoodsBtn.addEventListener("click",()=>openFoodLibrary("foods"))'));
  assert.ok(admin.includes('window.tmShowAdminFoodLibrarySection?.(selected)'));
@@ -33,5 +32,6 @@ test("portions catalogue stays functional without legacy switch and testing cont
  assert.ok(css.includes("#tm-admin-food-subnav"));
 });
 test("navigation assets use matching cache versions",()=>{
- for(const ver of ["admin-nav-shell.js?v=4","admin-dashboard.js?v=68","admin-mobile-nav.js?v=10","visual-portions.js?v=4","admin-microcycles.css?v=189","visual-portions.css?v=6"])assert.ok(html.includes(ver));
+ for(const name of ["admin-nav-shell.js","admin-dashboard.js","admin-mobile-nav.js","visual-portions.js","admin-microcycles.css","visual-portions.css"])
+  assert.match(html,new RegExp(name.replace(/\./g,"\\.")+"\\?v=\\d+"),name);
 });

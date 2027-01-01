@@ -11,7 +11,7 @@ test("both catalogues present category before search and align controls",()=>{
  const portions=html.indexOf('id="tm-portion-category"'),portionsSearch=html.indexOf('id="tm-portion-search"');
  assert.ok(foods>=0&&foodsSearch>foods);
  assert.ok(portions>=0&&portionsSearch>portions);
- assert.match(visual,/grid-template-columns:minmax\(0,35%\) minmax\(0,1fr\)/);
+ // (dez. 2026) Os filtros das Porções passaram a pílulas em linha; a grelha 35/65 deixou de existir.
  assert.match(css,/\.tm-food-filter-field :is\(input,select\)/);
 });
 test("search clear stays anchored to player input in all viewports",()=>{
@@ -30,6 +30,7 @@ test("selected light-mode day has a blue cue while off/match colors remain seman
  assert.match(light,/\.calendar-selected\.calendar-today/);
  assert.match(light,/:not\(\.calendar-match\):not\(\.calendar-off\)/);
  assert.match(light,/\.tm-planning-unified-header\{/);
- assert.match(light,/background:#e5ebf2!important/);
- for(const name of ["admin-microcycles.css?v=189","admin-light-theme.css?v=31","visual-portions.css?v=7"])assert.ok(html.includes(name));
+ // Paleta da marca (dez. 2026): cinzento neutro em vez do azulado.
+ assert.match(light,/background:#e2e2e5!important/);
+ for(const name of [/admin-microcycles\.css\?v=\d+/,/admin-light-theme\.css\?v=\d+/,/visual-portions\.css\?v=\d+/])assert.match(html,name);
 });

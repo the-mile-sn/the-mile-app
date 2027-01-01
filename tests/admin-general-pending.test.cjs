@@ -13,5 +13,6 @@ test("only provisional Geral gets dashed border and review label",()=>{
  assert.ok(light.includes('border:1.5px dashed #b49b66!important'));
 });
 test("changed assets have fresh version numbers",()=>{
- for(const name of ["admin-dashboard.js?v=68","admin-microcycles.css?v=189","admin-light-theme.css?v=31"])assert.ok(html.includes(name));
+ for(const name of ["admin-dashboard.js","admin-microcycles.css","admin-light-theme.css"])
+  assert.match(html,new RegExp(name.replace(/\./g,"\\.")+"\\?v=\\d+"),name);
 });

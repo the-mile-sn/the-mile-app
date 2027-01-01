@@ -6,17 +6,18 @@ const vm = require("node:vm");
 const navigation = fs.readFileSync("static/admin-nav-shell.js", "utf8").replace(/\\"/g, '"');
 const stylesheet = fs.readFileSync("static/admin-surface-palette.css", "utf8");
 
-test("all 11 sidebar destinations use requested official Hugeicons identifiers", () => {
+test("every sidebar destination uses its official Hugeicons identifier", () => {
+  // (dez. 2026) Menus e receitas passaram para dentro da Biblioteca; entraram Consultas e Agenda.
   const icons = [
-    ["id=\"tm-admin-nav-dashboard\"", "Home09Icon"],
-    ["id=\"tm-admin-nav-players\"", "UsersRoundIcon"],
-    ["id=\"tm-admin-nav-food-library\"", "LibraryBigIcon"],
-    ["id=\"tm-admin-nav-create-plan\"", "Files01Icon"],
-    ["id=\"tm-admin-nav-planning\"", "StrategyIcon"],
-    ["id=\"tm-admin-nav-menus-recipes\"", "MenuRestaurantIcon"],
-    ["id=\"tm-admin-nav-assessments\"", "Chart03Icon"],
-    ["id=\"tm-admin-nav-forms\"", "Link05Icon"],
-    ["id=\"tm-admin-nav-appointments\"", "CalendarDaysIcon"],
+    ["href=\"/\" ", "Home09Icon"],
+    ["href=\"/?nav=players\"", "UsersRoundIcon"],
+    ["href=\"/admin-consultas\"", "TaskDone01Icon"],
+    ["href=\"/food-library\"", "LibraryBigIcon"],
+    ["href=\"/create-plan\"", "Files01Icon"],
+    ["href=\"/?nav=planning\"", "StrategyIcon"],
+    ["href=\"/?nav=assessments\"", "Chart03Icon"],
+    ["href=\"/?nav=forms\"", "Link05Icon"],
+    ["href=\"/admin-appointments\"", "CalendarDaysIcon"],
     ["href=\"/?nav=settings\"", "Settings02Icon"],
     ["href=\"/?nav=account\"", "User03Icon"],
   ];
@@ -42,11 +43,17 @@ test("Início label and authentic wordmark monogram replace the generated letter
 });
 
 test("all pages using the shared sidebar refresh cached assets", () => {
+  const versions = {nav: new Set(), style: new Set()};
   for (const page of ["admin-microcycles", "create-plan", "food-library", "admin-appointments"]) {
     const html = fs.readFileSync("static/" + page + ".html", "utf8");
-    assert.ok(html.includes("/admin-nav-shell.js?v=9"), page + " nav cache version");
-    assert.ok(html.includes("/admin-surface-palette.css?v=72"), page + " style cache version");
+    // Todas as páginas carregam a mesma versão (qualquer que seja o número atual).
+    const nav = html.match(/\/admin-nav-shell\.js\?v=(\d+)/), style = html.match(/\/admin-surface-palette\.css\?v=(\d+)/);
+    assert.ok(nav, page + " nav cache version");
+    assert.ok(style, page + " style cache version");
+    versions.nav.add(nav[1]); versions.style.add(style[1]);
   }
+  assert.equal(versions.nav.size, 1, "same nav version on every page");
+  assert.equal(versions.style.size, 1, "same palette version on every page");
 });
 
 // Regression guard: malformed HTML quote escaping made the login screen blank.

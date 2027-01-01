@@ -1,6 +1,8 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
 const {chromium,webkit}=require("playwright");
+// Sem os navegadores do Playwright instalados (ex.: fora do CI), estes testes ficam como «skipped» em vez de falhar.
+const installed=browser=>{try{return require("node:fs").existsSync(browser.executablePath());}catch{return false;}};
 const ORIGIN="http://127.0.0.1:8765/admin-microcycles.html";
 function respond(route,body,status=200){return route.fulfill({status,contentType:"application/json",body:JSON.stringify(body)});}
 async function createPage(browser,viewport,draftRows=[],recipeFixture=null){
@@ -24,7 +26,7 @@ async function createPage(browser,viewport,draftRows=[],recipeFixture=null){
  await page.locator("#admin-workspace").waitFor({state:"visible"});
  return {page,context,errors,queries};
 }
-test("native Planos tab keeps the editor and blocks unsaved navigation",async()=>{
+test("native Planos tab keeps the editor and blocks unsaved navigation",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const {page,context,errors,queries}=await createPage(browser,{width:1440,height:900});
@@ -131,7 +133,7 @@ test("native Planos tab keeps the editor and blocks unsaved navigation",async()=
   await context.close();
  }finally{await browser.close();}
 });
-test("mobile Planos opens via native navigation and retains a single sidebar",async()=>{
+test("mobile Planos opens via native navigation and retains a single sidebar",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const {page,context,errors}=await createPage(browser,{width:390,height:844});
@@ -149,7 +151,7 @@ test("mobile Planos opens via native navigation and retains a single sidebar",as
  }finally{await browser.close();}
 });
 
-test("WebKit/Safari-style engine renders Planos cards, macros and small Peri-treino icons",async()=>{
+test("WebKit/Safari-style engine renders Planos cards, macros and small Peri-treino icons",{skip:!installed(webkit)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await webkit.launch({headless:true});
  try{
   const {page,context,errors}=await createPage(browser,{width:1365,height:850});
@@ -194,7 +196,7 @@ test("WebKit/Safari-style engine renders Planos cards, macros and small Peri-tre
  }finally{await browser.close();}
 });
 
-test("Planos list capitalizes only first character of type and hides AÇÕES heading without removing buttons",async()=>{
+test("Planos list capitalizes only first character of type and hides AÇÕES heading without removing buttons",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const drafts=[
@@ -220,7 +222,7 @@ test("Planos list capitalizes only first character of type and hides AÇÕES hea
  }finally{await browser.close();}
 });
 
-test("Planos programmatic selection stays synchronized with the shared dropdown",async()=>{
+test("Planos programmatic selection stays synchronized with the shared dropdown",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const {page,context,errors}=await createPage(browser,{width:1440,height:900},[{id:"existing-yellow",athlete_id:"athlete-1",player_id:"user-1",plan_type:"Plano amarelo",publication:{state:"published"}}]);
@@ -244,7 +246,7 @@ test("Planos programmatic selection stays synchronized with the shared dropdown"
  }finally{await browser.close();}
 });
 
-test("adaptable recipe association preserves the prescribed foods and saves only explicitly selected base ingredients",async()=>{
+test("adaptable recipe association preserves the prescribed foods and saves only explicitly selected base ingredients",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const recipe="a".repeat(24),draft={id:"recipe-test-plan",athlete_id:"athlete-1",player_id:"user-1",plan_type:"Plano azul",publication:{state:"published"}};

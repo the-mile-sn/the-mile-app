@@ -250,14 +250,13 @@ html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-row{display:flex;al
 html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-card-head+.tm-cf-row{border-top:0;padding-top:2px}
 html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-row-label{font:400 14px/1.35 var(--pf-font)}
 html[data-admin-theme] #tm-clients-chef-profile.tm-cf .tm-cf-row-value{display:flex;align-items:center;gap:6px;margin-left:auto;color:var(--tm-ui-muted);font-size:14px}
-html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-enter-app,#tm-chef-profile-password-open,#tm-chef-profile-toggle,#tm-chef-profile-archive,#tm-chef-initial-language-save):not([hidden]){
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-enter-app,#tm-chef-profile-password-open,#tm-chef-profile-toggle,#tm-chef-profile-archive):not([hidden]){
  display:inline-flex!important;align-items:center;gap:6px;height:34px!important;min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;
  background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 13px/1 var(--pf-font)!important;width:auto!important;opacity:1!important
 }
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-enter-app,#tm-chef-profile-password-open,#tm-chef-profile-toggle,#tm-chef-profile-archive) svg{display:none!important}
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-toggle:not(.is-unblocking),#tm-chef-profile-archive){background:color-mix(in srgb,#c48a2c 16%,transparent)!important;color:#8a5a10!important}
 html[data-admin-theme="dark"] #tm-players-page #tm-clients-chef-profile.tm-cf :is(#tm-chef-profile-toggle:not(.is-unblocking),#tm-chef-profile-archive){color:#e7b56a!important}
-html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-save:not([hidden]){background:#3b4a63!important;color:#fff!important}
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options{display:inline-flex!important;gap:2px;padding:3px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;margin:0!important}
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options .tm-player-language-default-choice{height:32px!important;min-height:32px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--tm-ui-muted)!important;font:400 13px/1 var(--pf-font)!important;box-shadow:none!important}
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options .tm-player-language-default-choice[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}

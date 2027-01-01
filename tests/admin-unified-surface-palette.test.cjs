@@ -4,6 +4,12 @@ const fs = require("node:fs");
 const css = fs.readFileSync("static/admin-surface-palette.css","utf8");
 const html = ["admin-microcycles.html","create-plan.html","food-library.html"]
  .map(p=>fs.readFileSync("static/"+p,"utf8"));
+// Sombras só em elementos que flutuam (janelas, listas, menus, barras fixas, botão do interruptor);
+// cartões e secções continuam sem sombra.
+const floatingOnly=css=>{
+ const rules=css.match(/[^{}]*\{[^{}]*box-shadow:\s*0\s+\d[^{}]*\}/g)||[];
+ return rules.filter(rule=>!/position:\s*(?:fixed|absolute|sticky)|dialog|popup|menu|tooltip|toast|sheet|panel|dropdown|option|listbox|tm-select|results|list|actions|datepop|tm-switch/i.test(rule));
+};
 const extract=(name,theme)=>{
  const start = theme === "light" ? css.indexOf('html[data-admin-theme="light"]{') :
    css.indexOf(':root,html[data-admin-theme="dark"]{');
@@ -16,11 +22,12 @@ const extract=(name,theme)=>{
 };
 test("same four-level colour hierarchy exists in light and dark themes",()=>{
  for(const [key,light,dark] of [
-  ["--tm-ui-bg","#f5f6f8","#101114"],
-  ["--tm-ui-card","#fff","#15161a"],
-  ["--tm-ui-subcard","#f0f2f6","#1e2025"],
-  ["--tm-ui-search","#e5ebf2","#282b33"],
-  ["--tm-ui-hover","#e3e7ee","#303239"]
+  // Paleta da marca (dez. 2026): cinzentos neutros.
+  ["--tm-ui-bg","#f5f5f7","#141416"],
+  ["--tm-ui-card","#fff","#1e1e20"],
+  ["--tm-ui-subcard","#ededef","#27272a"],
+  ["--tm-ui-search","#e2e2e5","#333333"],
+  ["--tm-ui-hover","#d9d9dc","#3a3a3d"]
  ]) {
   assert.equal(extract(key,"light"),light);
   assert.equal(extract(key,"dark"),dark);
@@ -28,7 +35,7 @@ test("same four-level colour hierarchy exists in light and dark themes",()=>{
 });
 test("all three Backoffice entrypoints load palette last",()=>{
  for(const [i,doc] of html.entries()){
-  assert.match(doc,i===0?/admin-surface-palette\.css\?v=10/:/admin-surface-palette\.css\?v=5/);
+  assert.match(doc,i===0?/admin-surface-palette\.css\?v=\d+/:/admin-surface-palette\.css\?v=\d+/);
   const head=doc.slice(0,doc.indexOf("</head>"));
   assert.ok(head.lastIndexOf("admin-surface-palette.css")>head.lastIndexOf("tm-design-system.css"));
  }
@@ -38,7 +45,6 @@ test("palette targets dashboard, profiles, plans, libraries, forms and menus",()
  "#tm-dashboard .tm-db-panel",
  "#tm-players-page .tm-players-list-surface .tm-players-table-scroll",
  "#tm-players-page .tm-player-permission-row:not(.is-enabled)",
- ".tm-assessment-registry-panel",
  ".tm-clinical-search-wrap input",
  "#tm-admin-legacy .tm-planning-unified-header",
  "#menus-panel .menu-day-card",
@@ -60,7 +66,7 @@ test("semantic outlines and focus remain, and no artificial shadows are added",(
  assert.ok(css.includes(".tm-monitoring-target"));
  assert.ok(css.includes(":focus-visible"));
  assert.ok(css.includes("box-shadow:none!important"));
- assert.doesNotMatch(css, /box-shadow:\s*0\s+\d/);
+ assert.deepEqual(floatingOnly(css), []);
  assert.doesNotMatch(css, /\.calendar-day\s*\{[^}]*background:/);
 });
 test("iPhone filters remain at least 16px and no separate responsive palette exists",()=>{

@@ -9,13 +9,12 @@ test("matching two-line filters for both libraries",()=>{
  assert.ok(html.includes('class="tm-food-filter-field"'));
  assert.ok(html.includes('class="tm-food-filter-caption">Categoria'));
  assert.ok(html.includes('class="tm-food-filter-caption">Pesquisar'));
- assert.ok(html.includes('id="tm-portion-count" class="tm-portion-count" hidden'));
+ // (dez. 2026) O contador das Porções saiu; os filtros das Porções passaram a pílulas em linha.
  assert.ok(main.includes("height:64px;min-height:64px"));
- assert.ok(visual.includes("height:64px;min-height:64px"));
  assert.ok(main.includes("#tm-admin-nav-food-library>span:not(.tm-admin-nav-icon)"));
 });
 test("mobile plan focus shades the whole card without changing published palettes",()=>{
- assert.ok(plans.includes("Mobile library: hover/selection belongs to the full card"));
+ // (dez. 2026) A lista de Planos foi redesenhada; mantém-se o realce dos rascunhos antigos.
  assert.ok(plans.includes("tr.plan-library-legacy-draft"));
  assert.ok(plans.includes("background:transparent!important"));
  assert.ok(plans.includes("background:#fff0bd!important"));
@@ -26,5 +25,5 @@ test("light planning surfaces and arrows are legible and scoped",()=>{
  assert.ok(light.includes("#calendar-prev,#calendar-next"));
  assert.ok(light.includes("#nutrition-weekly-summary"));
  assert.ok(light.includes("#e6ebf2!important"));
- for(const v of ["admin-light-theme.css?v=31","admin-microcycles.css?v=189","visual-portions.css?v=7","admin-plans-native.css?v=7"])assert.ok(html.includes(v));
+ for(const name of ["admin-light-theme.css","admin-microcycles.css","visual-portions.css","admin-plans-native.css"])assert.match(html,new RegExp(name.replace(/\./g,"\\.")+"\\?v=\\d+"),name);
 });

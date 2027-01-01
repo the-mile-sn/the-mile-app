@@ -2,6 +2,7 @@
 import io
 import json
 import os
+import sys
 import tempfile
 import time
 import unittest
@@ -209,7 +210,9 @@ class StaffTwoFactorFlowTests(unittest.TestCase):
 
     def test_emergency_reset_command(self):
         self.enrol("ana@themile.pt")
-        with mock.patch("sys.stdout", io.StringIO()):
+        # _main faz «import app»: garante que usa o mesmo módulo (e a base temporária) deste teste,
+        # mesmo que outro teste da mesma execução tenha recarregado o módulo app.
+        with mock.patch("sys.stdout", io.StringIO()), mock.patch.dict(sys.modules, {"app": app}):
             self.assertEqual(f2._main(["staff_2fa_v2.py", "reset", "ANA@themile.pt"]), 0)
         self.assertEqual(self.login("ana@themile.pt")["json"]["two_factor"], "setup")
 

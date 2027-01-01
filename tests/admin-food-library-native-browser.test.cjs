@@ -2,8 +2,10 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
+// Sem os navegadores do Playwright instalados (ex.: fora do CI), estes testes ficam como «skipped» em vez de falhar.
+const installed=browser=>{try{return require("node:fs").existsSync(browser.executablePath());}catch{return false;}};
 
-test("Food Library operates inside the admin shell without changing URL or live data",async()=>{
+test("Food Library operates inside the admin shell without changing URL or live data",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  const context=await browser.newContext({viewport:{width:1440,height:950},locale:"pt-PT"});
  const page=await context.newPage();
@@ -116,7 +118,7 @@ test("Food Library operates inside the admin shell without changing URL or live 
 });
 
 
-test("Food Library opens from mobile native navigation without a page navigation",async()=>{
+test("Food Library opens from mobile native navigation without a page navigation",{skip:!installed(chromium)&&"navegador do Playwright não instalado"},async()=>{
  const browser=await chromium.launch({headless:true});
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const errors=[];
