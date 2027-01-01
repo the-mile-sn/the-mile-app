@@ -106,24 +106,23 @@
   const languageOptions=$("tm-chef-initial-language-options");
   const languageSave=$("tm-chef-initial-language-save");
   const languageFeedback=$("tm-chef-initial-language-feedback");
+  // 01/01/2027 (Raquel): lista em vez de botões, igual ao perfil do cliente; guarda logo ao escolher.
+  languageOptions.classList.add("is-select");
+  languageOptions.removeAttribute("role");
+  const languageSelect=document.createElement("select");
+  languageSelect.className="tm-player-language-default-select";
+  languageSelect.setAttribute("aria-label","Idioma inicial da app");
+  for(const [value,label] of [["pt","Português"],["en","English"]])languageSelect.append(new Option(label,value));
+  languageOptions.replaceChildren(languageSelect);
+  languageSave.hidden=true;
   function paintChefLanguage(){
     const saved=selectedChef?.initial_language||selectedChef?.language||"pt";
-    for(const button of languageOptions.querySelectorAll("button[data-initial-language]")){
-      button.setAttribute("aria-pressed",String(button.dataset.initialLanguage===(pendingChefLanguage||saved)));
-      button.disabled=!selectedChef||savingChefLanguage;
-    }
-    languageSave.hidden=!selectedChef||!pendingChefLanguage||pendingChefLanguage===saved;
-    languageSave.disabled=savingChefLanguage;
+    if(!savingChefLanguage&&languageSelect.value!==saved)languageSelect.value=saved;
+    languageSelect.disabled=!selectedChef||savingChefLanguage;
+    languageSave.hidden=true;
   }
-  languageOptions.addEventListener("click",event=>{
-    const button=event.target.closest("button[data-initial-language]");
-    if(!button||!selectedChef||savingChefLanguage)return;
-    pendingChefLanguage=button.dataset.initialLanguage;
-    languageFeedback.textContent="";
-    paintChefLanguage();
-  });
-  languageSave.addEventListener("click",async()=>{
-    const item=selectedChef,token=chefProfileToken,language=pendingChefLanguage;
+  languageSelect.addEventListener("change",async()=>{
+    const item=selectedChef,token=chefProfileToken,language=languageSelect.value;
     if(!item||savingChefLanguage||!["pt","en"].includes(language)||language===(item.initial_language||item.language))return;
     savingChefLanguage=true;
     languageFeedback.textContent="";
@@ -133,10 +132,6 @@
         method:"PUT",body:JSON.stringify({language})
       });
       item.initial_language=result.language;
-      if(token===chefProfileToken&&selectedChef===item){
-        pendingChefLanguage=null;
-        languageFeedback.textContent="Idioma inicial guardado.";
-      }
       await loadAccounts();
     }catch(error){
       if(token===chefProfileToken&&selectedChef===item)languageFeedback.textContent=noteMessage(error);
@@ -277,6 +272,7 @@
     paintChefProfile();
     chefProfile.hidden=false;
     window.tmClientsShowChefProfile?.();
+    window.tmEnhanceSelects?.();
     window.scrollTo({top:0,behavior:"smooth"});
   }
   function dismissChefProfile(){
