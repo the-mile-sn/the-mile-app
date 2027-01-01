@@ -956,36 +956,21 @@ function ensurePlanningOnlyView(){
      "Disponível quando este cliente tiver uma conta de jogador associada."));
   }else{
    const initialLanguage=["en","es"].includes(athlete.initial_language)?athlete.initial_language:"pt";
-   let selectedLanguage=initialLanguage,savedLanguage=initialLanguage,savingLanguage=false;
-   const options=el("div","tm-player-language-default-options");
-   options.setAttribute("role","group");
-   options.setAttribute("aria-label","Escolher idioma inicial");
-   const buttons=[];
-   for(const [value,label] of [["pt","Português"],["en","English"],["es","Español"]]){
-    const button=el("button","tm-player-language-default-choice",label);
-    button.type="button";button.dataset.initialLanguage=value;
-    button.addEventListener("click",()=>{if(savingLanguage||playerProfileEditing)return;
-     selectedLanguage=value;feedback.textContent="";syncLanguageControls();
-    });
-    buttons.push(button);options.append(button);
-   }
-   const languageActions=el("div","tm-player-language-default-actions");
-   const saveLanguage=el("button","tm-player-settings-save","Guardar idioma inicial");
-   saveLanguage.type="button";
+   let savedLanguage=initialLanguage,savingLanguage=false;
+   // 01/01/2027 (Raquel): lista em vez de botões (cabem mais idiomas); guarda logo ao escolher.
+   const options=el("div","tm-player-language-default-options is-select");
+   const select=el("select","tm-player-language-default-select");
+   select.setAttribute("aria-label","Idioma inicial da app");
+   for(const [value,label] of [["pt","Português"],["en","English"],["es","Español"]])select.append(new Option(label,value));
+   select.value=initialLanguage;
+   options.append(select);
    const feedback=el("p","tm-player-settings-feedback");
    feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");
-   languageActions.append(saveLanguage);
-   function syncLanguageControls(){
-    for(const button of buttons){
-     button.setAttribute("aria-pressed",String(button.dataset.initialLanguage===selectedLanguage));
-     button.disabled=savingLanguage||playerProfileEditing;
-    }
-    saveLanguage.hidden=selectedLanguage===savedLanguage||playerProfileEditing;
-    saveLanguage.disabled=savingLanguage;
-   }
-   saveLanguage.addEventListener("click",async()=>{
-    if(savingLanguage||selectedLanguage===savedLanguage||playerProfileEditing)return;
-    const token=profileLoadToken,athleteId=playerProfile.id,language=selectedLanguage;
+   function syncLanguageControls(){select.disabled=savingLanguage||playerProfileEditing;}
+   select.addEventListener("change",async()=>{
+    const language=select.value;
+    if(savingLanguage||playerProfileEditing||language===savedLanguage){select.value=savedLanguage;return;}
+    const token=profileLoadToken,athleteId=playerProfile.id;
     savingLanguage=true;feedback.textContent="";syncLanguageControls();
     try{
      const result=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/initial-language",{
@@ -993,9 +978,8 @@ function ensurePlanningOnlyView(){
      if(token!==profileLoadToken||playerProfile?.id!==athleteId)return;
      savedLanguage=result.language;
      if(playerDetails)playerDetails.initial_language=result.language;
-     feedback.textContent="Idioma inicial guardado. A escolha do jogador mantém prioridade.";
     }catch(e){
-     if(token===profileLoadToken)feedback.textContent="Não foi possível guardar: "+e.message;
+     if(token===profileLoadToken){select.value=savedLanguage;feedback.textContent="Não foi possível guardar: "+e.message;}
     }finally{
      if(token===profileLoadToken&&playerProfile?.id===athleteId){
       savingLanguage=false;syncLanguageControls();
@@ -1003,7 +987,7 @@ function ensurePlanningOnlyView(){
     }
    });
    syncLanguageControls();
-   languageBody.append(options,languageActions,feedback);
+   languageBody.append(options,feedback);
   }
   languageSection.append(languageBody);
   permissions.after(languageSection);
