@@ -22,28 +22,39 @@
  let translating=false,translatedSource=null,reviewNeeded=false;
  const fieldCopy=lang=>({title:$("tm-notify-title-"+lang).value.trim(),body:$("tm-notify-body-"+lang).value.trim()});
  const sourceKey=()=>JSON.stringify(fieldCopy("pt"));
- const needsEnglish=()=>kind.value==="custom"&&[...selected.values()].some(item=>item.language==="en-GB");
+ // Idiomas de destino das mensagens personalizadas (o português é sempre a origem).
+ const TARGETS=[["en","en-GB","Inglês","inglês"],["es","es-ES","Espanhol","espanhol"]];
+ const neededTargets=()=>kind.value!=="custom"?[]:
+  TARGETS.filter(([, locale])=>[...selected.values()].some(item=>item.language===locale));
+ const needsEnglish=()=>neededTargets().length>0;
+ const targetNames=()=>neededTargets().map(t=>t[3]).join(" e ");
  async function translateDraft(){
   if(translating||!needsEnglish()||!dialog.open)return;
   const revision=selectionRevision,source=fieldCopy("pt"),key=sourceKey();
   if(!source.title||!source.body){translationStatus.textContent="Preenche o título e a mensagem.";return;}
   if(!window.tmNotificationTranslation?.supported()){
-   translationStatus.textContent="Tradução local indisponível neste navegador. Preenche a versão inglesa.";return;
+   translationStatus.textContent="Tradução local indisponível neste navegador. Preenche a versão em "+targetNames()+".";return;
   }
   translating=true;translateButton.disabled=true;prepareButton.disabled=true;
   translationStatus.textContent="A preparar tradução…";
   try{
-   const translated=await window.tmNotificationTranslation.translate(source,"pt-PT","en-GB",progress=>{
-    if(dialog.open&&revision===selectionRevision)translationStatus.textContent="A preparar modelo local · "+progress+"%";
-   });
+   const results=[];
+   for(const [code,locale] of neededTargets()){
+    const translated=await window.tmNotificationTranslation.translate(source,"pt-PT",locale,progress=>{
+     if(dialog.open&&revision===selectionRevision)translationStatus.textContent="A preparar modelo local · "+progress+"%";
+    });
+    results.push([code,translated]);
+   }
    if(!dialog.open||revision!==selectionRevision||key!==sourceKey())return;
-   $("tm-notify-title-en").value=translated.title;
-   $("tm-notify-body-en").value=translated.body;
+   for(const [code,translated] of results){
+    $("tm-notify-title-"+code).value=translated.title;
+    $("tm-notify-body-"+code).value=translated.body;
+   }
    translatedSource=key;reviewNeeded=false;
-   translationStatus.textContent="Revê a versão inglesa antes de confirmar.";
+   translationStatus.textContent="Revê a versão em "+targetNames()+" antes de confirmar.";
    clearConfirmation();
   }catch(_){
-   if(dialog.open&&revision===selectionRevision)translationStatus.textContent="Não foi possível traduzir localmente. Podes preencher a versão inglesa.";
+   if(dialog.open&&revision===selectionRevision)translationStatus.textContent="Não foi possível traduzir localmente. Podes preencher a versão em "+targetNames()+".";
   }finally{
    translating=false;
    if(dialog.open)syncCustomFields();
@@ -54,14 +65,16 @@
   const locales=new Set([...selected.values()].map(item=>item.language));
   const custom=tab==="new"&&kind.value==="custom";
   customFields.hidden=!custom||!locales.size;
-  for(const [code,language,label] of [["pt","pt-PT","Português"],["en","en-GB","Inglês"]]){
-   $("tm-notify-copy-"+code).hidden=!custom||!locales.size||(code==="en"&&!locales.has(language));
-   $("tm-notify-caption-"+code).textContent=locales.has("en-GB")?"· "+label:"";
+  const others=locales.has("en-GB")||locales.has("es-ES");
+  for(const [code,language,label] of [["pt","pt-PT","Português"],...TARGETS]){
+   $("tm-notify-copy-"+code).hidden=!custom||!locales.size||(code!=="pt"&&!locales.has(language));
+   $("tm-notify-caption-"+code).textContent=others?"· "+label:"";
   }
-  translateControls.hidden=!custom||!locales.has("en-GB");
+  translateControls.hidden=!custom||!others;
+  translateButton.textContent="Traduzir para "+(targetNames()||"inglês");
   translateButton.disabled=translating||!window.tmNotificationTranslation?.supported();
   if(!translateControls.hidden&&!window.tmNotificationTranslation?.supported()){
-   translationStatus.textContent="Tradução local indisponível neste navegador. Podes preencher a versão inglesa.";
+   translationStatus.textContent="Tradução local indisponível neste navegador. Podes preencher a versão em "+targetNames()+".";
   }
   prepareButton.disabled=sending||completedRevision===selectionRevision||!selected.size||translating||(needsEnglish()&&reviewNeeded);
  }
@@ -86,8 +99,8 @@
   selected.clear();clearConfirmation();
  }
  const customCopy=()=>Object.fromEntries([...new Set([...selected.values()].map(i=>i.language))]
- .filter(locale=>locale==="pt-PT"||locale==="en-GB").map(locale=>{
-  const lang=locale==="en-GB"?"en":"pt";
+ .filter(locale=>["pt-PT","en-GB","es-ES"].includes(locale)).map(locale=>{
+  const lang={"en-GB":"en","es-ES":"es"}[locale]||"pt";
   return [locale,{title:$("tm-notify-title-"+lang).value,body:$("tm-notify-body-"+lang).value}];
  }));
  async function confirmSelection(){
@@ -360,7 +373,7 @@
      const label=item.label||item.match_date||item.last_weigh_date||item.role||"";
      const meta=make("div","tm-notify-row-meta");
      if(label)meta.append(make("span","",dateLabel(label)));
-     if(type==="custom"&&item.language)meta.append(make("span","",item.language==="en-GB"?"Inglês":"Português"));
+     if(type==="custom"&&item.language)meta.append(make("span","",({"en-GB":"Inglês","es-ES":"Espanhol"})[item.language]||"Português"));
      if(type==="menu"||type==="document"||type==="assessment"){
       const change=item.change_kind;
       const state=change==="updated"?"is-updated":change?"is-new":"";
@@ -404,7 +417,7 @@
  dialog.addEventListener("cancel",e=>{if(sending)e.preventDefault();});
  dialog.addEventListener("close",()=>{
   generation++;recentFocusId=null;refreshRecent();translatedSource=null;reviewNeeded=false;translationStatus.textContent="";resetSelection();recipientDetails.clear();list.replaceChildren();status.textContent="";
-  for(const lang of ["pt","en"]){$("tm-notify-title-"+lang).value="";$("tm-notify-body-"+lang).value="";}
+  for(const lang of ["pt","en","es"]){$("tm-notify-title-"+lang).value="";$("tm-notify-body-"+lang).value="";}
  });
  kind.addEventListener("change",()=>{historyRecipient.value="";window.tmRefreshAdminSelect?.(historyRecipient);load();});
  historyRecipient.addEventListener("change",load);
@@ -414,11 +427,11 @@
   if(e.target.id==="tm-notify-title-pt"||e.target.id==="tm-notify-body-pt"){
    if(translatedSource!==null&&translatedSource!==sourceKey()){
     reviewNeeded=true;
-    translationStatus.textContent="O original mudou. Atualiza ou revê a tradução inglesa.";
+    translationStatus.textContent="O original mudou. Atualiza ou revê a tradução.";
    }
-  }else if(e.target.id==="tm-notify-title-en"||e.target.id==="tm-notify-body-en"){
+  }else if(/^tm-notify-(title|body)-(en|es)$/.test(e.target.id)){
    translatedSource=sourceKey();reviewNeeded=false;
-   translationStatus.textContent="Revê a versão inglesa antes de confirmar.";
+   translationStatus.textContent="Revê a versão em "+targetNames()+" antes de confirmar.";
   }
   clearConfirmation();
  });

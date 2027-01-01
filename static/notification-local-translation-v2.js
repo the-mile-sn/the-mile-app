@@ -1,7 +1,7 @@
 "use strict";
 /* On-device browser translation only. No external API or network fallback. */
 (function(root){
- const locales={ "pt-PT":"pt", "en-GB":"en" };
+ const locales={ "pt-PT":"pt", "en-GB":"en", "es-ES":"es" };
  function supported(){return typeof root.Translator?.create==="function";}
  function clean(copy){
   const title=typeof copy?.title==="string"?copy.title.trim():"";

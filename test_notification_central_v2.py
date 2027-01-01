@@ -63,6 +63,21 @@ class NotificationCentralTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"requires_review"):
             render_template("game","en-GB",c=self.c)
 
+    def test_spanish_uses_only_approved_spanish_fields(self):
+        with self.assertRaisesRegex(ValueError,"requires_review"):
+            render_template("game","es-ES",c=self.c)
+        import content_translations_v2 as store
+        for field,text in (("title","Cuestionario del partido"),("body","Completa el cuestionario.")):
+            source=sources.canonical_field(self.c,"notification","game",field)
+            store.submit(self.c,entity_kind="notification",entity_id="game",field_path=field,
+                         source_text=source,translated_text=text,actor_id="admin",language="es")
+            store.approve(self.c,entity_kind="notification",entity_id="game",field_path=field,
+                          source_text=source,reviewer_id="admin",language="es")
+        self.assertEqual(render_template("game","es-ES",c=self.c),
+                         ("Cuestionario del partido","Completa el cuestionario."))
+        with self.assertRaisesRegex(ValueError,"requires_review"):
+            render_template("game","en-GB",c=self.c)
+
     def test_stale_original_blocks_english(self):
         for field,text in zip(("title","body"),TEMPLATES["weight"]["en-GB"]):
             self.propose("weight",field,text)

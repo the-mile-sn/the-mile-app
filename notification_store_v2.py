@@ -29,7 +29,7 @@ SCHEMA = (
         recipient_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         sender_id TEXT NOT NULL REFERENCES users(id),
         kind TEXT NOT NULL CHECK(kind IN ('game','weight','document','assessment','menu','birthday','custom')),
-        language TEXT NOT NULL CHECK(language IN ('pt-PT','en-GB')),
+        language TEXT NOT NULL CHECK(language IN ('pt-PT','en-GB','es-ES')),
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         target_id TEXT,
@@ -62,6 +62,37 @@ def initialize(c):
     """Explicit schema installation only; not connected to either live service."""
     for statement in SCHEMA:
         c.execute(statement)
+
+
+def allow_spanish(c):
+    """Bases já existentes (Postgres): o idioma das notificações passa a aceitar es-ES.
+
+    Idempotente e à parte do resto do arranque: se a tabela não existir ou estiver
+    ocupada (espera máxima de 3 s), desiste sem erro e tenta no arranque seguinte.
+    """
+    if not hasattr(c, "conn"):
+        return
+    table = "v2_manual_notifications"
+    try:
+        c.commit()
+        rows = c.execute("""SELECT conname, pg_get_constraintdef(oid) AS def
+            FROM pg_constraint WHERE conrelid=to_regclass(?) AND contype='c'""",
+            (table,)).fetchall()
+        old = [r["conname"] for r in rows
+               if "language" in r["def"] and "en-GB" in r["def"] and "es-ES" not in r["def"]]
+        if not old:
+            return
+        c.execute("SET LOCAL lock_timeout = '3s'")
+        for name in old:
+            c.execute('ALTER TABLE ' + table + ' DROP CONSTRAINT "' + name.replace('"', '') + '"')
+        c.execute("ALTER TABLE " + table + " ADD CONSTRAINT " + table +
+                  "_language_check CHECK (language IN ('pt-PT','en-GB','es-ES'))")
+        c.commit()
+    except Exception:
+        try:
+            c.rollback()
+        except Exception:
+            pass
 
 
 def mark_read(c, *, notification_id, recipient_id, now):

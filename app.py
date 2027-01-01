@@ -348,6 +348,9 @@ def initialize():
         microcycles_v2.initialize(c)
         if SITE_ROLE != 'player':
             player_language_defaults_v2.initialize(c)
+            # Notificações em espanhol (piloto ES, 01/01/2027): alarga o CHECK de idioma.
+            import notification_store_v2
+            notification_store_v2.allow_spanish(c)
         chef_accounts_v2.initialize(c)
         chef_collaboration_v2.initialize(c)
         appointments_catalog_v2.initialize(c)
