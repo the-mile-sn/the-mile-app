@@ -112,6 +112,24 @@ class ChefPlayerReleaseTests(unittest.TestCase):
             self.assertEqual(player_language_v2.get(c,"linked-player-test"),"en")
             self.assertEqual(c.execute("SELECT language FROM v2_chef_links WHERE user_id='chef-only-test'").fetchone()["language"],"en")
 
+    def test_chef_spanish_follows_the_same_gate_as_players(self):
+        import os
+        with patch.object(app,"SITE_ROLE","player"):
+            with patch.dict(os.environ,{"MILE_PLAYER_ES_USERNAMES":""}):
+                me=self.chef.request("/api/v2/chef/me")["body"]["chef"]
+                self.assertEqual(me["languages"],["pt","en"])
+                self.assertEqual(self.chef.request("/api/v2/chef/preferences","PUT",{"language":"es"})["status"],400)
+            with patch.dict(os.environ,{"MILE_PLAYER_ES_USERNAMES":"*"}):
+                self.assertEqual(self.chef.request("/api/v2/chef/me")["body"]["chef"]["languages"],["pt","en","es"])
+                self.assertEqual(self.chef.request("/api/v2/chef/preferences","PUT",{"language":"es"})["status"],200)
+                self.assertEqual(self.chef.request("/api/v2/chef/me")["body"]["chef"]["language"],"es")
+                self.assertEqual(self.chef.request("/api/v2/chef/plans")["status"],200)
+                self.assertEqual(self.chef.request("/chef-i18n-es.js")["status"],200)
+                self.assertEqual(self.chef.request("/chef-language-sheet.css")["status"],200)
+            # Pilot closed again: a saved «es» shows Portuguese, never a mix.
+            with patch.dict(os.environ,{"MILE_PLAYER_ES_USERNAMES":""}):
+                self.assertEqual(self.chef.request("/api/v2/chef/me")["body"]["chef"]["language"],"pt")
+
     def test_chat_routes_are_off_until_migration_and_feature_gate(self):
         """No chat API leaks or creates schema in default deployed configuration."""
         import os

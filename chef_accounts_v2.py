@@ -93,7 +93,7 @@ def initialize(c):
         CREATE TABLE IF NOT EXISTS v2_chef_links (
             user_id TEXT PRIMARY KEY REFERENCES users(id),
             athlete_id TEXT NOT NULL REFERENCES v2_athletes(id),
-            language TEXT NOT NULL DEFAULT 'pt' CHECK(language IN ('pt','en')),
+            language TEXT NOT NULL DEFAULT 'pt' CHECK(language IN ('pt','en','es')),
             linked_at BIGINT NOT NULL,
             created_by TEXT NOT NULL REFERENCES users(id)
         )
@@ -106,12 +106,16 @@ def initialize_language_preferences(c):
     """Keep the Chef's own choice independent of the initial account language."""
     c.execute("""CREATE TABLE IF NOT EXISTS v2_chef_language_preferences (
         user_id TEXT PRIMARY KEY REFERENCES users(id),
-        language TEXT NOT NULL CHECK(language IN ('pt','en'))
+        language TEXT NOT NULL CHECK(language IN ('pt','en','es'))
     )""")
+    # 01/01/2027: bases já existentes passam a aceitar o espanhol (como nos jogadores).
+    from player_language_defaults_v2 import allow_languages
+    allow_languages(c, "v2_chef_links")
+    allow_languages(c, "v2_chef_language_preferences")
 
 
 def set_language_preference(c, chef_id, language):
-    if type(language) is not str or language not in ('pt','en'):
+    if type(language) is not str or language not in ('pt','en','es'):
         raise ValueError("invalid_language")
     c.execute("""INSERT INTO v2_chef_language_preferences(user_id,language)
         VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET language=excluded.language""",

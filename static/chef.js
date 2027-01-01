@@ -3,7 +3,7 @@
 // The Chef experience shares The Mile's authentication and published nutrition data.
 // Athlete scope is resolved exclusively by the server from the current chef session.
 const el = id => document.getElementById(id);
-const locale = code => code === "en" ? "en-GB" : "pt-PT";
+const locale = code => code === "en" ? "en-GB" : code === "es" ? "es-ES" : "pt-PT";
 const labels = {
   pt: {
     login:"Área Chef", loginHint:"Acede ao planeamento do jogador associado.",
@@ -60,15 +60,60 @@ const mealNames = {
 };
 let csrf = "", sessionUser = null, chef = null, player = null;
 let lang = "pt", selectedDay = new Date(), activeTab = "home";
+let chefLanguages = ["pt","en"];
 let previewReadOnly = false;
 let menus = [], days = [], colors = {}, prescriptions = {}, executions = [];
 let chefWeekRequestId=0,chefSkeletonTimer=null,chefSkeletonVisible=false;
 let chefSwipeEntryDirection=0,chefSwipeEntryAnimation=null;
 let chefProfileSubpage=null;
-const txt = () => labels[lang];
+// Espanhol (01/01/2027): os ecrãs são desenhados em português e traduzidos à saída
+// (ver chefSpanishLayer); o inglês mantém os seus próprios textos.
+const L = () => lang === "en" ? "en" : "pt";
+const txt = () => labels[L()];
+// Camada de espanhol: traduz os textos portugueses já desenhados (texto, aria-label, title e
+// placeholder) com os dicionários da app (TM_ES) e do chef (TM_CHEF_ES). Só corre em «es».
+const chefSpanishLayer=(()=>{
+ const ATTRS=["aria-label","title","placeholder"];
+ let observer=null,table=null;
+ const dict=()=>table||(table=Object.assign({},window.TM_ES||{},window.TM_CHEF_ES||{}));
+ const tr=value=>{
+  if(typeof value!=="string")return value;
+  const key=value.trim();
+  if(!key||!Object.prototype.hasOwnProperty.call(dict(),key))return value;
+  return value.replace(key,dict()[key].trim());
+ };
+ const textNode=n=>{
+  const parent=n.parentElement;
+  if(!parent||/^(SCRIPT|STYLE|TEXTAREA)$/.test(parent.tagName)||parent.isContentEditable)return;
+  const next=tr(n.nodeValue);if(next!==n.nodeValue)n.nodeValue=next;
+ };
+ const element=e=>{for(const a of ATTRS){if(e.hasAttribute?.(a)){const v=e.getAttribute(a),next=tr(v);if(next!==v)e.setAttribute(a,next);}}};
+ const walk=root=>{
+  if(root.nodeType===3){textNode(root);return;}
+  if(root.nodeType!==1)return;
+  element(root);
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  for(let n=w.nextNode();n;n=w.nextNode())textNode(n);
+  root.querySelectorAll?.("[aria-label],[title],[placeholder]").forEach(element);
+ };
+ function apply(){
+  if(lang!=="es"){observer?.disconnect();observer=null;return;}
+  walk(document.body);
+  if(observer)return;
+  observer=new MutationObserver(list=>{
+   for(const m of list){
+    if(m.type==="childList")m.addedNodes.forEach(walk);
+    else if(m.type==="characterData")textNode(m.target);
+    else if(m.type==="attributes")element(m.target);
+   }
+  });
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+ }
+ return Object.freeze({apply});
+})();
 // Only the text of the existing Day/Week selector changes with the Chef language.
 function chefViewModeCaption(view){
- return (lang==="pt"?{day:"Dia",week:"Semana"}:{day:"Day",week:"Week"})[view]||view;
+ return (lang!=="en"?{day:"Dia",week:"Semana"}:{day:"Day",week:"Week"})[view]||view;
 }
 // Localise presentation only: the dish's original category and ID stay unchanged.
 const chefDishCategoryEnglish={
@@ -136,7 +181,8 @@ async function init(){
     if(!sessionUser || sessionUser.role!=="chef"){location.replace("/");return;}
     const me=await request("/api/v2/chef/me");
     chef=me.chef;player=me.player;
-    lang=chef.language==="en"?"en":"pt";
+    lang=["en","es"].includes(chef.language)?chef.language:"pt";
+    chefLanguages=Array.isArray(chef.languages)?chef.languages.filter(code=>["pt","en","es"].includes(code)):["pt","en"];
     prescriptions=(await request("/api/v2/chef/plans")).options_by_color||{};
     show("chef");
     if(previewReadOnly)window.tmAdminPreview?.enable({language:()=>lang});
@@ -185,7 +231,7 @@ function renderChefHomeSkeleton(){
  root.replaceChildren();
  root.className="chef-screen-home chef-screen-loading";
  root.setAttribute("aria-busy","true");
- const accessible=node("span","chef-skeleton-a11y",lang==="pt"
+ const accessible=node("span","chef-skeleton-a11y",lang!=="en"
    ?"A carregar o planeamento":"Loading the meal plan");
  root.append(accessible);
  if(chefViewMode==="week"){
@@ -266,7 +312,7 @@ function colorFor(day,meal){
 }
 function colorChip(color){
   return node("span","chip"+(color?" "+color:""),
-    color?(colorText[lang][color]||color):txt().noColor);
+    color?(colorText[L()][color]||color):txt().noColor);
 }
 function plannedMenu(day,meal){return menus.find(m=>m.menu_date===day&&m.meal===meal);}
 function mealPhoto(item){
@@ -297,7 +343,7 @@ function executionForm(date,meal,card){
   // Execution remains limited to lunch/dinner; the backend keeps an immutable history.
   if(meal!=="lunch"&&meal!=="dinner")return;
   const now=executions.find(e=>e.menu_date===date&&e.meal===meal);
-  const pt=lang==="pt";
+  const pt=lang!=="en";
   const names=pt
     ?{served_planned:"Servido conforme planeado",served_changed:"Servido com alterações",ate_out:"Jogador comeu fora",chef_off:"Chef de folga"}
     :{served_planned:"Served as planned",served_changed:"Served with changes",ate_out:"Player ate out",chef_off:"Chef off duty"};
@@ -435,7 +481,7 @@ function executionForm(date,meal,card){
 }
 function editMenuForm(date,meal,item,slot){
  if(date<dateKey(new Date()))return;
- const pt=lang==="pt";
+ const pt=lang!=="en";
  const holder=node("div","chef-menu-editor");
  const heading=node("h3","chef-menu-editor-title",pt
    ?(item?"Alterar prato":"Definir prato")
@@ -659,7 +705,7 @@ function chefMenuWeekRange(start,end){
 }
 function chefMenuWeekday(date){
  const weekday=format(date,{weekday:"long"});
- const concise=lang==="pt"?weekday.replace(/-feira$/i,""):weekday;
+ const concise=lang!=="en"?weekday.replace(/-feira$/i,""):weekday;
  return concise.replace(/^./u,letter=>letter.toLocaleUpperCase(locale(lang)));
 }
 function dateDescription(value,options={weekday:"long",day:"numeric",month:"long",year:"numeric"}){
@@ -750,11 +796,11 @@ function chefMenuPhoto(item){
  frame.append(zoom);
  photo.onerror=()=>frame.remove();
  frame.setAttribute("role","button");frame.tabIndex=0;
- frame.setAttribute("aria-label",lang==="pt"?"Ampliar fotografia do prato":"Enlarge dish photo");
+ frame.setAttribute("aria-label",lang!=="en"?"Ampliar fotografia do prato":"Enlarge dish photo");
  const open=()=>{
   const overlay=node("div","chef-photo-overlay");
   const close=node("button","chef-photo-close","×");close.type="button";
-  close.setAttribute("aria-label",lang==="pt"?"Fechar fotografia":"Close photo");
+  close.setAttribute("aria-label",lang!=="en"?"Fechar fotografia":"Close photo");
   const large=node("img","chef-photo-large");large.src=photo.src;large.alt=photo.alt;
   const dismiss=()=>{document.removeEventListener("keydown",onKey);overlay.remove();};
   const onKey=event=>{if(event.key==="Escape")dismiss();};
@@ -778,8 +824,8 @@ function appendChefMenuDish(host,item,emptyLabel){
  const nameEl=node("div",item?"chef-dish-name":"chef-dish-pending",display);
  // Menus (28/11): a category the player swapped shows who changed it.
  if(item?.changed_by_player)nameEl.append(node("span","chef-menu-player-change",item.added_by_player
-  ?(lang==="pt"?"Adicionado pelo jogador":"Added by the player")
-  :(lang==="pt"?"Alterado pelo jogador":"Changed by the player")));
+  ?(lang!=="en"?"Adicionado pelo jogador":"Added by the player")
+  :(lang!=="en"?"Alterado pelo jogador":"Changed by the player")));
  wrap.append(nameEl);
  const photo=chefMenuPhoto(item);if(photo)wrap.append(photo);
  host.append(wrap);
@@ -792,18 +838,18 @@ function renderChefMeal(date,meal,expanded=false,onlyPrescription=false,colorOve
  const heading=node("span","chef-meal-heading");
  const symbol=node("span","chef-meal-icon");symbol.append(iconForMeal(meal));
 
- const title=node("strong","",mealNames[lang][meal]);
+ const title=node("strong","",mealNames[L()][meal]);
  if(!onlyPrescription&&(meal==="lunch"||meal==="dinner")){
   const latest=executions.find(item=>item.menu_date===date&&item.meal===meal);
   if(latest){
    // Neutral registration indicator for all execution states, including meals not served.
    // Match the player's closed-meal badge without claiming every meal was served.
    const label=node("span","chef-meal-registered");
-   label.setAttribute("aria-label",lang==="pt"?"Execução registada":"Execution recorded");
+   label.setAttribute("aria-label",lang!=="en"?"Execução registada":"Execution recorded");
    const icon=node("span","chef-meal-registered-icon");
    icon.setAttribute("aria-hidden","true");
    icon.append(iconToSvg(chefExecutionConfirmIcon));
-   label.append(icon,node("span","",lang==="pt"?"Registado":"Recorded"));
+   label.append(icon,node("span","",lang!=="en"?"Registado":"Recorded"));
    title.append(label);
   }
  }
@@ -854,7 +900,7 @@ function renderChefDaily(root){
  for(const meal of mealOrder){
   if(!mealAvailable(date,meal))continue;
   const cell=node("div","chef-day-color tone-"+mealTone(date,meal));
-  cell.setAttribute("aria-label",mealNames[lang][meal]);
+  cell.setAttribute("aria-label",mealNames[L()][meal]);
   cell.append(iconForMeal(meal),node("span","chef-day-bar"));
   strip.append(cell);
  }
@@ -869,7 +915,7 @@ function chefWeekDetailLabel(date){
    .replace(/^./,letter=>letter.toLocaleUpperCase(locale(lang)));
  const d=String(date.getDate()).padStart(2,"0");
  const m=String(date.getMonth()+1).padStart(2,"0");
- const datePart=lang==="pt"?d+"/"+m:m+"/"+d;
+ const datePart=lang!=="en"?d+"/"+m:m+"/"+d;
  const microcycle=chefClassificationLabel(classificationFor(dateKey(date)));
  return weekday+", "+datePart+(microcycle?" · "+microcycle:"");
 }
@@ -937,7 +983,7 @@ function renderChefWeekly(root){
    const cell=node("button","chef-week-cell tone-"+color+(available?"":" unavailable")+(active?" selected":""));
    cell.type="button";cell.disabled=!available;
    cell.append(iconForMeal(meal));
-   cell.setAttribute("aria-label",mealNames[lang][meal]+", "+key+"; "+(available?(lang==="pt"?"abrir detalhes":"open details"):(lang==="pt"?"não prevista":"not scheduled")));
+   cell.setAttribute("aria-label",mealNames[L()][meal]+", "+key+"; "+(available?(lang!=="en"?"abrir detalhes":"open details"):(lang!=="en"?"não prevista":"not scheduled")));
    if(available)cell.onclick=()=>{
     selectChefWeekDay(new Date(key+"T12:00:00"),active?null:{date:key,meal});
    };
@@ -953,10 +999,10 @@ function renderChefWeekly(root){
   const top=node("div","chef-week-detail-head");
   const title=node("div","chef-week-detail-identity");
   title.append(node("span","chef-week-detail-date",chefWeekDetailLabel(dt)));
-  title.append(node("h2","chef-week-detail-meal",mealNames[lang][meal]));
+  title.append(node("h2","chef-week-detail-meal",mealNames[L()][meal]));
   top.append(title);
   const close=node("button","chef-week-close","×");close.type="button";
-  close.setAttribute("aria-label",lang==="pt"?"Fechar detalhes":"Close details");
+  close.setAttribute("aria-label",lang!=="en"?"Fechar detalhes":"Close details");
   close.onclick=()=>{chefWeekSelection=null;render();};
   top.append(close);panel.append(top);
   // For lunch/dinner, highlight only the planned dish and photo.
@@ -993,8 +1039,8 @@ function publishedChefColors(){
 function renderPlan(root){
  const available=publishedChefColors();
  const filters=node("nav","plans-filters");
- filters.setAttribute("aria-label",lang==="pt"?"Categorias de planos":"Plan categories");
- for(const [key,label] of [["todos",lang==="pt"?"Todos":"All"],["cores",lang==="pt"?"Cores":"Colours"]]){
+ filters.setAttribute("aria-label",lang!=="en"?"Categorias de planos":"Plan categories");
+ for(const [key,label] of [["todos",lang!=="en"?"Todos":"All"],["cores",lang!=="en"?"Cores":"Colours"]]){
   const button=node("button","plans-filter"+(chefPlanCategory===key?" selected":""),label);
   button.type="button";button.setAttribute("aria-pressed",String(chefPlanCategory===key));
   button.onclick=()=>{if(chefPlanCategory!==key){chefPlanCategory=key;chefPlanSelectedColor=null;render();}};
@@ -1002,11 +1048,11 @@ function renderPlan(root){
  }
  root.append(filters);
  const sub=node("nav","plans-subfilters");
- sub.setAttribute("aria-label",lang==="pt"?"Selecionar plano":"Select plan");
+ sub.setAttribute("aria-label",lang!=="en"?"Selecionar plano":"Select plan");
  const detail=node("div","chef-plan-detail");
  root.append(sub,detail);
  if(!available.length){
-  detail.append(node("p","muted",lang==="pt"?"Ainda não existem planos alimentares publicados.":"No meal plans have been published yet."));
+  detail.append(node("p","muted",lang!=="en"?"Ainda não existem planos alimentares publicados.":"No meal plans have been published yet."));
   return;
  }
  const renderColor=(color,target)=>{
@@ -1019,7 +1065,7 @@ function renderPlan(root){
   if(!available.includes(chefPlanSelectedColor))chefPlanSelectedColor=available[0];
   for(const color of available){
    const button=node("button","plans-subfilter"+(chefPlanSelectedColor===color?" selected":""),
-     colorText[lang][color]||color);
+     colorText[L()][color]||color);
    button.type="button";button.setAttribute("aria-pressed",String(chefPlanSelectedColor===color));
    button.onclick=()=>{chefPlanSelectedColor=color;render();};
    sub.append(button);
@@ -1028,7 +1074,7 @@ function renderPlan(root){
  }
  for(const color of available){
   const group=node("details","plans-all-group");
-  const heading=node("summary","",colorText[lang][color]||color);
+  const heading=node("summary","",colorText[L()][color]||color);
   const body=node("div","plans-all-body");
   group.append(heading,body);
   group.addEventListener("toggle",()=>{
@@ -1042,13 +1088,13 @@ function renderPlan(root){
 function renderChefMenuWeekNavigation(root){
  const start=monday(selectedDay),end=shift(start,6);
  const nav=node("nav","chef-menu-week-navigation");
- nav.setAttribute("aria-label",lang==="pt"?"Navegar entre semanas dos menus":"Navigate menu weeks");
+ nav.setAttribute("aria-label",lang!=="en"?"Navegar entre semanas dos menus":"Navigate menu weeks");
  const prev=node("button","chef-menu-week-arrow","‹");
  prev.type="button";
- prev.setAttribute("aria-label",lang==="pt"?"Semana anterior":"Previous week");
+ prev.setAttribute("aria-label",lang!=="en"?"Semana anterior":"Previous week");
  const next=node("button","chef-menu-week-arrow","›");
  next.type="button";
- next.setAttribute("aria-label",lang==="pt"?"Semana seguinte":"Next week");
+ next.setAttribute("aria-label",lang!=="en"?"Semana seguinte":"Next week");
  const period=node("strong","chef-menu-week-range",chefMenuWeekRange(start,end));
  const change=async delta=>{
    prev.disabled=next.disabled=true;
@@ -1072,10 +1118,10 @@ function renderChefMenuDay(root,key){
  for(const meal of ["lunch","dinner"]){
   const item=plannedMenu(key,meal),color=mealTone(key,meal);
   const slot=node("article","chef-menu-entry "+(item?"tone-"+color:"tone-neutral chef-menu-unassigned"));
-  slot.append(node("div","chef-menu-meal-label",mealNames[lang][meal]));
+  slot.append(node("div","chef-menu-meal-label",mealNames[L()][meal]));
   appendChefMenuDish(slot,item,txt().pending);
   if(key>=dateKey(new Date())){
-   const edit=miniButton(lang==="pt"?(item?"Alterar prato":"Definir prato"):(item?"Change dish":"Set dish"),()=>{
+   const edit=miniButton(lang!=="en"?(item?"Alterar prato":"Definir prato"):(item?"Change dish":"Set dish"),()=>{
     const existing=slot.querySelector(".chef-menu-editor");
     if(existing){existing.remove();return;}
     editMenuForm(key,meal,item,slot);
@@ -1207,6 +1253,87 @@ function renderChefPassword(page){
  };
  section.append(form);page.append(section);
 }
+const CHEF_LANGUAGE_NAMES={pt:"Português",en:"English",es:"Español"};
+let chefLanguageSaving=false,chefLanguageSheet=null;
+async function changeChefLanguage(code,feedback){
+ if(previewReadOnly||chefLanguageSaving||code===lang||!chefLanguages.includes(code))return false;
+ chefLanguageSaving=true;feedback.textContent="";
+ try{
+  await request("/api/v2/chef/preferences","PUT",{language:code});
+  // Saindo do espanhol, os textos já traduzidos no ecrã voltam ao original com um recarregamento.
+  if(lang==="es"){location.reload();return true;}
+  lang=code;chef.language=code;
+  // Refresh published Planos, then reload the current week's Menus: dish names are
+  // translated by /api/v2/chef/menus in the newly persisted Chef language.
+  // Neither request changes menu assignments or nutritional prescriptions.
+  const updated=await request("/api/v2/chef/plans").catch(()=>null);
+  if(updated?.options_by_color)prescriptions=updated.options_by_color;
+  await loadWeek();
+  return true;
+ }catch(error){
+  feedback.textContent=error.adminPreview?error.message:txt().fail;
+  return false;
+ }finally{chefLanguageSaving=false;}
+}
+function closeChefLanguageSheet(){
+ const st=chefLanguageSheet;if(!st)return;chefLanguageSheet=null;
+ document.removeEventListener("keydown",st.onKey);
+ document.body.classList.remove("chef-language-sheet-open");
+ st.sheet.classList.remove("is-open");st.backdrop.classList.remove("is-open");
+ setTimeout(()=>{st.sheet.remove();st.backdrop.remove();},270);
+ st.previous?.focus?.();
+}
+// Uma só escolha: tocar num idioma aplica e fecha; tocar fora, arrastar o topo ou Esc fecha sem mudar.
+function openChefLanguageSheet(rowFeedback){
+ if(previewReadOnly||chefLanguageSaving)return;
+ closeChefLanguageSheet();
+ const previous=document.activeElement;
+ const backdrop=node("div","chef-language-backdrop");
+ const sheet=node("section","chef-language-sheet");
+ sheet.setAttribute("role","dialog");sheet.setAttribute("aria-modal","true");sheet.setAttribute("aria-label",txt().language);
+ const grabber=node("div","chef-language-grabber");grabber.setAttribute("aria-hidden","true");
+ const head=node("div","chef-language-head");head.append(node("strong","",txt().language));
+ const body=node("div","chef-language-body");
+ const list=node("div","chef-language-list");list.setAttribute("role","radiogroup");list.setAttribute("aria-label",txt().language);
+ const error=node("p","chef-language-error");error.setAttribute("role","alert");
+ const paint=selected=>{for(const option of list.children){const on=option.dataset.language===selected;
+  option.setAttribute("aria-checked",String(on));option.classList.toggle("is-selected",on);option.disabled=chefLanguageSaving;}};
+ for(const code of chefLanguages){
+  const option=node("button","chef-language-option");option.type="button";option.dataset.language=code;
+  option.setAttribute("role","radio");option.lang=locale(code);
+  const check=node("span","chef-language-check");check.setAttribute("aria-hidden","true");
+  check.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5 10 17l8.5-10"/></svg>';
+  option.append(node("span","chef-language-label",CHEF_LANGUAGE_NAMES[code]),check);
+  option.onclick=async()=>{
+   if(chefLanguageSaving)return;
+   if(code===lang){closeChefLanguageSheet();return;}
+   paint(code);
+   const done=await changeChefLanguage(code,error);
+   if(chefLanguageSheet?.sheet!==sheet)return;
+   if(done){closeChefLanguageSheet();return;}
+   paint(lang);
+  };
+  list.append(option);
+ }
+ body.append(list,error);sheet.append(grabber,head,body);
+ const onKey=e=>{if(e.key==="Escape"&&!chefLanguageSaving)closeChefLanguageSheet();};
+ document.addEventListener("keydown",onKey);
+ backdrop.onclick=()=>{if(!chefLanguageSaving)closeChefLanguageSheet();};
+ let dragStart=null;
+ for(const handle of [grabber,head]){
+  handle.addEventListener("touchstart",e=>{dragStart=e.touches[0].clientY;},{passive:true});
+  handle.addEventListener("touchend",e=>{
+   if(dragStart!==null&&e.changedTouches[0].clientY-dragStart>60&&!chefLanguageSaving)closeChefLanguageSheet();
+   dragStart=null;
+  },{passive:true});
+ }
+ chefLanguageSheet={sheet,backdrop,onKey,previous,rowFeedback};
+ document.body.append(backdrop,sheet);
+ document.body.classList.add("chef-language-sheet-open");
+ paint(lang);
+ requestAnimationFrame(()=>{backdrop.classList.add("is-open");sheet.classList.add("is-open");});
+ list.querySelector(".is-selected")?.focus({preventScroll:true});
+}
 function renderProfile(root){
  const page=node("div","chef-profile");
  if(chefProfileSubpage==="notifications"){renderChefNotifications(page);root.append(page);return;}
@@ -1218,32 +1345,6 @@ function renderProfile(root){
   node("span","",chef?.username?"@"+chef.username:""));
  page.append(identity);
 
- const segment=node("div","chef-language-selector");
- segment.setAttribute("role","group");segment.setAttribute("aria-label",txt().language);
- const languageFeedback=node("p","profile-language-feedback");
- languageFeedback.setAttribute("role","status");languageFeedback.setAttribute("aria-live","polite");
- for(const code of ["pt","en"]){
-  const button=node("button",lang===code?"active":"",code.toUpperCase());
-  button.type="button";button.disabled=previewReadOnly;
-  button.setAttribute("aria-pressed",String(lang===code));
-  button.onclick=async()=>{
-   if(previewReadOnly||lang===code)return;
-   button.disabled=true;languageFeedback.textContent="";
-   try{
-    await request("/api/v2/chef/preferences","PUT",{language:code});
-    lang=code;chef.language=code;
-    // Refresh published Planos, then reload the current week's Menus.
-    // Dish names are translated by /api/v2/chef/menus using the newly
-    // persisted Chef language. Re-rendering the old menus cache here would
-    // show Portuguese dish names beneath English buttons until a full reload.
-    // Neither request changes menu assignments or nutritional prescriptions.
-    const updated=await request("/api/v2/chef/plans").catch(()=>null);
-    if(updated?.options_by_color)prescriptions=updated.options_by_color;
-    await loadWeek();
-   }catch(error){button.disabled=false;languageFeedback.textContent=error.adminPreview?error.message:txt().fail;}
-  };
-  segment.append(button);
- }
  const notifications=node("button","profile-notifications-card");
  notifications.type="button";
  const bell=node("span","profile-notification-icon");
@@ -1254,11 +1355,20 @@ function renderProfile(root){
  notifications.onclick=()=>chefProfileOpenSubpage("notifications");
  page.append(notifications);
 
- // Independent universal-height language card, placed under Notifications.
- const languageCard=node("section","profile-language-card");
- languageCard.setAttribute("aria-label",txt().language);
- languageCard.append(node("span","profile-language-label",txt().language),segment,languageFeedback);
- page.append(languageCard);
+ // Idioma (01/01/2027): linha igual à das Notificações que abre a folha de baixo, como nos jogadores.
+ const languageRow=node("button","profile-notifications-card profile-language-open");
+ languageRow.type="button";languageRow.setAttribute("aria-haspopup","dialog");
+ languageRow.setAttribute("aria-label",txt().language+": "+CHEF_LANGUAGE_NAMES[lang]);
+ const globe=node("span","profile-notification-icon");globe.setAttribute("aria-hidden","true");
+ globe.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.3 2.4 3.4 5.2 3.4 8.5s-1.1 6.1-3.4 8.5c-2.3-2.4-3.4-5.2-3.4-8.5s1.1-6.1 3.4-8.5Z"/></svg>';
+ const languageArrow=node("span","profile-action-chevron","›");languageArrow.setAttribute("aria-hidden","true");
+ languageRow.append(globe,node("span","profile-notification-label",txt().language),
+  node("span","profile-language-current",CHEF_LANGUAGE_NAMES[lang]),languageArrow);
+ languageRow.disabled=previewReadOnly;
+ const languageFeedback=node("p","profile-language-row-feedback");
+ languageFeedback.setAttribute("role","status");languageFeedback.setAttribute("aria-live","polite");
+ languageRow.onclick=()=>openChefLanguageSheet(languageFeedback);
+ page.append(languageRow,languageFeedback);
 
  const actions=node("div","profile-actions-card");
  const password=chefProfileAction(txt().changePassword,"key-01",()=>chefProfileOpenSubpage("password"),true);
@@ -1322,11 +1432,11 @@ function bounceChefSelection(nav){
  indicator.addEventListener("animationend",()=>indicator.classList.remove("mile-segment-bounce"),{once:true});
 }
 function render(){
-  document.documentElement.lang=lang==="pt"?"pt-PT":"en";
+  document.documentElement.lang=lang==="en"?"en":lang==="es"?"es-ES":"pt-PT";
   el("player-label").textContent=txt().player.toUpperCase();
   el("player-name").textContent=player.name;
   el("page-context").textContent=previewReadOnly
-    ?(lang==="pt"?"Visualização administrativa · apenas leitura":"Admin preview · read-only")
+    ?(lang!=="en"?"Visualização administrativa · apenas leitura":"Admin preview · read-only")
     :txt().readOnly;
   document.body.classList.toggle("chef-profile-active",activeTab==="profile");
   if(activeTab!=="profile")chefProfileSubpage=null;
@@ -1340,7 +1450,7 @@ function render(){
     button.setAttribute("aria-current",activeTab===tab?"page":"false");
   }
   el("chef-view-mode").hidden=activeTab!=="home";
-  el("chef-view-mode").setAttribute("aria-label",lang==="pt"?"Vista de planeamento":"Planning view");
+  el("chef-view-mode").setAttribute("aria-label",lang!=="en"?"Vista de planeamento":"Planning view");
   for(const button of el("chef-view-mode").querySelectorAll("[data-view]")){
     button.textContent=chefViewModeCaption(button.dataset.view);
     button.setAttribute("aria-pressed",String(button.dataset.view===chefViewMode));
@@ -1351,7 +1461,8 @@ function render(){
   if(activeTab==="menus")renderMenus(screen);
   if(activeTab==="profile")renderProfile(screen);
   paintChefIcons();
-  window.themileChefChatDemo?.setLanguage(lang);
+  window.themileChefChatDemo?.setLanguage(L());
+  chefSpanishLayer.apply();
   syncChefSelection(el("chef-view-mode"));
   syncChefSelection(nav);
   window.tmNotificationInbox?.paint();

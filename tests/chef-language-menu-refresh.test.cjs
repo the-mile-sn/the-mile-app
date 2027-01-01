@@ -8,8 +8,9 @@ const vm=require("node:vm");
 const chef=fs.readFileSync("static/chef.js","utf8");
 
 test("Chef language preference reloads translated week menus before displaying the chosen language",()=>{
- const start=chef.indexOf("function renderProfile(root){");
- const end=chef.indexOf("const notifications=node",start);
+ // 01/01/2027: a mudança de idioma passou para changeChefLanguage (folha de baixo, como nos jogadores).
+ const start=chef.indexOf("async function changeChefLanguage(code,feedback){");
+ const end=chef.indexOf("function closeChefLanguageSheet(",start);
  assert.ok(start>=0&&end>start);
  const handler=chef.slice(start,end);
  const saved=handler.indexOf('await request("/api/v2/chef/preferences","PUT",{language:code})');

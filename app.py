@@ -722,7 +722,7 @@ def application(env, start_response):
             '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css', '/notification-inbox-v2.js': 'notification-inbox-v2.js', '/notification-inbox-v2.css': 'notification-inbox-v2.css', '/notification-activation-v2.js': 'notification-activation-v2.js', '/notification-activation-v2.css': 'notification-activation-v2.css',
             '/chef-chat-demo.js': 'chef-chat-demo.js', '/chef-chat-demo.css': 'chef-chat-demo.css', '/tm-admin-preview.js': 'tm-admin-preview.js', '/tm-admin-preview.css': 'tm-admin-preview.css',
             '/jogador-v2': 'jogador-v2.html', '/jogador-v2.js': 'jogador-v2.js', '/jogador-v2.css': 'jogador-v2.css',
-            '/player-consumption.css': 'player-consumption.css', '/player-language-sheet.css': 'player-language-sheet.css',
+            '/player-consumption.css': 'player-consumption.css', '/player-language-sheet.css': 'player-language-sheet.css', '/chef-language-sheet.css': 'chef-language-sheet.css', '/chef-i18n-es.js': 'chef-i18n-es.js',
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
             '/player-plan-recipes.css': 'player-plan-recipes.css',
@@ -1438,6 +1438,12 @@ def application(env, start_response):
                 if user['role'] != 'chef': raise Problem(403,'forbidden')
                 athlete=chef_accounts_v2.assigned_athlete(c,user['id'])
                 if not athlete: raise Problem(403,'chef_unlinked')
+                # Espanhol (01/01/2027): igual aos jogadores — só para quem está em
+                # MILE_PLAYER_ES_USERNAMES («*» = todos); fora disso, um «es» guardado mostra PT.
+                chef_spanish=player_language_v2.spanish_available(c,user['id'])
+                chef_language=athlete['language'] if athlete['language'] in ('pt','en') or (
+                    athlete['language']=='es' and chef_spanish) else 'pt'
+
                 aid=athlete['id']
                 if path.startswith('/api/v2/chef/chat'):
                     # Deliberately disabled until shared DB and reviewed migration
@@ -1454,14 +1460,16 @@ def application(env, start_response):
                     return respond(status,output)
                 if path == '/api/v2/chef/preferences' and method == 'PUT':
                     body=read_json(env)
-                    if not isinstance(body,dict) or set(body) != {'language'} or body['language'] not in ('pt','en'):
+                    if not isinstance(body,dict) or set(body) != {'language'} or body['language'] not in (
+                            ('pt','en','es') if chef_spanish else ('pt','en')):
                         raise Problem(400,'invalid_language')
                     chef_accounts_v2.set_language_preference(c,user['id'],body['language'])
                     c.commit()
                     return respond(200,{'language':body['language']})
                 if path == '/api/v2/chef/me' and method == 'GET':
                     return respond(200,{'chef':{'id':user['id'],'name':user['name'],
-                         'username':user['username'],'language':athlete['language']},
+                         'username':user['username'],'language':chef_language,
+                         'languages':['pt','en']+(['es'] if chef_spanish else [])},
                          'player':{'id':aid,'name':athlete['name']}})
                 if path == '/api/v2/chef/menu-executions' and method=='GET':
                     q=parse_qs(env.get('QUERY_STRING',''))
@@ -1508,9 +1516,9 @@ def application(env, start_response):
                     search=(q.get('q') or [''])[0]
                     if not isinstance(search,str) or len(search)>90:
                         raise Problem(400,'invalid_search')
-                    if app_content_i18n_v2.enabled(athlete['language']) and (
+                    if app_content_i18n_v2.enabled(chef_language) and (
                             app_content_i18n_v2.translation_store_available(c)):
-                        dishes=app_content_i18n_v2.search_approved_dishes(c,search)
+                        dishes=app_content_i18n_v2.search_approved_dishes(c,search,language=chef_language)
                     else:
                         rows=c.execute("""SELECT id,name_pt,category
                           FROM v2_dish_library WHERE active=1
@@ -1526,7 +1534,7 @@ def application(env, start_response):
                         raise Problem(400,'invalid_menu_range')
                     player_menu_changes_v2.annotate(c,aid,items)
                     items=app_content_i18n_v2.localise_dish_menus(
-                        c,items,language=athlete['language'])
+                        c,items,language=chef_language)
                     return respond(200,{'menus':items})
                 if method != 'GET': raise Problem(403,'forbidden')
                 if path == '/api/v2/chef/calendar':
@@ -1560,7 +1568,7 @@ def application(env, start_response):
                 if path == '/api/v2/chef/plans':
                     # Language belongs to the authenticated chef, never a client
                     # supplied athlete id; the presentation gate defaults OFF.
-                    language=athlete['language'] if athlete['language'] in ('pt','en') else 'pt'
+                    language=chef_language
                     return respond(200,{'options_by_color':food_plan_player_v2.player_plans(
                         c,aid,language=language)['options_by_color']})
                 raise Problem(404,'not_found')
