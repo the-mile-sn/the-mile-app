@@ -722,7 +722,7 @@ def application(env, start_response):
             '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css', '/notification-inbox-v2.js': 'notification-inbox-v2.js', '/notification-inbox-v2.css': 'notification-inbox-v2.css', '/notification-activation-v2.js': 'notification-activation-v2.js', '/notification-activation-v2.css': 'notification-activation-v2.css',
             '/chef-chat-demo.js': 'chef-chat-demo.js', '/chef-chat-demo.css': 'chef-chat-demo.css', '/tm-admin-preview.js': 'tm-admin-preview.js', '/tm-admin-preview.css': 'tm-admin-preview.css',
             '/jogador-v2': 'jogador-v2.html', '/jogador-v2.js': 'jogador-v2.js', '/jogador-v2.css': 'jogador-v2.css',
-            '/player-consumption.css': 'player-consumption.css',
+            '/player-consumption.css': 'player-consumption.css', '/player-language-sheet.css': 'player-language-sheet.css',
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
             '/player-plan-recipes.css': 'player-plan-recipes.css',

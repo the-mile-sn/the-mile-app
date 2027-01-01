@@ -54,9 +54,9 @@ test("playerText uses Spanish only for es and falls back to Portuguese",()=>{
   assert.equal(ctx.playerText("Ver receita","View recipe"),"Ver receita");
 });
 
-test("ES button exists but stays hidden unless the server offers Spanish",()=>{
-  assert.match(html,/<button type="button" data-language="es" aria-pressed="false" hidden>ES<\/button>/);
-  assert.match(js,/button\.hidden=!playerLanguagesAvailable\.includes\(button\.dataset\.language\)/);
+test("Spanish is offered in the language sheet only when the server lists it",()=>{
+  assert.match(js,/playerLanguagesAvailable=preferences\.languages\.filter\(code=>\["pt","en","es"\]\.includes\(code\)\)/);
+  assert.match(js,/for\(const code of playerLanguagesAvailable\)/);
   assert.match(js,/if\(!playerLanguagesAvailable\.includes\(code\)/);
   assert.match(js,/playerUiLanguage=language==="en"\|\|language==="es"\?language:"pt"/);
 });
