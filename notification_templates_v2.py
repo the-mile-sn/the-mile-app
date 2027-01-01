@@ -153,17 +153,18 @@ def validate_translation(key, field, text):
 
 
 def render_template(key, language, *, first_name=None, c=None):
-    """PT canonical; EN only from the shared approved translation store."""
+    """PT canonical; EN/ES only from the shared approved translation store."""
     title,body=source_copy(key,c)
-    if language=="en-GB":
+    target={"en-GB":"en","es-ES":"es"}.get(language)
+    if target:
         if c is None:
             raise ValueError("notification_translation_unavailable")
         from content_translations_v2 import resolve
         translated=[]
         for field,source in (("title",title),("body",body)):
             result=resolve(c,entity_kind="notification",entity_id=key,field_path=field,
-                           source_text=source,language="en")
-            if result["status"]!="approved" or result["language"]!="en":
+                           source_text=source,language=target)
+            if result["status"]!="approved" or result["language"]!=target:
                 raise ValueError("notification_translation_requires_review")
             validate_translation(key,field,result["text"])
             translated.append(result["text"])

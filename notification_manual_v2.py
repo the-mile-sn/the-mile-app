@@ -32,9 +32,12 @@ def recipient_locale(c, uid):
         """,(uid,)).fetchone()
     else:
         raise ValueError("recipient_unavailable")
-    if not preference or preference["language"] not in ("pt","en"):
+    locales = {"pt":"pt-PT","en":"en-GB"}
+    if row["role"] == "player":
+        locales["es"] = "es-ES"
+    if not preference or preference["language"] not in locales:
         raise ValueError("invalid_recipient_locale")
-    return {"pt":"pt-PT","en":"en-GB"}[preference["language"]]
+    return locales[preference["language"]]
 
 
 def _key(item):

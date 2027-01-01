@@ -35,6 +35,23 @@ class ManualNotificationTests(unittest.TestCase):
         self.assertEqual(recipient_locale(self.c,"p"),"en-GB")
         self.assertEqual(recipient_locale(self.c,"chef"),"en-GB")
 
+    def test_spanish_player_gets_spanish_locale_and_chef_never(self):
+        self.c.execute("UPDATE v2_player_language_preferences SET language='es' WHERE user_id='p'")
+        self.assertEqual(recipient_locale(self.c,"p"),"es-ES")
+        self.c.execute("UPDATE v2_chef_language_preferences SET language='es' WHERE user_id='chef'")
+        with self.assertRaisesRegex(ValueError,"invalid_recipient_locale"):
+            recipient_locale(self.c,"chef")
+
+    def test_spanish_custom_copy_is_required_and_used(self):
+        self.c.execute("UPDATE v2_player_language_preferences SET language='es' WHERE user_id='p'")
+        selection=[{"recipient_id":"p"}]
+        with self.assertRaisesRegex(ValueError,"missing_custom_language"):
+            prepare(self.c,authorised_athlete_ids=["a"],kind="custom",now=self.now,selections=selection,
+                    custom_copy={"pt-PT":{"title":"Olá","body":"Mensagem"}})
+        rows=prepare(self.c,authorised_athlete_ids=["a"],kind="custom",now=self.now,selections=selection,
+                     custom_copy={"es-ES":{"title":"Hola","body":"Mensaje"}})
+        self.assertEqual((rows[0]["language"],rows[0]["title"],rows[0]["body"]),("es-ES","Hola","Mensaje"))
+
     def test_game_revalidated_at_confirmation(self):
         self.assertEqual(self.prepare_game()[0]["title"],"Formulário de jogo")
         self.c.execute("INSERT INTO v2_post_match_responses VALUES ('a','latest')")
