@@ -515,3 +515,9 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-player-profile-header .tm-p
 @media (max-width:830px){
  html.tm-tabbar-on[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-head-actions{position:static;height:auto}
 }
+
+/* 01/01/2027: perfil do chef — «Idioma da app» também em lista, igual ao do cliente. */
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options.is-select{padding:0!important;background:none!important;border-radius:0!important}
+html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options.is-select .tm-select-trigger{
+ height:34px!important;min-height:34px!important;padding:0 12px 0 14px!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;
+}
