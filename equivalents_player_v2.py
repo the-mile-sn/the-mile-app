@@ -46,7 +46,7 @@ STOP = {"e", "com", "de", "do", "da", "em", "ao", "à", "servido", "servida", "s
 SIDE_WORDS = {
     "en": {"Arroz": "basmati rice, brown rice, wild rice, jasmine rice, saffron rice, fried rice, rice, risotto, paella",
            "Arroz basmati": "basmati rice, basmati",
-           "Massa": "spaghetti, penne, fusilli, tagliatelle, linguine, rigatoni, fettuccine, macaroni, rice noodles, egg noodles, noodles, lasagne, pasta",
+           "Massa": "spaghetti, penne, fusilli, tagliatelle, linguine, rigatoni, fettuccine, macaroni, rice noodles, egg noodles, noodles, lasagne, cannelloni, ravioli, tortellini, pasta",
            "Quinoa": "quinoa", "Couscous": "couscous, bulgur",
            "Batata cozida": "mashed potatoes, mashed potato, potato purée, boiled potatoes, boiled potato",
            "Batata assada": "roasted potatoes, roast potatoes, roasted potato, baked potatoes, baked potato, rustic potatoes, baby potatoes, oven potatoes",
@@ -56,7 +56,7 @@ SIDE_WORDS = {
            "Gnocchi": "gnocchi",
            "Leguminosas": "red kidney beans, kidney beans, black beans, white beans, butter beans, pinto beans, beans, chickpeas, lentils, legumes, pulses"},
     "es": {"Arroz": "arroz", "Arroz basmati": "arroz basmati",
-           "Massa": "espaguetis, espagueti, penne, fusilli, tallarines, macarrones, fideos de arroz, fideos, noodles, lasaña, pasta",
+           "Massa": "espaguetis, espagueti, penne, fusilli, tallarines, macarrones, fideos de arroz, fideos, noodles, lasaña, canelones, raviolis, tortellini, pasta",
            "Quinoa": "quinoa, quinua", "Couscous": "cuscús, bulgur",
            "Batata cozida": "puré de patata, patatas cocidas, patata cocida",
            "Batata assada": "patatas asadas, patata asada, patatas al horno, patatas rústicas, patatas baby",
