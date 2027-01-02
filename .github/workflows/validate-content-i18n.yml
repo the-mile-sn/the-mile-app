@@ -53,7 +53,8 @@ jobs:
               # chef-language-sheet.css: Chef › Perfil › Idioma com a mesma folha dos jogadores (aprovada 01/01/2027).
               # player-language-sheet.css: linha Perfil › Idioma com lista em folha de baixo (aprovada 01/01/2027).
               # chef.css: limpeza de regras antigas sem uso (02/01/2027).
-              static/jogador-v2.html|static/jogador-v2.css|static/chef.html|static/chef.css|static/chef-chat-demo.css|static/player-plan-recipes.css|static/tm-admin-preview.css|static/player-language-sheet.css|static/chef-language-sheet.css) ;;
+              # player-equivalents.css: botão e folha dos equivalentes (canvas aprovado 02/01/2027).
+              static/jogador-v2.html|static/jogador-v2.css|static/chef.html|static/chef.css|static/chef-chat-demo.css|static/player-plan-recipes.css|static/tm-admin-preview.css|static/player-language-sheet.css|static/chef-language-sheet.css|static/player-equivalents.css) ;;
               *.css|*.html|*.svg)
                 echo "Unapproved visual asset: $path" >&2
                 exit 1;;

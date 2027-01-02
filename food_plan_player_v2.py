@@ -244,7 +244,9 @@ def _option_items(option,library,language="pt",item_positions=None):
                     {"en":"or ","es":"o "}.get(language,"ou "))+portion+" · "+name,
                     "timing":timing})
             else:
-                items.append({"kind":"food","quantity":portion,"name":name,"timing":timing})
+                items.append({"kind":"food","quantity":portion,"name":name,"timing":timing,
+                              # Equivalentes (02/01/2027): alimento e gramas para calcular na app.
+                              "food_id":food.get("id"),"grams":food.get("grams")})
     return items
 
 

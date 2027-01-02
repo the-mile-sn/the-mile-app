@@ -15,17 +15,21 @@ const inserted='<section id="profile-language-card" class="profile-language-card
 // byte-for-byte comparison below keeps guarding everything else.
 // 1) Spanish pilot (01/01/2027): hidden ES button, ES dictionary, script versions.
 const spanishButton='<button type="button" data-language="es" aria-pressed="false" hidden>ES</button>';
-const spanishScript='<script src="/player-i18n-es.js?v=1" defer></script>';
+const spanishScript=/<script src="\/player-i18n-es\.js\?v=\d+" defer><\/script>/;
 // 2) Language row + bottom sheet (01/01/2027): the row replaces the pill selector.
 const languageRow=/<button id="profile-language-card" type="button" class="profile-notifications-card profile-language-open"[\s\S]*?<p id="profile-language-feedback"[^>]*><\/p>/;
 const sheetLink='<link rel="stylesheet" href="/player-language-sheet.css?v=1">';
+// 3) Equivalentes de hidratos (02/01/2027, canvas aprovado): folha e botão próprios, em ficheiros novos.
+const equivalentsAssets=[/<link rel="stylesheet" href="\/player-equivalents\.css\?v=\d+">/,/<script src="\/player-equivalents\.js\?v=\d+" defer><\/script>/];
 function toOriginalCard(source){
   let out=source;
+  for(const asset of equivalentsAssets)out=out.replace(asset,"");
+  out=out.replace(/-equivalents-v\d+"/,'"');
   if(languageRow.test(out)){
     out=out.replace(languageRow,inserted.replace('aria-pressed="false">EN</button>','aria-pressed="false">EN</button>'+spanishButton))
       .replace(sheetLink,"").replace(/-language-sheet-v\d+"/,'"');
   }
-  if(out.includes(spanishScript)){
+  if(spanishScript.test(out)){
     out=out.replace(spanishButton,"").replace(spanishScript,"")
       .replace('-plan-for-the-day-v1-es-v1"','-plan-for-the-day-v1"')
       .replace("/player-recipes.js?v=20","/player-recipes.js?v=19")

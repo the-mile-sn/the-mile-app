@@ -1,0 +1,64 @@
+import json
+import sqlite3
+import unittest
+
+import equivalents_player_v2 as eq
+
+
+def db():
+    c = sqlite3.connect(":memory:")
+    c.row_factory = sqlite3.Row
+    c.executescript("""
+        CREATE TABLE v2_athletes(id TEXT PRIMARY KEY, service_mode TEXT, equivalents_basis TEXT);
+        CREATE TABLE v2_food_library(id TEXT PRIMARY KEY, display_name TEXT, category TEXT, carbs_g REAL, kcal REAL, active INTEGER);
+        CREATE TABLE v2_equivalent_settings(key TEXT PRIMARY KEY, value TEXT);
+        CREATE TABLE v2_equivalent_sources(id TEXT PRIMARY KEY, group_key TEXT, name TEXT, cooked_food_id TEXT, raw_food_id TEXT,
+            keywords TEXT, sort INTEGER, active INTEGER, created_at INTEGER, updated_at INTEGER);
+        CREATE TABLE v2_equivalent_combos(id TEXT PRIMARY KEY, a_source_id TEXT, b_source_id TEXT, sort INTEGER, created_at INTEGER);
+        CREATE TABLE v2_dish_carb_sources(dish_id TEXT PRIMARY KEY, status TEXT, sources TEXT, updated_by TEXT, updated_at INTEGER);
+    """)
+    c.executemany("INSERT INTO v2_food_library VALUES(?,?,?,?,?,1)", [
+        ("ref", "Acompanhamentos (cozinhado)", "Acompanhamentos (cozinhado)", 31.9, 149.6),
+        ("arroz", "Arroz, cozido", "Acompanhamentos (cozinhado)", 31.24, 138.8),
+        ("arrozcru", "Arroz (em cru)", "Acompanhamentos (em cru)", 78.1, 347),
+        ("leg", "Leguminosas", "Leguminosas", 13.77, 103),
+        ("frango", "Frango", "Carne branca", 0, 110)])
+    c.execute("INSERT INTO v2_equivalent_settings VALUES('default_basis_consulta','kcal')")
+    c.executemany("INSERT INTO v2_equivalent_sources VALUES(?,?,?,?,?,?,?,?,0,0)", [
+        ("s1", "acompanhamentos", "Arroz", "arroz", "arrozcru", "arroz", 0, 1),
+        ("s2", "acompanhamentos", "Leguminosas", "leg", None, "feijão", 1, 1),
+        ("s3", "acompanhamentos", "Antiga", "arroz", None, "", 2, 0)])
+    c.execute("INSERT INTO v2_equivalent_combos VALUES('k','s1','s2',0,0)")
+    c.executemany("INSERT INTO v2_dish_carb_sources VALUES(?,?,?,NULL,0)", [
+        ("d1", "auto", json.dumps([{"source_id": "s1", "share": 0.5}, {"source_id": "s2", "share": 0.5}])),
+        ("d2", "pending", "[]"), ("d3", "none", "[]")])
+    c.executemany("INSERT INTO v2_athletes VALUES(?,?,?)", [("a1", "acompanhamento", None), ("a2", "consulta", None), ("a3", "consulta", "carbs")])
+    return c
+
+
+class PlayerEquivalentsTests(unittest.TestCase):
+    def test_payload_for_player(self):
+        out = eq.payload(db(), "a1", "en")
+        self.assertEqual(out["basis"], "carbs")
+        self.assertEqual([s["name"] for s in out["sources"]], ["Rice", "Pulses"])
+        self.assertEqual(out["sources"][0]["raw"], {"carbs": 78.1, "kcal": 347.0})
+        self.assertIn("ref", out["triggers"])
+        self.assertIn("arroz", out["triggers"])
+        self.assertNotIn("frango", out["triggers"])
+        self.assertEqual(out["combos"], [["s1", "s2"]])
+        self.assertEqual(set(out["dishes"]), {"d1", "d3"})
+        self.assertTrue(out["dishes"]["d3"]["none"])
+
+    def test_basis_follows_client_type_then_own_choice(self):
+        c = db()
+        self.assertEqual(eq.payload(c, "a2")["basis"], "kcal")
+        self.assertEqual(eq.payload(c, "a3")["basis"], "carbs")
+
+    def test_missing_tables_return_nothing(self):
+        c = sqlite3.connect(":memory:")
+        c.row_factory = sqlite3.Row
+        self.assertIsNone(eq.payload(c, "a1"))
+
+
+if __name__ == "__main__":
+    unittest.main()

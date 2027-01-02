@@ -722,7 +722,7 @@ def application(env, start_response):
             '/chef': 'chef.html', '/chef.js': 'chef.js', '/chef.css': 'chef.css', '/notification-inbox-v2.js': 'notification-inbox-v2.js', '/notification-inbox-v2.css': 'notification-inbox-v2.css', '/notification-activation-v2.js': 'notification-activation-v2.js', '/notification-activation-v2.css': 'notification-activation-v2.css',
             '/chef-chat-demo.js': 'chef-chat-demo.js', '/chef-chat-demo.css': 'chef-chat-demo.css', '/tm-admin-preview.js': 'tm-admin-preview.js', '/tm-admin-preview.css': 'tm-admin-preview.css',
             '/jogador-v2': 'jogador-v2.html', '/jogador-v2.js': 'jogador-v2.js', '/jogador-v2.css': 'jogador-v2.css',
-            '/player-consumption.css': 'player-consumption.css', '/player-language-sheet.css': 'player-language-sheet.css', '/chef-language-sheet.css': 'chef-language-sheet.css', '/chef-i18n-es.js': 'chef-i18n-es.js',
+            '/player-consumption.css': 'player-consumption.css', '/player-language-sheet.css': 'player-language-sheet.css', '/player-equivalents.css': 'player-equivalents.css', '/player-equivalents.js': 'player-equivalents.js', '/chef-language-sheet.css': 'chef-language-sheet.css', '/chef-i18n-es.js': 'chef-i18n-es.js',
             '/player-visual-portions.js': 'player-visual-portions.js', '/player-visual-portions.css': 'player-visual-portions.css',
             '/player-recipes.js': 'player-recipes.js', '/player-recipes.css': 'player-recipes.css',
             '/player-plan-recipes.css': 'player-plan-recipes.css',
@@ -1616,6 +1616,15 @@ def application(env, start_response):
                 player['language']=player_language_v2.presentation_language(
                     c,user['id'])
                 return respond(200, {'player': player})
+            # Equivalentes de hidratos (02/01/2027): só leitura dos dados do backoffice.
+            if path == '/api/v2/player/equivalents' and method == 'GET':
+                if not user: raise Problem(401, 'unauthorized')
+                if user['role'] != 'player': raise Problem(403, 'forbidden')
+                link=c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?",(user['id'],)).fetchone()
+                if not link: raise Problem(404, 'player_not_linked')
+                import equivalents_player_v2
+                language=player_language_v2.presentation_language(c,user['id'])
+                return respond(200,{'equivalents':equivalents_player_v2.payload(c,link['athlete_id'],language)})
             if path == '/api/v2/player/reference-weights' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 if user['role'] != 'player': raise Problem(403, 'forbidden')
