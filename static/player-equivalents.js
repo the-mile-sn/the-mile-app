@@ -216,8 +216,9 @@
    if (!d || !line.parentNode || !d.triggers[food.food_id] || !(Number(food.grams) > 0) || !d.sources.length) return;
    if (line.querySelector(".tm-eq-open") || line.dataset.tmEqDish) return;
    line.classList.add("tm-eq-line");
-   const button = document.createElement("button"); button.type = "button"; button.className = "tm-eq-open";
-   button.textContent = T("Equivalentes", "Equivalents");
+   const button = document.createElement("button"); button.type = "button"; button.className = "tm-eq-open tm-eq-edit";
+   button.innerHTML = SWAP;
+   button.title = T("Equivalentes", "Equivalents");
    button.setAttribute("aria-label", T("Ver equivalentes de ", "See equivalents for ") + (food.name || ""));
    button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open(food); });
    line.append(button);
@@ -225,6 +226,8 @@
  }
 
  const PENCIL = "<svg class=\"hugeicon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591\"/><path d=\"M11 20H17\"/></svg>";
+ // Setas (trocar) no mesmo traço do lápis.
+ const SWAP = '<svg class="hugeicon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>';
  function editButton(label, onClick) {
   const b = document.createElement("button"); b.type = "button"; b.className = "tm-eq-edit";
   b.setAttribute("aria-label", label); b.title = label; b.innerHTML = PENCIL;
