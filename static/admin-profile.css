@@ -35,9 +35,9 @@ html[data-admin-theme] #tm-players-profile.tm-pf :is(#tm-players-profile-edit,.t
 html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-edit svg{width:15px;height:15px}
 html[data-admin-theme] #tm-players-profile.tm-pf :is(.tm-pf-book,#tm-players-profile-save):not([hidden]){background:#3b4a63!important;color:#fff!important}
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf [hidden],
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app [hidden],
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(button,.tm-pf-row,section)[hidden],
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app,#tm-players-loading-photo-card,#tm-player-loading-photo-edit)[hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) [hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(button,.tm-pf-row,section)[hidden],
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app,#tm-players-loading-photo-card,#tm-player-loading-photo-edit)[hidden],
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-archive[hidden]{display:none!important}
 
 /* Corpo em duas colunas. */
@@ -75,71 +75,71 @@ html[data-admin-theme] #tm-players-profile.tm-pf #tm-players-profile-feedback:no
 /* Cartão App: linhas compactas, sem frases auxiliares. */
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-players-settings-slot{display:none!important}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-row:not([hidden]),
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-client-type,.tm-pf-lang,.tm-player-permission-row,#tm-players-loading-photo-card):not([hidden]){
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(.tm-player-client-type,.tm-pf-lang,.tm-player-permission-row,#tm-players-loading-photo-card):not([hidden]){
  display:flex!important;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
  margin:0!important;padding:13px 0!important;border:0!important;border-top:1px solid var(--tm-ui-divider)!important;border-radius:0!important;
  background:none!important;box-shadow:none!important;min-height:0!important;
 }
-html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app .tm-pf-app-sections>:first-child{border-top:0!important;padding-top:2px!important}
+html[data-admin-theme] #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-pf-app-sections>:first-child{border-top:0!important;padding-top:2px!important}
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-row-label,
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-permissions-title,.tm-player-permission-name,#tm-player-loading-photo-title){
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(.tm-player-permissions-title,.tm-player-permission-name,#tm-player-loading-photo-title){
  margin:0!important;font:400 14px/1.35 var(--pf-font)!important;color:var(--tm-ui-text)!important;letter-spacing:0!important;
 }
 html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-row-value{display:flex;align-items:center;gap:6px;color:var(--tm-ui-muted);font-size:14px;margin-left:auto}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-permissions-shield,.tm-player-permission-icon,.tm-player-permission-description,.tm-player-language-default-description,.tm-player-language-default-unlinked,.tm-player-loading-photo-info>svg,.tm-player-permission-state){display:none!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-client-type,.tm-pf-lang)>.tm-player-permissions-heading{margin:0!important;padding:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-body{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 0 auto!important;padding:0!important;background:none!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;width:100%}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-actions:not(:has(>button:not([hidden]))){display:none!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options{
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(.tm-player-permissions-shield,.tm-player-permission-icon,.tm-player-permission-description,.tm-player-language-default-description,.tm-player-language-default-unlinked,.tm-player-loading-photo-info>svg,.tm-player-permission-state){display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(.tm-player-client-type,.tm-pf-lang)>.tm-player-permissions-heading{margin:0!important;padding:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-body{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin:0 0 0 auto!important;padding:0!important;background:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;width:100%}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-actions:not(:has(>button:not([hidden]))){display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-options{
  display:inline-flex!important;gap:2px;padding:3px!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;margin:0!important;
 }
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-choice{
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-choice{
  height:32px!important;min-height:32px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;background:transparent!important;
  color:var(--tm-ui-muted)!important;font:400 13px/1 var(--pf-font)!important;box-shadow:none!important;
 }
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-choice[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-settings-save,.tm-player-settings-cancel,#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app,#tm-player-loading-photo-edit,#tm-players-password-save,#tm-players-password-cancel):not([hidden]){
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-choice[aria-pressed="true"]{background:var(--tm-ui-card)!important;color:var(--tm-ui-text)!important;box-shadow:0 1px 3px rgba(0,0,0,.08)!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(.tm-player-settings-save,.tm-player-settings-cancel,#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app,#tm-player-loading-photo-edit,#tm-players-password-save,#tm-players-password-cancel):not([hidden]){
  display:inline-flex!important;align-items:center;gap:6px;height:34px!important;min-height:34px!important;padding:0 14px!important;border:0!important;border-radius:999px!important;
  background:var(--tm-ui-subcard)!important;color:var(--tm-ui-text)!important;box-shadow:none!important;font:400 13px/1 var(--pf-font)!important;width:auto!important;
 }
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app :is(#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app) svg{display:none!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-players-access-toggle:not(.is-unblocking){background:color-mix(in srgb,#c48a2c 16%,transparent)!important;color:#8a5a10!important}
-html[data-admin-theme="dark"] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-players-access-toggle:not(.is-unblocking){color:#e7b56a!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-settings-save{background:#3b4a63!important;color:#fff!important}
-html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app .tm-player-settings-feedback:empty,
-html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app #tm-players-access-feedback:empty{display:none}
-html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-app :is(.tm-player-settings-feedback,#tm-players-access-feedback){width:100%;margin:4px 0 0;font-size:12px;color:var(--tm-ui-muted)}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permissions{margin:0!important;padding:0!important;background:none!important;border:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permissions-heading:not(.tm-player-client-type *):not(.tm-pf-lang *){display:none!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permissions-list{display:block!important;gap:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-row:not([hidden]){display:flex!important;flex-wrap:nowrap}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-copy{flex:1;min-width:0}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-settings-actions:not([hidden]){display:flex;gap:6px;justify-content:flex-end;padding:6px 0 0}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-pf-access-rows .tm-access-password-form:not([hidden]){display:grid;gap:8px;padding:0 0 12px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(#tm-players-password-toggle,#tm-players-access-toggle,#tm-players-enter-app) svg{display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) #tm-players-access-toggle:not(.is-unblocking){background:color-mix(in srgb,#c48a2c 16%,transparent)!important;color:#8a5a10!important}
+html[data-admin-theme="dark"] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) #tm-players-access-toggle:not(.is-unblocking){color:#e7b56a!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-settings-save{background:#3b4a63!important;color:#fff!important}
+html[data-admin-theme] #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-settings-feedback:empty,
+html[data-admin-theme] #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) #tm-players-access-feedback:empty{display:none}
+html[data-admin-theme] #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) :is(.tm-player-settings-feedback,#tm-players-access-feedback){width:100%;margin:4px 0 0;font-size:12px;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permissions{margin:0!important;padding:0!important;background:none!important;border:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permissions-heading:not(.tm-player-client-type *):not(.tm-pf-lang *){display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permissions-list{display:block!important;gap:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-row:not([hidden]){display:flex!important;flex-wrap:nowrap}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-copy{flex:1;min-width:0}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-settings-actions:not([hidden]){display:flex;gap:6px;justify-content:flex-end;padding:6px 0 0}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-pf-access-rows .tm-access-password-form:not([hidden]){display:grid;gap:8px;padding:0 0 12px}
 
 /* Interruptores (permissões). */
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-actions{display:flex!important;align-items:center;margin:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-switch{position:relative;display:inline-flex!important;width:44px;height:26px;flex:none;cursor:pointer}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input{position:absolute!important;inset:0;opacity:0!important;margin:0!important;width:100%!important;height:100%!important;cursor:pointer;z-index:1}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-track{position:absolute!important;inset:0!important;display:block!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-search)!important;transition:background .18s}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:checked+.tm-player-permission-track{background:#2f8f5b!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:checked+.tm-player-permission-track::after{transform:translateX(18px)}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:focus-visible+.tm-player-permission-track{outline:2px solid var(--tm-ui-text);outline-offset:2px}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-input:disabled+.tm-player-permission-track{opacity:.5}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-actions{display:flex!important;align-items:center;margin:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-switch{position:relative;display:inline-flex!important;width:44px;height:26px;flex:none;cursor:pointer}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-input{position:absolute!important;inset:0;opacity:0!important;margin:0!important;width:100%!important;height:100%!important;cursor:pointer;z-index:1}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-track{position:absolute!important;inset:0!important;display:block!important;border:0!important;border-radius:999px!important;background:var(--tm-ui-search)!important;transition:background .18s}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-track::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .18s}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-input:checked+.tm-player-permission-track{background:#2f8f5b!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-input:checked+.tm-player-permission-track::after{transform:translateX(18px)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-input:focus-visible+.tm-player-permission-track{outline:2px solid var(--tm-ui-text);outline-offset:2px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-input:disabled+.tm-player-permission-track{opacity:.5}
 
 /* Imagem de entrada: miniatura à direita do rótulo. */
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-players-loading-photo-card:not([hidden]){display:grid!important;grid-template-columns:1fr auto;align-items:center}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-info{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-surface{background:none!important;padding:0!important;border:0!important;margin:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-editor{display:flex!important;flex-direction:column;align-items:flex-end;gap:8px}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-preview>:not(img){display:none}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-preview{width:44px!important;height:60px!important;min-height:0!important;border:0!important;border-radius:10px!important;overflow:hidden;background:var(--tm-ui-subcard)!important;font-size:9px;text-align:center;display:grid;place-items:center;color:var(--tm-ui-muted)}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-preview img{width:100%;height:100%;object-fit:cover}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app #tm-player-loading-photo-feedback:empty{display:none}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-card:has(.tm-player-loading-photo-actionset:not([hidden])){grid-template-columns:1fr}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-loading-photo-card:has(.tm-player-loading-photo-actionset:not([hidden])) .tm-player-loading-photo-editor{align-items:stretch}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) #tm-players-loading-photo-card:not([hidden]){display:grid!important;grid-template-columns:1fr auto;align-items:center}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-info{display:flex!important;align-items:center;gap:8px;margin:0!important;padding:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-surface{background:none!important;padding:0!important;border:0!important;margin:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-editor{display:flex!important;flex-direction:column;align-items:flex-end;gap:8px}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-preview>:not(img){display:none}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-preview{width:44px!important;height:60px!important;min-height:0!important;border:0!important;border-radius:10px!important;overflow:hidden;background:var(--tm-ui-subcard)!important;font-size:9px;text-align:center;display:grid;place-items:center;color:var(--tm-ui-muted)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-preview img{width:100%;height:100%;object-fit:cover}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) #tm-player-loading-photo-feedback:empty{display:none}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-card:has(.tm-player-loading-photo-actionset:not([hidden])){grid-template-columns:1fr}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-loading-photo-card:has(.tm-player-loading-photo-actionset:not([hidden])) .tm-player-loading-photo-editor{align-items:stretch}
 
 /* Equipa e gestão. */
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-team .tm-player-care-team{margin:0!important;padding:0!important;background:none!important;border:0!important}
@@ -209,7 +209,7 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-history p{margin:6px 0 0
 }
 /* A ficha de Consulta está toda nesta ficha: o atalho antigo não é preciso. */
 html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf .tm-pf-consult-link{display:none!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-permission-row[hidden]{display:none!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-permission-row[hidden]{display:none!important}
 
 /* Ficha de Chef (12/12/2026). */
 html[data-admin-theme] #tm-clients-chef-profile.tm-cf{--pf-font:Inter Tight,-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;font-family:var(--pf-font);color:var(--tm-ui-text)}
@@ -489,11 +489,11 @@ html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-lower #tm-pf-team .tm-ca
 }
 
 /* 01/01/2027 (Raquel): «Idioma da app» em lista (cabe mais idiomas), com a altura dos outros botões do cartão. */
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options.is-select{padding:0!important;background:none!important;border-radius:0!important}
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options.is-select .tm-select-trigger{
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-options.is-select{padding:0!important;background:none!important;border-radius:0!important}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-options.is-select .tm-select-trigger{
  height:34px!important;min-height:34px!important;padding:0 12px 0 14px!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;
 }
-html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf #tm-pf-app .tm-player-language-default-options.is-select .tm-select-trigger:hover{filter:brightness(1.06)}
+html[data-admin-theme] #tm-players-page #tm-players-profile.tm-pf :is(#tm-pf-app,#tm-pf-experience) .tm-player-language-default-options.is-select .tm-select-trigger:hover{filter:brightness(1.06)}
 
 /* 01/01/2027 (Raquel): «‹» à esquerda do cabeçalho do cliente, na mesma linha, como em Planos.
    A barra partilhada com o perfil do chef fica escondida só enquanto o perfil do cliente está aberto. */
@@ -520,3 +520,21 @@ html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-
 html[data-admin-theme] #tm-players-page #tm-clients-chef-profile.tm-cf #tm-chef-initial-language-options.is-select .tm-select-trigger{
  height:34px!important;min-height:34px!important;padding:0 12px 0 14px!important;border-radius:999px!important;background:var(--tm-ui-subcard)!important;
 }
+
+/* Experiência na app (02/01/2027, canvas aprovado): idioma, imagem de entrada, seleção de opções,
+   porções visuais e equivalentes num cartão só, cada um com um «i» que explica o que é. */
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-experience .tm-pf-exp-rows>:not([hidden]):first-child,
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-experience .tm-pf-exp-rows>:first-child:is([hidden])+:not([hidden]){border-top:0!important;padding-top:2px!important}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-experience .tm-pf-exp-rows>.tm-pf-perm-host{display:contents}
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-experience .tm-player-permissions,
+html[data-admin-theme] #tm-players-profile.tm-pf #tm-pf-experience .tm-player-permissions-list{display:contents!important}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info-wrap{display:inline-flex;align-items:center;gap:7px;min-width:0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info{position:relative;display:inline-grid;place-items:center;width:18px;height:18px;flex:none;border:0;border-radius:50%;padding:0;
+ background:var(--tm-ui-subcard);color:var(--tm-ui-muted);font:600 11px/1 var(--pf-font);cursor:help}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info:hover,html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info:focus-visible{background:var(--tm-ui-search);color:var(--tm-ui-text);outline:0}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info::after{content:attr(data-tip);position:absolute;z-index:30;left:50%;top:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:240px;
+ padding:10px 12px;border-radius:12px;background:var(--tm-ui-subcard);color:var(--tm-ui-text);font:400 12.5px/1.4 var(--pf-font);text-align:left;white-space:normal;
+ box-shadow:0 12px 30px rgba(0,0,0,.28);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .12s ease}
+html[data-admin-theme="dark"] #tm-players-profile.tm-pf .tm-pf-info::after{background:#3a3a40}
+html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info:is(:hover,:focus-visible,:focus)::after{opacity:1;visibility:visible}
+@media(prefers-reduced-motion:reduce){html[data-admin-theme] #tm-players-profile.tm-pf .tm-pf-info::after{transition:none}}

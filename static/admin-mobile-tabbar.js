@@ -16,13 +16,13 @@
   chev:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5 12 15l5.5-5.5"/></svg>'
  };
  const NUTRITION=[['planning','Planeamento','/?nav=planning'],['consultations','Consultas','/admin-consultas'],['create-plan','Planos','/?nav=create-plan'],['food-library','Biblioteca','/food-library']];
- const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library']];
+ const LIBRARY=[['foods','Alimentos','Base nutricional','/?nav=food-library'],['nutrition-supplements','Suplementos','Catálogo e doses','/?nav=nutrition-supplements'],['visual-portions','Porções visuais','Fotos de referência','/?nav=visual-portions'],['dishes','Pratos','Pratos do chef','/?nav=dishes'],['recipe-library','Receitas','Receitas e categorias','/?nav=recipe-library'],['equivalents','Equivalentes','Hidratos equivalentes','/?nav=equivalents']];
  const MORE=[['assessments','Avaliações','/?nav=assessments'],['teams','Equipas','/?nav=teams'],['translations','Traduções','/?nav=translations'],['settings','Definições','/?nav=settings'],['account','Minha conta','/?nav=account']];
  const TITLES={players:'Clientes','create-plan':'Planos',appointments:'Agenda'};
  // «+» com escolha (Agendamentos): abre um menu com as ações originais da página.
  const ADD_MENU={appointments:[['#tm-appt-new-booking','Nova marcação','Consulta para um cliente'],['#tm-work-new-event','Evento','Reunião, formação, deslocação']]};
- const ADD={foods:'#new','food-library':'#new','nutrition-supplements':'#supp-library-new',dishes:'#dish-add-toggle','recipe-library':'#recipe-add',players:'#tm-players-new','create-plan':'#entry-create-mobile'};
- const TAB_OF={dashboard:'home',players:'clients',appointments:'agenda','create-plan':'nutrition',planning:'nutrition',consultations:'nutrition','food-library':'nutrition',foods:'nutrition','nutrition-supplements':'nutrition','visual-portions':'nutrition',dishes:'nutrition','recipe-library':'nutrition',assessments:'more',teams:'more',translations:'more',settings:'more',account:'more',forms:'nutrition'};
+ const ADD={foods:'#new','food-library':'#new','nutrition-supplements':'#supp-library-new',dishes:'#dish-add-toggle','recipe-library':'#recipe-add',equivalents:'#eq-new',players:'#tm-players-new','create-plan':'#entry-create-mobile'};
+ const TAB_OF={dashboard:'home',players:'clients',appointments:'agenda','create-plan':'nutrition',planning:'nutrition',consultations:'nutrition','food-library':'nutrition',foods:'nutrition','nutrition-supplements':'nutrition','visual-portions':'nutrition',dishes:'nutrition','recipe-library':'nutrition',equivalents:'nutrition',assessments:'more',teams:'more',translations:'more',settings:'more',account:'more',forms:'nutrition'};
  const LIB_KEYS=new Set(LIBRARY.map(l=>l[0]).concat('food-library'));
  const linkFor=key=>$('tm-admin-nav-'+key)||document.querySelector('.tm-admin-nav-link[href="/?nav='+key+'"]');
  function go(key,href){
@@ -31,6 +31,7 @@
   if(key==='visual-portions'&&window.tmOpenAdminFoodLibrary){window.tmOpenAdminFoodLibrary('portions');return}
   if(key==='recipe-library'&&window.tmOpenAdminRecipeLibrary){window.tmOpenAdminRecipeLibrary();return}
   if(key==='dishes'&&window.tmOpenAdminMenusRecipes){window.tmOpenAdminMenusRecipes();return}
+  if(key==='equivalents'&&window.tmOpenAdminEquivalents){window.tmOpenAdminEquivalents();return}
   const el=linkFor(key);
   if(el&&!el.hidden&&document.getElementById('admin-workspace')){el.click();return}
   window.location.href=href;
@@ -262,9 +263,9 @@
 (()=>{
  if(window.__tmPageChrome)return;window.__tmPageChrome=true;
  const TITLE={players:'Clientes',assessments:'Avaliações',foods:'Alimentos','food-library':'Alimentos','nutrition-supplements':'Suplementos','visual-portions':'Porções visuais',
-  dishes:'Pratos','recipe-library':'Receitas','create-plan':'Planos',planning:'Planeamento',forms:'Formulários',teams:'Equipas',translations:'Traduções',settings:'Definições',account:'Minha conta'};
+  dishes:'Pratos','recipe-library':'Receitas',equivalents:'Equivalentes','create-plan':'Planos',planning:'Planeamento',forms:'Formulários',teams:'Equipas',translations:'Traduções',settings:'Definições',account:'Minha conta'};
  const NEW=[['#tm-players-new','+ Novo','Novo cliente'],['#new','+ Novo','Novo alimento'],['#supp-library-new','+ Novo','Novo suplemento'],['#dish-add-toggle','+ Novo','Novo prato'],
-  ['#recipe-add','+ Nova','Nova receita'],['.tm-as-new','+ Nova','Nova avaliação'],['.tr-new','+ Nova','Nova equipa']];
+  ['#recipe-add','+ Nova','Nova receita'],['#eq-new','+ Nova','Nova fonte'],['.tm-as-new','+ Nova','Nova avaliação'],['.tr-new','+ Nova','Nova equipa']];
  // Planos: o botão tem o «+» num span próprio; muda só o texto.
  const PLAN_NEW=['#entry-create > span:not(.entry-icon)','Novo','Criar novo'];
  const desk=window.matchMedia('(min-width:831px)');
