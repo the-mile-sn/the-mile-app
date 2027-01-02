@@ -2465,34 +2465,6 @@ label.mile-floating-field > input.mile-floating-input:not(:placeholder-shown) + 
  font-size:31px!important;font-weight:350!important;line-height:1!important;
  position:relative;top:-2px;left:-1px;
 }
-/* Plans > Todos: category-card family, matching the approved Recipes category language.
-   This is not a universal meal card. Preserve independently expanding coloured plans. */
-#plans #plan-detail .plans-all-group{
- display:block;width:100%;min-width:0;box-sizing:border-box;
- border:0!important;background:rgba(255,255,255,.055)!important;
- border-radius:18px!important;margin:0 0 9px!important;
- padding:0!important;overflow:hidden!important;box-shadow:none!important;
-}
-#plans #plan-detail .plans-all-group > summary{
- display:flex;align-items:center;justify-content:space-between;gap:14px;
- box-sizing:border-box;width:100%;min-height:86px;padding:11px 17px;
- list-style:none;cursor:pointer;background:transparent;
- font-family:inherit;font-size:16px;font-weight:500;line-height:1.3;color:#f3f3f5;
-}
-#plans #plan-detail .plans-all-group > summary::-webkit-details-marker{display:none}
-#plans #plan-detail .plans-all-group > summary::marker{content:""}
-#plans #plan-detail .plans-all-group > summary::after{
- content:"";display:block;box-sizing:border-box;
- width:9px;height:9px;flex:0 0 9px;
- border:solid #bfc0c9;border-width:0 2px 2px 0;border-radius:1px;
- background:none;transform:rotate(45deg);transition:transform .18s ease;
- margin:0 4px 4px 4px;
-}
-#plans #plan-detail .plans-all-group[open] > summary::after{
- transform:rotate(225deg);margin-top:4px;margin-bottom:0;
-}
-#plans #plan-detail .plans-all-body{padding:0 17px 8px}
-#plans #plan-detail .plans-all-body .meal{margin:9px 0!important}
 
 
 /* Small matching circular back controls in Plans and Assessments. */
@@ -5305,28 +5277,7 @@ body:has(#player-session-loading:not([hidden])){background:#09090b!important}
  color:inherit!important;border-color:color-mix(in srgb,currentColor 25%,transparent)!important;
 }
 
-/* Player Profile language: same approved Chef selector/card geometry.
-   New component only; no changes to any existing layout, card or gesture. */
-#profile .profile-language-card{
- display:flex;align-items:center;flex-wrap:wrap;gap:10px 13px;
- width:100%;min-height:61px;margin:0 0 16px;padding:14px 19px;
- border-radius:13px;background:#242429;color:#f1f1f3;
-}
-#profile .profile-language-label{
- flex:1;min-width:0;font-size:16px;line-height:1.35;
- font-weight:var(--mile-type-regular,400);
-}
-#profile .profile-language-selector{
- display:flex;gap:2px;border-radius:999px;padding:3px;
- background:#29292e;min-height:32px;
-}
-#profile .profile-language-selector button{
- border:0;border-radius:999px;background:transparent;color:#f5f5f7;
- min-width:34px;min-height:28px;padding:4px 7px;
- font-size:12px;font-weight:400;cursor:pointer;
-}
-#profile .profile-language-selector button.active{background:#55555b}
-#profile .profile-language-selector button:disabled{cursor:default}
+/* Player Profile language feedback (row + sheet in player-language-sheet.css). */
 #profile .profile-language-feedback{
  flex:0 0 100%;margin:0;color:#e8b48b;
  font-size:12px;line-height:1.45;

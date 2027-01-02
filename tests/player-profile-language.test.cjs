@@ -51,10 +51,9 @@ test("language row follows Notifications, shows the current language and stays h
   assert.ok(currentHtml.includes(sheetLink));
   assert.match(sheetCss,/#profile button\.profile-language-open\[hidden\]\{display:none!important\}/);
   assert.match(fs.readFileSync("app.py","utf8"),/'\/player-language-sheet\.css': 'player-language-sheet\.css'/);
-  // Chef keeps its own approved selector; the original Player rules stay untouched.
-  assert.match(chef,/\.chef-profile \.chef-language-selector\{/);
-  assert.match(chef,/\.chef-profile \.profile-language-card\{/);
-  assert.match(css,/#profile \.profile-language-card\{[^}]*min-height:61px;[^}]*border-radius:13px;background:#242429/s);
+  // 02/01/2027: os seletores antigos (botões PT/EN) foram removidos do CSS do jogador e do chef.
+  assert.doesNotMatch(chef,/\.chef-profile \.(chef-language-selector|profile-language-card)\{/);
+  assert.doesNotMatch(css,/#profile \.(profile-language-card|profile-language-selector)\{/);
 });
 
 test("the sheet reuses the Menus sheet and changes only the authenticated preference",()=>{
@@ -102,6 +101,8 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     // Livre sem plano: card vazio e suplementação legível (20/12/2026) — só regras .tone-free acrescentadas.
     const freeSupplementInk=priorHtml.includes("jogador-v2.css?v=327-free-menu-contrast")&&html.includes("jogador-v2.css?v=328-free-supplement-ink");
     const freeEmptyCard=priorHtml.includes("jogador-v2.css?v=328-free-supplement-ink")&&html.includes("jogador-v2.css?v=329-free-empty-card");
+    // 02/01/2027: limpeza aprovada — só remove regras sem uso (vista Planos → Todos e seletor de idioma antigo).
+    const styleCleanup=priorHtml.includes("jogador-v2.css?v=329-free-empty-card")&&html.includes("jogador-v2.css?v=330-style-cleanup");
     if(freeVisual||freeHeader||freeMenu||freeMenuContrast||freeSupplementInk||freeEmptyCard){
       assert.ok(css.startsWith(priorCss),"Free visual changes must append only");
       const added=css.slice(priorCss.length).replace(/\/\*[\s\S]*?\*\//g,"");
@@ -120,6 +121,12 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
           assert.match(selector,/\.tone-(general|free)\b|\.general\b/,"General styles must not affect old components");
         }
       }
+    }else if(styleCleanup){
+      const cut=(text,start,end,keep="")=>{const a=text.indexOf(start),b=text.indexOf(end,a);assert.ok(a>=0&&b>a,"cleanup block present in base");return text.slice(0,a)+keep+text.slice(b);};
+      let expectedCss=cut(priorCss,"/* Plans > Todos: category-card family","\n\n\n/* Small matching circular back controls");
+      expectedCss=expectedCss.replace("\n\n\n/* Small matching circular back controls","\n\n/* Small matching circular back controls");
+      expectedCss=cut(expectedCss,"/* Player Profile language: same approved Chef selector/card geometry.","#profile .profile-language-feedback{","/* Player Profile language feedback (row + sheet in player-language-sheet.css). */\n");
+      assert.equal(css,expectedCss,"Style cleanup may only remove the unused legacy rules");
     }else assert.equal(css,priorCss,"Existing Player CSS changed after language card approval");
     // This separate approved feature adds only one scoped stylesheet and
     // refreshes the two script versions. All existing markup stays identical.
@@ -159,6 +166,7 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     const expectedWithFreeMenuContrast=freeMenuContrast?expectedWithFreeMenu.replace("jogador-v2.css?v=326-free-menu","jogador-v2.css?v=327-free-menu-contrast"):expectedWithFreeMenu;
     const expectedWithFreeSupplementInk=freeSupplementInk?expectedWithFreeMenuContrast.replace("jogador-v2.css?v=327-free-menu-contrast","jogador-v2.css?v=328-free-supplement-ink").replace('-free-visual-v1"','-free-visual-v1-free-empty-v1"'):expectedWithFreeMenuContrast;
     const expectedWithFreeEmptyCard=freeEmptyCard?expectedWithFreeSupplementInk.replace("jogador-v2.css?v=328-free-supplement-ink","jogador-v2.css?v=329-free-empty-card").replace('-free-empty-v1"','-free-empty-v2"'):expectedWithFreeSupplementInk;
+    const expectedWithStyleCleanup=styleCleanup?expectedWithFreeEmptyCard.replace("jogador-v2.css?v=329-free-empty-card","jogador-v2.css?v=330-style-cleanup"):expectedWithFreeEmptyCard;
     // Read-only Backoffice preview (24/12/2026): adds only the shared preview script and bumps the player script version.
     // Once on main, later PRs may only bump the preview script's version.
     const htmlWithoutAdminPreview=priorHtml.includes("/tm-admin-preview.js")
@@ -170,7 +178,7 @@ test("existing Player HTML and CSS are byte-identical except for the authorised 
     // Once «Plan for the day» is on main, later PRs keep its suffix unchanged.
     const htmlWithoutPlanForTheDay=priorHtml.includes('-plan-for-the-day-v1"')
       ?htmlWithoutAdminPreview:htmlWithoutAdminPreview.replace('-plan-for-the-day-v1"','"');
-    assert.equal(htmlWithoutPlanForTheDay,expectedWithFreeEmptyCard,"Existing Player HTML changed outside approved scoped feature asset versions");
+    assert.equal(htmlWithoutPlanForTheDay,expectedWithStyleCleanup,"Existing Player HTML changed outside approved scoped feature asset versions");
     return;
   }
   assert.ok(css.startsWith(priorCss),
