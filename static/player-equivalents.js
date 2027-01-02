@@ -214,20 +214,29 @@
   line._tmEqFood = food;
   load().then(d => {
    if (!d || !line.parentNode || !d.triggers[food.food_id] || !(Number(food.grams) > 0) || !d.sources.length) return;
-   if (line.querySelector(".tm-eq-open") || line.dataset.tmEqDish) return;
-   line.classList.add("tm-eq-line");
-   const button = document.createElement("button"); button.type = "button"; button.className = "tm-eq-open tm-eq-edit";
-   button.innerHTML = SWAP;
-   button.title = T("Equivalentes", "Equivalents");
-   button.setAttribute("aria-label", T("Ver equivalentes de ", "See equivalents for ") + (food.name || ""));
-   button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open(food); });
-   line.append(button);
+   const box = line.parentNode;
+   if (line.dataset.tmEqDish || box.querySelector(":scope > .tm-eq-link")) return;
+   placeAfterFoods(line, textLink(T("Ver equivalentes", "See equivalents"),
+    T("Ver equivalentes de ", "See equivalents for ") + (food.name || ""), () => open(food)));
   });
  }
 
  const PENCIL = "<svg class=\"hugeicon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591\"/><path d=\"M11 20H17\"/></svg>";
- // Setas (trocar) no mesmo traço do lápis.
- const SWAP = '<svg class="hugeicon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>';
+ // Ação em texto à direita, como «Ver porções ›» e «Editar refeição ›».
+ function textLink(text, aria, onClick) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "tm-eq-link";
+  b.append(document.createTextNode(text));
+  b.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6.5 15 12l-5.5 5.5"/></svg>');
+  b.setAttribute("aria-label", aria);
+  b.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); onClick(); });
+  return b;
+ }
+ // No fim dos alimentos e notas da opção; «Ver porções ›», se já lá estiver, fica por baixo.
+ function placeAfterFoods(anchor, link) {
+  const box = anchor.parentNode; if (!box) return;
+  const portions = box.querySelector(":scope > .tm-daily-portions-action");
+  if (portions) portions.before(link); else box.append(link);
+ }
  function editButton(label, onClick) {
   const b = document.createElement("button"); b.type = "button"; b.className = "tm-eq-edit";
   b.setAttribute("aria-label", label); b.title = label; b.innerHTML = PENCIL;
@@ -254,15 +263,17 @@
      p.textContent = r.cooked_g + " g · " + r.name; list.append(p);
     }
     group.append(list);
+    host.querySelector(":scope .tm-eq-link[data-adjust]")?.remove();
     if (now.rows.length > 1 && date && meal) {
-     const go = () => openAdjust({ amount, dishId, date, meal, rows: now.rows, adjusted: now.adjusted, onSaved: paint });
-     group.classList.add("is-adjustable");
-     group.onclick = go;
-     group.append(editButton(T("Ajustar quantidades", "Adjust quantities"), go));
+     const link = textLink(T("Ajustar quantidades", "Adjust quantities"), T("Ajustar quantidades", "Adjust quantities"),
+      () => openAdjust({ amount, dishId, date, meal, rows: now.rows, adjusted: now.adjusted, onSaved: paint }));
+     link.dataset.adjust = "1";
+     placeAfterFoods(group, link);
     }
    };
    lines[0].before(group);
    for (const l of lines) l.remove();
+   host.querySelectorAll(".tm-eq-link:not([data-adjust])").forEach(el => el.remove());
    paint();
    // Proteína do plano («Carne ou peixe») com o nome do prato (ex.: «Alcatra»).
    const protein = d.dishes[dishId]?.protein;
