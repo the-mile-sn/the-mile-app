@@ -885,7 +885,16 @@ function renderChefMeal(date,meal,expanded=false,onlyPrescription=false,colorOve
 }
 // A single content path powers the daily expandable card and the weekly inline
 // detail; editing, execution and prescription rendering stay identical.
+// Equivalentes (02/01/2027): quantidades das fontes do prato para o plano deste dia (Início e Menus).
+function mountChefEquivalents(host,date,meal,color){
+ const item=plannedMenu(date,meal);
+ if(item?.kind==="dish"&&item.dish_id&&color&&color!=="neutral")window.tmPlayerEquivalents?.mountChef(host,{date,meal,dishId:item.dish_id,options:prescriptions?.[color]?.[meal]||[]});
+}
 function appendChefMealContents(body,date,meal,onlyPrescription=false,colorOverride=null){
+ if(!onlyPrescription&&(meal==="lunch"||meal==="dinner")){
+  const quantities=node("div","chef-meal-equivalents");body.append(quantities);
+  mountChefEquivalents(quantities,date,meal,colorOverride||mealTone(date,meal));
+ }
  body.append(chefOptionCards(date,meal,colorOverride,onlyPrescription));
  if(!onlyPrescription&&(meal==="lunch"||meal==="dinner"))executionForm(date,meal,body);
 }
@@ -1120,8 +1129,7 @@ function renderChefMenuDay(root,key){
   const slot=node("article","chef-menu-entry "+(item?"tone-"+color:"tone-neutral chef-menu-unassigned"));
   slot.append(node("div","chef-menu-meal-label",mealNames[L()][meal]));
   appendChefMenuDish(slot,item,txt().pending);
-  // Equivalentes (02/01/2027): quantidades das fontes do prato para o plano deste dia.
-  if(item?.kind==="dish"&&item.dish_id&&color!=="neutral")window.tmPlayerEquivalents?.mountChef(slot,{date:key,meal,dishId:item.dish_id,options:prescriptions?.[color]?.[meal]||[]});
+  mountChefEquivalents(slot,key,meal,color);
   if(key>=dateKey(new Date())){
    const edit=miniButton(lang!=="en"?(item?"Alterar prato":"Definir prato"):(item?"Change dish":"Set dish"),()=>{
     const existing=slot.querySelector(".chef-menu-editor");

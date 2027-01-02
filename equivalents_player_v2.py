@@ -12,8 +12,8 @@ from datetime import date, timedelta
 
 SOURCE_NAMES = {
     "en": {"Arroz": "Rice", "Arroz basmati": "Basmati rice", "Massa": "Pasta", "Quinoa": "Quinoa",
-           "Couscous": "Couscous", "Batata cozida": "Boiled potato", "Batata assada": "Roast potato",
-           "Batata airfryer": "Air-fried potato", "Batata-doce assada": "Roast sweet potato",
+           "Couscous": "Couscous", "Batata cozida": "Boiled potato", "Batata assada": "Roasted potato",
+           "Batata airfryer": "Air-fried potato", "Batata-doce assada": "Roasted sweet potato",
            "Batata-doce cozida": "Boiled sweet potato", "Gnocchi": "Gnocchi", "Leguminosas": "Pulses"},
     "es": {"Arroz": "Arroz", "Arroz basmati": "Arroz basmati", "Massa": "Pasta", "Quinoa": "Quinoa",
            "Couscous": "Cuscús", "Batata cozida": "Patata cocida", "Batata assada": "Patata asada",

@@ -5,7 +5,7 @@
 .tm-eq-link svg{display:block;flex:0 0 14px;width:14px;height:14px}
 @media(hover:hover){.tm-eq-link:hover{opacity:.8}}
 .tm-eq-link:focus-visible{outline:2px solid currentColor!important;outline-offset:3px!important}
-.tm-eq-sheet .tm-eq-body{display:flex;flex-direction:column;gap:12px}
+.tm-eq-sheet .tm-eq-body{display:flex;flex-direction:column;gap:18px}
 .tm-eq-sheet .tm-eq-controls{display:flex;gap:8px;flex-wrap:wrap}
 .tm-eq-sheet .tm-eq-seg{display:flex;flex:1 1 auto;padding:3px;border-radius:999px;background:rgba(255,255,255,.07)}
 .tm-eq-sheet .tm-eq-seg button{appearance:none;flex:1;margin:0;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:#c9c9cf;
@@ -14,7 +14,7 @@
 .tm-eq-sheet .tm-eq-list{display:flex;flex-direction:column;gap:10px}
 .tm-eq-sheet .tm-eq-card{display:flex;flex-direction:column;border-radius:16px;background:rgba(255,255,255,.045);overflow:hidden}
 .tm-eq-sheet .tm-eq-cap{padding:12px 16px 2px;font-size:12px;color:#a6a6ae}
-.tm-eq-sheet .tm-eq-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:0 16px;font-size:16px;color:#f4f4f7}
+.tm-eq-sheet .tm-eq-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;padding:0 18px;font-size:16px;color:#f4f4f7}
 .tm-eq-sheet .tm-eq-row+.tm-eq-row{border-top:1px solid rgba(255,255,255,.08)}
 .tm-eq-sheet .tm-eq-row strong{font-weight:600;white-space:nowrap}
 .tm-eq-sheet .tm-eq-empty{margin:4px 0;color:#a6a6ae;font-size:14px}
@@ -23,28 +23,28 @@ body.tm-eq-sheet-open{overflow:hidden}
 body.tm-eq-sheet-open #chef-nav,body.tm-eq-sheet-open #chef-chat-trigger{visibility:hidden!important}
 .tm-eq-backdrop{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);opacity:0;transition:opacity .26s ease}
 .tm-eq-backdrop.is-open{opacity:1}
-.tm-eq-sheet{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1001;max-height:calc(100% - max(48px,calc(env(safe-area-inset-top,0px) + 12px)));
+.tm-eq-sheet{position:fixed;left:0;right:0;bottom:0;top:auto;z-index:1001;min-height:min(380px,calc(100% - 48px));max-height:calc(100% - max(48px,calc(env(safe-area-inset-top,0px) + 12px)));
  display:flex;flex-direction:column;box-sizing:border-box;margin:0;border-radius:24px 24px 0 0;background:#1c1d20;color:#f1f1f4;
  box-shadow:0 -8px 30px rgba(0,0,0,.4);transform:translate3d(0,100%,0);transition:transform .26s cubic-bezier(.2,.8,.2,1);font-family:Inter Tight,-apple-system,BlinkMacSystemFont,sans-serif}
 .tm-eq-sheet.is-open{transform:translate3d(0,0,0)}
-.tm-eq-sheet .consumption-sheet-grabber{flex:none;width:38px;height:5px;margin:7px auto 0;border-radius:3px;background:rgba(255,255,255,.28)}
-.tm-eq-sheet .consumption-sheet-head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:6px 14px 10px;touch-action:none}
+.tm-eq-sheet .consumption-sheet-grabber{flex:none;width:38px;height:5px;margin:8px auto 0;border-radius:3px;background:rgba(255,255,255,.28)}
+.tm-eq-sheet .consumption-sheet-head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:14px 20px 22px;touch-action:none}
 .tm-eq-sheet .consumption-sheet-titles{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center}
 .tm-eq-sheet .consumption-sheet-titles strong{font-size:17px;font-weight:650;line-height:1.2}
-.tm-eq-sheet .consumption-sheet-titles small{font-size:12px;color:#aaaab4}
-.tm-eq-sheet .consumption-sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.tm-eq-sheet .consumption-sheet-titles small{margin-top:4px;font-size:13px;color:#aaaab4}
+.tm-eq-sheet .consumption-sheet-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 20px calc(40px + env(safe-area-inset-bottom,0px))}
 .tm-eq-sheet .consumption-sheet-cancel{justify-self:start;appearance:none;margin:0;border:0;padding:6px 4px;background:transparent!important;color:#f1f1f4!important;font:inherit;font-size:17px;box-shadow:none}
 .tm-eq-sheet .consumption-sheet-save{justify-self:end;appearance:none;margin:0;border:0;padding:7px 15px!important;border-radius:999px!important;background:#fff!important;color:#111!important;font:inherit;font-size:17px;font-weight:650!important;box-shadow:none}
 .tm-eq-sheet .consumption-sheet-save:disabled{background:rgba(255,255,255,.12)!important;color:rgba(255,255,255,.4)!important}
 .tm-eq-sheet .menu-change-error:empty{display:none}
 .tm-eq-sheet .menu-change-error{margin:0;color:#f0a3a3;font-size:13px}
 /* Ajustar: − / + por fonte. */
-.tm-eq-sheet .tm-eq-adjust-row{gap:10px}
+.tm-eq-sheet .tm-eq-adjust-row{gap:10px;min-height:72px}
 .tm-eq-sheet .tm-eq-adjust-row>span{flex:1;min-width:0}
-.tm-eq-sheet .tm-eq-adjust-row strong{min-width:64px;text-align:center}
-.tm-eq-sheet .tm-eq-step{appearance:none;flex:none;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font:500 20px/1 Inter Tight,sans-serif;box-shadow:none;cursor:pointer}
+.tm-eq-sheet .tm-eq-adjust-row strong{min-width:62px;text-align:center}
+.tm-eq-sheet .tm-eq-step{appearance:none;flex:none;width:38px;height:38px;margin:0;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#fff;font:500 20px/1 Inter Tight,sans-serif;box-shadow:none;cursor:pointer}
 .tm-eq-sheet .tm-eq-step:active{background:rgba(255,255,255,.18)}
-.tm-eq-sheet .tm-eq-reset{appearance:none;align-self:center;margin:4px 0 0;padding:10px 18px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#f1f1f4;font:500 14px/1 Inter Tight,sans-serif;box-shadow:none;cursor:pointer}
+.tm-eq-sheet .tm-eq-reset{appearance:none;align-self:center;margin:6px 0 0;padding:11px 20px;border:0;border-radius:999px;background:rgba(255,255,255,.08);color:#f1f1f4;font:500 14px/1 Inter Tight,sans-serif;box-shadow:none;cursor:pointer}
 /* Jogador: linhas do prato tocáveis para ajustar. */
 .tm-eq-edit{appearance:none;flex:none;display:inline-grid;place-items:center;width:32px;height:32px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.6;box-shadow:none;cursor:pointer;transition:opacity .15s,background-color .15s}
 .tm-eq-edit:hover,.tm-eq-edit:focus-visible{opacity:1;background:rgba(127,127,127,.15)}
@@ -61,3 +61,6 @@ body.tm-eq-sheet-open #chef-nav,body.tm-eq-sheet-open #chef-chat-trigger{visibil
 .tm-eq-chef .tm-eq-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px;font-size:14px;color:#f4f4f7}
 .tm-eq-chef .tm-eq-row strong{font-weight:600}
 .tm-eq-chef-note{margin-top:4px;font-size:12px;color:#a6a6ae}
+/* Chef, Início: quantidades no topo da refeição aberta, ao nível das opções do plano. */
+.chef-meal-equivalents:empty{display:none}
+.chef-meal-equivalents .tm-eq-chef{margin:0 0 12px;padding:12px 14px 10px;border:0;border-radius:16px;background:rgba(255,255,255,.05)}
