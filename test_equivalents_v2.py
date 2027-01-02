@@ -96,6 +96,21 @@ class EquivalentsTests(unittest.TestCase):
         self.assertEqual(rows["x2"][1], [{"source_id": arroz["id"], "share": 1.0}])
         self.assertFalse(eq.merge_source(c, "Arroz basmati", "Arroz"))
 
+    def test_new_source_words_update_pending_dishes_only(self):
+        c = db()
+        c.execute("INSERT INTO v2_dish_library(id,category,name_pt,name_en,image_filename) VALUES('d9','Carne','Lasanha com carne de vaca','','')")
+        eq.backfill_dishes(c)
+        self.assertEqual(eq.dish_sources(c)["d9"]["status"], "pending")
+        massa = [s for s in eq.sources(c) if s["name"] == "Massa"][0]
+        bass = [s["id"] for s in eq.sources(c) if s["name"] == "Batata assada"][0]
+        eq.save_dish(c, "d3", {"sources": [{"source_id": bass, "share": 1}]}, "u")
+        eq.save_source(c, {"id": massa["id"], "name": "Massa", "cooked_food_id": massa["cooked_food_id"],
+                           "raw_food_id": massa["raw_food_id"], "keywords": massa["keywords"] + ", lasanha"})
+        dishes = eq.dish_sources(c)
+        self.assertEqual(dishes["d9"]["status"], "auto")
+        self.assertEqual([i["name"] for i in dishes["d9"]["sources"]], ["Massa"])
+        self.assertEqual(dishes["d3"]["status"], "manual")
+
     def test_manual_choice_survives_rename_and_backfill(self):
         c = db()
         arroz = [s["id"] for s in eq.sources(c) if s["name"] == "Arroz"][0]
