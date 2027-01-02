@@ -22,11 +22,45 @@ SOURCE_NAMES = {
 }
 TRIGGER_CATEGORIES = ("Acompanhamentos (cozinhado)", "Acompanhamentos (em cru)")
 PROTEIN_CATEGORIES = ("Carne ou peixe", "Carne branca", "Carne vermelha", "Peixe magro", "Peixe gordo")
-# Proteína do prato, pela primeira palavra encontrada no nome (só para mostrar, em português).
+# Proteína do prato, pela primeira palavra encontrada no nome (português; outras línguas em PROTEIN_WORDS).
 PROTEINS = ("alcatra", "picanha", "novilho", "vazia", "lombo de porco", "costeletas de porco", "porco", "vaca",
             "frango", "peru", "pato", "bacalhau", "salmão", "atum", "pescada", "dourada", "robalo", "tilápia",
             "truta", "tamboril", "polvo", "lulas", "camarão", "paloco", "peixe branco", "ovo")
 STOP = {"e", "com", "de", "do", "da", "em", "ao", "à", "servido", "servida", "servidos", "servidas", "no", "na", "ou"}
+# Nas outras línguas, o nome do prato é a tradução aprovada; estas palavras encontram nele
+# o acompanhamento e a proteína (as do português vêm do backoffice).
+SIDE_WORDS = {
+    "en": {"Arroz": "basmati rice, brown rice, wild rice, jasmine rice, saffron rice, fried rice, rice, risotto, paella",
+           "Arroz basmati": "basmati rice, basmati",
+           "Massa": "spaghetti, penne, fusilli, tagliatelle, linguine, rigatoni, fettuccine, macaroni, rice noodles, egg noodles, noodles, lasagne, pasta",
+           "Quinoa": "quinoa", "Couscous": "couscous, bulgur",
+           "Batata cozida": "mashed potatoes, mashed potato, potato purée, boiled potatoes, boiled potato",
+           "Batata assada": "roasted potatoes, roast potatoes, roasted potato, baked potatoes, baked potato, rustic potatoes, baby potatoes, oven potatoes",
+           "Batata airfryer": "air-fried potatoes, air fryer potatoes, air-fried potato",
+           "Batata-doce assada": "roasted sweet potatoes, roasted sweet potato, baked sweet potato, sweet potato fries, sweet potato chips",
+           "Batata-doce cozida": "mashed sweet potatoes, mashed sweet potato, sweet potato mash, sweet potato purée, boiled sweet potato",
+           "Gnocchi": "gnocchi",
+           "Leguminosas": "red kidney beans, kidney beans, black beans, white beans, butter beans, pinto beans, beans, chickpeas, lentils, legumes, pulses"},
+    "es": {"Arroz": "arroz", "Arroz basmati": "arroz basmati",
+           "Massa": "espaguetis, espagueti, penne, fusilli, tallarines, macarrones, fideos de arroz, fideos, noodles, lasaña, pasta",
+           "Quinoa": "quinoa, quinua", "Couscous": "cuscús, bulgur",
+           "Batata cozida": "puré de patata, patatas cocidas, patata cocida",
+           "Batata assada": "patatas asadas, patata asada, patatas al horno, patatas rústicas, patatas baby",
+           "Batata airfryer": "freidora de aire",
+           "Batata-doce assada": "boniato asado, boniatos asados, batata asada, chips de boniato",
+           "Batata-doce cozida": "puré de boniato, boniato cocido",
+           "Gnocchi": "ñoquis, gnocchi",
+           "Leguminosas": "alubias, judías, frijoles, garbanzos, lentejas, legumbres"},
+}
+PROTEIN_WORDS = {
+    "en": ("beef fillet", "rump steak", "sirloin", "veal", "beef", "pork loin", "pork chop", "pork", "chicken breast",
+           "chicken", "turkey", "duck", "codfish", "cod", "salmon", "tuna", "hake", "sea bream", "sea bass", "tilapia",
+           "trout", "monkfish", "octopus", "squid", "king prawn", "prawn", "shrimp", "pollock", "white fish", "egg"),
+    "es": ("solomillo", "ternera", "lomo de cerdo", "cerdo", "pechuga de pollo", "pollo", "pavo", "pato", "bacalao",
+           "salmón", "atún", "merluza", "dorada", "lubina", "tilapia", "trucha", "rape", "pulpo", "calamares", "calamar",
+           "langostino", "gamba", "abadejo", "pescado blanco", "huevo"),
+}
+STOP_ES = {"y", "con", "de", "del", "en", "al", "a", "la", "el", "los", "las", "servido", "servida", "o"}
 DEFAULTS = {"reference_food": "Acompanhamentos (cozinhado)", "round_step": "10", "round_small_step": "5",
             "round_small_limit": "50", "default_basis_acompanhamento": "carbs", "default_basis_consulta": "kcal"}
 
@@ -45,8 +79,9 @@ def _fold(text):
     return "".join(ch for ch in text if not unicodedata.combining(ch))
 
 
-def _phrase(name, words):
-    """Palavra do prato que identificou a fonte, com o qualificativo seguinte (ex.: «feijão encarnado»)."""
+def _phrase(name, words, stop=STOP):
+    """Palavra do prato que identificou a fonte, com o qualificativo seguinte (ex.: «feijão encarnado»).
+    stop=None: só a palavra encontrada (inglês, onde o qualificativo vem antes e já está nas palavras)."""
     original = str(name or "")
     folded = _fold(original)
     for w in sorted((x.strip() for x in words if x.strip()), key=len, reverse=True):
@@ -54,22 +89,36 @@ def _phrase(name, words):
         if not m:
             continue
         end = m.end()
-        nxt = re.match(r"[ ]+([a-zà-ÿ-]+)", folded[end:])
-        if nxt and nxt.group(1) not in {_fold(x) for x in STOP}:
+        nxt = re.match(r"[ ]+([a-zà-ÿ-]+)", folded[end:]) if stop is not None else None
+        if nxt and nxt.group(1) not in {_fold(x) for x in stop}:
             end += nxt.end()
         text = original[m.start():end].strip(" ,")
         return text[:1].upper() + text[1:]
     return None
 
 
-def _protein(name):
+def _protein(name, words=PROTEINS):
     folded = _fold(name)
-    for w in PROTEINS:
+    for w in words:
         m = re.search(r"(?<![a-z])" + re.escape(_fold(w)) + r"s?(?![a-z])", folded)
         if m:
             text = str(name)[m.start():m.end()]
             return text[:1].upper() + text[1:]
     return None
+
+
+def _translated_dish_names(c, names_pt, language):
+    """Nome aprovado do prato nesta língua (o mesmo que a app mostra); sem tradução, nada."""
+    import app_content_i18n_v2 as i18n
+    if not i18n.enabled(language) or not i18n.translation_store_available(c):
+        return {}
+    approved = {r["entity_id"]: r for r in i18n._approved_rows(c, "dish", language=language) if r["field_path"] == "name_pt"}
+    out = {}
+    for dish_id, name in names_pt.items():
+        text = i18n._current_english(approved.get(dish_id), name)
+        if text and text != name:
+            out[dish_id] = text
+    return out
 
 
 def _has(c, table):
@@ -130,6 +179,14 @@ def payload(c, athlete_id, language="pt"):
     source_names = {r["id"]: r["name"] for r in rows_src}
     names_pt = {r["id"]: r["name_pt"] for r in c.execute("SELECT id,name_pt FROM v2_dish_library").fetchall()} \
         if _has(c, "v2_dish_library") else {}
+    if language == "pt":
+        dish_names, side_words = names_pt, keywords
+        stop, protein_words = STOP, PROTEINS
+    else:
+        dish_names = _translated_dish_names(c, names_pt, language)
+        words = SIDE_WORDS.get(language, {})
+        side_words = {sid: words.get(name, "").split(",") for sid, name in source_names.items()}
+        stop, protein_words = (STOP_ES if language == "es" else None), PROTEIN_WORDS.get(language, ())
     if _has(c, "v2_dish_carb_sources"):
         for row in c.execute("SELECT dish_id,status,sources FROM v2_dish_carb_sources WHERE status IN ('auto','manual','none')").fetchall():
             try:
@@ -138,15 +195,15 @@ def payload(c, athlete_id, language="pt"):
                 continue
             items = [{"source_id": i.get("source_id"), "share": i.get("share")} for i in items
                      if isinstance(i, dict) and i.get("source_id") in known and (i.get("share") or 0) > 0]
-            dish_name = names_pt.get(row["dish_id"], "")
-            if language == "pt":
-                # O acompanhamento com o nome que vem no prato (ex.: «Arroz basmati», «Batatas rústicas»).
-                for i in items:
-                    label = _phrase(dish_name, keywords.get(i["source_id"], []))
-                    if label:
-                        i["label"] = label
+            dish_name = dish_names.get(row["dish_id"], "")
+            # O acompanhamento e a proteína com o nome que vem no prato, na língua de quem lê
+            # (ex.: «Arroz basmati», «Batatas rústicas», «Alcatra»; «Basmati rice», «Beef fillet»).
+            for i in items:
+                label = _phrase(dish_name, side_words.get(i["source_id"], []), stop) if dish_name else None
+                if label:
+                    i["label"] = label
             entry = {"none": row["status"] == "none", "sources": items}
-            protein = _protein(dish_name) if language == "pt" else None
+            protein = _protein(dish_name, protein_words) if dish_name else None
             if protein:
                 entry["protein"] = protein
             dishes[row["dish_id"]] = entry

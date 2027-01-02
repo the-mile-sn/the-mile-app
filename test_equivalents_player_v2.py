@@ -73,6 +73,27 @@ class PlayerEquivalentsTests(unittest.TestCase):
         self.assertEqual(eq.payload(c, "a1")["adjustments"], {})
         self.assertNotIn("label", eq.payload(c, "a1", "en")["dishes"]["d1"]["sources"][0])
 
+    def test_other_languages_use_the_approved_dish_name(self):
+        import hashlib, os
+        from unittest import mock
+        c = db()
+        c.execute("""CREATE TABLE v2_content_translations(entity_kind TEXT, entity_id TEXT, field_path TEXT,
+            language TEXT, source_hash TEXT, translated_text TEXT, status TEXT)""")
+        pt = c.execute("SELECT name_pt FROM v2_dish_library WHERE id='d1'").fetchone()["name_pt"]
+        h = hashlib.sha256(pt.encode("utf-8")).hexdigest()
+        for lang, text in (("en", "Grilled beef rump with basmati rice and red kidney beans"),
+                           ("es", "Cadera de ternera a la plancha con arroz basmati y alubias rojas")):
+            c.execute("INSERT INTO v2_content_translations VALUES('dish','d1','name_pt',?,?,?,'approved')", (lang, h, text))
+        with mock.patch.dict(os.environ, {"MILE_APP_TRANSLATIONS_ENABLED": "1"}):
+            en = eq.payload(c, "a1", "en")["dishes"]["d1"]
+            es = eq.payload(c, "a1", "es")["dishes"]["d1"]
+        self.assertEqual([i.get("label") for i in en["sources"]], ["Basmati rice", "Red kidney beans"])
+        self.assertEqual(en["protein"], "Beef")
+        self.assertEqual([i.get("label") for i in es["sources"]], ["Arroz basmati", "Alubias rojas"])
+        self.assertEqual(es["protein"], "Ternera")
+        # Sem tradução aprovada: nomes genéricos, como antes.
+        self.assertNotIn("label", eq.payload(c, "a1", "en")["dishes"]["d1"]["sources"][0])
+
     def test_missing_tables_return_nothing(self):
         c = sqlite3.connect(":memory:")
         c.row_factory = sqlite3.Row
