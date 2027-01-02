@@ -403,6 +403,7 @@ window.TM_ES=Object.freeze({
  "Utiliza pelo menos 8 caracteres.": "Usa al menos 8 caracteres.",
  "Variação": "Variación",
  "Ver ": "Ver ",
+ "Ver equivalentes": "Ver equivalentes",
  "Ver equivalentes de ": "Ver equivalentes de ",
  "Ver evolução do peso": "Ver evolución del peso",
  "Ver g/kg e kcal/kg": "Ver g/kg y kcal/kg",

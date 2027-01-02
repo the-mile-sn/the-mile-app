@@ -197,7 +197,7 @@
   };
   body.append(list, error);
   if (adjusted) {
-   const reset = document.createElement("button"); reset.type = "button"; reset.className = "tm-eq-reset"; reset.textContent = T("Repor sugestão", "Restore suggestion");
+   const reset = document.createElement("button"); reset.type = "button"; reset.className = "tm-eq-reset"; reset.textContent = T("Repor sugestão", "Reset to suggestion");
    reset.onclick = async () => {
     error.textContent = "";
     try { await put(endpoint + "/adjustments", { date, meal, reset: true }); delete data.adjustments[date + "|" + meal]; close(); onSaved?.(); }
@@ -216,8 +216,8 @@
    if (!d || !line.parentNode || !d.triggers[food.food_id] || !(Number(food.grams) > 0) || !d.sources.length) return;
    const box = line.parentNode;
    if (line.dataset.tmEqDish || box.querySelector(":scope > .tm-eq-link")) return;
-   placeAfterFoods(line, textLink(T("Ver equivalentes", "See equivalents"),
-    T("Ver equivalentes de ", "See equivalents for ") + (food.name || ""), () => open(food)));
+   placeAfterFoods(line, textLink(T("Ver equivalentes", "View equivalents"),
+    T("Ver equivalentes de ", "View equivalents for ") + (food.name || ""), () => open(food)));
   });
  }
 
@@ -245,11 +245,12 @@
  }
 
  // ----- jogador: refeição com prato definido --------------------------------------
- function applyDish(host, dishId, { date, meal } = {}) {
+ // «line»: classe das linhas de alimentos (jogador «foods», chef «chef-option-food»).
+ function applyDish(host, dishId, { date, meal, line = "foods" } = {}) {
   if (!host || !dishId) return;
   load().then(d => {
    if (!d || !host.isConnected) return;
-   const lines = [...host.querySelectorAll(".foods")].filter(l => l._tmEqFood && d.triggers[l._tmEqFood.food_id]);
+   const lines = [...host.querySelectorAll("." + line)].filter(l => l._tmEqFood && d.triggers[l._tmEqFood.food_id]);
    if (!lines.length) return;
    const amount = lines.reduce((sum, l) => sum + (amountOf(l._tmEqFood) || 0), 0);
    const result = dishRows(amount, dishId, date, meal); if (!result) return;
@@ -259,7 +260,7 @@
     group.replaceChildren();
     const list = document.createElement("div"); list.className = "tm-eq-dish-lines";
     for (const r of now.rows) {
-     const p = document.createElement("div"); p.className = "foods tm-eq-dish-line"; p.dataset.tmEqDish = "1";
+     const p = document.createElement("div"); p.className = line + " tm-eq-dish-line"; p.dataset.tmEqDish = "1";
      p.textContent = r.cooked_g + " g · " + r.name; list.append(p);
     }
     group.append(list);
@@ -277,7 +278,7 @@
    paint();
    // Proteína do plano («Carne ou peixe») com o nome do prato (ex.: «Alcatra»).
    const protein = d.dishes[dishId]?.protein;
-   const proteinLines = protein ? [...host.querySelectorAll(".foods")].filter(l => l._tmEqFood && (d.proteins || []).includes(l._tmEqFood.food_id)) : [];
+   const proteinLines = protein ? [...host.querySelectorAll("." + line)].filter(l => l._tmEqFood && (d.proteins || []).includes(l._tmEqFood.food_id)) : [];
    if (proteinLines.length === 1) proteinLines[0].textContent = proteinLines[0]._tmEqFood.quantity + " · " + protein;
   });
  }
