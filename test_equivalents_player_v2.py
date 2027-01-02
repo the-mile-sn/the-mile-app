@@ -102,6 +102,7 @@ class PlayerEquivalentsTests(unittest.TestCase):
         self.assertEqual(eq._protein("Salada de atum com massa integral, azeitonas e ovo cozido"), "Atum")
         self.assertEqual(eq._protein("Poke bowl de salmão - salmão fumado"), "Salmão")
         self.assertEqual(eq._protein("Prawn and squid stir-fry", eq.PROTEIN_WORDS["en"], "en"), "Prawn and squid")
+        self.assertEqual(eq._protein("Grilled fillet steak, served with rice", eq.PROTEIN_WORDS["en"], "en"), "Fillet steak")
         self.assertEqual(eq._protein("Bolonhesa de carne de vaca com esparguete"), "Carne de vaca")
         self.assertEqual(eq._protein("Filetes de pescada no forno"), "Filetes de pescada")
         self.assertIsNone(eq._protein("Sushi (variado s/fritos)"))

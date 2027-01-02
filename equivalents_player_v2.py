@@ -69,7 +69,7 @@ SIDE_WORDS = {
 PROTEIN_WORDS = {
     "en": ("chicken breast", "chicken thighs", "chicken thigh", "chicken drumsticks", "turkey breast", "turkey steak",
            "turkey steaks", "turkey loin", "turkey meatballs", "chicken meatballs", "beef meatballs", "duck breast",
-           "sirloin steak", "rump steak", "beef fillet", "beef steak", "beef steaks", "picanha", "pork loin", "pork tenderloin",
+           "fillet steak", "sirloin steak", "rump steak", "beef fillet", "beef steak", "beef steaks", "picanha", "pork loin", "pork tenderloin",
            "pork chop", "pork steaks", "beef burger", "minced beef", "ground beef", "salmon fillet", "salmon loin",
            "hake fillet", "hake fillets", "sea bream fillet", "sea bass fillet", "white fish fillet",
            "sirloin", "veal", "lamb", "goat", "beef", "pork", "chicken", "turkey", "duck", "rabbit", "codfish", "cod",
