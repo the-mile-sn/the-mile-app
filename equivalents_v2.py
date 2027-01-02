@@ -306,7 +306,22 @@ def save_source(c, body):
             (id,group_key,name,cooked_food_id,raw_food_id,keywords,sort,active,created_at,updated_at)
             VALUES(?,?,?,?,?,?,?,1,?,?)""",
                   (ident, GROUP, name, cooked, raw, words, (last["m"] or 0) + 1, now(), now()))
+    refresh_all_auto(c)
     return ident
+
+
+def refresh_all_auto(c):
+    """Palavras das fontes mudaram: refaz as sugestões automáticas e os «Por definir».
+    As escolhas feitas à mão (e os «Sem hidratos») ficam como estão."""
+    if not _has_table(c, "v2_dish_library"):
+        return 0
+    names = {r["id"]: r["name_pt"] for r in c.execute("SELECT id,name_pt FROM v2_dish_library").fetchall()}
+    count = 0
+    for row in c.execute("SELECT dish_id FROM v2_dish_carb_sources WHERE status IN ('auto','pending')").fetchall():
+        if row["dish_id"] in names:
+            refresh_auto(c, row["dish_id"], names[row["dish_id"]])
+            count += 1
+    return count
 
 
 def remove_source(c, ident):
