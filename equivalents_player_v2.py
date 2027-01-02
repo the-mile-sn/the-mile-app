@@ -140,11 +140,8 @@ def payload(c, athlete_id, language="pt"):
                      if isinstance(i, dict) and i.get("source_id") in known and (i.get("share") or 0) > 0]
             dish_name = names_pt.get(row["dish_id"], "")
             if language == "pt":
-                # Só nas leguminosas a palavra do prato diz mais (feijão encarnado, grão, lentilhas);
-                # arroz, massa e batata ficam com o nome da fonte, sem particularizar.
+                # O acompanhamento com o nome que vem no prato (ex.: «Arroz basmati», «Batatas rústicas»).
                 for i in items:
-                    if source_names.get(i["source_id"]) != "Leguminosas":
-                        continue
                     label = _phrase(dish_name, keywords.get(i["source_id"], []))
                     if label:
                         i["label"] = label

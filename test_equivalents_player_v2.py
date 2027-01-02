@@ -61,7 +61,7 @@ class PlayerEquivalentsTests(unittest.TestCase):
         c = db()
         out = eq.payload(c, "a1")
         d1 = out["dishes"]["d1"]
-        self.assertEqual([i.get("label") for i in d1["sources"]], [None, "Feijão encarnado"])
+        self.assertEqual([i.get("label") for i in d1["sources"]], ["Arroz basmati", "Feijão encarnado"])
         self.assertEqual(d1["protein"], "Alcatra")
         self.assertIn("frango", out["proteins"])
         saved = eq.save_adjustment(c, "a1", {"date": "2099-01-05", "meal": "lunch", "dish_id": "d1", "grams": {"s1": 120, "s2": 120}}, "chef", "u")

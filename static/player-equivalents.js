@@ -224,6 +224,14 @@
   });
  }
 
+ const PENCIL = "<svg class=\"hugeicon\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15.2141 5.98239L16.6158 4.58063C17.39 3.80646 18.6452 3.80646 19.4194 4.58063C20.1935 5.3548 20.1935 6.60998 19.4194 7.38415L18.0176 8.78591M15.2141 5.98239L6.98023 14.2163C5.93493 15.2616 5.41226 15.7842 5.05637 16.4211C4.70047 17.058 4.3424 18.5619 4 20C5.43809 19.6576 6.94199 19.2995 7.57889 18.9436C8.21579 18.5877 8.73844 18.0651 9.78375 17.0198L18.0176 8.78591M15.2141 5.98239L18.0176 8.78591\"/><path d=\"M11 20H17\"/></svg>";
+ function editButton(label, onClick) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "tm-eq-edit";
+  b.setAttribute("aria-label", label); b.title = label; b.innerHTML = PENCIL;
+  b.onclick = e => { e.stopPropagation(); onClick(); };
+  return b;
+ }
+
  // ----- jogador: refeição com prato definido --------------------------------------
  function applyDish(host, dishId, { date, meal } = {}) {
   if (!host || !dishId) return;
@@ -237,16 +245,17 @@
    const paint = () => {
     const now = dishRows(amount, dishId, date, meal) || result;
     group.replaceChildren();
+    const list = document.createElement("div"); list.className = "tm-eq-dish-lines";
     for (const r of now.rows) {
      const p = document.createElement("div"); p.className = "foods tm-eq-dish-line"; p.dataset.tmEqDish = "1";
-     p.textContent = r.cooked_g + " g · " + r.name; group.append(p);
+     p.textContent = r.cooked_g + " g · " + r.name; list.append(p);
     }
+    group.append(list);
     if (now.rows.length > 1 && date && meal) {
+     const go = () => openAdjust({ amount, dishId, date, meal, rows: now.rows, adjusted: now.adjusted, onSaved: paint });
      group.classList.add("is-adjustable");
-     group.setAttribute("role", "button"); group.tabIndex = 0;
-     group.setAttribute("aria-label", T("Ajustar quantidades", "Adjust quantities"));
-     group.onclick = () => openAdjust({ amount, dishId, date, meal, rows: now.rows, adjusted: now.adjusted, onSaved: paint });
-     group.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); group.click(); } };
+     group.onclick = go;
+     group.append(editButton(T("Ajustar quantidades", "Adjust quantities"), go));
     }
    };
    lines[0].before(group);
@@ -277,9 +286,8 @@
     const title = document.createElement("span"); title.className = "tm-eq-chef-title"; title.textContent = T("Quantidades", "Quantities");
     head.append(title);
     if (result.rows.length > 1) {
-     const adjust = document.createElement("button"); adjust.type = "button"; adjust.className = "tm-eq-chef-adjust"; adjust.textContent = T("Ajustar", "Adjust");
-     adjust.onclick = () => openAdjust({ amount, dishId, date, meal, rows: result.rows, adjusted: result.adjusted, onSaved: paint });
-     head.append(adjust);
+     head.append(editButton(T("Ajustar quantidades", "Adjust quantities"),
+      () => openAdjust({ amount, dishId, date, meal, rows: result.rows, adjusted: result.adjusted, onSaved: paint })));
     }
     head.append(stateSeg(state, v => { state = v; paint(); }));
     box.append(head);
