@@ -23,9 +23,23 @@ SOURCE_NAMES = {
 TRIGGER_CATEGORIES = ("Acompanhamentos (cozinhado)", "Acompanhamentos (em cru)")
 PROTEIN_CATEGORIES = ("Carne ou peixe", "Carne branca", "Carne vermelha", "Peixe magro", "Peixe gordo")
 # Proteína do prato, pela primeira palavra encontrada no nome (português; outras línguas em PROTEIN_WORDS).
-PROTEINS = ("alcatra", "picanha", "novilho", "vazia", "lombo de porco", "costeletas de porco", "porco", "vaca",
-            "frango", "peru", "pato", "bacalhau", "salmão", "atum", "pescada", "dourada", "robalo", "tilápia",
-            "truta", "tamboril", "polvo", "lulas", "camarão", "paloco", "peixe branco", "ovo")
+PROTEINS = (
+    # Cortes e preparações primeiro (ganha a expressão mais longa na mesma posição do nome).
+    "peito de frango", "coxas de frango", "sobrecoxas de frango", "sobrecoxa de frango", "asas de frango",
+    "peito de peru", "bife de peru", "bifes de peru", "lombo de peru", "coxas de peru", "peito de pato", "magret de pato",
+    "bife do lombo", "bife de alcatra", "bife da vazia", "bife de vaca", "bifes de vaca", "bifes finos de picanha",
+    "lombo de porco", "lombinhos de porco", "costeletas de porco", "bifes de porco", "bochechas de porco", "secretos de porco",
+    "almôndegas de peru", "almôndegas de frango", "almôndegas de vaca", "hambúrguer de vaca", "hambúrguer de frango",
+    "hambúrguer de peru", "carne de vaca", "carne picada",
+    "lombo de salmão", "lombo de bacalhau", "posta de bacalhau", "filete de pescada", "filetes de pescada",
+    "filete de dourada", "filetes de dourada", "filete de robalo", "filetes de robalo", "filete de peixe branco",
+    "miolo de camarão",
+    # Carnes e peixes.
+    "alcatra", "picanha", "novilho", "vitela", "vazia", "borrego", "cabrito", "entrecosto", "porco", "vaca", "carne",
+    "frango", "peru", "pato", "coelho", "bacalhau", "salmão", "atum", "pescada", "dourada", "robalo", "tilápia", "truta",
+    "tamboril", "polvo", "lulas", "choco", "camarão", "gambas", "vieiras", "marisco", "paloco", "peixe-espada",
+    "cavala", "sardinhas", "peixe branco", "ovo",
+)
 STOP = {"e", "com", "de", "do", "da", "em", "ao", "à", "servido", "servida", "servidos", "servidas", "no", "na", "ou"}
 # Nas outras línguas, o nome do prato é a tradução aprovada; estas palavras encontram nele
 # o acompanhamento e a proteína (as do português vêm do backoffice).
@@ -53,12 +67,24 @@ SIDE_WORDS = {
            "Leguminosas": "alubias, judías, frijoles, garbanzos, lentejas, legumbres"},
 }
 PROTEIN_WORDS = {
-    "en": ("beef fillet", "rump steak", "sirloin", "veal", "beef", "pork loin", "pork chop", "pork", "chicken breast",
-           "chicken", "turkey", "duck", "codfish", "cod", "salmon", "tuna", "hake", "sea bream", "sea bass", "tilapia",
-           "trout", "monkfish", "octopus", "squid", "king prawn", "prawn", "shrimp", "pollock", "white fish", "egg"),
-    "es": ("solomillo", "ternera", "lomo de cerdo", "cerdo", "pechuga de pollo", "pollo", "pavo", "pato", "bacalao",
-           "salmón", "atún", "merluza", "dorada", "lubina", "tilapia", "trucha", "rape", "pulpo", "calamares", "calamar",
-           "langostino", "gamba", "abadejo", "pescado blanco", "huevo"),
+    "en": ("chicken breast", "chicken thighs", "chicken thigh", "chicken drumsticks", "turkey breast", "turkey steak",
+           "turkey steaks", "turkey loin", "turkey meatballs", "chicken meatballs", "beef meatballs", "duck breast",
+           "sirloin steak", "rump steak", "beef fillet", "beef steak", "beef steaks", "picanha", "pork loin", "pork tenderloin",
+           "pork chop", "pork steaks", "beef burger", "minced beef", "ground beef", "salmon fillet", "salmon loin",
+           "hake fillet", "hake fillets", "sea bream fillet", "sea bass fillet", "white fish fillet",
+           "sirloin", "veal", "lamb", "goat", "beef", "pork", "chicken", "turkey", "duck", "rabbit", "codfish", "cod",
+           "salmon", "tuna", "hake", "sea bream", "sea bass", "tilapia", "trout", "monkfish", "octopus", "squid",
+           "cuttlefish", "king prawn", "prawn", "shrimp", "scallops", "seafood", "pollock", "mackerel", "sardine",
+           "white fish", "meat", "egg"),
+    "es": ("pechuga de pollo", "muslos de pollo", "contramuslos de pollo", "pechuga de pavo", "filete de pavo",
+           "filetes de pavo", "lomo de pavo", "magret de pato", "pechuga de pato", "lomo de cerdo", "solomillo de cerdo",
+           "chuletas de cerdo", "filete de ternera", "filetes de ternera", "albóndigas de pavo", "albóndigas de pollo",
+           "albóndigas de ternera", "hamburguesa de ternera", "carne picada", "lomo de salmón", "filete de merluza",
+           "filetes de merluza", "filete de dorada", "filete de lubina",
+           "solomillo", "picaña", "ternera", "cordero", "cabrito", "cerdo", "vaca", "pollo", "pavo", "pato", "conejo",
+           "bacalao", "salmón", "atún", "merluza", "dorada", "lubina", "tilapia", "trucha", "rape", "pulpo", "calamares",
+           "calamar", "sepia", "langostino", "gamba", "vieiras", "marisco", "abadejo", "caballa", "sardina",
+           "pescado blanco", "carne", "huevo"),
 }
 STOP_ES = {"y", "con", "de", "del", "en", "al", "a", "la", "el", "los", "las", "servido", "servida", "o"}
 DEFAULTS = {"reference_food": "Acompanhamentos (cozinhado)", "round_step": "10", "round_small_step": "5",
@@ -98,13 +124,17 @@ def _phrase(name, words, stop=STOP):
 
 
 def _protein(name, words=PROTEINS):
+    """A carne ou peixe que aparece primeiro no nome; na mesma posição, a expressão mais longa."""
     folded = _fold(name)
+    best = None
     for w in words:
         m = re.search(r"(?<![a-z])" + re.escape(_fold(w)) + r"s?(?![a-z])", folded)
-        if m:
-            text = str(name)[m.start():m.end()]
-            return text[:1].upper() + text[1:]
-    return None
+        if m and (best is None or m.start() < best[0] or (m.start() == best[0] and m.end() > best[1])):
+            best = (m.start(), m.end())
+    if not best:
+        return None
+    text = str(name)[best[0]:best[1]]
+    return text[:1].upper() + text[1:]
 
 
 def _translated_dish_names(c, names_pt, language):

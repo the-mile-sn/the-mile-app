@@ -94,6 +94,14 @@ class PlayerEquivalentsTests(unittest.TestCase):
         # Sem tradução aprovada: nomes genéricos, como antes.
         self.assertNotIn("label", eq.payload(c, "a1", "en")["dishes"]["d1"]["sources"][0])
 
+    def test_protein_is_the_first_meat_or_fish_with_its_cut(self):
+        self.assertEqual(eq._protein("Bife do lombo, grelhado, servido com arroz"), "Bife do lombo")
+        self.assertEqual(eq._protein("Arroz de pescada e miolo de camarão"), "Pescada")
+        self.assertEqual(eq._protein("Bolonhesa de carne de vaca com esparguete"), "Carne de vaca")
+        self.assertEqual(eq._protein("Filetes de pescada no forno"), "Filetes de pescada")
+        self.assertIsNone(eq._protein("Sushi (variado s/fritos)"))
+        self.assertEqual(eq._protein("Shredded chicken breast with basmati rice", eq.PROTEIN_WORDS["en"]), "Chicken breast")
+
     def test_missing_tables_return_nothing(self):
         c = sqlite3.connect(":memory:")
         c.row_factory = sqlite3.Row
