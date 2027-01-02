@@ -4165,6 +4165,8 @@ const tr=document.createElement("tr");tr.className="dish-table-row";
    }
    tr.append(td);
   }
+  // Equivalentes (02/01/2027): fontes de hidratos do prato por baixo do nome (sugeridas pelo nome, corrigíveis na edição).
+  const carbsCell=document.createElement("div");carbsCell.className="tm-eq-dish-cell";tr.dataset.dishId=dish.id;tr.querySelector(".dish-table-title")?.append(carbsCell);
   const actions=document.createElement("td");actions.className="dish-table-actions";
   const edit=document.createElement("button");edit.type="button";edit.innerHTML=supplementPlanActionIcons.edit;edit.className="dish-table-edit";edit.title="Editar prato";
   edit.setAttribute("aria-expanded","false");edit.setAttribute("aria-label","Editar "+dish.name_pt);
@@ -4203,6 +4205,7 @@ const tr=document.createElement("tr");tr.className="dish-table-row";
   const mobilePhoto=photo.cloneNode(true);
   mobilePhoto.addEventListener("load",()=>tidyDishThumbnailMatte(mobilePhoto),{once:true});
   mobileBody.append(mobileTitle,mobilePhoto);mobileCard.append(mobileHeader,mobileBody);
+  const mobileCarbs=document.createElement("div");mobileCarbs.className="tm-eq-dish-cell";mobileCard.dataset.dishId=dish.id;mobileCard.append(mobileCarbs);
   mobileCards.append(mobileCard);
   let dialog=null;
   edit.addEventListener("click",async()=>{
@@ -4387,6 +4390,8 @@ const tr=document.createElement("tr");tr.className="dish-table-row";
     associationList,associationState);
    editor.append(association);
    paintAssociationState();
+   // Hidratos do prato: as alterações guardam-se com «Guardar alterações».
+   const carbsEditor=window.tmEquivalents?.mountDishEditor(dish.id,editor)||null;
    const footer=document.createElement("div");footer.className="dish-edit-modal-footer";
    const cancel=document.createElement("button");cancel.type="button";cancel.textContent="Cancelar";cancel.className="tm-action-secondary";
    cancel.addEventListener("click",closeDialog);
@@ -4399,6 +4404,7 @@ const tr=document.createElement("tr");tr.className="dish-table-row";
     try{
      if(photoInput.files?.[0])await uploadDishPhoto(photoInput.files[0],{id:dish.id});
      await request("/api/v2/dishes/edit",{method:"PUT",body:JSON.stringify({id:dish.id,name_pt:inputs[0].value,name_en:inputs[1].value,category:categoryInput.value,active:true})});
+     if(carbsEditor)await (await carbsEditor).commit();
      dish.name_pt=inputs[0].value.trim();dish.name_en=inputs[1].value.trim();dish.category=categoryInput.value.trim();dish.active=1;
      $("dish-catalog-feedback").textContent="Prato atualizado na biblioteca.";
      closeDialog();refreshDishCategories();await fetchDishPage(dishTablePage);
@@ -4412,6 +4418,7 @@ const tr=document.createElement("tr");tr.className="dish-table-row";
   });
  }
  table.append(tbody);wrap.append(table);host.append(wrap,mobileCards);
+ window.tmEquivalents?.decorateDishes();
  if(dishTablePages>1){
   const pages=document.createElement("div");pages.className="tm-library-pagination";
   pages.setAttribute("aria-label","Paginação dos pratos");

@@ -19,7 +19,7 @@
 })();
 (()=> {
  const $=id=>document.getElementById(id);
- const section=$("tm-dashboard"),legacy=$("tm-admin-legacy"),playersPage=$("tm-players-page"),dash=$("tm-admin-nav-dashboard"),playersBtn=$("tm-admin-nav-players"),planningBtn=$("tm-admin-nav-planning"),recipesBtn=$("tm-admin-nav-menus-recipes"),recipesSubnav=$("tm-admin-recipes-subnav"),recipesPage=$("tm-menu-recipes-page"),recipeLibraryPage=$("tm-recipe-library-page"),dishesBtn=$("tm-admin-nav-dishes"),recipeLibraryBtn=$("tm-admin-nav-recipe-library"),foodLibraryBtn=$("tm-admin-nav-food-library"),foodLibraryPage=$("tm-food-library-page"),foodSubnav=$("tm-admin-food-subnav"),foodFoodsBtn=$("tm-admin-nav-foods"),foodPortionsBtn=$("tm-admin-nav-visual-portions"),foodSupplementsBtn=$("tm-admin-nav-nutrition-supplements"),supplementLibraryPage=$("tm-supplement-library-page"),plansBtn=$("tm-admin-nav-create-plan"),plansPage=$("tm-plan-page");
+ const section=$("tm-dashboard"),legacy=$("tm-admin-legacy"),playersPage=$("tm-players-page"),dash=$("tm-admin-nav-dashboard"),playersBtn=$("tm-admin-nav-players"),planningBtn=$("tm-admin-nav-planning"),recipesBtn=$("tm-admin-nav-menus-recipes"),recipesSubnav=$("tm-admin-recipes-subnav"),recipesPage=$("tm-menu-recipes-page"),recipeLibraryPage=$("tm-recipe-library-page"),dishesBtn=$("tm-admin-nav-dishes"),recipeLibraryBtn=$("tm-admin-nav-recipe-library"),foodLibraryBtn=$("tm-admin-nav-food-library"),foodLibraryPage=$("tm-food-library-page"),foodSubnav=$("tm-admin-food-subnav"),foodFoodsBtn=$("tm-admin-nav-foods"),foodPortionsBtn=$("tm-admin-nav-visual-portions"),foodSupplementsBtn=$("tm-admin-nav-nutrition-supplements"),supplementLibraryPage=$("tm-supplement-library-page"),plansBtn=$("tm-admin-nav-create-plan"),plansPage=$("tm-plan-page"),equivalentsBtn=$("tm-admin-nav-equivalents"),equivalentsPage=$("tm-equivalents-page");
  if(!section||!legacy||!dash)return;
  const translationsPage=$("tm-admin-translations-page"),translationsBtn=$("tm-admin-nav-translations");
  const meals=["breakfast","lunch","snack","dinner","supper"];
@@ -108,6 +108,8 @@
   if(recipesBtn)recipesBtn.setAttribute("aria-expanded",String(target===recipesBtn));
   if(dishesBtn){dishesBtn.classList.toggle("is-active",target===recipesBtn);if(target===recipesBtn)dishesBtn.setAttribute("aria-current","page");else dishesBtn.removeAttribute("aria-current");}
   if(recipeLibraryBtn){recipeLibraryBtn.classList.remove("is-active");recipeLibraryBtn.removeAttribute("aria-current");}
+  if(equivalentsPage)equivalentsPage.hidden=true;
+  if(equivalentsBtn){equivalentsBtn.classList.remove("is-active");equivalentsBtn.removeAttribute("aria-current");}
   legacy.classList.toggle("tm-account-only",accountView);
   if(dashboardReturn)dashboardReturn.hidden=target===dash||!$("tm-players-profile").hidden;
   syncDashboardReturn();
@@ -396,6 +398,22 @@ function ensurePlanningOnlyView(){
  if(foodPortionsBtn)foodPortionsBtn.addEventListener("click",()=>openFoodLibrary("portions"));
  if(foodSupplementsBtn)foodSupplementsBtn.addEventListener("click",()=>openFoodLibrary("supplements"));
  window.tmOpenAdminFoodLibrary=openFoodLibrary;
+ // Biblioteca › Equivalentes (02/01/2027).
+ function openEquivalents(){
+  if($("admin-workspace").hidden||!equivalentsPage)return;
+  closeClinical();section.hidden=true;playersPage.hidden=true;legacy.hidden=true;
+  navActive(foodLibraryBtn);
+  if(foodLibraryPage)foodLibraryPage.hidden=true;
+  if(recipesPage)recipesPage.hidden=true;
+  if(recipeLibraryPage)recipeLibraryPage.hidden=true;
+  equivalentsPage.hidden=false;
+  for(const btn of [foodFoodsBtn,foodPortionsBtn,foodSupplementsBtn,dishesBtn,recipeLibraryBtn])if(btn){btn.classList.remove("is-active");btn.removeAttribute("aria-current");}
+  if(equivalentsBtn){equivalentsBtn.classList.add("is-active");equivalentsBtn.setAttribute("aria-current","page");}
+  window.tmLoadEquivalents?.();
+  window.scrollTo({top:0,behavior:"smooth"});
+ }
+ if(equivalentsBtn)equivalentsBtn.addEventListener("click",openEquivalents);
+ window.tmOpenAdminEquivalents=openEquivalents;
  let translationsAssetLoad=null;
  const loadTranslationsAssets=()=>{
   if(translationsAssetLoad)return translationsAssetLoad;
@@ -991,6 +1009,48 @@ function ensurePlanningOnlyView(){
   }
   languageSection.append(languageBody);
   permissions.after(languageSection);
+  // Equivalentes por (02/01/2027): hidratos ou energia. Sem escolha própria, segue o valor
+  // por defeito do tipo de cliente (Biblioteca › Equivalentes). Guarda logo ao escolher.
+  const equivSection=el("section","tm-player-language-default tm-player-equivalents");
+  const equivHeading=el("div","tm-player-permissions-heading");
+  const equivTitle=el("h4","tm-player-permissions-title","Equivalentes por");
+  equivTitle.id="tm-player-equivalents-title";
+  equivHeading.append(equivTitle);equivSection.append(equivHeading);
+  equivSection.setAttribute("aria-labelledby","tm-player-equivalents-title");
+  const equivBody=el("div","tm-player-language-default-body");
+  const equivOptions=el("div","tm-player-language-default-options is-select");
+  const equivSelect=el("select","tm-player-equivalents-select");
+  equivSelect.setAttribute("aria-label","Equivalentes por");
+  for(const [value,label] of [["carbs","Hidratos"],["kcal","Energia"]])equivSelect.append(new Option(label,value));
+  const equivDefault=athlete.equivalents_basis_default==="kcal"?"kcal":"carbs";
+  let equivSaved=athlete.equivalents_basis==="kcal"||athlete.equivalents_basis==="carbs"?athlete.equivalents_basis:equivDefault,equivSaving=false;
+  equivSelect.value=equivSaved;
+  const equivFeedback=el("p","tm-player-settings-feedback");
+  equivFeedback.setAttribute("role","status");equivFeedback.setAttribute("aria-live","polite");
+  const syncEquiv=()=>{equivSelect.disabled=equivSaving||playerProfileEditing;};
+  equivSelect.addEventListener("change",async()=>{
+   const value=equivSelect.value;
+   if(equivSaving||playerProfileEditing||value===equivSaved){equivSelect.value=equivSaved;return;}
+   const token=profileLoadToken,athleteId=playerProfile.id;
+   equivSaving=true;equivFeedback.textContent="";syncEquiv();
+   try{
+    const result=await request("/api/v2/athletes/"+encodeURIComponent(athleteId)+"/equivalents-basis",{
+     method:"PUT",body:JSON.stringify({basis:value===equivDefault?null:value})});
+    if(token!==profileLoadToken||playerProfile?.id!==athleteId)return;
+    equivSaved=result.effective;
+    if(playerDetails)playerDetails.equivalents_basis=result.basis;
+   }catch(e){
+    if(token===profileLoadToken){equivSelect.value=equivSaved;equivFeedback.textContent="Não foi possível guardar: "+e.message;}
+   }finally{
+    if(token===profileLoadToken&&playerProfile?.id===athleteId){equivSaving=false;syncEquiv();}
+   }
+  });
+  syncEquiv();
+  equivOptions.append(equivSelect);
+  equivBody.append(equivOptions,equivFeedback);
+  equivSection.append(equivBody);
+  equivSection.hidden=!accountId;
+  languageSection.after(equivSection);
   // Tipo de cliente (01/12/2026): Acompanhamento ou Consulta. Só muda a versão da
   // app; os dados ficam nos mesmos sítios. Passar a Consulta liga (ou cria) o
   // perfil de Consulta desta pessoa. O Chef é outro tipo de conta.
@@ -2415,7 +2475,7 @@ function ensurePlanningOnlyView(){
 /* Navigate from standalone nutrition pages to the corresponding Backoffice section. */
 (()=>{
  const target=new URLSearchParams(window.location.search).get("nav");
- const allowed=new Set(["players","planning","create-plan","food-library","visual-portions","nutrition-supplements","menus-recipes","dishes","recipe-library","assessments","forms","teams","dashboard","settings","account"]);
+ const allowed=new Set(["players","planning","create-plan","food-library","visual-portions","nutrition-supplements","menus-recipes","dishes","recipe-library","equivalents","assessments","forms","teams","dashboard","settings","account"]);
  if(!allowed.has(target)||target==="dashboard")return;
  const workspace=document.getElementById("admin-workspace");
  const open=()=>{if(workspace?.hidden)return false;const button=document.getElementById("tm-admin-nav-"+(target==="menus-recipes"?"dishes":target));if(!button)return false;
@@ -2424,6 +2484,7 @@ function ensurePlanningOnlyView(){
   else if(target==="recipe-library")window.tmOpenAdminRecipeLibrary?.();
   else if(target==="visual-portions")window.tmOpenAdminFoodLibrary?.("portions");
   else if(target==="nutrition-supplements")window.tmOpenAdminFoodLibrary?.("supplements");
+  else if(target==="equivalents")window.tmOpenAdminEquivalents?.();
   else button.click();
   // Mantém só a ligação a um plano vinda das Consultas (?plan= / ?newfor=); Planos limpa-a depois de a abrir.
   const keep=new URLSearchParams();const src=new URLSearchParams(window.location.search);

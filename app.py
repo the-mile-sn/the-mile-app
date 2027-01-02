@@ -68,6 +68,7 @@ import effective_nutrition_v2
 import body_assessments_v2
 import plan_import_v2
 import food_library_v2
+import equivalents_v2
 import visual_portions_v2
 import visual_portion_matching_v2
 import food_plan_drafts_v2
@@ -377,6 +378,9 @@ def initialize():
         food_library_v2.initialize(c)
         visual_portions_v2.initialize(c)
         food_plan_drafts_v2.initialize(c)
+        if SITE_ROLE != 'player':
+            # Equivalentes de hidratos (02/01/2027): biblioteca, hidratos dos pratos e base por cliente.
+            equivalents_v2.initialize(c)
         if SITE_ROLE == 'admin':
             transition = food_plan_publications_v2.initialize(c)
             plan_publication_log_v2.initialize(c)
@@ -838,12 +842,13 @@ def application(env, start_response):
         # Deployment-level separation. The test environment defaults to both.
         # Role authorization remains mandatory on all protected API endpoints.
         if SITE_ROLE == 'player':
-            if (path in ('/admin-chat-v2.js', '/admin-chat-v2.css', '/admin-translations-shortcuts.js', '/admin-translations-shortcuts.css', '/admin-appointments', '/admin-appointments.js', '/admin-appointments-schedule.js', '/admin-pro-colors.js', '/admin-appointments-bookings.js', '/admin-appointments-google.js', '/admin-appointments.css', '/admin-work.js', '/admin-work.css', '/admin-microcycles', '/admin-microcycles.js', '/admin-microcycles.css', '/admin-surface-palette.css', '/admin-plans-native.css', '/create-plan-editor.css', '/supplements-v2.css', '/plan-view-v2.css', '/admin-dashboard.js', '/admin-nav-shell.js', '/admin-mobile-nav.js', '/admin-light-theme.css', '/admin-recipes.js', '/admin-recipes.css', '/admin-chefs.js', '/admin-chefs.css', '/admin-clients.js', '/admin-clients.css', '/admin-consult-clients.js', '/admin-consult-clients.css', '/admin-consultas', '/admin-avaliacoes', '/admin-consultations.js', '/admin-assessments.js', '/admin-assessments.css', '/admin-body-figures.js', '/admin-body-figures.css', '/admin-consultations.css', '/admin-plan-consult-notes.js', '/admin-plan-consult-notes.css', '/admin-ficha.js', '/admin-ficha.css', '/admin-profile.js', '/admin-profile.css', '/visual-portions.js', '/visual-portions.css')
+            if (path in ('/admin-chat-v2.js', '/admin-chat-v2.css', '/admin-translations-shortcuts.js', '/admin-translations-shortcuts.css', '/admin-appointments', '/admin-appointments.js', '/admin-appointments-schedule.js', '/admin-pro-colors.js', '/admin-appointments-bookings.js', '/admin-appointments-google.js', '/admin-appointments.css', '/admin-work.js', '/admin-work.css', '/admin-microcycles', '/admin-microcycles.js', '/admin-microcycles.css', '/admin-surface-palette.css', '/admin-plans-native.css', '/create-plan-editor.css', '/supplements-v2.css', '/plan-view-v2.css', '/admin-dashboard.js', '/admin-nav-shell.js', '/admin-mobile-nav.js', '/admin-light-theme.css', '/admin-recipes.js', '/admin-recipes.css', '/admin-chefs.js', '/admin-chefs.css', '/admin-clients.js', '/admin-clients.css', '/admin-consult-clients.js', '/admin-consult-clients.css', '/admin-consultas', '/admin-avaliacoes', '/admin-consultations.js', '/admin-assessments.js', '/admin-assessments.css', '/admin-body-figures.js', '/admin-body-figures.css', '/admin-consultations.css', '/admin-plan-consult-notes.js', '/admin-plan-consult-notes.css', '/admin-ficha.js', '/admin-ficha.css', '/admin-profile.js', '/admin-profile.css', '/admin-equivalents.js', '/admin-equivalents.css', '/visual-portions.js', '/visual-portions.css')
                     or path == '/api/v2/athletes'
                     or path.startswith('/api/v2/athletes/')
                     or path.startswith('/api/v2/food-library')
                     or path.startswith('/api/v2/visual-portions')
                     or path.startswith('/api/v2/supplement-library')
+                    or path.startswith('/api/v2/equivalents')
                     or path.startswith('/api/v2/dishes/edit')
                     or path.startswith('/api/v2/dishes/recipe-link')
                     or path.startswith('/api/v2/dishes/photo')
@@ -881,7 +886,7 @@ def application(env, start_response):
             '/pdf-open.css': 'pdf-open.css', '/pdf-open.js': 'pdf-open.js',
             '/admin-consumption.js': 'admin-consumption.js', '/admin-consumption.css': 'admin-consumption.css', '/admin-microcycles': 'admin-microcycles.html', '/admin-microcycles.js': 'admin-microcycles.js', '/tm-staff-2fa.js': 'tm-staff-2fa.js', '/tm-staff-2fa.css': 'tm-staff-2fa.css', '/admin-microcycles.css': 'admin-microcycles.css', '/admin-surface-palette.css': 'admin-surface-palette.css', '/admin-plans-native.css': 'admin-plans-native.css',
             '/admin-appointments': 'admin-appointments.html', '/admin-appointments.js': 'admin-appointments.js', '/admin-appointments-schedule.js': 'admin-appointments-schedule.js', '/admin-appointments-bookings.js': 'admin-appointments-bookings.js', '/admin-appointments-google.js': 'admin-appointments-google.js', '/admin-appointments.css': 'admin-appointments.css', '/admin-work.js': 'admin-work.js', '/admin-work.css': 'admin-work.css',
-            '/admin-chat-v2.js': 'admin-chat-v2.js', '/admin-notifications-preview.js': 'admin-notifications-preview.js', '/notification-local-translation-v2.js': 'notification-local-translation-v2.js', '/admin-notifications-preview.css': 'admin-notifications-preview.css', '/admin-chat-v2.css': 'admin-chat-v2.css', '/admin-translations-shortcuts.js': 'admin-translations-shortcuts.js', '/admin-translations-shortcuts.css': 'admin-translations-shortcuts.css', '/admin-dashboard.js': 'admin-dashboard.js', '/admin-nav-shell.js': 'admin-nav-shell.js', '/admin-mobile-nav.js': 'admin-mobile-nav.js', '/admin-light-theme.css': 'admin-light-theme.css', '/admin-recipes.js': 'admin-recipes.js', '/admin-recipes.css': 'admin-recipes.css', '/admin-chefs.js': 'admin-chefs.js', '/admin-chefs.css': 'admin-chefs.css', '/admin-clients.js': 'admin-clients.js', '/admin-clients.css': 'admin-clients.css', '/admin-consult-clients.js': 'admin-consult-clients.js', '/admin-consult-clients.css': 'admin-consult-clients.css', '/admin-consultas': 'admin-consultations.html', '/admin-avaliacoes': 'admin-assessments.html', '/admin-consultations.js': 'admin-consultations.js', '/admin-consultations.css': 'admin-consultations.css', '/admin-plan-consult-notes.js': 'admin-plan-consult-notes.js', '/admin-plan-consult-notes.css': 'admin-plan-consult-notes.css', '/admin-ficha.js': 'admin-ficha.js', '/admin-ficha.css': 'admin-ficha.css', '/admin-profile.js': 'admin-profile.js', '/admin-profile.css': 'admin-profile.css', '/tm-design-system.css': 'tm-design-system.css', '/tm-nested-corners.js': 'tm-nested-corners.js', '/tm-search.js': 'tm-search.js', '/tm-pickers.js': 'tm-pickers.js', '/tm-pickers.css': 'tm-pickers.css', '/tm-suggest.js': 'tm-suggest.js', '/tm-suggest.css': 'tm-suggest.css', '/tm-buttons.js': 'tm-buttons.js', '/tm-icon-buttons.js': 'tm-icon-buttons.js', '/tm-nav.js': 'tm-nav.js', '/tm-symbols.js': 'tm-symbols.js', '/tm-chevron-left.svg': 'tm-chevron-left.svg', '/tm-x.svg': 'tm-x.svg', '/tm-chevron-down.svg': 'tm-chevron-down.svg', '/tm-img/1f20334ed3.svg': 'tm-img/1f20334ed3.svg', '/tm-img/38e95c02fb.svg': 'tm-img/38e95c02fb.svg', '/tm-img/3dad6b6f40.svg': 'tm-img/3dad6b6f40.svg', '/tm-img/9119e0d124.svg': 'tm-img/9119e0d124.svg', '/tm-img/99601fcec1.svg': 'tm-img/99601fcec1.svg', '/tm-img/c195fff247.svg': 'tm-img/c195fff247.svg', '/tm-img/c758406cb5.svg': 'tm-img/c758406cb5.svg', '/tm-img/d71bfc69c4.svg': 'tm-img/d71bfc69c4.svg', '/tm-img/e5ba46fe68.svg': 'tm-img/e5ba46fe68.svg', '/tm-img/f7d2e5e0da.svg': 'tm-img/f7d2e5e0da.svg', '/tm-row-menu.js': 'tm-row-menu.js', '/tm-row-menu.css': 'tm-row-menu.css', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2', '/tm-nav.css': 'tm-nav.css', '/tm-buttons.css': 'tm-buttons.css', '/admin-assessments.js': 'admin-assessments.js', '/admin-body-figures.js': 'admin-body-figures.js', '/admin-assessments.css': 'admin-assessments.css', '/admin-body-figures.css': 'admin-body-figures.css', '/tm-search.css': 'tm-search.css', '/create-plan-editor.css': 'create-plan-editor.css', '/plan-view-v2.css': 'plan-view-v2.css', '/supplements-v2.css': 'supplements-v2.css',
+            '/admin-chat-v2.js': 'admin-chat-v2.js', '/admin-notifications-preview.js': 'admin-notifications-preview.js', '/notification-local-translation-v2.js': 'notification-local-translation-v2.js', '/admin-notifications-preview.css': 'admin-notifications-preview.css', '/admin-chat-v2.css': 'admin-chat-v2.css', '/admin-translations-shortcuts.js': 'admin-translations-shortcuts.js', '/admin-translations-shortcuts.css': 'admin-translations-shortcuts.css', '/admin-dashboard.js': 'admin-dashboard.js', '/admin-nav-shell.js': 'admin-nav-shell.js', '/admin-mobile-nav.js': 'admin-mobile-nav.js', '/admin-light-theme.css': 'admin-light-theme.css', '/admin-recipes.js': 'admin-recipes.js', '/admin-recipes.css': 'admin-recipes.css', '/admin-chefs.js': 'admin-chefs.js', '/admin-chefs.css': 'admin-chefs.css', '/admin-clients.js': 'admin-clients.js', '/admin-clients.css': 'admin-clients.css', '/admin-consult-clients.js': 'admin-consult-clients.js', '/admin-consult-clients.css': 'admin-consult-clients.css', '/admin-consultas': 'admin-consultations.html', '/admin-avaliacoes': 'admin-assessments.html', '/admin-consultations.js': 'admin-consultations.js', '/admin-consultations.css': 'admin-consultations.css', '/admin-plan-consult-notes.js': 'admin-plan-consult-notes.js', '/admin-plan-consult-notes.css': 'admin-plan-consult-notes.css', '/admin-ficha.js': 'admin-ficha.js', '/admin-ficha.css': 'admin-ficha.css', '/admin-profile.js': 'admin-profile.js', '/admin-profile.css': 'admin-profile.css', '/admin-equivalents.js': 'admin-equivalents.js', '/admin-equivalents.css': 'admin-equivalents.css', '/tm-design-system.css': 'tm-design-system.css', '/tm-nested-corners.js': 'tm-nested-corners.js', '/tm-search.js': 'tm-search.js', '/tm-pickers.js': 'tm-pickers.js', '/tm-pickers.css': 'tm-pickers.css', '/tm-suggest.js': 'tm-suggest.js', '/tm-suggest.css': 'tm-suggest.css', '/tm-buttons.js': 'tm-buttons.js', '/tm-icon-buttons.js': 'tm-icon-buttons.js', '/tm-nav.js': 'tm-nav.js', '/tm-symbols.js': 'tm-symbols.js', '/tm-chevron-left.svg': 'tm-chevron-left.svg', '/tm-x.svg': 'tm-x.svg', '/tm-chevron-down.svg': 'tm-chevron-down.svg', '/tm-img/1f20334ed3.svg': 'tm-img/1f20334ed3.svg', '/tm-img/38e95c02fb.svg': 'tm-img/38e95c02fb.svg', '/tm-img/3dad6b6f40.svg': 'tm-img/3dad6b6f40.svg', '/tm-img/9119e0d124.svg': 'tm-img/9119e0d124.svg', '/tm-img/99601fcec1.svg': 'tm-img/99601fcec1.svg', '/tm-img/c195fff247.svg': 'tm-img/c195fff247.svg', '/tm-img/c758406cb5.svg': 'tm-img/c758406cb5.svg', '/tm-img/d71bfc69c4.svg': 'tm-img/d71bfc69c4.svg', '/tm-img/e5ba46fe68.svg': 'tm-img/e5ba46fe68.svg', '/tm-img/f7d2e5e0da.svg': 'tm-img/f7d2e5e0da.svg', '/tm-row-menu.js': 'tm-row-menu.js', '/tm-row-menu.css': 'tm-row-menu.css', '/tm-symbols.css': 'tm-symbols.css', '/tm-type.css': 'tm-type.css', '/fonts/inter-tight-latin.woff2': 'fonts/inter-tight-latin.woff2', '/fonts/inter-tight-latin-ext.woff2': 'fonts/inter-tight-latin-ext.woff2', '/tm-nav.css': 'tm-nav.css', '/tm-buttons.css': 'tm-buttons.css', '/admin-assessments.js': 'admin-assessments.js', '/admin-body-figures.js': 'admin-body-figures.js', '/admin-assessments.css': 'admin-assessments.css', '/admin-body-figures.css': 'admin-body-figures.css', '/tm-search.css': 'tm-search.css', '/create-plan-editor.css': 'create-plan-editor.css', '/plan-view-v2.css': 'plan-view-v2.css', '/supplements-v2.css': 'supplements-v2.css',
             # Cores das profissionais (09/12/2026).
             '/admin-pro-colors.js': 'admin-pro-colors.js',
             '/plan-draft-import.js': 'plan-draft-import.js', '/food-library': 'food-library.html', '/create-plan': 'create-plan.html', '/create-plan.js': 'create-plan.js', '/create-plan.css': 'create-plan.css', '/nutrition-nav.css': 'nutrition-nav.css', '/nutrition-theme.css': 'nutrition-theme.css', '/nutrition-theme.js': 'nutrition-theme.js', '/food-library.js': 'food-library.js', '/food-library.css': 'food-library.css', '/visual-portions.js': 'visual-portions.js', '/visual-portions.css': 'visual-portions.css',
@@ -2534,6 +2539,61 @@ def application(env, start_response):
                 except ValueError:
                     raise Problem(400,'invalid_food')
                 return respond(200,{'id':ident})
+            if path == '/api/v2/equivalents' and method == 'GET':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                q=parse_qs(env.get('QUERY_STRING',''))
+                return respond(200,equivalents_v2.library(c,q.get('amount',[None])[0],q.get('basis',['carbs'])[0]))
+            if path == '/api/v2/equivalents/settings' and method == 'PUT':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try: out=equivalents_v2.save_settings(c,read_json(env))
+                except ValueError as exc: raise Problem(400,str(exc))
+                c.commit()
+                return respond(200,{'settings':out})
+            if path == '/api/v2/equivalents/sources' and method == 'POST':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try: ident=equivalents_v2.save_source(c,read_json(env))
+                except ValueError as exc: raise Problem(400,str(exc))
+                except LookupError: raise Problem(404,'not_found')
+                c.commit()
+                return respond(200,{'id':ident})
+            if path.startswith('/api/v2/equivalents/sources/') and method == 'DELETE':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try: equivalents_v2.remove_source(c,path.rsplit('/',1)[-1])
+                except LookupError: raise Problem(404,'not_found')
+                c.commit()
+                return respond(200,{'ok':True})
+            if path == '/api/v2/equivalents/combos' and method == 'POST':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try: ident=equivalents_v2.save_combo(c,read_json(env))
+                except ValueError as exc: raise Problem(400,str(exc))
+                c.commit()
+                return respond(200,{'id':ident})
+            if path.startswith('/api/v2/equivalents/combos/') and method == 'DELETE':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try: equivalents_v2.remove_combo(c,path.rsplit('/',1)[-1])
+                except LookupError: raise Problem(404,'not_found')
+                c.commit()
+                return respond(200,{'ok':True})
+            if path == '/api/v2/equivalents/dishes' and method == 'GET':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                # Pratos novos recebem aqui a sugestão automática pelo nome.
+                if equivalents_v2.backfill_dishes(c): c.commit()
+                return respond(200,{'dishes':equivalents_v2.dish_sources(c)})
+            if path.startswith('/api/v2/equivalents/dishes/') and method == 'PUT':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                try: equivalents_v2.save_dish(c,path.rsplit('/',1)[-1],read_json(env),user['id'])
+                except ValueError as exc: raise Problem(400,str(exc))
+                except LookupError: raise Problem(404,'not_found')
+                c.commit()
+                return respond(200,{'dish':equivalents_v2.dish_sources(c).get(path.rsplit('/',1)[-1])})
             if path == '/api/v2/supplement-library' and method in ('GET','POST'):
                 if not user:raise Problem(401,'unauthorized')
                 admin(user)
@@ -3448,6 +3508,9 @@ def application(env, start_response):
                     ok=microcycles_v2.update_dish(c,body.get('id'),body.get('name_pt'),body.get('name_en',''),body.get('category'),body.get('active',True))
                 except ValueError: raise Problem(400,'invalid_dish')
                 if not ok: raise Problem(404,'not_found')
+                # Nome novo: refaz só a sugestão automática dos hidratos (correções manuais ficam).
+                equivalents_v2.refresh_auto(c,body.get('id'),body.get('name_pt'))
+                c.commit()
                 return respond(200,{'ok':True})
             if path == '/api/v2/dishes/recipe-association-audit' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
@@ -3595,6 +3658,21 @@ def application(env, start_response):
                 except ValueError as exc: raise Problem(400,str(exc))
                 except RuntimeError as exc: raise Problem(409,str(exc))
                 return respond(200,result)
+            # Equivalentes por (02/01/2027): hidratos ou energia; sem valor = o do tipo de cliente.
+            if path.startswith('/api/v2/athletes/') and path.endswith('/equivalents-basis') and method == 'PUT':
+                if not user: raise Problem(401,'unauthorized')
+                admin(user)
+                parts=path.strip('/').split('/')
+                if len(parts)!=5 or parts[:3]!=['api','v2','athletes'] or parts[4]!='equivalents-basis':
+                    raise Problem(404,'not_found')
+                body=read_json(env)
+                basis=body.get('basis') if isinstance(body,dict) else 'invalid'
+                if basis not in (None,'carbs','kcal'): raise Problem(400,'invalid_equivalents_basis')
+                if not c.execute('SELECT 1 FROM v2_athletes WHERE id=?',(parts[3],)).fetchone(): raise Problem(404,'not_found')
+                c.execute('UPDATE v2_athletes SET equivalents_basis=? WHERE id=?',(basis,parts[3]))
+                c.commit()
+                explicit,effective=equivalents_v2.athlete_basis(c,parts[3])
+                return respond(200,{'basis':explicit,'effective':effective})
             if path.startswith('/api/v2/athletes/') and path.endswith('/initial-language') and method in ('GET','PUT'):
                 if not user: raise Problem(401,'unauthorized')
                 admin(user)
@@ -3639,16 +3717,20 @@ def application(env, start_response):
                 admin(user)
                 athlete_id=path.split('/')[4]
                 linked=c.execute("SELECT u.id,u.birth_date,u.photo_mime FROM v2_player_links l JOIN users u ON u.id=l.user_id AND u.role='player' WHERE l.athlete_id=?",(athlete_id,)).fetchone()
-                details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode,ethnicity FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
+                details=c.execute("SELECT followup_plan,followup_renewal_date,meal_option_selection_enabled,visual_portions_enabled,service_mode,ethnicity,equivalents_basis FROM v2_athletes WHERE id=?",(athlete_id,)).fetchone()
                 if details is None: raise Problem(404,'not_found')
                 if method=='GET':
-                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime'] or not linked and consult_app_link_v2.athlete_photo(c,athlete_id)),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id),**_consult_fallback(c,athlete_id,linked)}})
+                    return respond(200,{'details':{'birth_date':linked['birth_date'] if linked else None,'has_photo':bool(linked and linked['photo_mime'] or not linked and consult_app_link_v2.athlete_photo(c,athlete_id)),'user_id':linked['id'] if linked else None,'initial_language':player_language_defaults_v2.get(c,linked['id']) if linked else None,'followup_plan':details['followup_plan'],'followup_renewal_date':details['followup_renewal_date'],'meal_option_selection_enabled':bool(details['meal_option_selection_enabled']),'visual_portions_enabled':bool(details['visual_portions_enabled']),'equivalents_basis':details['equivalents_basis'],'equivalents_basis_default':equivalents_v2.settings(c).get('default_basis_'+('consulta' if microcycles_v2.normalize_service_mode(details['service_mode'])=='consulta' else 'acompanhamento'),'carbs'),'service_mode':microcycles_v2.normalize_service_mode(details['service_mode']),'ethnicity':details['ethnicity'] or 'none','consult_client_id':consult_app_link_v2.linked_client_id(c,athlete_id),**_consult_fallback(c,athlete_id,linked)}})
                 body=read_json(env)
                 # Omitted by older Planning profile forms: preserve the saved preference.
                 selection_enabled=body.get('meal_option_selection_enabled',bool(details['meal_option_selection_enabled']))
                 if not isinstance(selection_enabled,bool): raise Problem(400,'invalid_meal_option_selection')
                 visual_portions_enabled=body.get('visual_portions_enabled',bool(details['visual_portions_enabled']))
                 if not isinstance(visual_portions_enabled,bool): raise Problem(400,'invalid_visual_portions_preference')
+                # Equivalentes por (hidratos/energia): None = o valor por defeito do tipo de cliente.
+                equivalents_basis=body.get('equivalents_basis',details['equivalents_basis'])
+                if equivalents_basis=='': equivalents_basis=None
+                if equivalents_basis not in (None,'carbs','kcal'): raise Problem(400,'invalid_equivalents_basis')
                 # Tipo de cliente: omitido por formulários antigos = mantém o guardado.
                 service_mode=body.get('service_mode',microcycles_v2.normalize_service_mode(details['service_mode']))
                 if service_mode=='wellness': service_mode='consulta'
@@ -3682,7 +3764,7 @@ def application(env, start_response):
                 try:
                     athlete=microcycles_v2.update_athlete_profile(c,athlete_id,body.get('name'),body.get('weight_kg'),body.get('height_cm'),body.get('profile_notes',''),body.get('sex'),body.get('field_position', current['field_position']),body.get('arm_point', current['arm_point']),body.get('thigh_point', current['thigh_point']),commit=False)
                 except ValueError: raise Problem(400,'invalid_athlete_profile')
-                c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=?,service_mode=?,ethnicity=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),service_mode,ethnicity,athlete_id))
+                c.execute("UPDATE v2_athletes SET followup_plan=?,followup_renewal_date=?,meal_option_selection_enabled=?,visual_portions_enabled=?,service_mode=?,ethnicity=?,equivalents_basis=? WHERE id=?",(followup,renewal,int(selection_enabled),int(visual_portions_enabled),service_mode,ethnicity,equivalents_basis,athlete_id))
                 # A ficha de Consulta ligada é a que entra nos cálculos: mantém a mesma etnia.
                 c.execute("UPDATE consult_clients SET ethnicity=? WHERE athlete_id=?",(ethnicity,athlete_id))
                 # Passar a Consulta liga (ou cria) o perfil de Consulta desta pessoa.
@@ -3698,7 +3780,7 @@ def application(env, start_response):
                 elif photo_bytes is not None:
                     consult_app_link_v2.save_athlete_photo(c,athlete_id,photo_bytes,photo_mime)
                 c.commit()
-                athlete.update({'ethnicity':ethnicity,'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime'] or consult_app_link_v2.athlete_photo(c,athlete_id)),'user_id':linked['id'] if linked else None})
+                athlete.update({'ethnicity':ethnicity,'followup_plan':followup,'followup_renewal_date':renewal,'meal_option_selection_enabled':selection_enabled,'visual_portions_enabled':visual_portions_enabled,'equivalents_basis':equivalents_basis,'service_mode':service_mode,'consult_client_id':consult_client_id,'birth_date':birth,'has_photo':bool(photo_bytes or linked and linked['photo_mime'] or consult_app_link_v2.athlete_photo(c,athlete_id)),'user_id':linked['id'] if linked else None})
                 return respond(200,{'athlete':athlete})
             if path.startswith('/api/v2/athletes/') and path.endswith('/menus/batch') and method == 'PUT':
                 if not user: raise Problem(401, 'unauthorized')

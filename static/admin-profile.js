@@ -60,7 +60,14 @@
     const accessRows = el("div", "tm-pf-access-rows");
     accessRows.append(userRow, pwRow, pwForm, accRow);
     const permHost = el("div", "tm-pf-perm-host");
-    app.append(sections, accessRows, photo, permHost, $("tm-players-access-feedback"));
+    app.append(sections, accessRows, $("tm-players-access-feedback"));
+    // 02/01/2027 (Raquel): tudo o que personaliza a app do cliente fica num cartão próprio.
+    const experience = card("tm-pf-experience", "Experiência na app");
+    const expRows = el("div", "tm-pf-exp-rows");
+    const langHost = el("div", "tm-pf-exp-lang"), equivHost = el("div", "tm-pf-exp-equiv");
+    langHost.style.display = equivHost.style.display = "contents";
+    expRows.append(langHost, photo, permHost, equivHost);
+    experience.append(expRows);
 
     // 27/12/2026 (Raquel): Equipa e Gestão do perfil passam para a coluna da esquerda, num cartão por baixo
     // dos dados, para as duas colunas ficarem equilibradas (à direita fica só a App).
@@ -74,7 +81,7 @@
     accessMgmt.hidden = true;
     const consultBox = el("div", "tm-pf-consult-app"); accessRows.after(consultBox);
     const manageExtra = el("div", "tm-pf-manage-extra"); manage.append(manageExtra);
-    built = { header, meta, actions, app, appPill, sections, userRow, userValue, pwRow, accRow, permHost, team, slot, manage, manageExtra, consultBox };
+    built = { header, meta, actions, app, appPill, sections, userRow, userValue, pwRow, accRow, permHost, team, slot, manage, manageExtra, consultBox, experience, langHost, equivHost };
     return built;
   }
 
@@ -92,6 +99,14 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => build());
   else build();
 
+  function info(target, text) {
+    if (!target || !text || target.parentElement?.classList.contains("tm-pf-info-wrap")) return;
+    const wrap = el("span", "tm-pf-info-wrap");
+    target.replaceWith(wrap); wrap.append(target);
+    const tip = el("button", "tm-pf-info", "i"); tip.type = "button";
+    tip.dataset.tip = text; tip.setAttribute("aria-label", "Sobre " + target.textContent.trim() + ": " + text);
+    wrap.append(tip);
+  }
   // Muda só o texto do rótulo, mantendo o ícone e o handler do botão.
   const setText = (button, text) => { const span = button?.querySelector("span"); if (span && span.textContent !== text) span.textContent = text; };
 
@@ -108,11 +123,13 @@
     // Blocos recriados a cada pintura: substituem os anteriores.
     const take = sel => b.slot.querySelector(sel);
     const type = take(".tm-player-client-type");
-    const lang = b.slot.querySelector(".tm-player-language-default:not(.tm-player-client-type):not(.tm-player-care-team)");
+    const lang = b.slot.querySelector(".tm-player-language-default:not(.tm-player-client-type):not(.tm-player-care-team):not(.tm-player-equivalents)");
+    const equiv = take(".tm-player-equivalents");
     const perms = take(".tm-player-permissions");
     const care = take(".tm-player-care-team");
     if (type) { b.sections.querySelector(".tm-player-client-type")?.remove(); b.sections.prepend(type); }
-    if (lang) { b.app.querySelector(".tm-pf-lang")?.remove(); lang.classList.add("tm-pf-lang"); b.accRow.after(lang); }
+    if (lang) { lang.classList.add("tm-pf-lang"); b.langHost.replaceChildren(lang); }
+    if (equiv) { equiv.classList.add("tm-pf-lang"); b.equivHost.replaceChildren(equiv); }
     if (perms) { b.permHost.replaceChildren(perms); }
     // Consulta: a seleção de opções pelo nutricionista não se usa (fica escondida; o valor mantém-se).
     const selection = b.permHost.querySelector('[aria-label="Ativar seleção de opções alimentares pelo nutricionista"]')?.closest(".tm-player-permission-row");
@@ -130,13 +147,20 @@
     b.userRow.hidden = !access?.username;
     b.pwRow.hidden = !has; b.accRow.hidden = !has;
     // Sem conta na app: idioma e imagem de entrada não se aplicam (ficam escondidos).
-    const langNow = b.app.querySelector(".tm-pf-lang");
+    const langNow = b.langHost.querySelector(".tm-pf-lang");
     if (langNow) langNow.hidden = !langNow.querySelector(".tm-player-language-default-options");
     $("tm-players-loading-photo-card").hidden = !a.user_id;
     setText($("tm-players-password-toggle"), "Definir nova");
     setText($("tm-players-enter-app"), "Entrar na app");
     const langTitle = $("tm-player-initial-language-title"); if (langTitle) langTitle.textContent = "Idioma da app";
     const photoTitle = $("tm-player-loading-photo-title"); if (photoTitle) photoTitle.textContent = "Imagem de entrada";
+    // «i» com a explicação de cada opção (passar o rato ou tocar).
+    info(langTitle, "Idioma com que a app abre. Se o cliente escolher outro na app, fica o dele.");
+    info(photoTitle, "Fotografia que aparece no ecrã de entrada da app.");
+    for (const row of b.permHost.querySelectorAll(".tm-player-permission-row")) {
+      info(row.querySelector(".tm-player-permission-name"), row.querySelector(".tm-player-permission-description")?.textContent || "");
+    }
+    info($("tm-player-equivalents-title"), "Quantidades equivalentes dos acompanhamentos (arroz, massa, batata…) calculadas por hidratos ou por energia.");
 
     // Linha de contexto no cabeçalho: tipo · app · equipa/renovação.
     b.meta.replaceChildren();
