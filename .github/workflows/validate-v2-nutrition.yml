@@ -18,7 +18,8 @@ jobs:
       - name: Checkout admin changes for side-by-side comparison
         uses: actions/checkout@v4
         with:
-          ref: fix/reference-weight-consistency-20261030
+          # (01/01/2027) Compara com o backoffice atual, não com um ramo antigo de outubro.
+          ref: production/the-mile-admin
           path: admin-branch
       - name: Check Python syntax
         run: python -m compileall -q app.py weight_reference_v2.py nutrition_preview_v2.py

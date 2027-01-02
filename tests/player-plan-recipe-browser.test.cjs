@@ -3,6 +3,8 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {chromium,webkit}=require("playwright");
+// Sem os navegadores do Playwright instalados (ex.: fora do CI), fica «skipped» em vez de falhar.
+const installed=browser=>{try{return require("node:fs").existsSync(browser.executablePath());}catch{return false;}};
 const player=fs.readFileSync("static/jogador-v2.js","utf8");
 const recipes=fs.readFileSync("static/player-recipes.js","utf8");
 const optionRenderer=player.slice(player.indexOf("function appendMealItems("),player.indexOf("function optionEl("))+"\n"+player.slice(player.indexOf("function menuBookIcon("),player.indexOf("function loadMenuThumb("));
@@ -10,7 +12,7 @@ const css=fs.readFileSync("static/jogador-v2.css","utf8");
 const recipeCss=fs.readFileSync("static/player-recipes.css","utf8");
 const contextualCss=fs.readFileSync("static/player-plan-recipes.css","utf8");
 for(const [name,engine,viewport] of [["desktop",chromium,{width:1365,height:850}],["mobile",webkit,{width:390,height:844}]]){
- test("contextual recipe preserves foods and Menus on "+name,async()=>{
+ test("contextual recipe preserves foods and Menus on "+name,{skip:!installed(engine)&&"navegador do Playwright não instalado"},async()=>{
   const browser=await engine.launch({headless:true});
   try{
    const page=await browser.newPage({viewport});

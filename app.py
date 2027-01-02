@@ -2707,18 +2707,18 @@ def application(env, start_response):
                     JOIN v2_athletes a ON a.id=l.athlete_id
                     WHERE l.user_id=? AND a.archived_at IS NULL""",(user['id'],)).fetchone():
                     raise Problem(403,'forbidden')
-                import notification_activation_v2 as activation
+                import notification_activation_v2 as notification_activation
                 try:
                     if method=='GET':
                         device=(parse_qs(env.get('QUERY_STRING','')).get('device') or [''])[0]
-                        current=activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now)
+                        current=notification_activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now)
                         eligible=True
                         if user['role']=='player':
                             eligible=False
                             c.execute("SAVEPOINT notification_prompt_schedule")
                             try:
-                                activation.record_first_access(c,user_id=user['id'],now=now)
-                                eligible=activation.prompt_eligible(c,user_id=user['id'],now=now)
+                                notification_activation.record_first_access(c,user_id=user['id'],now=now)
+                                eligible=notification_activation.prompt_eligible(c,user_id=user['id'],now=now)
                             except Exception:
                                 c.execute("ROLLBACK TO SAVEPOINT notification_prompt_schedule")
                                 logging.warning("Notification prompt scheduling unavailable")
@@ -2728,18 +2728,18 @@ def application(env, start_response):
                     if method=='POST':
                         body=read_json(env)
                         if not isinstance(body,dict):raise Problem(400,'invalid_request')
-                        device=activation.device_id(body.get('device'))
+                        device=notification_activation.device_id(body.get('device'))
                         action=body.get('action')
                         if action=='acknowledge':
-                            activation.acknowledge(c,user_id=user['id'],now=now)
+                            notification_activation.acknowledge(c,user_id=user['id'],now=now)
                         elif action=='activate':
-                            activation.activate(c,user_id=user['id'],device=device,
+                            notification_activation.activate(c,user_id=user['id'],device=device,
                                                 subscription=body.get('subscription'),session_token=digest(token),now=now)
                         elif action=='deactivate':
-                            activation.deactivate(c,user_id=user['id'],device=device)
+                            notification_activation.deactivate(c,user_id=user['id'],device=device)
                         else:raise Problem(400,'invalid_action')
                         c.commit()
-                        return respond(200,activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now))
+                        return respond(200,notification_activation.state(c,user_id=user['id'],device=device,session_token=digest(token),now=now))
                     raise Problem(405,'method_not_allowed')
                 except (ValueError,TypeError):
                     raise Problem(400,'invalid_activation')
