@@ -206,7 +206,9 @@ test("Chef Profile copies Player identity, account actions and password workflow
  assert.match(js,/const languageRow=node\("button","profile-notifications-card profile-language-open"\)/);
  assert.match(js,/languageRow\.onclick=\(\)=>openChefLanguageSheet\(languageFeedback\)/);
  assert.match(js,/page\.append\(notifications\);[\s\S]*?page\.append\(languageRow,languageFeedback\);[\s\S]*?page\.append\(actions\)/);
- assert.match(css,/\.chef-profile \.profile-language-card\{[\s\S]*?min-height:61px;[\s\S]*?border-radius:13px;background:#242429/);
+ // 02/01/2027: a linha de idioma usa o cartão das Notificações; o seletor antigo foi removido do CSS.
+ assert.match(css,/\.chef-profile \.profile-notifications-card\{[\s\S]*?min-height:61px;[\s\S]*?border-radius:13px;background:#242429/);
+ assert.doesNotMatch(css,/\.chef-profile \.(profile-language-card|chef-language-selector)\{/);
  assert.match(js,/request\("\/api\/v2\/chef\/preferences","PUT",\{language:code\}\)/);
  assert.match(guide,/Mensagens Chef ↔ Backoffice — simulação visual autorizada/);
  assert.match(guide,/não executa chamadas de rede/);

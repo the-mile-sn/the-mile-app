@@ -122,23 +122,11 @@ class DailyCardGeometryTests(unittest.TestCase):
         self.assertNotIn("font-weight:400!important;color:rgba(255,255,255,.85)", CSS)
         self.assertNotRegex(CSS, r"(?s)#overview #day-details \.peri-meal[^{}]*\{[^{}]*translateX")
 
-    def test_plans_all_groups_are_recipe_style_category_cards(self):
-        base = declarations("#plans #plan-detail .plans-all-group")
-        header = declarations("#plans #plan-detail .plans-all-group > summary")
-        body = declarations("#plans #plan-detail .plans-all-body")
-        self.assertEqual([len(base),len(header),len(body)], [1,1,1])
-        self.assertIn("background:rgba(255,255,255,.055)!important", base[0])
-        self.assertIn("border-radius:18px!important", base[0])
-        self.assertIn("padding:0!important", base[0], "Do not inherit global details padding:12px 0")
-        self.assertIn("details{border-top:1px solid #38383f;padding:12px 0}", CSS)
-        self.assertIn("margin:0 0 9px!important", base[0])
-        self.assertIn("min-height:86px", header[0])
-        self.assertIn("font-size:16px;font-weight:500", header[0])
-        self.assertNotIn("font-size:17px;font-weight:600", header[0])
-        self.assertIn("padding:11px 17px", header[0])
-        self.assertIn("padding:0 17px 8px", body[0])
-        # (dez. 2026) A vista Planos → Todos saiu da app (os planos abrem a partir do Início);
-        # ficam as regras de estilo e o registo no guia.
+    def test_plans_all_rules_removed_with_the_view(self):
+        # (02/01/2027) A vista Planos → Todos saiu da app em dez. 2026; as regras de estilo
+        # que sobravam foram removidas. No chef a vista continua (chef.css).
+        self.assertEqual(declarations("#plans #plan-detail .plans-all-group"), [])
+        self.assertNotIn("plans-all", CSS)
 
     def test_assessment_graph_matches_daily_weight_graph_surface(self):
         graph = declarations("#plans .assessment-trend")
