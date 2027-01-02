@@ -1,18 +1,29 @@
 "use strict";
 /* Equivalentes de hidratos na app (02/01/2027, canvas «Equivalentes · proposta» aprovado).
-   - Nos acompanhamentos do plano aparece «Equivalentes ›»: abre a folha de baixo (a mesma
-     dos Menus) com as quantidades de cada fonte, uma fonte ou duas (metade de cada),
-     cozinhado ou cru.
-   - Numa refeição com prato definido nos Menus, os acompanhamentos passam logo às quantidades
-     das fontes do prato (ex.: 90 g arroz basmati · 160 g feijão), sem o botão.
-   Os valores vêm do backoffice (Biblioteca › Equivalentes) e calculam-se aqui para a quantidade
-   do plano, por hidratos ou por energia, conforme a ficha do cliente. */
+   Jogador:
+   - nos acompanhamentos do plano aparece «Equivalentes ›»: folha de baixo (a mesma dos Menus) com
+     as quantidades de cada fonte, uma fonte ou duas (metade de cada), cozinhado ou cru;
+   - numa refeição com prato definido, os acompanhamentos passam às fontes do prato (com a palavra
+     do prato, ex.: «Feijão encarnado») e a proteína ao nome do prato; tocar ajusta (− / +) e a
+     outra fonte acerta para os mesmos hidratos. O ajuste fica para o dia e o chef vê-o.
+   Chef: no prato de cada refeição, «Quantidades» do jogador em cozinhado (por defeito) ou cru,
+   com o mesmo «Ajustar». Valores do backoffice (Biblioteca › Equivalentes); cálculo aqui. */
 (() => {
  if (window.tmPlayerEquivalents) return;
+ const isChef = typeof renderChefMenuDay === "function";
+ const endpoint = isChef ? "/api/v2/chef/equivalents" : "/api/v2/player/equivalents";
  let data = null, loading = null, sheetState = null;
- const T = (pt, en) => (typeof playerText === "function" ? playerText(pt, en) : pt);
+ const T = (pt, en) => {
+  if (typeof playerText === "function") return playerText(pt, en);
+  try { return typeof lang !== "undefined" && lang === "en" ? en : pt; } catch (e) { return pt; }
+ };
+ async function get(url) { return isChef ? request(url) : api(url); }
+ async function put(url, body) {
+  if (isChef) return request(url, "PUT", body);
+  return api(url, { method: "PUT", headers: { "Content-Type": "application/json", "X-CSRF-Token": typeof playerCsrf === "string" ? playerCsrf : "" }, body: JSON.stringify(body) });
+ }
  function load() {
-  if (!loading) loading = api("/api/v2/player/equivalents").then(r => { data = r && r.equivalents || null; return data; }).catch(() => { loading = null; return null; });
+  if (!loading) loading = get(endpoint).then(r => { data = r && r.equivalents || null; return data; }).catch(() => { loading = null; return null; });
   return loading;
  }
  function round(g) {
@@ -21,10 +32,11 @@
   const unit = g < limit ? small : step;
   return Math.max(unit, Math.round(g / unit) * unit);
  }
+ const unitOf = g => { const r = data.rule || {}; return g < (r.small_limit || 50) ? (r.small_step || 5) : (r.step || 10); };
  const key = () => data.basis === "kcal" ? "kcal" : "carbs";
  function amountOf(food) {
-  const t = data && data.triggers[food.food_id];
-  const g = Number(food.grams);
+  const t = data && food && data.triggers[food.food_id];
+  const g = Number(food && food.grams);
   return t && g > 0 ? g * t[key()] / 100 : null;
  }
  function gramsFor(amount, per100) {
@@ -34,14 +46,43 @@
  const sourceById = id => (data.sources || []).find(s => s.id === id);
  const unitLabel = amount => data.basis === "kcal" ? Math.round(amount) + " kcal" : Math.round(amount) + T(" g HC", " g carbs");
 
- // ----- folha «Equivalentes» ----------------------------------------------------
+ // ----- folhas de baixo -----------------------------------------------------------
  function close() {
   const st = sheetState; if (!st) return; sheetState = null;
   document.removeEventListener("keydown", st.onKey);
-  document.body.classList.remove("consumption-sheet-open");
+  document.body.classList.remove("consumption-sheet-open", "tm-eq-sheet-open");
   st.sheet.classList.remove("is-open"); st.backdrop.classList.remove("is-open");
   setTimeout(() => { st.sheet.remove(); st.backdrop.remove(); }, 270);
   st.previous?.focus?.();
+ }
+ function sheet(titleText, subText, { left, right } = {}) {
+  close();
+  const previous = document.activeElement;
+  const backdrop = document.createElement("div"); backdrop.className = "consumption-sheet-backdrop tm-eq-backdrop";
+  const el = document.createElement("section"); el.className = "consumption-sheet menu-change-sheet tm-eq-sheet";
+  el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", titleText);
+  const grabber = document.createElement("div"); grabber.className = "consumption-sheet-grabber"; grabber.setAttribute("aria-hidden", "true");
+  const head = document.createElement("div"); head.className = "consumption-sheet-head";
+  const titles = document.createElement("div"); titles.className = "consumption-sheet-titles";
+  const strong = document.createElement("strong"); strong.textContent = titleText;
+  const sub = document.createElement("small"); sub.className = "tm-eq-sub"; sub.textContent = subText;
+  titles.append(strong, sub);
+  head.append(left || document.createElement("span"), titles, right || document.createElement("span"));
+  const body = document.createElement("div"); body.className = "consumption-sheet-body tm-eq-body";
+  el.append(grabber, head, body);
+  const onKey = e => { if (e.key === "Escape") close(); };
+  document.addEventListener("keydown", onKey);
+  backdrop.onclick = close;
+  let dragStart = null;
+  for (const handle of [grabber, head]) {
+   handle.addEventListener("touchstart", e => { dragStart = e.touches[0].clientY; }, { passive: true });
+   handle.addEventListener("touchend", e => { if (dragStart !== null && e.changedTouches[0].clientY - dragStart > 60) close(); dragStart = null; }, { passive: true });
+  }
+  sheetState = { sheet: el, backdrop, onKey, previous };
+  document.body.append(backdrop, el);
+  document.body.classList.add("consumption-sheet-open", "tm-eq-sheet-open");
+  requestAnimationFrame(() => { backdrop.classList.add("is-open"); el.classList.add("is-open"); });
+  return body;
  }
  function segmented(label, options, value, onPick) {
   const seg = document.createElement("div"); seg.className = "tm-eq-seg"; seg.setAttribute("role", "group"); seg.setAttribute("aria-label", label);
@@ -57,28 +98,19 @@
   const g = document.createElement("strong"); g.textContent = grams == null ? "—" : grams + " g";
   r.append(n, g); return r;
  }
- function open(food, title) {
-  close();
+ const stateSeg = (state, pick) => segmented(T("Estado", "State"), [["cooked", T("Cozinhado", "Cooked")], ["raw", T("Cru", "Raw")]], state, pick);
+
+ // Folha «Equivalentes» (uma fonte / duas fontes).
+ function open(food) {
   const amount = amountOf(food); if (!amount) return;
   let mode = "one", state = "cooked";
-  const previous = document.activeElement;
-  const backdrop = document.createElement("div"); backdrop.className = "consumption-sheet-backdrop";
-  const sheet = document.createElement("section"); sheet.className = "consumption-sheet menu-change-sheet tm-eq-sheet";
-  sheet.setAttribute("role", "dialog"); sheet.setAttribute("aria-modal", "true"); sheet.setAttribute("aria-label", T("Equivalentes", "Equivalents"));
-  const grabber = document.createElement("div"); grabber.className = "consumption-sheet-grabber"; grabber.setAttribute("aria-hidden", "true");
-  const head = document.createElement("div"); head.className = "consumption-sheet-head";
-  const titles = document.createElement("div"); titles.className = "consumption-sheet-titles";
-  const strong = document.createElement("strong"); strong.textContent = title || T("Acompanhamentos", "Sides");
-  const sub = document.createElement("small"); sub.className = "tm-eq-sub"; sub.textContent = food.quantity + " · " + unitLabel(amount);
-  titles.append(strong, sub);
-  head.append(document.createElement("span"), titles, document.createElement("span"));
-  const body = document.createElement("div"); body.className = "consumption-sheet-body tm-eq-body";
+  const body = sheet(T("Acompanhamentos", "Sides"), food.quantity + " · " + unitLabel(amount));
   const controls = document.createElement("div"); controls.className = "tm-eq-controls";
   const list = document.createElement("div"); list.className = "tm-eq-list";
   const paint = () => {
    controls.replaceChildren(
     segmented(T("Fontes", "Sources"), [["one", T("Uma fonte", "One source")], ["two", T("Duas fontes", "Two sources")]], mode, v => { mode = v; paint(); }),
-    segmented(T("Estado", "State"), [["cooked", T("Cozinhado", "Cooked")], ["raw", T("Cru", "Raw")]], state, v => { state = v; paint(); }));
+    stateSeg(state, v => { state = v; paint(); }));
    list.replaceChildren();
    if (mode === "one") {
     const card = document.createElement("div"); card.className = "tm-eq-card";
@@ -96,61 +128,172 @@
    }
   };
   body.append(controls, list);
-  sheet.append(grabber, head, body);
-  const onKey = e => { if (e.key === "Escape") close(); };
-  document.addEventListener("keydown", onKey);
-  backdrop.onclick = close;
-  let dragStart = null;
-  for (const handle of [grabber, head]) {
-   handle.addEventListener("touchstart", e => { dragStart = e.touches[0].clientY; }, { passive: true });
-   handle.addEventListener("touchend", e => { if (dragStart !== null && e.changedTouches[0].clientY - dragStart > 60) close(); dragStart = null; }, { passive: true });
-  }
-  sheetState = { sheet, backdrop, onKey, previous };
-  document.body.append(backdrop, sheet);
-  document.body.classList.add("consumption-sheet-open");
   paint();
-  requestAnimationFrame(() => { backdrop.classList.add("is-open"); sheet.classList.add("is-open"); });
  }
 
- // ----- linha de acompanhamento com o botão ----------------------------------------
+ // ----- prato definido: quantidades das fontes do prato ---------------------------------
+ // Linhas sugeridas (cozinhado) ou as do ajuste guardado para esse dia, se for o mesmo prato.
+ function dishRows(amount, dishId, date, meal) {
+  const dish = data.dishes[dishId];
+  if (!dish || dish.none || !dish.sources.length || !(amount > 0)) return null;
+  const adj = data.adjustments?.[date + "|" + meal];
+  const saved = adj && adj.dish_id === dishId ? adj.grams : null;
+  const rows = [];
+  for (const s of dish.sources) {
+   const src = sourceById(s.source_id); if (!src) continue;
+   const cooked = src.cooked || src.raw;
+   const g = saved && saved[src.id] != null ? Number(saved[src.id]) : gramsFor(amount * s.share, cooked);
+   if (g == null) continue;
+   rows.push({ id: src.id, name: s.label || src.name, src, cooked_g: g, share: s.share });
+  }
+  return rows.length ? { rows, adjusted: !!saved, by: saved ? adj.by : null } : null;
+ }
+ // Cru a partir do cozinhado, com os mesmos hidratos (ou energia).
+ function rawOf(r) {
+  const c = r.src.cooked || r.src.raw, raw = r.src.raw;
+  if (!raw || !c) return null;
+  return gramsFor(r.cooked_g * c[key()] / 100, raw);
+ }
+
+ // Folha «Ajustar»: − / + numa fonte; as outras acertam para os mesmos hidratos.
+ function openAdjust({ amount, dishId, date, meal, rows, adjusted, onSaved }) {
+  const values = rows.map(r => ({ ...r }));
+  const per = r => (r.src.cooked || r.src.raw)[key()] / 100;
+  const cancel = document.createElement("button"); cancel.type = "button"; cancel.className = "consumption-sheet-cancel"; cancel.textContent = T("Cancelar", "Cancel");
+  const save = document.createElement("button"); save.type = "button"; save.className = "consumption-sheet-save"; save.textContent = T("Guardar", "Save");
+  const body = sheet(T("Ajustar", "Adjust"), unitLabel(amount), { left: cancel, right: save });
+  cancel.onclick = close;
+  const list = document.createElement("div"); list.className = "tm-eq-card";
+  const error = document.createElement("p"); error.className = "menu-change-error"; error.setAttribute("role", "alert");
+  const rebalance = changed => {
+   if (values.length < 2) return;
+   const others = values.filter((_, i) => i !== changed);
+   const used = values[changed].cooked_g * per(values[changed]);
+   const left = Math.max(0, amount - used);
+   const totalShare = others.reduce((s, v) => s + (v.share || 1), 0) || 1;
+   for (const v of others) v.cooked_g = left > 0 ? round(left * (v.share || 1) / totalShare / per(v)) : 0;
+  };
+  const paint = () => {
+   list.replaceChildren();
+   values.forEach((v, i) => {
+    const r = document.createElement("div"); r.className = "tm-eq-row tm-eq-adjust-row";
+    const name = document.createElement("span"); name.textContent = v.name;
+    const minus = document.createElement("button"); minus.type = "button"; minus.className = "tm-eq-step"; minus.textContent = "−"; minus.setAttribute("aria-label", T("Menos ", "Less ") + v.name);
+    const value = document.createElement("strong"); value.textContent = v.cooked_g + " g";
+    const plus = document.createElement("button"); plus.type = "button"; plus.className = "tm-eq-step"; plus.textContent = "+"; plus.setAttribute("aria-label", T("Mais ", "More ") + v.name);
+    minus.onclick = () => { v.cooked_g = Math.max(0, v.cooked_g - unitOf(v.cooked_g - 1)); rebalance(i); paint(); };
+    plus.onclick = () => { v.cooked_g = v.cooked_g + unitOf(v.cooked_g); rebalance(i); paint(); };
+    r.append(name, minus, value, plus); list.append(r);
+   });
+  };
+  save.onclick = async () => {
+   error.textContent = ""; save.disabled = true;
+   try {
+    const grams = Object.fromEntries(values.map(v => [v.id, v.cooked_g]));
+    const out = await put(endpoint + "/adjustments", { date, meal, dish_id: dishId, grams });
+    data.adjustments = data.adjustments || {}; data.adjustments[date + "|" + meal] = out.adjustment;
+    close(); onSaved?.();
+   } catch (e) { error.textContent = e.message || T("Não foi possível guardar.", "Could not save."); save.disabled = false; }
+  };
+  body.append(list, error);
+  if (adjusted) {
+   const reset = document.createElement("button"); reset.type = "button"; reset.className = "tm-eq-reset"; reset.textContent = T("Repor sugestão", "Restore suggestion");
+   reset.onclick = async () => {
+    error.textContent = "";
+    try { await put(endpoint + "/adjustments", { date, meal, reset: true }); delete data.adjustments[date + "|" + meal]; close(); onSaved?.(); }
+    catch (e) { error.textContent = e.message || T("Não foi possível guardar.", "Could not save."); }
+   };
+   body.append(reset);
+  }
+  paint();
+ }
+
+ // ----- jogador: linha de acompanhamento com o botão ---------------------------------
  function decorate(line, food) {
   if (!line || !food || food.kind !== "food" || !food.food_id) return;
   line._tmEqFood = food;
   load().then(d => {
-   if (!d || !line.isConnected && !line.parentNode || !d.triggers[food.food_id] || !(Number(food.grams) > 0) || !d.sources.length) return;
+   if (!d || !line.parentNode || !d.triggers[food.food_id] || !(Number(food.grams) > 0) || !d.sources.length) return;
    if (line.querySelector(".tm-eq-open") || line.dataset.tmEqDish) return;
    line.classList.add("tm-eq-line");
    const button = document.createElement("button"); button.type = "button"; button.className = "tm-eq-open";
    button.textContent = T("Equivalentes", "Equivalents");
    button.setAttribute("aria-label", T("Ver equivalentes de ", "See equivalents for ") + (food.name || ""));
-   button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open(food, T("Acompanhamentos", "Sides")); });
+   button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); open(food); });
    line.append(button);
   });
  }
 
- // ----- refeição com prato definido ------------------------------------------------
- // Troca só as linhas de acompanhamento do plano pelas fontes do prato; o resto fica.
- function applyDish(host, dishId) {
+ // ----- jogador: refeição com prato definido --------------------------------------
+ function applyDish(host, dishId, { date, meal } = {}) {
   if (!host || !dishId) return;
   load().then(d => {
    if (!d || !host.isConnected) return;
-   const dish = d.dishes[dishId];
-   if (!dish || dish.none || !dish.sources.length) return;
    const lines = [...host.querySelectorAll(".foods")].filter(l => l._tmEqFood && d.triggers[l._tmEqFood.food_id]);
    if (!lines.length) return;
    const amount = lines.reduce((sum, l) => sum + (amountOf(l._tmEqFood) || 0), 0);
-   if (!(amount > 0)) return;
-   const first = lines[0];
-   for (const s of dish.sources) {
-    const src = sourceById(s.source_id); if (!src) continue;
-    const g = gramsFor(amount * s.share, src.cooked || src.raw); if (!g) continue;
-    const p = document.createElement("div"); p.className = "foods tm-eq-dish-line"; p.dataset.tmEqDish = "1";
-    p.textContent = g + " g · " + src.name;
-    first.before(p);
-   }
+   const result = dishRows(amount, dishId, date, meal); if (!result) return;
+   const group = document.createElement("div"); group.className = "tm-eq-dish-group";
+   const paint = () => {
+    const now = dishRows(amount, dishId, date, meal) || result;
+    group.replaceChildren();
+    for (const r of now.rows) {
+     const p = document.createElement("div"); p.className = "foods tm-eq-dish-line"; p.dataset.tmEqDish = "1";
+     p.textContent = r.cooked_g + " g · " + r.name; group.append(p);
+    }
+    if (now.rows.length > 1 && date && meal) {
+     group.classList.add("is-adjustable");
+     group.setAttribute("role", "button"); group.tabIndex = 0;
+     group.setAttribute("aria-label", T("Ajustar quantidades", "Adjust quantities"));
+     group.onclick = () => openAdjust({ amount, dishId, date, meal, rows: now.rows, adjusted: now.adjusted, onSaved: paint });
+     group.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); group.click(); } };
+    }
+   };
+   lines[0].before(group);
    for (const l of lines) l.remove();
+   paint();
+   // Proteína do plano («Carne ou peixe») com o nome do prato (ex.: «Alcatra»).
+   const protein = d.dishes[dishId]?.protein;
+   const proteinLines = protein ? [...host.querySelectorAll(".foods")].filter(l => l._tmEqFood && (d.proteins || []).includes(l._tmEqFood.food_id)) : [];
+   if (proteinLines.length === 1) proteinLines[0].textContent = proteinLines[0]._tmEqFood.quantity + " · " + protein;
   });
  }
 
- window.tmPlayerEquivalents = { load, decorate, applyDish, open };
+ // ----- chef: quantidades no prato de cada refeição -------------------------------
+ function mountChef(slot, { date, meal, dishId, options }) {
+  if (!slot || !dishId || !Array.isArray(options) || !options.length) return;
+  load().then(d => {
+   if (!d || !slot.isConnected) return;
+   // Com várias opções no plano, conta a primeira.
+   const amount = (options[0].items || []).reduce((sum, food) => sum + (food.kind === "food" ? amountOf(food) || 0 : 0), 0);
+   if (!(amount > 0)) return;
+   let state = "cooked";
+   const box = document.createElement("div"); box.className = "tm-eq-chef";
+   const paint = () => {
+    const result = dishRows(amount, dishId, date, meal);
+    box.replaceChildren();
+    if (!result) { box.remove(); return; }
+    const head = document.createElement("div"); head.className = "tm-eq-chef-head";
+    const title = document.createElement("span"); title.className = "tm-eq-chef-title"; title.textContent = T("Quantidades", "Quantities");
+    head.append(title);
+    if (result.rows.length > 1) {
+     const adjust = document.createElement("button"); adjust.type = "button"; adjust.className = "tm-eq-chef-adjust"; adjust.textContent = T("Ajustar", "Adjust");
+     adjust.onclick = () => openAdjust({ amount, dishId, date, meal, rows: result.rows, adjusted: result.adjusted, onSaved: paint });
+     head.append(adjust);
+    }
+    head.append(stateSeg(state, v => { state = v; paint(); }));
+    box.append(head);
+    for (const r of result.rows) box.append(row(r.name, state === "raw" ? rawOf(r) : r.cooked_g));
+    if (result.adjusted) {
+     const note = document.createElement("small"); note.className = "tm-eq-chef-note";
+     note.textContent = result.by === "player" ? T("Ajustado pelo jogador", "Adjusted by the player") : T("Ajustado", "Adjusted");
+     box.append(note);
+    }
+   };
+   slot.append(box);
+   paint();
+  });
+ }
+
+ window.tmPlayerEquivalents = { load, decorate, applyDish, open, mountChef };
 })();

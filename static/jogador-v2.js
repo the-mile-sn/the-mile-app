@@ -3602,7 +3602,7 @@ async function overview(){
     appendSingleIntermediateOptionTitle(body,meal,single);
     appendPlanMealItems(body,single);
     // Prato definido nos Menus: os acompanhamentos passam às quantidades das fontes do prato.
-    if(menu?.kind==="dish"&&menu.dish_id)window.tmPlayerEquivalents?.applyDish(body,menu.dish_id);
+    if(menu?.kind==="dish"&&menu.dish_id)window.tmPlayerEquivalents?.applyDish(body,menu.dish_id,{date:d,meal});
     addOptionPortions(body,single);
     section.append(body);
    }else options.forEach((o,i)=>{
