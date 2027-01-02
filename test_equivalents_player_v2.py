@@ -96,7 +96,12 @@ class PlayerEquivalentsTests(unittest.TestCase):
 
     def test_protein_is_the_first_meat_or_fish_with_its_cut(self):
         self.assertEqual(eq._protein("Bife do lombo, grelhado, servido com arroz"), "Bife do lombo")
-        self.assertEqual(eq._protein("Arroz de pescada e miolo de camarão"), "Pescada")
+        self.assertEqual(eq._protein("Arroz de pescada e miolo de camarão"), "Pescada e miolo de camarão")
+        self.assertEqual(eq._protein("Tamboril e camarão salteados"), "Tamboril e camarão")
+        self.assertEqual(eq._protein("Espetadas de peru e camarão com arroz"), "Peru e camarão")
+        self.assertEqual(eq._protein("Salada de atum com massa integral, azeitonas e ovo cozido"), "Atum")
+        self.assertEqual(eq._protein("Poke bowl de salmão - salmão fumado"), "Salmão")
+        self.assertEqual(eq._protein("Prawn and squid stir-fry", eq.PROTEIN_WORDS["en"], "en"), "Prawn and squid")
         self.assertEqual(eq._protein("Bolonhesa de carne de vaca com esparguete"), "Carne de vaca")
         self.assertEqual(eq._protein("Filetes de pescada no forno"), "Filetes de pescada")
         self.assertIsNone(eq._protein("Sushi (variado s/fritos)"))

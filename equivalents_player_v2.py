@@ -123,17 +123,35 @@ def _phrase(name, words, stop=STOP):
     return None
 
 
-def _protein(name, words=PROTEINS):
-    """A carne ou peixe que aparece primeiro no nome; na mesma posição, a expressão mais longa."""
+EGGS = {"ovo", "egg", "huevo"}
+AND = {"pt": " e ", "en": " and ", "es": " y "}
+
+
+def _protein(name, words=PROTEINS, language="pt"):
+    """As carnes e peixes do nome, pela ordem em que aparecem (ex.: «Tamboril e camarão»).
+    Cada uma com o corte, se vier no nome; o ovo só conta quando é a única proteína."""
     folded = _fold(name)
-    best = None
+    found = []
     for w in words:
-        m = re.search(r"(?<![a-z])" + re.escape(_fold(w)) + r"s?(?![a-z])", folded)
-        if m and (best is None or m.start() < best[0] or (m.start() == best[0] and m.end() > best[1])):
-            best = (m.start(), m.end())
-    if not best:
+        for m in re.finditer(r"(?<![a-z])" + re.escape(_fold(w)) + r"s?(?![a-z])", folded):
+            found.append((m.start(), -m.end(), m.end()))
+    picked, taken, seen = [], [], set()
+    for start, _, end in sorted(found):
+        if any(a < end and start < b for a, b in taken):
+            continue
+        taken.append((start, end))
+        text = str(name)[start:end]
+        key = _fold(text).rstrip("s")
+        if key in seen:
+            continue
+        seen.add(key)
+        picked.append(text)
+    if len(picked) > 1:
+        picked = [t for t in picked if _fold(t).rstrip("s") not in EGGS] or picked
+    if not picked:
         return None
-    text = str(name)[best[0]:best[1]]
+    joiner = AND.get(language, " e ")
+    text = picked[0] if len(picked) == 1 else ", ".join(picked[:-1]) + joiner + picked[-1]
     return text[:1].upper() + text[1:]
 
 
@@ -233,7 +251,7 @@ def payload(c, athlete_id, language="pt"):
                 if label:
                     i["label"] = label
             entry = {"none": row["status"] == "none", "sources": items}
-            protein = _protein(dish_name, protein_words) if dish_name else None
+            protein = _protein(dish_name, protein_words, language) if dish_name else None
             if protein:
                 entry["protein"] = protein
             dishes[row["dish_id"]] = entry
