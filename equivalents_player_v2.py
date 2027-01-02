@@ -53,12 +53,12 @@ SIDE_WORDS = {
            "Leguminosas": "alubias, judías, frijoles, garbanzos, lentejas, legumbres"},
 }
 PROTEIN_WORDS = {
-    "en": ("beef fillet", "rump steak", "sirloin", "veal", "beef", "pork loin", "pork chops", "pork", "chicken breast",
+    "en": ("beef fillet", "rump steak", "sirloin", "veal", "beef", "pork loin", "pork chop", "pork", "chicken breast",
            "chicken", "turkey", "duck", "codfish", "cod", "salmon", "tuna", "hake", "sea bream", "sea bass", "tilapia",
-           "trout", "monkfish", "octopus", "squid", "prawns", "shrimp", "pollock", "white fish", "egg"),
+           "trout", "monkfish", "octopus", "squid", "king prawn", "prawn", "shrimp", "pollock", "white fish", "egg"),
     "es": ("solomillo", "ternera", "lomo de cerdo", "cerdo", "pechuga de pollo", "pollo", "pavo", "pato", "bacalao",
-           "salmón", "atún", "merluza", "dorada", "lubina", "tilapia", "trucha", "rape", "pulpo", "calamares",
-           "langostinos", "gambas", "abadejo", "pescado blanco", "huevo"),
+           "salmón", "atún", "merluza", "dorada", "lubina", "tilapia", "trucha", "rape", "pulpo", "calamares", "calamar",
+           "langostino", "gamba", "abadejo", "pescado blanco", "huevo"),
 }
 STOP_ES = {"y", "con", "de", "del", "en", "al", "a", "la", "el", "los", "las", "servido", "servida", "o"}
 DEFAULTS = {"reference_food": "Acompanhamentos (cozinhado)", "round_step": "10", "round_small_step": "5",
