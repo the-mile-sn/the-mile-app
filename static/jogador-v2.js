@@ -503,7 +503,7 @@ function mealNoteCard(food){
  return note;
 }
 function appendMealItems(host,items){
- for(const food of items||[]){if(food.kind==="collapsible_note")continue;const p=document.createElement("div");p.className="foods";p.textContent=periFoodText(food);host.append(p);}
+ for(const food of items||[]){if(food.kind==="collapsible_note")continue;const p=document.createElement("div");p.className="foods";p.textContent=periFoodText(food);host.append(p);window.tmPlayerEquivalents?.decorate(p,food);}
  for(const food of items||[]){if(food.kind==="collapsible_note")host.append(mealNoteCard(food));}
 }
 
@@ -3601,6 +3601,8 @@ async function overview(){
     const single=options[0],body=document.createElement("div");body.className="single-meal-option";
     appendSingleIntermediateOptionTitle(body,meal,single);
     appendPlanMealItems(body,single);
+    // Prato definido nos Menus: os acompanhamentos passam às quantidades das fontes do prato.
+    if(menu?.kind==="dish"&&menu.dish_id)window.tmPlayerEquivalents?.applyDish(body,menu.dish_id);
     addOptionPortions(body,single);
     section.append(body);
    }else options.forEach((o,i)=>{
