@@ -54,7 +54,9 @@ body.tm-eq-sheet-open #chef-nav,body.tm-eq-sheet-open #chef-chat-trigger{visibil
 /* Chef: «Quantidades» dentro do prato. */
 .tm-eq-chef{display:flex;flex-direction:column;margin:10px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.1)}
 .tm-eq-chef-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.tm-eq-chef-title{flex:1;font-size:13px;color:#a6a6ae}
+.tm-eq-chef-title{font-size:13px;color:#a6a6ae}
+.tm-eq-chef .tm-eq-edit{width:28px;height:28px;margin-left:-4px;color:#f4f4f7;opacity:.75}
+.tm-eq-chef .tm-eq-seg{margin-left:auto}
 .tm-eq-chef .tm-eq-seg{display:inline-flex;padding:2px;border-radius:999px;background:rgba(0,0,0,.25)}
 .tm-eq-chef .tm-eq-seg button{appearance:none;margin:0;padding:5px 10px;border:0;border-radius:999px;background:transparent;color:#c9c9cf;font:500 12px/1 Inter Tight,sans-serif;box-shadow:none;cursor:pointer}
 .tm-eq-chef .tm-eq-seg button[aria-pressed="true"]{background:rgba(255,255,255,.2);color:#fff}
