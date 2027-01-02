@@ -1120,6 +1120,8 @@ function renderChefMenuDay(root,key){
   const slot=node("article","chef-menu-entry "+(item?"tone-"+color:"tone-neutral chef-menu-unassigned"));
   slot.append(node("div","chef-menu-meal-label",mealNames[L()][meal]));
   appendChefMenuDish(slot,item,txt().pending);
+  // Equivalentes (02/01/2027): quantidades das fontes do prato para o plano deste dia.
+  if(item?.kind==="dish"&&item.dish_id&&color!=="neutral")window.tmPlayerEquivalents?.mountChef(slot,{date:key,meal,dishId:item.dish_id,options:prescriptions?.[color]?.[meal]||[]});
   if(key>=dateKey(new Date())){
    const edit=miniButton(lang!=="en"?(item?"Alterar prato":"Definir prato"):(item?"Change dish":"Set dish"),()=>{
     const existing=slot.querySelector(".chef-menu-editor");

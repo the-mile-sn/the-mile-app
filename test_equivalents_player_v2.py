@@ -15,6 +15,7 @@ def db():
         CREATE TABLE v2_equivalent_sources(id TEXT PRIMARY KEY, group_key TEXT, name TEXT, cooked_food_id TEXT, raw_food_id TEXT,
             keywords TEXT, sort INTEGER, active INTEGER, created_at INTEGER, updated_at INTEGER);
         CREATE TABLE v2_equivalent_combos(id TEXT PRIMARY KEY, a_source_id TEXT, b_source_id TEXT, sort INTEGER, created_at INTEGER);
+        CREATE TABLE v2_dish_library(id TEXT PRIMARY KEY, name_pt TEXT);
         CREATE TABLE v2_dish_carb_sources(dish_id TEXT PRIMARY KEY, status TEXT, sources TEXT, updated_by TEXT, updated_at INTEGER);
     """)
     c.executemany("INSERT INTO v2_food_library VALUES(?,?,?,?,?,1)", [
@@ -32,6 +33,8 @@ def db():
     c.executemany("INSERT INTO v2_dish_carb_sources VALUES(?,?,?,NULL,0)", [
         ("d1", "auto", json.dumps([{"source_id": "s1", "share": 0.5}, {"source_id": "s2", "share": 0.5}])),
         ("d2", "pending", "[]"), ("d3", "none", "[]")])
+    c.execute("INSERT INTO v2_dish_library VALUES('d1','Alcatra grelhada com arroz basmati e feijão encarnado, servida com salada')")
+    eq.initialize(c)
     c.executemany("INSERT INTO v2_athletes VALUES(?,?,?)", [("a1", "acompanhamento", None), ("a2", "consulta", None), ("a3", "consulta", "carbs")])
     return c
 
@@ -53,6 +56,22 @@ class PlayerEquivalentsTests(unittest.TestCase):
         c = db()
         self.assertEqual(eq.payload(c, "a2")["basis"], "kcal")
         self.assertEqual(eq.payload(c, "a3")["basis"], "carbs")
+
+    def test_dish_words_protein_and_adjustments(self):
+        c = db()
+        out = eq.payload(c, "a1")
+        d1 = out["dishes"]["d1"]
+        self.assertEqual([i.get("label") for i in d1["sources"]], ["Arroz basmati", "Feijão encarnado"])
+        self.assertEqual(d1["protein"], "Alcatra")
+        self.assertIn("frango", out["proteins"])
+        saved = eq.save_adjustment(c, "a1", {"date": "2099-01-05", "meal": "lunch", "dish_id": "d1", "grams": {"s1": 120, "s2": 120}}, "chef", "u")
+        self.assertEqual(saved["by"], "chef")
+        self.assertEqual(eq.payload(c, "a1")["adjustments"]["2099-01-05|lunch"]["grams"], {"s1": 120.0, "s2": 120.0})
+        with self.assertRaises(ValueError):
+            eq.save_adjustment(c, "a1", {"date": "2099-01-05", "meal": "lunch", "dish_id": "d1", "grams": {"s3": 10}}, "chef", "u")
+        eq.save_adjustment(c, "a1", {"date": "2099-01-05", "meal": "lunch", "reset": True}, "player", "u")
+        self.assertEqual(eq.payload(c, "a1")["adjustments"], {})
+        self.assertNotIn("label", eq.payload(c, "a1", "en")["dishes"]["d1"]["sources"][0])
 
     def test_missing_tables_return_nothing(self):
         c = sqlite3.connect(":memory:")

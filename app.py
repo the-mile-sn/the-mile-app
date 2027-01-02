@@ -296,6 +296,9 @@ def initialize():
         chef_accounts_v2.enable_role(c)
         microcycles_v2.initialize(c)
         player_menu_changes_v2.initialize(c)
+        # Ajustes das quantidades do prato (equivalentes, 02/01/2027).
+        import equivalents_player_v2
+        equivalents_player_v2.initialize(c)
         chef_accounts_v2.initialize(c)
         player_language_v2.initialize(c)
         chef_collaboration_v2.initialize(c)
@@ -1536,7 +1539,16 @@ def application(env, start_response):
                     items=app_content_i18n_v2.localise_dish_menus(
                         c,items,language=chef_language)
                     return respond(200,{'menus':items})
+                if path == '/api/v2/chef/equivalents/adjustments' and method=='PUT':
+                    import equivalents_player_v2
+                    try: saved=equivalents_player_v2.save_adjustment(c,aid,read_json(env),'chef',user['id'])
+                    except ValueError: raise Problem(400,'invalid_adjustment')
+                    c.commit()
+                    return respond(200,{'adjustment':saved})
                 if method != 'GET': raise Problem(403,'forbidden')
+                if path == '/api/v2/chef/equivalents':
+                    import equivalents_player_v2
+                    return respond(200,{'equivalents':equivalents_player_v2.payload(c,aid,chef_language)})
                 if path == '/api/v2/chef/calendar':
                     q=parse_qs(env.get('QUERY_STRING',''))
                     first=(q.get('start') or [''])[0]
@@ -1625,6 +1637,16 @@ def application(env, start_response):
                 import equivalents_player_v2
                 language=player_language_v2.presentation_language(c,user['id'])
                 return respond(200,{'equivalents':equivalents_player_v2.payload(c,link['athlete_id'],language)})
+            if path == '/api/v2/player/equivalents/adjustments' and method == 'PUT':
+                if not user: raise Problem(401, 'unauthorized')
+                if user['role'] != 'player': raise Problem(403, 'forbidden')
+                link=c.execute("SELECT athlete_id FROM v2_player_links WHERE user_id=?",(user['id'],)).fetchone()
+                if not link: raise Problem(404, 'player_not_linked')
+                import equivalents_player_v2
+                try: saved=equivalents_player_v2.save_adjustment(c,link['athlete_id'],read_json(env),'player',user['id'])
+                except ValueError: raise Problem(400,'invalid_adjustment')
+                c.commit()
+                return respond(200,{'adjustment':saved})
             if path == '/api/v2/player/reference-weights' and method == 'GET':
                 if not user: raise Problem(401, 'unauthorized')
                 if user['role'] != 'player': raise Problem(403, 'forbidden')
