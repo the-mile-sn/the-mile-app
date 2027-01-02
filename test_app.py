@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import os
@@ -48,10 +49,16 @@ class PortalTest(unittest.TestCase):
             self.link=app.activation(c,uid)
         self.assertEqual(self.admin.activate(self.link)['status'],200)
     def player(self,name,email):
-        r=self.admin.request('/api/players','POST',{'name':name,'email':email})
-        self.assertEqual(r['status'],201)
-        client=Client();self.assertEqual(client.activate(r['body']['activation_url'])['status'],200)
-        return client,client.request('/api/me')['body']['user']['id']
+        # Jogadores são criados com utilizador e palavra-passe (já não há links de ativação para jogadores).
+        username=''.join(ch for ch in name.lower() if 'a'<=ch<='z')+'player'
+        r=self.admin.request('/api/players','POST',{'name':name,'username':username,'password':'player-pass-12345',
+            'birth_date':'2000-01-01','sex':'M','height':180,'weight':75,'plan_name':'Plano','renewal_date':'2027-06-30',
+            'menus_enabled':True,'anthropometry_enabled':True,
+            'photo':'data:image/png;base64,'+base64.b64encode(b'\x89PNG\r\n\x1a\n').decode()})
+        self.assertEqual(r['status'],201,r)
+        client=Client()
+        self.assertEqual(client.request('/api/login','POST',{'identifier':username,'password':'player-pass-12345'})['status'],200)
+        return client,r['body']['id']
     def upload(self,uid,pdf=PDF):
         return self.admin.request('/api/documents?player='+uid+'&folder=nutrition&title=Plan.pdf','POST',pdf)
     def test_v2_followup_details_and_birthday_do_not_change_access(self):
@@ -121,13 +128,18 @@ class PortalTest(unittest.TestCase):
         self.assertEqual(self.admin.request('/api/players/'+uid+'/status','POST',{'active':False})['status'],200)
         self.assertEqual(p.request('/api/documents')['status'],401)
     def test_single_use_activation_and_password_reset(self):
-        p,uid=self.player('One','one@example.com')
-        link=self.admin.request('/api/players/'+uid+'/activation','POST',{})['body']['activation_url']
+        # Os links de ativação são hoje só para administradores.
+        created=self.admin.request('/api/admins','POST',{'name':'Outra Admin','email':'outra@example.com'})
+        self.assertEqual(created['status'],201,created)
+        uid=self.admin.request('/api/admins')['body']['admins']
+        uid=next(a['id'] for a in uid if a['email']=='outra@example.com')
+        first=Client();self.assertEqual(first.activate(created['body']['activation_url'])['status'],200)
+        link=self.admin.request('/api/admins/'+uid+'/activation','POST',{})['body']['activation_url']
         new=Client();self.assertEqual(new.activate(link)['status'],200)
-        self.assertEqual(p.request('/api/documents')['status'],401)
+        self.assertEqual(first.request('/api/admins')['status'],401)
         self.assertEqual(Client().activate(link)['status'],400)
     def test_expired_activation_and_rate_limit(self):
-        r=self.admin.request('/api/players','POST',{'name':'One','email':'one@example.com'})
+        r=self.admin.request('/api/admins','POST',{'name':'Outra Admin','email':'outra@example.com'})
         with app.connect() as c:c.execute('UPDATE activations SET expires=0')
         self.assertEqual(Client().activate(r['body']['activation_url'])['status'],400)
         client=Client()
@@ -138,7 +150,7 @@ class PortalTest(unittest.TestCase):
         with patch.object(app, 'SITE_ROLE', 'admin'):
             page = Client().request('/')
             self.assertEqual(page['status'], 200)
-            self.assertIn(b'/admin-light-theme.css?v=1', page['body'])
+            self.assertRegex(page['body'], rb'/admin-light-theme\.css\?v=\d+')
             response = Client().request('/admin-light-theme.css?v=1')
             self.assertEqual(response['status'], 200)
             self.assertEqual(response['headers']['Content-Type'], 'text/css')

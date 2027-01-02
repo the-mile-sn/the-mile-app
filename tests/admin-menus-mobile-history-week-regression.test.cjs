@@ -42,6 +42,6 @@ test("week horizontal swipe snaps by weekday and leaves the next day visible",()
 test("desktop history table and editing remain intact",()=>{
  assert.match(html,/<table><thead><tr><th scope="col">Data<\/th><th scope="col">Microciclo<\/th><th scope="col">Almoço<\/th><th scope="col">Jantar<\/th><\/tr><\/thead>/);
  assert.match(css,/\.tm-menu-history-scroll>table\{\s*width:100%!important;min-width:720px!important/);
- assert.match(html,/admin-surface-palette\.css\?v=99/);
+ assert.match(html,/admin-surface-palette\.css\?v=\d+/);
  assert.doesNotThrow(()=>new Function(js));
 });

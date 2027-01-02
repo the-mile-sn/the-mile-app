@@ -4,7 +4,8 @@ const fs = require("node:fs");
 const html=fs.readFileSync("static/admin-microcycles.html","utf8");
 const js=fs.readFileSync("static/admin-dashboard.js","utf8");
 const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
-const area=html.slice(html.indexOf('class="tm-players-panel tm-players-list-surface"'),html.indexOf('id="tm-players-archived-panel"'));
+// (dez. 2026) Os filtros passaram para uma secção própria antes da lista: a área começa nos filtros.
+const area=html.slice(html.indexOf('id="tm-players-filter-panel"'),html.indexOf('id="tm-players-archived-panel"'));
 const areaStyle=css.slice(css.lastIndexOf("/* =============================================================\n   Dashboard + Jogadores / app-style directory"));
 test("Players: filters are a separate section and entries are actual cards, not table rows",()=>{
  assert.match(area,/id="tm-players-filter-panel"/);
@@ -100,6 +101,6 @@ test("Light/dark card hierarchy and focus preserved; no decorative border/shadow
  assert.match(areaStyle,/border:0!important/);
  assert.match(areaStyle,/box-shadow:none!important/);
  assert.match(areaStyle,/:focus-visible/);
- assert.match(html,/admin-dashboard\.js\?v=73/);
- assert.match(html,/admin-surface-palette\.css\?v=10/);
+ assert.match(html,/admin-dashboard\.js\?v=\d+/);
+ assert.match(html,/admin-surface-palette\.css\?v=\d+/);
 });

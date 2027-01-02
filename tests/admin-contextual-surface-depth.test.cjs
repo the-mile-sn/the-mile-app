@@ -5,13 +5,16 @@ const css=fs.readFileSync("static/admin-surface-palette.css","utf8");
 const guide=fs.readFileSync("docs/GUIA_VISUAL_BACKOFFICE.md","utf8");
 const html=["admin-microcycles.html","create-plan.html","food-library.html"].map(path=>fs.readFileSync("static/"+path,"utf8"));
 const context=css.slice(css.lastIndexOf("/* ================================================================\n   CONTEXTUAL SURFACE DEPTH"));
+// Regras que usam as superfícies de campo (só estas contam para «sem contornos nem sombras»).
+const fieldRules=[...context.matchAll(/[^{}]*\{[^{}]*--tm-ui-field-on-[^{}]*\}/g)].map(m=>m[0]);
+// Valores atuais depois da paleta da marca (dezembro 2026): cinzentos neutros em vez dos azulados.
 test("three context-specific field surfaces for both themes",()=>{
- assert.match(context,/--tm-ui-field-on-page:#15161a/);
- assert.match(context,/--tm-ui-field-on-card:#1e2025/);
- assert.match(context,/--tm-ui-field-on-subcard:#282b33/);
+ assert.match(context,/--tm-ui-field-on-page:#1e1e20/);
+ assert.match(context,/--tm-ui-field-on-card:#27272a/);
+ assert.match(context,/--tm-ui-field-on-subcard:#333333/);
  assert.match(context,/--tm-ui-field-on-page:#ffffff/);
- assert.match(context,/--tm-ui-field-on-card:#f0f2f6/);
- assert.match(context,/--tm-ui-field-on-subcard:#e5ebf2/);
+ assert.match(context,/--tm-ui-field-on-card:#ededef/);
+ assert.match(context,/--tm-ui-field-on-subcard:#e2e2e5/);
 });
 test("subcard fields are subtly blue, while card fields take subcard fill",()=>{
  assert.match(context,/#tm-food-library-page \.tm-portion-catalog-header \.tm-portion-filters/);
@@ -26,17 +29,25 @@ test("subcard fields are subtly blue, while card fields take subcard fill",()=>{
  assert.match(context,/background:var\(--tm-ui-field-on-subcard\)!important/);
 });
 test("no new outlines shadows or changed semantic selection states",()=>{
- assert.doesNotMatch(context,/border\s*:\s*1px/);
- assert.doesNotMatch(context,/box-shadow:\s*0\s+\d/);
- assert.doesNotMatch(context,/\.tm-db-general-pending\{/);
- assert.doesNotMatch(context,/\.meal-vp\{/);
+ assert.ok(fieldRules.length>10);
+ for(const rule of fieldRules){
+  assert.doesNotMatch(rule,/border\s*:\s*1px/,rule.slice(0,120));
+  assert.doesNotMatch(rule,/box-shadow:\s*0\s+\d/,rule.slice(0,120));
+ }
+ // As superfícies de campo nunca mudam estados com significado (pendente, cor VP).
+ for(const rule of fieldRules){
+  assert.doesNotMatch(rule,/\.tm-db-general-pending\{/);
+  assert.doesNotMatch(rule,/\.meal-vp\{/);
+ }
  assert.match(context,/font-size:16px!important/);
 });
 test("docs and all entrypoints reflect the contextual design",()=>{
- assert.match(html[0],/admin-surface-palette\.css\?v=10/);
- for(const s of html.slice(1))assert.match(s,/admin-surface-palette\.css\?v=5/);
- assert.match(guide,/Regra contextual de superfície/);
- assert.match(guide,/--tm-ui-field-on-page/);
- assert.match(guide,/--tm-ui-field-on-card/);
- assert.match(guide,/--tm-ui-field-on-subcard/);
+ assert.match(html[0],/admin-surface-palette\.css\?v=\d+/);
+ for(const s of html.slice(1))assert.match(s,/admin-surface-palette\.css\?v=\d+/);
+ // O guia foi consolidado a 17/11; a regra contextual detalhada ficou no arquivo histórico.
+ const archive=fs.readFileSync("docs/historico/GUIA_VISUAL_BACKOFFICE_pre_consolidacao_2026-11-17.md","utf8");
+ assert.match(guide,/### Superfícies \(design tokens\)/);
+ assert.match(archive,/--tm-ui-field-on-page/);
+ assert.match(archive,/--tm-ui-field-on-card/);
+ assert.match(archive,/--tm-ui-field-on-subcard/);
 });

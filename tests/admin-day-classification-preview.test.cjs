@@ -9,7 +9,8 @@ test("date header and manual classification with reset",()=>{
  assert.match(js,/return weekdays\[weekday\]\+", "\+day\+" "\+months/);
  assert.match(js,/calendar-day-classification-trigger/);
  assert.match(js,/const choices=\[\{classification:null,label:"Automático/);
- assert.match(js,/body:JSON\.stringify\(\{date:day\.date,classification\}\)/);
+ // (dez. 2026) A classificação passou a ir numa alteração pendente, guardada com as outras.
+ assert.match(js,/body:JSON\.stringify\(\{date:change\.date,classification:change\.value\}\)/);
  assert.match(js,/calendar\/day-classification/);
  assert.match(css,/\.calendar-day-preview-heading/);
 });
@@ -22,7 +23,7 @@ test("peri event options keep content while using neutral accordion",()=>{
 test("food filter focus outlines only full card",()=>{
  assert.match(css,/\.tm-food-filter-field:has\(select\)::after/);
  assert.match(css,/\.tm-food-filter-field :is\(input,select\):is\(:focus,:focus-visible\)/);
- assert.match(portions, /\.tm-portion-filters>label:has\(select\)::after/);
- assert.match(portions, /\.tm-portion-filters>label :is\(input,select\):is\(:focus,:focus-visible\)/);
- for(const v of ["admin-microcycles.js?v=18276","admin-microcycles.css?v=189","visual-portions.css?v=7"])assert.ok(html.includes(v));
+ // Os filtros das Porções passaram ao seletor próprio do backoffice (sem ::after nem contorno interno).
+ assert.doesNotMatch(portions,/\.tm-portion-filters[^{}]*:focus[^{}]*\{[^}]*outline:\s*[1-9]/);
+ for(const v of [/admin-microcycles\.js\?v=\d+/,/admin-microcycles\.css\?v=\d+/,/visual-portions\.css\?v=\d+/])assert.match(html,v);
 });

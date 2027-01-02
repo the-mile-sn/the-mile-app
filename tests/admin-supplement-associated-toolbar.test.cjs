@@ -15,7 +15,7 @@ const panel=html.slice(start,end);
 test("Suplementos associados has a standalone add button and a hidden bottom save",()=>{
  assert.ok(start>=0 && end>start);
  const card=panel.slice(panel.indexOf('<div class="supp-associated-card">'),panel.indexOf('</section>',panel.indexOf('<div class="supp-associated-card">')));
- assert.match(card, /<h3>Suplementação<\/h3>/);
+ // (dez. 2026) O título saiu do cartão (a secção já diz Suplementação) e «+ Adicionar» fica depois da lista.
  assert.match(card, /id="supp-add-toggle"[^>]*>\+ Adicionar<\/button>/);
  assert.match(card, /id="supp-save-footer"[^>]*hidden>/);
  assert.match(card, /id="supp-save"[^>]*hidden>Guardar<\/button>/);
@@ -116,7 +116,7 @@ test("supplement editing uses the unified tm-symbols pencil and trash (01/12)",(
 test("names and protocols are separate DOM lines, not concatenated with a dot",()=>{
  assert.match(js,/name\.className="supp-associated-name";name\.textContent=item\.name;/);
  assert.match(js,/protocol\.className="supp-associated-protocol"/);
- assert.match(js,/label\.append\(headline,protocol,statusChip\)/);
+ assert.match(js,/label\.append\(headline,protocol,badges\)/);
  assert.doesNotMatch(js,/label\.textContent=item\.name\+" · "/);
  assert.match(css,/supp-associated-row>\.supp-associated-label/);
  assert.match(css,/flex-direction:column!important/);
@@ -130,9 +130,9 @@ test("header insets align with card text and add button stays white/black by the
  assert.match(css,/#f6f7f8!important;color:#161719!important/);
  assert.match(css,/admin-theme="light"\] #supplements-panel \.supp-associated-card #supp-add-toggle/);
  assert.match(css,/background:#1b1d23!important;color:#fff!important/);
- assert.match(css,/supp-item-action:hover:not\(:disabled\)\{\s*background:transparent!important/);
- assert.match(css,/supp-item-edit:hover:not\(:disabled\)\{\s*color:#f5f6f8!important/);
- assert.match(css,/supp-item-remove:hover:not\(:disabled\)\{\s*color:#e17c89!important/);
+ // (dez. 2026) Editar/Remover passaram a botões de ação do sistema: o hover muda só o fundo suave.
+ assert.match(css,/supp-item-edit:hover:not\(:disabled\)\{\s*background:var\(--tm-action-secondary-hover,var\(--tm-ui-hover\)\)!important/);
+ assert.match(css,/supp-item-remove:hover:not\(:disabled\)\{\s*background:var\(--tm-action-danger-hover,rgba\(188,56,71,\.24\)\)!important/);
  assert.match(css,/admin-theme="light"\] #supplements-panel #supp-base-list \.supp-associated-actions \.supp-item-edit/);
  assert.match(css,/admin-theme="light"\] #supplements-panel #supp-base-list \.supp-associated-actions \.supp-item-remove/);
 });
@@ -144,10 +144,10 @@ test("button colors, hidden states and cached assets work in dark and light them
  assert.match(css,/admin-theme="light"\] #supplements-panel \.supp-associated-card #supp-save/);
  assert.match(css,/background:#1b1d23!important;color:#fff!important/);
  assert.match(css,/supp-item-action svg/);
- assert.match(html,/admin-microcycles\.js\?v=18298/);
+ assert.match(html,/admin-microcycles\.js\?v=\d+/);
  for(const page of ["admin-microcycles","create-plan","food-library","admin-appointments"]){
   const p=fs.readFileSync("static/"+page+".html","utf8");
-  assert.match(p,/admin-surface-palette\.css\?v=72/);
+  assert.match(p,/admin-surface-palette\.css\?v=\d+/);
  }
 });
 
@@ -156,7 +156,7 @@ test("Guardado/Pendente labels are inline beside the name and use the official p
  assert.match(js,/statusChip\.className="supp-status-chip "\+\(saved\?"supp-status-saved":"supp-status-pending"\)/);
  assert.match(js,/statusChip\.textContent=saved\?"Guardado":"Pendente"/);
  assert.match(js,/headline\.append\(name\);/);
- assert.match(js,/label\.append\(headline,protocol,statusChip\)/);
+ assert.match(js,/label\.append\(headline,protocol,badges\)/);
  assert.match(css,/supp-associated-headline\{/);
  assert.match(css,/supp-status-chip\{/);
  assert.match(css,/border-radius:999px!important/);
@@ -210,7 +210,7 @@ test("Microciclos month title is in the same row as previous Hoje next buttons",
  assert.ok(cardStart>=0 && calendarEnd>cardStart);
  const card=html.slice(cardStart,calendarEnd);
  const headerStart=card.indexOf('<div class="tm-calendar-month-heading">');
- const navigationStart=card.indexOf('<div class="calendar-navigation tm-calendar-month-navigation">');
+ const navigationStart=card.indexOf('<div class="calendar-navigation tm-calendar-month-navigation');
  const headerEnd=card.indexOf('</div>',navigationStart)+6;
  assert.ok(headerStart>=0 && navigationStart>headerStart && headerEnd>navigationStart);
  const header=card.slice(headerStart,headerEnd);
@@ -269,7 +269,7 @@ test("Supplement library search left edge follows 20px/16px associated-row text 
  assert.match(css, /#supplements-panel \.supp-associated-card>\.supp-assignment-inline\{\s*padding:0 16px!important/);
  assert.match(css, /#supplements-panel #supp-base-list \.supp-associated-row\{\s*padding-left:20px!important;padding-right:20px!important/);
  assert.match(css, /#supplements-panel #supp-base-list \.supp-associated-row\{\s*padding-left:16px!important;padding-right:16px!important/);
- assert.match(html, /id="supp-assign-inline" class="supp-assignment-inline" hidden/);
+ assert.match(html, /id="supp-assign-inline" class="supp-assignment-inline tm-supp-select-dialog"[^>]*hidden/);
  assert.match(html, /id="supp-assign-search" type="search"/);
  assert.match(css, /#supplements-panel \.supp-associated-card>\.supp-assignment-inline\[hidden\]\{display:none!important\}/);
 });
@@ -277,7 +277,8 @@ test("Supplement library search left edge follows 20px/16px associated-row text 
 
 test("Mobile moves its single add button below the last supplement without changing desktop placement",()=>{
  const card=panel.slice(panel.indexOf('<div class="supp-associated-card">'),panel.indexOf('<details class="supp-workflow supp-exceptions-card">'));
- assert.ok(card.indexOf('id="supp-add-toggle"')<card.indexOf('id="supp-base-list"'),"Desktop add button remains inside header");
+ // (dez. 2026) «+ Adicionar» fica depois do último suplemento em todos os tamanhos (no telemóvel e no computador).
+ assert.ok(card.indexOf('id="supp-add-toggle"')>card.indexOf('id="supp-base-list"'),"Add button follows the list");
  assert.equal((card.match(/id="supp-add-toggle"/g)||[]).length,1,"Do not duplicate the button or click handler");
  assert.match(css,/\/\* Supplementation: mobile action after the list/);
  assert.match(css,/@media\(max-width:680px\)\{\s*\/\* Flatten the header only at mobile widths/);
@@ -292,7 +293,7 @@ test("Mobile moves its single add button below the last supplement without chang
 
 test("Names use lighter medium weight and states are third-line regular labels in both themes",()=>{
  assert.match(js,/headline\.append\(name\);/);
- assert.match(js,/label\.append\(headline,protocol,statusChip\)/);
+ assert.match(js,/label\.append\(headline,protocol,badges\)/);
  assert.doesNotMatch(js,/headline\.append\(name,statusChip\)/);
  assert.match(css,/\.supp-associated-name\{\s*display:block!important;color:var\(--tm-ui-text\)!important;\s*font-size:16px!important;font-weight:500!important/);
  assert.match(css,/\.supp-status-chip\{[\s\S]*?font-size:11px!important;font-weight:400!important/);

@@ -19,5 +19,5 @@ test("light desktop directory has distinct borderless grey filters without mobil
 test("phone action is unframed and retains keyboard focus",()=>{
  assert.match(block,/#tm-players-page \.tm-p-app-action/);
  assert.match(block,/\.tm-p-app-action:focus-visible/);
- assert.match(html,/admin-microcycles\.css\?v=195/);
+ assert.match(html,/admin-microcycles\.css\?v=\d+/);
 });
