@@ -12,12 +12,12 @@ from datetime import date, timedelta
 
 SOURCE_NAMES = {
     "en": {"Arroz": "Rice", "Arroz basmati": "Basmati rice", "Massa": "Pasta", "Quinoa": "Quinoa",
-           "Couscous": "Couscous", "Batata cozida": "Boiled potato", "Batata assada": "Roasted potato",
-           "Batata airfryer": "Air-fried potato", "Batata-doce assada": "Roasted sweet potato",
-           "Batata-doce cozida": "Boiled sweet potato", "Gnocchi": "Gnocchi", "Leguminosas": "Pulses"},
+           "Couscous": "Couscous", "Batata cozida": "Boiled potatoes", "Batata assada": "Roasted potatoes",
+           "Batata airfryer": "Air-fried potatoes", "Batata-doce assada": "Roasted sweet potatoes",
+           "Batata-doce cozida": "Boiled sweet potatoes", "Gnocchi": "Gnocchi", "Leguminosas": "Pulses"},
     "es": {"Arroz": "Arroz", "Arroz basmati": "Arroz basmati", "Massa": "Pasta", "Quinoa": "Quinoa",
-           "Couscous": "Cuscús", "Batata cozida": "Patata cocida", "Batata assada": "Patata asada",
-           "Batata airfryer": "Patata en freidora de aire", "Batata-doce assada": "Boniato asado",
+           "Couscous": "Cuscús", "Batata cozida": "Patatas cocidas", "Batata assada": "Patatas asadas",
+           "Batata airfryer": "Patatas en freidora de aire", "Batata-doce assada": "Boniato asado",
            "Batata-doce cozida": "Boniato cocido", "Gnocchi": "Ñoquis", "Leguminosas": "Legumbres"},
 }
 TRIGGER_CATEGORIES = ("Acompanhamentos (cozinhado)", "Acompanhamentos (em cru)")

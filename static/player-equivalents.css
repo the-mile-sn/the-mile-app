@@ -61,6 +61,5 @@ body.tm-eq-sheet-open #chef-nav,body.tm-eq-sheet-open #chef-chat-trigger{visibil
 .tm-eq-chef .tm-eq-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:30px;font-size:14px;color:#f4f4f7}
 .tm-eq-chef .tm-eq-row strong{font-weight:600}
 .tm-eq-chef-note{margin-top:4px;font-size:12px;color:#a6a6ae}
-/* Chef, Início: quantidades no topo da refeição aberta, ao nível das opções do plano. */
-.chef-meal-equivalents:empty{display:none}
-.chef-meal-equivalents .tm-eq-chef{margin:0 0 12px;padding:12px 14px 10px;border:0;border-radius:16px;background:rgba(255,255,255,.05)}
+/* Chef, Início: a linha do prato tem o mesmo aspeto das outras linhas do plano. */
+.chef-single-option .tm-eq-dish-group,.chef-single-option .tm-eq-dish-lines{display:contents}

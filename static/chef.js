@@ -741,7 +741,10 @@ function appendChefFoodItems(host,items){
   const text=food.kind==="food"
    ?[food.quantity,food.name].filter(Boolean).join(" · ")
    :[food.quantity,food.name||food.text].filter(Boolean).join(" · ");
-  if(text)host.append(node("div","chef-option-food",text));
+  if(!text)continue;
+  const line=node("div","chef-option-food",text);
+  if(food.kind==="food")line._tmEqFood=food;
+  host.append(line);
  }
 }
 function chefOptionCards(date,meal,colorOverride=null,inPlan=false){
@@ -760,6 +763,10 @@ function chefOptionCards(date,meal,colorOverride=null,inPlan=false){
   const nutrition=chefNutrition(option.totals);
   if(nutrition&&!inPlan)inline.append(nutrition);
   appendChefFoodItems(inline,option.items);
+  // Prato definido (02/01/2027): como no jogador, os acompanhamentos passam às quantidades do prato.
+  const planned=plannedMenu(date,meal);
+  if(!inPlan&&(meal==="lunch"||meal==="dinner")&&planned?.kind==="dish"&&planned.dish_id)
+   window.tmPlayerEquivalents?.applyDish(inline,planned.dish_id,{date,meal,line:"chef-option-food"});
   list.append(inline);
   return list;
  }
@@ -885,16 +892,12 @@ function renderChefMeal(date,meal,expanded=false,onlyPrescription=false,colorOve
 }
 // A single content path powers the daily expandable card and the weekly inline
 // detail; editing, execution and prescription rendering stay identical.
-// Equivalentes (02/01/2027): quantidades das fontes do prato para o plano deste dia (Início e Menus).
+// Equivalentes (02/01/2027): em Menus, quantidades das fontes do prato (cozinhado/cru).
 function mountChefEquivalents(host,date,meal,color){
  const item=plannedMenu(date,meal);
  if(item?.kind==="dish"&&item.dish_id&&color&&color!=="neutral")window.tmPlayerEquivalents?.mountChef(host,{date,meal,dishId:item.dish_id,options:prescriptions?.[color]?.[meal]||[]});
 }
 function appendChefMealContents(body,date,meal,onlyPrescription=false,colorOverride=null){
- if(!onlyPrescription&&(meal==="lunch"||meal==="dinner")){
-  const quantities=node("div","chef-meal-equivalents");body.append(quantities);
-  mountChefEquivalents(quantities,date,meal,colorOverride||mealTone(date,meal));
- }
  body.append(chefOptionCards(date,meal,colorOverride,onlyPrescription));
  if(!onlyPrescription&&(meal==="lunch"||meal==="dinner"))executionForm(date,meal,body);
 }
