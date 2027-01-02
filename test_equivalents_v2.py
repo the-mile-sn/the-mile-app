@@ -66,12 +66,35 @@ class EquivalentsTests(unittest.TestCase):
         dishes = eq.dish_sources(c)
         names = lambda d: [i["name"] for i in dishes[d]["sources"]]
         self.assertEqual(dishes["d1"]["status"], "auto")
-        self.assertEqual(names("d1"), ["Arroz basmati", "Leguminosas"])
+        self.assertEqual(names("d1"), ["Arroz", "Leguminosas"])
         self.assertEqual([i["share"] for i in dishes["d1"]["sources"]], [0.5, 0.5])
         self.assertEqual(names("d2"), ["Batata-doce cozida"])  # feijão verde não conta
         self.assertEqual(dishes["d3"]["status"], "pending")  # batata sem preparação
         self.assertEqual(dishes["d4"]["status"], "pending")
         self.assertEqual(names("d5"), ["Arroz", "Batata assada"])
+
+    def test_basmati_source_is_merged_into_arroz(self):
+        c = sqlite3.connect(":memory:")
+        c.row_factory = sqlite3.Row
+        eq.initialize(c)
+        arroz = [s for s in eq.sources(c) if s["name"] == "Arroz"][0]
+        leg = [s for s in eq.sources(c) if s["name"] == "Leguminosas"][0]
+        c.execute("UPDATE v2_equivalent_sources SET keywords='arroz, risotto' WHERE id=?", (arroz["id"],))
+        c.execute("""INSERT INTO v2_equivalent_sources(id,group_key,name,keywords,sort,active,created_at,updated_at)
+            VALUES('bas','acompanhamentos','Arroz basmati','arroz basmati, basmati',1,1,0,0)""")
+        c.execute("INSERT INTO v2_equivalent_combos(id,a_source_id,b_source_id,sort,created_at) VALUES('cb','bas',?,9,0)", (leg["id"],))
+        c.execute("""INSERT INTO v2_dish_carb_sources(dish_id,status,sources,updated_at) VALUES
+            ('x1','manual',?,0),('x2','auto',?,0)""",
+                  (eq.json.dumps([{"source_id": "bas", "share": 0.5}, {"source_id": leg["id"], "share": 0.5}]),
+                   eq.json.dumps([{"source_id": "bas", "share": 0.5}, {"source_id": arroz["id"], "share": 0.5}])))
+        eq.initialize(c)
+        self.assertNotIn("Arroz basmati", [s["name"] for s in eq.sources(c)])
+        self.assertIn("basmati", [s for s in eq.sources(c) if s["name"] == "Arroz"][0]["keywords"])
+        self.assertFalse(c.execute("SELECT 1 FROM v2_equivalent_combos WHERE id='cb'").fetchone())
+        rows = {r["dish_id"]: (r["status"], eq.json.loads(r["sources"])) for r in c.execute("SELECT * FROM v2_dish_carb_sources")}
+        self.assertEqual(rows["x1"], ("manual", [{"source_id": arroz["id"], "share": 0.5}, {"source_id": leg["id"], "share": 0.5}]))
+        self.assertEqual(rows["x2"][1], [{"source_id": arroz["id"], "share": 1.0}])
+        self.assertFalse(eq.merge_source(c, "Arroz basmati", "Arroz"))
 
     def test_manual_choice_survives_rename_and_backfill(self):
         c = db()

@@ -30,8 +30,7 @@ DEFAULT_SETTINGS = {
 
 # (nome, alimento cozinhado, alimento cru, palavras nos pratos)
 DEFAULT_SOURCES = (
-    ("Arroz", "Arroz, cozido", "Arroz (em cru)", "arroz, risotto, risoto, paelha"),
-    ("Arroz basmati", "Arroz basmati, cozido", "Arroz (em cru)", "arroz basmati, basmati"),
+    ("Arroz", "Arroz, cozido", "Arroz (em cru)", "arroz, arroz basmati, basmati, risotto, risoto, paelha"),
     ("Massa", "Massa, cozinhada", "Arroz/Massa, em cru",
      "massa, esparguete, spaghetti, fettuccine, rigatoni, linguine, penne, fusilli, tagliatelle, macarrão, noodles, noodles de arroz"),
     ("Quinoa", "Quinoa, cozida", "Quinoa, em cru", "quinoa"),
@@ -101,6 +100,7 @@ def initialize(c):
             c.execute("INSERT INTO v2_equivalent_settings(key,value) VALUES(?,?)", (key, value))
     if not c.execute("SELECT 1 FROM v2_equivalent_sources LIMIT 1").fetchone():
         seed_sources(c)
+    merge_source(c, "Arroz basmati", "Arroz")
     backfill_dishes(c)
 
 
@@ -134,6 +134,39 @@ def seed_sources(c):
     for index, (a, b) in enumerate(DEFAULT_COMBOS):
         c.execute("INSERT INTO v2_equivalent_combos(id,a_source_id,b_source_id,sort,created_at) VALUES(?,?,?,?,?)",
                   (secrets.token_hex(8), ids[a], ids[b], index, now()))
+
+
+def merge_source(c, old_name, new_name):
+    """Junta uma fonte noutra (ex.: arroz basmati passa a arroz): pratos e palavras mudam de fonte."""
+    old = c.execute("SELECT id,keywords FROM v2_equivalent_sources WHERE name=? AND active=1",
+                    (old_name,)).fetchone()
+    new = c.execute("SELECT id,keywords FROM v2_equivalent_sources WHERE name=? AND active=1 ORDER BY sort LIMIT 1",
+                    (new_name,)).fetchone()
+    if not old or not new or old["id"] == new["id"]:
+        return False
+    words = [w.strip() for w in str(new["keywords"] or "").split(",") if w.strip()]
+    for w in str(old["keywords"] or "").split(","):
+        if w.strip() and fold(w.strip()) not in {fold(x) for x in words}:
+            words.append(w.strip())
+    c.execute("UPDATE v2_equivalent_sources SET keywords=?,updated_at=? WHERE id=?",
+              (", ".join(words), now(), new["id"]))
+    c.execute("UPDATE v2_equivalent_sources SET active=0,updated_at=? WHERE id=?", (now(), old["id"]))
+    c.execute("DELETE FROM v2_equivalent_combos WHERE a_source_id=? OR b_source_id=?", (old["id"], old["id"]))
+    for row in c.execute("SELECT dish_id,sources FROM v2_dish_carb_sources").fetchall():
+        items = _load(row["sources"])
+        if not any(i.get("source_id") == old["id"] for i in items):
+            continue
+        merged = []
+        for i in items:
+            sid = new["id"] if i.get("source_id") == old["id"] else i.get("source_id")
+            hit = next((m for m in merged if m["source_id"] == sid), None)
+            if hit:
+                hit["share"] = round(min(1.0, (hit.get("share") or 0) + (i.get("share") or 0)), 4)
+            else:
+                merged.append(dict(i, source_id=sid))
+        c.execute("UPDATE v2_dish_carb_sources SET sources=?,updated_at=? WHERE dish_id=?",
+                  (json.dumps(merged), now(), row["dish_id"]))
+    return True
 
 
 # ----- regra de arredondamento e cálculo -------------------------------------
